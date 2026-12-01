@@ -13,26 +13,54 @@ TM.FLOOR, TM.PIT, TM.WALL, TM.VOID = FLOOR_T, PIT_T, WALL_T, VOID_T
 
 -- Tileset and tint for each zone look named in Data.lua.
 ns.ZONE_LOOK = {
+    -- Act I: the Salt Coast
     town_coast = { "grassland", 1.0, 1.0, 1.0 },
     shore      = { "grassland", 1.0, 0.98, 0.9 },
     marsh      = { "grassland", 0.8, 0.95, 0.85 },
+    cliffs     = { "grassland", 0.95, 1.0, 0.95 },
     grotto     = { "cave", 0.85, 0.95, 1.0 },
+    tidepool   = { "cave", 0.7, 1.0, 0.95 },
+    cellar     = { "dungeon", 0.8, 1.0, 0.95 },
     lighthouse = { "dungeon", 0.85, 0.95, 1.0 },
+    -- Act II: the Rime Highlands
     town_snow  = { "snowplains", 1.0, 1.0, 1.0 },
     snow       = { "snowplains", 1.0, 1.0, 1.0 },
     ice        = { "snowplains", 0.85, 0.95, 1.0 },
+    ridge      = { "snowplains", 0.95, 0.92, 0.9 },
     crystal    = { "cave", 0.6, 0.85, 1.0 },
+    rimecave   = { "cave", 0.8, 0.9, 1.0 },
+    ossuary    = { "dungeon", 0.75, 0.9, 1.0 },
     keep       = { "dungeon", 0.7, 0.85, 1.0 },
+    -- Act III: the Mycelium Deep
     town_moss  = { "grassland", 0.8, 1.0, 0.75 },
     fungal     = { "grassland", 0.7, 1.0, 0.75 },
+    fen        = { "grassland", 0.75, 0.9, 0.6 },
     glow       = { "cave", 0.6, 1.0, 0.8 },
+    burrow     = { "cave", 0.9, 0.85, 0.6 },
     root       = { "dungeon", 0.85, 0.8, 0.6 },
+    catacomb   = { "dungeon", 0.7, 0.9, 0.7 },
+    heart      = { "cave", 0.9, 0.7, 0.9 },
     garden     = { "cave", 0.8, 1.0, 0.6 },
+    -- Act IV: the Dead Sun
     town_ash   = { "grassland", 0.8, 0.62, 0.55 },
     cinder     = { "grassland", 0.9, 0.6, 0.5 },
+    charred    = { "grassland", 0.6, 0.5, 0.48 },
     obsidian   = { "dungeon", 0.6, 0.55, 0.75 },
+    ashpit     = { "cave", 1.0, 0.7, 0.55 },
     rift       = { "cave", 0.75, 0.55, 1.0 },
+    sanctum    = { "dungeon", 1.0, 0.75, 0.6 },
+    stair      = { "dungeon", 0.8, 0.6, 0.7 },
     altar      = { "dungeon", 1.0, 0.65, 0.55 },
+    -- Act V: the Starless Peak
+    town_peak  = { "snowplains", 0.8, 0.82, 1.0 },
+    slope      = { "snowplains", 0.75, 0.8, 1.0 },
+    falls      = { "snowplains", 0.7, 0.85, 1.0 },
+    windscar   = { "cave", 0.7, 0.75, 1.0 },
+    observatory = { "dungeon", 0.75, 0.75, 1.0 },
+    voidsnow   = { "snowplains", 0.8, 0.7, 1.0 },
+    hollows    = { "cave", 0.6, 0.6, 0.95 },
+    lightless  = { "dungeon", 0.55, 0.55, 0.8 },
+    summit     = { "dungeon", 0.9, 0.9, 1.0 },
 }
 
 -- Applies a tileset's rules to a set grid. Returns the four tile layers

@@ -22,8 +22,11 @@ Bot.defaults = {
     equip = true,       -- wear upgrades
     points = true,      -- spend attribute and skill points
     quest = true,       -- accept, complete and hand in quests
-    progress = true,    -- move on to the next act and difficulty
+    progress = true,    -- move on to the next act, difficulty and Abyss tier
     stock = 10,         -- potions to carry
+    enhance = true,     -- spend spare gold on enhancing worn gear
+    gamble = true,      -- gamble with gold that is left after that
+    vault = true,       -- keep the best copy of each legendary and set piece in the stash
 }
 Bot.opts = {}
 for k, v in pairs(Bot.defaults) do Bot.opts[k] = v end
@@ -112,9 +115,206 @@ function Bot:Manage()
     end
 end
 
--- Is this inventory item junk that should be sold?
+-- Rough worth of a legendary or set piece when comparing two copies of the same one.
+local function copyScore(item)
+    return item.ilvl + (item.abyssal and 25 or 0) + (item.plus or 0) * 2
+end
+
+local function sameUnique(a, b)
+    return a.rarity == 5 and b.rarity == 5 and a.leg == b.leg and a.set == b.set and a.piece == b.piece
+end
+
+-- Index of the stashed copy of the same legendary / set piece, if any.
+function Bot:VaultCopy(item)
+    local v = G.vault
+    if not v then return nil end
+    for i = 1, #v do
+        if sameUnique(v[i], item) then return i end
+    end
+    return nil
+end
+
+-- What to do with an inventory item in town: "keep", "sell" or "vault".
+function Bot:Verdict(item)
+    local o = self.opts
+    if item.rarity < 5 then
+        return (o.sell and item.rarity <= o.sellMax) and "sell" or "keep"
+    end
+    if not o.vault then return "keep" end
+    local i = self:VaultCopy(item)
+    if i then
+        if copyScore(G.vault[i]) < copyScore(item) then return "vault" end
+    elseif #G.vault < ns.VAULT_SIZE then
+        return "vault"
+    end
+    return o.sell and "sell" or "keep"
+end
+
 function Bot:IsJunk(item)
-    return item.rarity <= self.opts.sellMax
+    return self:Verdict(item) == "sell"
+end
+
+-- Puts everything worth keeping into the stash (the player must be standing at it).
+function Bot:Deposit()
+    local char = G.char
+    for i = #char.inv, 1, -1 do
+        local item = char.inv[i]
+        if item and self:Verdict(item) == "vault" then
+            local old = self:VaultCopy(item)
+            if G:VaultPut(i) and old then G:VaultTake(old) end
+        end
+    end
+end
+
+-- Looks for a set whose pieces (worn, carried or stashed) would beat the current gear when
+-- worn together. Returns a list of { item, slot, vaultIndex } to put on, or nil.
+function Bot:SetPlan()
+    local char = G.char
+    local cur = G:CurrentPower()
+    local bestPlan, bestPw = nil, cur * 1.03
+    for _, id in ipairs(ns.SET_ORDER) do
+        local set = ns.SETS[id]
+        if not set.class or set.class == char.class then
+            local have, n = {}, 0
+            local function offer(item, vaultIndex, worn)
+                if item.set ~= id or not Items.Usable(item, char.class) then return end
+                local e = have[item.piece]
+                if not e then n = n + 1 end
+                if not e or (not e.worn and (worn or copyScore(item) > copyScore(e.item))) then
+                    have[item.piece] = { item = item, vaultIndex = vaultIndex, worn = worn }
+                end
+            end
+            for _, item in pairs(char.equip) do offer(item, nil, true) end
+            for _, item in ipairs(char.inv) do offer(item) end
+            if G.vault then
+                for i, item in ipairs(G.vault) do offer(item, i) end
+            end
+            if n >= 2 then
+                local eq = {}
+                for k, v in pairs(char.equip) do eq[k] = v end
+                local plan = {}
+                -- Weapons first, so an off-hand piece is judged against the right weapon.
+                for pass = 1, 2 do
+                    for _, e in pairs(have) do
+                        local b = ns.BASES[e.item.base]
+                        if not e.worn and ((pass == 1) == (b.slot == "weapon")) then
+                            local slot = b.slot
+                            if slot == "ring" then
+                                slot = (eq.ring1 and eq.ring1.set == id) and "ring2" or "ring1"
+                            end
+                            local ok = true
+                            if slot == "offhand" and eq.weapon and ns.BASES[eq.weapon.base].twoHand then ok = false end
+                            if ok then
+                                eq[slot] = e.item
+                                if slot == "weapon" and b.twoHand then eq.offhand = nil end
+                                plan[#plan + 1] = { item = e.item, slot = slot, vaultIndex = e.vaultIndex }
+                            end
+                        end
+                    end
+                end
+                if #plan > 0 then
+                    local pw = G:Power(G:ComputeStats(char, eq, nil), char.class)
+                    if pw > bestPw then bestPlan, bestPw = plan, pw end
+                end
+            end
+        end
+    end
+    return bestPlan
+end
+
+function Bot:WearPlan(plan)
+    local char = G.char
+    -- Highest stash index first, so earlier removals do not shift the rest.
+    table.sort(plan, function(a, b) return (a.vaultIndex or 0) > (b.vaultIndex or 0) end)
+    for _, e in ipairs(plan) do
+        if e.vaultIndex and not (G.vault[e.vaultIndex] == e.item and G:VaultTake(e.vaultIndex)) then return end
+    end
+    for _, e in ipairs(plan) do
+        for i, item in ipairs(char.inv) do
+            if item == e.item then G:Equip(i, e.slot); break end
+        end
+    end
+end
+
+-- Base type to gamble on: the worn slot with the weakest item.
+local GAMBLE_BASES = {
+    vanguard = { weapon = { "sword", "axe2h" }, offhand = { "shield" } },
+    ember = { weapon = { "staff", "wand" }, offhand = { "tome" } },
+    stalker = { weapon = { "bow" }, offhand = { "quiver" } },
+}
+function Bot:GambleBase()
+    local char = G.char
+    local worst, ws
+    local twoHand = char.equip.weapon and ns.BASES[char.equip.weapon.base].twoHand
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do
+        if not (slot == "offhand" and twoHand) then
+            local it = char.equip[slot]
+            local score = it and (it.rarity * 1000 + it.ilvl + rng:next()) or -1
+            if not ws or score < ws then worst, ws = slot, score end
+        end
+    end
+    local own = GAMBLE_BASES[char.class][worst]
+    if own then
+        if worst == "weapon" and char.equip.weapon then return char.equip.weapon.base end
+        return own[rng:int(1, #own)]
+    end
+    return (worst == "ring1" or worst == "ring2") and "ring" or worst
+end
+
+-- Gold that may be spent on gear: everything above a potion reserve.
+function Bot:SpareGold()
+    return G.char.gold - G:PotionPrice() * 30
+end
+
+-- The enhancement that buys the most power per gold right now: slot, cost.
+function Bot:BestEnhance(budget)
+    local char = G.char
+    local cur = G:CurrentPower()
+    local bestSlot, bestCost, bestScore
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do
+        local it = char.equip[slot]
+        if it then
+            local cost = Items.EnhanceCost(it)
+            if cost <= budget then
+                local was = it.plus
+                it.plus = (was or 0) + 1
+                Items.Invalidate(it)
+                local gain = G:CurrentPower() - cur
+                it.plus = was
+                Items.Invalidate(it)
+                local score = gain / cost
+                if gain > 0 and (not bestScore or score > bestScore) then bestSlot, bestCost, bestScore = slot, cost, score end
+            end
+        end
+    end
+    return bestSlot, bestCost
+end
+
+function Bot:SpendGold()
+    local char, o = G.char, self.opts
+    if o.enhance then
+        for _ = 1, 80 do
+            local slot = self:BestEnhance(self:SpareGold() * 0.6)
+            if not slot or not G:Enhance("equip", slot) then break end
+        end
+    end
+    if o.gamble then
+        local n = 0
+        while n < 8 and #char.inv < ns.INV_SIZE - 4 do
+            local base = self:GambleBase()
+            if Items.GamblePrice(base, G:ShopLevel()) > self:SpareGold() * 0.2 then break end
+            if not G:Gamble(base) then break end
+            n = n + 1
+        end
+        if n > 0 then
+            if o.equip then self:EquipUpgrades() end
+            if o.sell then
+                for i = #char.inv, 1, -1 do
+                    if self:IsJunk(char.inv[i]) then G:SellItem(i) end
+                end
+            end
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -148,7 +348,7 @@ end
 ---------------------------------------------------------------------------
 -- Town
 ---------------------------------------------------------------------------
--- After repeated deaths in one place the bot stops questing for a while and farms easier zones.
+-- After repeated deaths the bot stops pushing for a while and farms something easier.
 function Bot:Farming()
     if not self.farmT then return false end
     if G.time >= self.farmT or G.char.level >= (self.farmLevel or 0) then
@@ -160,60 +360,113 @@ end
 
 function Bot:NoteDeath()
     local char = G.char
-    local key = char.diff .. ":" .. (self.deathZone or "?")
-    self.deathLog = self.deathLog or {}
-    local e = self.deathLog[key]
-    if not e or G.time - e.t > 900 then e = { n = 0, t = G.time }; self.deathLog[key] = e end
-    e.n = e.n + 1
-    if e.n >= 2 then
-        e.n = 0
-        self.farmLevel = char.level + 2
-        self.farmT = G.time + 900
+    self.clean = 0
+    local log = self.deathLog or {}
+    self.deathLog = log
+    log[#log + 1] = G.time
+    local n = 0
+    for i = #log, 1, -1 do
+        if G.time - log[i] <= 600 then n = n + 1 else table.remove(log, i) end
+    end
+    if n < 2 then return end
+    self.deathLog = {}
+    if not G:CurrentQuest() and char.diff > 1 and self.opts.progress then
+        -- Nothing left to do here but farm, and it is too hard: step down and wait before trying again.
+        self.fails = (self.fails or 0) + 1
+        self.holdUntil = G.time + math.min(14400, 1200 * 2 ^ (self.fails - 1))
+        self.stepDown = true
+        G:Log(ns.tr("자동사냥: 반복 사망 - 한 단계 낮춰 파밍한 뒤 재도전합니다.",
+            "Auto-play: dying repeatedly - stepping down a tier to farm before trying again."), 1, 0.7, 0.3)
+    else
+        self.farmLevel = char.level + 1
+        self.farmT = G.time + 1200
         G:Log(ns.tr("자동사냥: 반복 사망 - 낮은 지역에서 파밍 후 재도전합니다.",
             "Auto-play: dying repeatedly - farming an easier area before trying again."), 1, 0.7, 0.3)
     end
+end
+
+-- Is the character strong enough to go after this quest now? Otherwise the bot farms first.
+function Bot:Ready(q)
+    if self:Farming() then return false end
+    local lvl = ns.ZoneLevel(ns.ZONES[q.zone], G.char.diff)
+    return lvl <= G.char.level + ((q.type == "boss") and 0 or 1)
+end
+
+-- A zone to farm in the Abyss: any of them, and now and then the last boss to open the next tier.
+function Bot:AbyssZone()
+    local char = G.char
+    local clean = self.clean or 0
+    if self.opts.progress and char.diff == char.maxDiff and clean >= 2 then
+        for _, z in ipairs(ns.ZONE_ORDER) do
+            if z.boss == ns.FINAL_BOSS then return z.id end
+        end
+    end
+    for _ = 1, 20 do
+        local z = ns.ZONE_ORDER[rng:int(1, #ns.ZONE_ORDER)]
+        if z.id ~= self.lastZone and (not z.boss or clean >= 1) then return z.id end
+    end
+    return ns.ZONE_ORDER[1].id
 end
 
 -- Where to go next: a town number, a zone id, or nil.
 function Bot:Destination()
     local char, zone = G.char, G.zone
     local o = self.opts
-    local farming = self:Farming()
+    local ways = G:Ways()
     local q, state = G:CurrentQuest()
-    if q and o.quest and not farming and (o.progress or q.act <= zone.act) then
+    if q and o.quest and (o.progress or q.act <= zone.act) then
         if state == 0 or state == 2 then
             if zone.act ~= q.act then return q.act end
             return nil
         end
-        local act = ns.ACTS[q.act]
-        local target = ns.ZONES[q.zone]
-        for i = target.index, 1, -1 do
-            local id = act.zones[i].id
-            if char.ways[char.diff][id] then return id end
+        if self:Ready(q) then
+            local act = ns.ACTS[q.act]
+            local target = ns.ZONES[q.zone]
+            for i = target.index, 1, -1 do
+                local id = act.zones[i].id
+                if ways[id] then return id end
+            end
+            return act.zones[1].id
         end
-        return act.zones[1].id
     end
-    if not q and not farming and o.progress and char.diff < char.maxDiff then
-        G:SetDifficulty(char.diff + 1)
-        return nil
+    if not q and o.progress then
+        if self.stepDown then
+            self.stepDown = nil
+            if char.diff > 1 then
+                G:SetDifficulty(char.diff - 1)
+                return nil
+            end
+        elseif char.diff < char.maxDiff and G.time >= (self.holdUntil or 0) then
+            G:SetDifficulty(char.diff + 1)
+            self.clean = 0
+            return nil
+        end
     end
+    if char.diff > 3 then return self:AbyssZone() end
     -- Farming: a discovered zone close to the character's level (no boss lairs while recovering).
+    local farming = self:Farming()
     local best, bestLvl
     local cands = {}
-    local cap = farming and (char.level - 1) or (char.level + 2)
-    for _, act in ipairs(ns.ACTS) do
-        for _, z in ipairs(act.zones) do
-            if char.ways[char.diff][z.id] and not (farming and z.boss) then
-                local lvl = ns.ZoneLevel(z, char.diff)
+    local cap = farming and (char.level - 1) or (char.level + 1)
+    for _, z in ipairs(ns.ZONE_ORDER) do
+        if ways[z.id] then
+            local lvl = ns.ZoneLevel(z, char.diff)
+            if not z.boss or (not farming and lvl <= char.level - 2) then
                 if lvl <= cap and (not bestLvl or lvl > bestLvl) then best, bestLvl = z, lvl end
                 cands[#cands + 1] = { z, lvl }
             end
         end
     end
-    if not best then return ns.ACTS[1].zones[1].id end
+    if not best then
+        -- Nothing easy enough is known: the lowest zone there is.
+        for _, c in ipairs(cands) do
+            if not bestLvl or c[2] < bestLvl then best, bestLvl = c[1], c[2] end
+        end
+        return best and best.id or ns.ACTS[1].zones[1].id
+    end
     local pool = {}
     for _, c in ipairs(cands) do
-        if c[2] <= bestLvl and c[2] >= bestLvl - 4 then pool[#pool + 1] = c[1] end
+        if c[2] <= bestLvl and c[2] >= bestLvl - 2 then pool[#pool + 1] = c[1] end
     end
     return rng:pick(pool).id
 end
@@ -240,17 +493,34 @@ function Bot:Town()
         end
     end
 
-    -- 2. Vendor: sell junk, restock potions, buy clear upgrades.
-    local junk = 0
-    if o.sell then
-        for _, item in ipairs(char.inv) do
-            if self:IsJunk(item) then junk = junk + 1 end
+    -- 2. Stash: store the best legendaries and set pieces, put on a set that has come together.
+    local junk, keep = 0, 0
+    for _, item in ipairs(char.inv) do
+        local v = self:Verdict(item)
+        if v == "sell" then junk = junk + 1 elseif v == "vault" then keep = keep + 1 end
+    end
+    local plan = o.equip and not self.stashed and self:SetPlan() or nil
+    if not self.stashed and (keep > 0 or plan) then
+        local chest = G:FindObject("stash")
+        if chest then
+            self.status = ns.tr("마을: 보관함 정리", "Town: using the stash")
+            if self:Reach(chest, "stash") then
+                if plan then self:WearPlan(plan) end
+                self:Deposit()
+                self.stashed = true
+                self.invSig = nil
+            end
+            return
         end
     end
+
+    -- 3. Vendor: sell junk, restock potions, buy clear upgrades, spend spare gold.
     local price = G:PotionPrice()
     local wantLife = o.potion and char.potions.life < o.stock and char.gold >= price
     local wantMana = o.potion and char.potions.mana < floor(o.stock / 2) and char.gold >= price * 3
-    if not self.shopped and (junk > 0 or wantLife or wantMana) then
+    local wantSpend = (o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil)
+        or (o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2)
+    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend) then
         local npc = G:FindObject("npc_vendor")
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
@@ -273,19 +543,21 @@ function Bot:Town()
                     end
                 end
             end
+            self:SpendGold()
             self.shopped = true
             self.invSig = nil
+            self.bagsStuck = #char.inv >= ns.INV_SIZE - 1
         end
         return
     end
 
-    -- 3. Leave town.
-    if G.stash and self.resume then
+    -- 4. Leave town.
+    if G.away and self.resume then
         local portal = G:FindObject("portal")
         self.status = ns.tr("마을: 사냥터로 복귀", "Town: returning to the field")
         if portal and self:Reach(portal, "portal") then
             self.resume = false
-            self.shopped = false
+            self.shopped, self.stashed = false, false
             G:Interact(portal)
         end
         return
@@ -295,9 +567,9 @@ function Bot:Town()
     local gate = G:FindObject("waygate")
     self.status = ns.tr("마을: 차원문으로 이동", "Town: heading to the Waygate")
     if self:Reach(gate, "waygate") then
-        self.shopped = false
+        self.shopped, self.stashed = false, false
         self.resume = false
-        G:WaygateTravel(dest)
+        if G:WaygateTravel(dest) and type(dest) == "string" then self.lastZone = dest end
         self.exploreGoal, self.target = nil, nil
     end
 end
@@ -480,29 +752,40 @@ function Bot:Danger()
     return nil
 end
 
+function Bot:WantDrop(d)
+    local char, o = G.char, self.opts
+    if d.taken or d.unreachable or d.dropped then return false end
+    if d.gold then return true end
+    if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
+    if d.item and #char.inv < ns.INV_SIZE then
+        if d.botWant == nil then
+            d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item)) or false
+        end
+        return d.botWant
+    end
+    return false
+end
+
 function Bot:BestDrop()
-    local p, char, map, o = G.player, G.char, G.zone.map, self.opts
-    local full = #char.inv >= ns.INV_SIZE
+    local p, map = G.player, G.zone.map
+    -- Stay with the drop already chosen. The nearest one in a straight line can change while
+    -- walking around water, and switching back and forth gets nowhere.
+    local cur = self.dropGoal
+    if cur then
+        if cur.zone == G.zone and self:WantDrop(cur.drop) then
+            if G.time - cur.t < 25 then return cur.drop end
+            cur.drop.unreachable = true
+        end
+        self.dropGoal = nil
+    end
     local best, bd
     for _, d in ipairs(G.zone.drops) do
-        if not d.unreachable and not d.dropped then
-            local want = false
-            if d.gold then
-                want = true
-            elseif d.potion then
-                want = char.potions[d.potion] < ns.MAX_POTIONS
-            elseif d.item and not full then
-                if d.botWant == nil then
-                    d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item)) or false
-                end
-                want = d.botWant
-            end
-            if want and map:isExplored(floor(d.x), floor(d.y)) then
-                local dd = dist(p, d)
-                if dd < 16 and (not bd or dd < bd) then best, bd = d, dd end
-            end
+        if self:WantDrop(d) and map:isExplored(floor(d.x), floor(d.y)) then
+            local dd = dist(p, d)
+            if dd < 16 and (not bd or dd < bd) then best, bd = d, dd end
         end
     end
+    if best then self.dropGoal = { drop = best, t = G.time, zone = G.zone } end
     return best
 end
 
@@ -588,16 +871,17 @@ function Bot:Field()
     end
 
     -- Bags full or potions gone: quick trip to town and back.
-    if o.sell and #char.inv >= ns.INV_SIZE - 1 then return self:Recall(true) end
+    if o.sell and #char.inv >= ns.INV_SIZE - 1 and not self.bagsStuck then return self:Recall(true) end
     if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(true) end
 
     local q, state = G:CurrentQuest()
     local needForward = false
-    if o.quest and q and not self:Farming() then
-        if state == 2 and q.act == zone.act then return self:Recall(false) end
-        if state == 0 or q.act ~= zone.act then
-            if o.progress or q.act < zone.act then return self:Recall(false) end
-        elseif state == 1 then
+    if o.quest and q and (o.progress or q.act <= zone.act) then
+        if state == 2 or state == 0 then
+            -- Hand in, or pick up the next quest.
+            return self:Recall(false)
+        elseif self:Ready(q) then
+            if q.act ~= zone.act then return self:Recall(false) end
             local target = ns.ZONES[q.zone]
             if target.index > zone.def.index then
                 needForward = true
@@ -641,6 +925,10 @@ function Bot:Field()
             return
         end
     end
+    if not zone.botDone then
+        zone.botDone = true
+        self.clean = (self.clean or 0) + 1
+    end
     return self:Recall(false)
 end
 
@@ -650,7 +938,7 @@ function Bot:Think()
     if p.dead then
         self.status = ns.tr("부활 대기", "Waiting to respawn")
         if G.time - (p.deathT or 0) > 2.5 then
-            self.resume, self.shopped, self.target, self.exploreGoal = false, false, nil, nil
+            self.resume, self.shopped, self.stashed, self.target, self.exploreGoal = false, false, false, nil, nil
             self.deathZone = G.zone.id
             self:NoteDeath()
             G:Respawn()
@@ -668,6 +956,10 @@ function Bot:Think()
         self.stuck = nil
         self.goal, self.exploreGoal = nil, nil
         if self.target then self.blacklist[self.target.uid] = G.time + 8; self.target = nil end
+        -- Whatever it was walking to cannot be reached: leave it.
+        local it = p.intent
+        if it and it.kind == "pickup" then it.drop.unreachable = true end
+        if it and it.kind == "interact" and it.obj.kind == "chest" then it.obj.botSkip = true end
         G:CmdStop()
         local map = G.zone.map
         for _ = 1, 12 do

@@ -2,16 +2,13 @@
 local ADDON, ns = ...
 local floor, min, max = math.floor, math.min, math.max
 
-ns.MAX_LEVEL = 60
+ns.MAX_LEVEL = 99
 ns.INV_SIZE = 40
+ns.VAULT_SIZE = 60
 ns.MAX_POTIONS = 20
-
--- Difficulty tiers: monster level offset, resistance penalty, stat multipliers.
-ns.DIFFICULTIES = {
-    { name = { "보통", "Normal" },  lvl = 0,  res = 0,   hp = 1.0,  dmg = 1.0,  xp = 1.0 },
-    { name = { "숙련", "Veteran" }, lvl = 26, res = -25, hp = 1.3,  dmg = 1.15, xp = 1.15 },
-    { name = { "고난", "Torment" }, lvl = 44, res = -50, hp = 1.7,  dmg = 1.3,  xp = 1.3 },
-}
+ns.RANK_POINTS = 3                  -- attribute points per Ascension rank (after the level cap)
+ns.QUEST_XP = 0.25                  -- quest experience as a share of one level
+ns.QUEST_GOLD_MUL = { 1, 2.5, 5 }   -- quest gold per difficulty
 
 -- Item quality tiers (index 0..5).
 ns.RARITY = {
@@ -229,6 +226,14 @@ ns.MONSTERS = {
     voidhound  = { name = { "공허 거미", "Void Weaver" }, sprite = "spider", scale = 1.2, tint = { 0.75, 0.55, 1 }, ai = "charger", hp = 1.0, dmg = 1.2, speed = 4.0, r = 0.38, atk = 1.2, pack = { 2, 4 } },
     colossus   = { name = { "흑요석 거상", "Obsidian Colossus" }, sprite = "minotaur", scale = 1.2, tint = { 0.6, 0.55, 0.7 }, ai = "melee", hp = 3.2, dmg = 2.0, speed = 2.4, r = 0.62, atk = 2.0, xp = 2.6, pack = { 1, 2 } },
 
+    -- Act V: the Starless Peak
+    starwraith   = { name = { "별빛 망령", "Starlit Wraith" }, sprite = "skeleton", tint = { 0.8, 0.7, 1 }, ai = "melee", element = "light", hp = 1.25, dmg = 1.15, speed = 3.5, r = 0.38, atk = 1.2, pack = { 3, 6 } },
+    swarmling    = { name = { "공허 벌레떼", "Void Swarmling" }, sprite = "ant", scale = 0.7, tint = { 0.75, 0.6, 1 }, ai = "melee", hp = 0.5, dmg = 0.8, speed = 5.2, r = 0.28, atk = 0.85, xp = 0.6, pack = { 6, 9 } },
+    marksman     = { name = { "봉우리 저격수", "Peak Marksman" }, sprite = "orc_archer", tint = { 0.7, 0.85, 1 }, ai = "ranged", element = "cold", chill = 1.2, hp = 0.9, dmg = 1.05, speed = 3.3, r = 0.36, atk = 1.6, range = 9, pack = { 2, 4 } },
+    hierophant   = { name = { "심연 사제", "Abyss Hierophant" }, sprite = "cultist", tint = { 0.7, 0.6, 1 }, ai = "summoner", summon = "swarmling", element = "light", hp = 1.1, dmg = 1.0, speed = 3.0, r = 0.38, atk = 2.0, range = 8, xp = 1.8, pack = { 1, 2 } },
+    gloomcharger = { name = { "어둠 돌격수", "Gloom Charger" }, sprite = "spider", scale = 1.3, tint = { 0.55, 0.6, 0.9 }, ai = "charger", hp = 1.15, dmg = 1.3, speed = 4.2, r = 0.4, atk = 1.15, pack = { 2, 4 } },
+    titan        = { name = { "별 없는 거상", "Starless Titan" }, sprite = "minotaur", scale = 1.3, tint = { 0.7, 0.75, 1 }, ai = "melee", element = "cold", chill = 1.5, hp = 3.4, dmg = 2.1, speed = 2.5, r = 0.64, atk = 1.9, xp = 2.8, pack = { 1, 2 } },
+
     -- Act bosses
     brine = { name = { "익사한 선장 브라인", "Captain Brine the Drowned" }, sprite = "skeleton", scale = 1.8, tint = { 0.5, 0.95, 0.9 }, boss = true, ai = "boss", hp = 20, dmg = 1.5, speed = 3.0, r = 0.8, atk = 1.5, xp = 25,
         abilities = {
@@ -252,6 +257,14 @@ ns.MONSTERS = {
             { kind = "ring", cd = 6, count = 10, mult = 0.45, element = "fire" },
             { kind = "blast", cd = 5.5, radius = 2.3, delay = 1.0, mult = 1.4, element = "light", count = 3 },
             { kind = "summon", cd = 16, type = "voidhound", count = 2, cap = 6 },
+        } },
+    nocturne = { name = { "빛을 삼킨 자 녹턴", "Nocturne the Light-Eater" }, sprite = "demon", scale = 1.5, tint = { 0.6, 0.7, 1 }, boss = true, ai = "boss", hp = 36, dmg = 1.5, speed = 3.4, r = 0.95, atk = 1.4, xp = 40, element = "cold", chill = 1.5,
+        abilities = {
+            { kind = "blink", cd = 7 },
+            { kind = "ring", cd = 5.5, count = 12, mult = 0.45, element = "cold" },
+            { kind = "nova", cd = 9, radius = 3.8, delay = 1.1, mult = 1.2, element = "light" },
+            { kind = "blast", cd = 5, radius = 2.3, delay = 1.0, mult = 1.4, element = "cold", count = 4, chill = 2 },
+            { kind = "summon", cd = 14, type = "swarmling", count = 4, cap = 10 },
         } },
 }
 for id, m in pairs(ns.MONSTERS) do
@@ -377,6 +390,10 @@ ns.EXTRA_STAT_FMT = {
     manaOnKill    = { "처치 시 마나 +%s", "+%s Mana per Kill" },
     allStats      = { "모든 능력치 +%s", "+%s to All Attributes" },
     armor         = { "방어도 +%s", "+%s Armor" },
+    lifePct       = { "최대 생명력 +%s%%", "+%s%% Maximum Life" },
+    manaPct       = { "최대 마나 +%s%%", "+%s%% Maximum Mana" },
+    manaRegenPct  = { "마나 재생 +%s%%", "+%s%% Mana Regeneration" },
+    elemPct       = { "원소 피해 +%s%%", "+%s%% Elemental Damage" },
 }
 
 -- Random names for rare and epic items.
@@ -425,32 +442,133 @@ ns.LEGENDARIES = {
       stats = { manaRegen = 1.8, mana = 1.6, spirit = 1.5 }, flat = { skills = 1 } },
     { id = "irongrasp", base = "gloves", name = { "무쇠 손아귀", "Irongrasp" }, minLvl = 8,
       stats = { haste = 1.6, crit = 1.5, flatDmg = 1.8, armorPct = 1.3 } },
+    { id = "dawncaller", base = "sword", name = { "새벽을 부르는 자", "Dawncaller" }, minLvl = 30,
+      stats = { dmgPct = 1.6, crit = 1.5, addFire = 1.8, haste = 1.3 } },
+    { id = "vowsilence", base = "amulet", name = { "침묵의 맹세", "Vow of Silence" }, minLvl = 35,
+      stats = { mana = 1.8, manaRegen = 1.8, resAll = 1.4 }, flat = { skills = 2 } },
+    { id = "rimefang", base = "bow", name = { "서리 송곳니", "Rimefang" }, minLvl = 28,
+      stats = { dmgPct = 1.5, addCold = 2.2, haste = 1.5 }, flat = { pierce = 40 } },
+    { id = "giantsbane", base = "axe2h", name = { "거인 사냥꾼", "Giantsbane" }, minLvl = 40,
+      stats = { dmgPct = 1.8, might = 1.8, leech = 1.8, crit = 1.3 } },
+    { id = "ringstars", base = "ring", name = { "별의 고리", "Ring of Stars" }, minLvl = 45,
+      stats = { crit = 1.6, mf = 1.8, flatDmg = 1.8 }, flat = { allStats = 15 } },
+    { id = "volcanoheart", base = "chest", name = { "화산심장", "Volcano Heart" }, minLvl = 38,
+      stats = { life = 2.0, resFire = 2.0, thorns = 2.5, armorPct = 1.6 } },
+    { id = "stormguide", base = "staff", name = { "폭풍 인도자", "Stormguide" }, minLvl = 42,
+      stats = { dmgPct = 1.6, addLight = 2.5, mana = 1.6 }, flat = { skills = 2 } },
+    { id = "nighthunter", base = "helm", name = { "밤 사냥꾼의 두건", "Nighthunter's Cowl" }, minLvl = 33,
+      stats = { agility = 1.8, life = 1.5, acc = 1.8, mf = 1.5 } },
+    { id = "reapertouch", base = "gloves", name = { "수확자의 손길", "Reaper's Touch" }, minLvl = 36,
+      stats = { haste = 1.7, crit = 1.6, flatDmg = 2.0 }, flat = { manaOnKill = 8 } },
+    { id = "hungeraegis", base = "shield", name = { "굶주린 방벽", "Hungering Aegis" }, minLvl = 44,
+      stats = { block = 1.8, life = 1.8, lifeRegen = 2.5, armorPct = 1.6 } },
+    { id = "lastember", base = "wand", name = { "마지막 불씨", "The Last Ember" }, minLvl = 50,
+      stats = { dmgPct = 1.9, addFire = 2.5, spirit = 1.8 }, flat = { explodeOnKill = 20, skills = 2 } },
+    { id = "endlessroad", base = "boots", name = { "끝없는 길", "The Endless Road" }, minLvl = 30,
+      stats = { moveSpeed = 1.9, mf = 2.0, gf = 2.0, life = 1.4 } },
+    { id = "erosion", base = "belt", name = { "침식의 띠", "Girdle of Erosion" }, minLvl = 40,
+      stats = { life = 1.6, resAll = 1.5, vigor = 1.8, gf = 1.6 } },
+    { id = "twinthorn", base = "quiver", name = { "쌍둥이 가시 화살통", "Twinthorn Quiver" }, minLvl = 36,
+      stats = { crit = 1.6, haste = 1.5 }, flat = { extraProj = 1 } },
+    { id = "radiance", base = "tome", name = { "광휘의 서", "Tome of Radiance" }, minLvl = 38,
+      stats = { spirit = 2.0, mana = 1.8, manaRegen = 1.6 }, flat = { skills = 2, manaOnKill = 10 } },
 }
+
+-- Sets: every piece has fixed stats like a legendary; wearing more pieces adds the bonuses.
+ns.SETS = {
+    dawnwatch = { name = { "새벽 파수꾼", "Dawnwatch" }, minLvl = 12,
+        pieces = {
+            { base = "helm",   name = { "새벽 파수꾼의 투구", "Dawnwatch Helm" },      stats = { life = 1.5, armorPct = 1.4, resAll = 1.3 } },
+            { base = "chest",  name = { "새벽 파수꾼의 흉갑", "Dawnwatch Cuirass" },   stats = { life = 1.7, armorPct = 1.5, vigor = 1.5 } },
+            { base = "gloves", name = { "새벽 파수꾼의 장갑", "Dawnwatch Gauntlets" }, stats = { armorPct = 1.4, acc = 1.5, flatDmg = 1.5 } },
+            { base = "boots",  name = { "새벽 파수꾼의 장화", "Dawnwatch Greaves" },   stats = { moveSpeed = 1.3, armorPct = 1.4, life = 1.4 } },
+        },
+        bonus = { [2] = { lifePct = 15 }, [3] = { resAll = 20, armorPct = 40 }, [4] = { dmgPct = 40, skills = 2 } } },
+    corsair = { name = { "해적왕의 유산", "Corsair's Legacy" }, minLvl = 18, class = "vanguard",
+        pieces = {
+            { base = "sword",  name = { "해적왕의 군도", "Corsair's Cutlass" },  stats = { dmgPct = 1.5, leech = 1.5, might = 1.5 } },
+            { base = "shield", name = { "해적왕의 방패", "Corsair's Buckler" },  stats = { block = 1.5, armorPct = 1.5, life = 1.4 } },
+            { base = "belt",   name = { "해적왕의 띠", "Corsair's Sash" },       stats = { might = 1.6, life = 1.5, gf = 1.5 } },
+            { base = "amulet", name = { "해적왕의 나침반", "Corsair's Compass" }, stats = { crit = 1.5, flatDmg = 1.6, mf = 1.4 } },
+        },
+        bonus = { [2] = { armorPct = 30, block = 8 }, [3] = { dmgPct = 35, leech = 3 }, [4] = { skills = 2, lifePct = 20, dmgPct = 25 } } },
+    cindersage = { name = { "잿불 현자", "Cinder Sage" }, minLvl = 18, class = "ember",
+        pieces = {
+            { base = "wand", name = { "잿불 현자의 지휘봉", "Cinder Sage's Baton" }, stats = { dmgPct = 1.5, addFire = 1.8, spirit = 1.5 } },
+            { base = "tome", name = { "잿불 현자의 경전", "Cinder Sage's Canon" },   stats = { mana = 1.6, manaRegen = 1.5, spirit = 1.5 } },
+            { base = "helm", name = { "잿불 현자의 관", "Cinder Sage's Circlet" },   stats = { mana = 1.5, life = 1.4, resAll = 1.3 } },
+            { base = "ring", name = { "잿불 현자의 인장", "Cinder Sage's Signet" },  stats = { crit = 1.5, addLight = 1.6, manaRegen = 1.4 } },
+        },
+        bonus = { [2] = { manaPct = 25, manaRegenPct = 40 }, [3] = { elemPct = 45 }, [4] = { skills = 3, elemPct = 30 } } },
+    shadehunter = { name = { "그림자 사냥꾼", "Shadehunter" }, minLvl = 18, class = "stalker",
+        pieces = {
+            { base = "bow",    name = { "그림자 사냥꾼의 활", "Shadehunter's Bow" },       stats = { dmgPct = 1.5, crit = 1.5, agility = 1.5 } },
+            { base = "quiver", name = { "그림자 사냥꾼의 화살통", "Shadehunter's Quiver" }, stats = { haste = 1.4, crit = 1.4, agility = 1.4 } },
+            { base = "gloves", name = { "그림자 사냥꾼의 장갑", "Shadehunter's Grips" },   stats = { haste = 1.5, acc = 1.6, flatDmg = 1.5 } },
+            { base = "boots",  name = { "그림자 사냥꾼의 장화", "Shadehunter's Treads" },  stats = { moveSpeed = 1.5, eva = 1.6, life = 1.3 } },
+        },
+        bonus = { [2] = { haste = 15 }, [3] = { crit = 10, extraProj = 1 }, [4] = { skills = 2, pierce = 50, dmgPct = 30 } } },
+    wanderer = { name = { "행운의 방랑자", "Fortune's Wanderer" }, minLvl = 25,
+        pieces = {
+            { base = "amulet", name = { "방랑자의 부적", "Wanderer's Charm" },  stats = { mf = 1.8, life = 1.4, resAll = 1.3 } },
+            { base = "ring",   name = { "방랑자의 반지", "Wanderer's Band" },   stats = { mf = 1.6, gf = 1.6, flatDmg = 1.4 } },
+            { base = "belt",   name = { "방랑자의 허리끈", "Wanderer's Cord" }, stats = { gf = 1.8, life = 1.5, vigor = 1.4 } },
+            { base = "boots",  name = { "방랑자의 신", "Wanderer's Soles" },    stats = { moveSpeed = 1.6, mf = 1.5, gf = 1.5 } },
+        },
+        bonus = { [2] = { mf = 60 }, [3] = { gf = 120, moveSpeed = 10 }, [4] = { allStats = 25, mf = 40 } } },
+}
+ns.SET_ORDER = { "dawnwatch", "corsair", "cindersage", "shadehunter", "wanderer" }
+ns.SET_HEX = "00e69a"
+ns.SET_COLOR = { 0, 0.9, 0.6 }
 
 ---------------------------------------------------------------------------
 -- World: acts, zones, quests
 ---------------------------------------------------------------------------
--- Tilesets name a ground texture and a tint; see Art.lua.
+-- Zone shorthand: id, names, generator, look (see TileMap.lua), monsters, extras.
+local function Z(id, ko, en, gen, look, monsters, extra)
+    local z = { id = id, name = { ko, en }, gen = gen, tiles = look, monsters = monsters }
+    if extra then for k, v in pairs(extra) do z[k] = v end end
+    return z
+end
+-- Quest shorthand.
+local function Q(id, qtype, zone, ko, en, dko, den, reward, extra)
+    local q = { id = id, type = qtype, zone = zone, name = { ko, en }, desc = { dko, den }, reward = reward }
+    if extra then for k, v in pairs(extra) do q[k] = v end end
+    return q
+end
+
 ns.ACTS = {
     {
         name = { "제1막: 소금 해안", "Act I: The Salt Coast" },
         town = { name = { "조류항", "Tidehaven" }, tiles = "town_coast" },
         questNpc = { "등대지기 마렌", "Keeper Maren" }, vendorNpc = { "행상 토빈", "Tobin the Chandler" },
         zones = {
-            { id = "a1z1", name = { "난파선 해변", "Wreck Shore" }, gen = "field", level = 1, tiles = "shore", monsters = { "drowned", "crab", "reaver" } },
-            { id = "a1z2", name = { "소금 습지", "Salt Marsh" }, gen = "field", level = 3, tiles = "marsh", pits = 2, monsters = { "drowned", "crab", "hexer", "husk" } },
-            { id = "a1z3", name = { "밀수꾼 동굴", "Smugglers' Grotto" }, gen = "cave", level = 5, tiles = "grotto", monsters = { "reaver", "hexer", "husk", "hulk" } },
-            { id = "a1z4", name = { "가라앉은 등대", "Sunken Lighthouse" }, gen = "rooms", level = 7, tiles = "lighthouse", monsters = { "drowned", "hexer", "hulk", "reaver" }, boss = "brine" },
+            Z("a1z1", "난파선 해변", "Wreck Shore", "field", "shore", { "drowned", "crab", "reaver" }),
+            Z("a1z2", "소금 습지", "Salt Marsh", "field", "marsh", { "drowned", "crab", "hexer", "husk" }, { pits = 2 }),
+            Z("a1z3", "갈매기 절벽", "Gull Cliffs", "field", "cliffs", { "crab", "reaver", "hexer" }),
+            Z("a1z4", "밀수꾼 동굴", "Smugglers' Grotto", "cave", "grotto", { "reaver", "hexer", "husk", "hulk" }),
+            Z("a1z5", "조수 웅덩이 동굴", "Tidepool Caverns", "cave", "tidepool", { "crab", "drowned", "husk", "hulk" }),
+            Z("a1z6", "침수된 지하실", "Flooded Cellars", "rooms", "cellar", { "drowned", "hexer", "reaver" }),
+            Z("a1z7", "등대 하층", "Lighthouse Depths", "rooms", "lighthouse", { "drowned", "hexer", "hulk", "husk" }),
+            Z("a1z8", "가라앉은 등대", "Sunken Lighthouse", "rooms", "lighthouse", { "drowned", "hexer", "hulk", "reaver" }, { boss = "brine" }),
         },
         quests = {
-            { id = "a1q1", type = "kill", zone = "a1z1", count = 20, name = { "해변 정리", "Clearing the Shore" },
-              desc = { "난파선 해변에서 괴물 20마리를 처치하세요.", "Slay 20 monsters on the Wreck Shore." }, reward = { gold = 120 } },
-            { id = "a1q2", type = "fetch", zone = "a1z2", item = { "금 간 등대 렌즈", "Cracked Beacon Lens" }, name = { "등대지기의 렌즈", "The Keeper's Lens" },
-              desc = { "소금 습지 어딘가의 상자에서 등대 렌즈를 찾아오세요.", "Recover the beacon lens from a chest somewhere in the Salt Marsh." }, reward = { skill = 1 } },
-            { id = "a1q3", type = "named", zone = "a1z3", base = "hulk", mods = { "swift", "vampiric" }, target = { "갈고리손 바르도", "Hookhand Bardo" }, name = { "밀수꾼 두목", "The Smuggler King" },
-              desc = { "밀수꾼 동굴에 숨은 갈고리손 바르도를 처치하세요.", "Slay Hookhand Bardo in the Smugglers' Grotto." }, reward = { stat = 5 } },
-            { id = "a1q4", type = "boss", zone = "a1z4", boss = "brine", name = { "익사한 선장", "The Drowned Captain" },
-              desc = { "가라앉은 등대 깊은 곳의 선장 브라인을 처치하세요.", "Slay Captain Brine deep in the Sunken Lighthouse." }, reward = { item = 3, gold = 300 } },
+            Q("a1q1", "kill", "a1z1", "해변 정리", "Clearing the Shore",
+                "난파선 해변에서 괴물 25마리를 처치하세요.", "Slay 25 monsters on the Wreck Shore.", { gold = 120 }, { count = 25 }),
+            Q("a1q2", "fetch", "a1z2", "등대지기의 렌즈", "The Keeper's Lens",
+                "소금 습지 어딘가의 상자에서 등대 렌즈를 찾아오세요.", "Recover the beacon lens from a chest somewhere in the Salt Marsh.", { skill = 1 },
+                { item = { "금 간 등대 렌즈", "Cracked Beacon Lens" } }),
+            Q("a1q3", "named", "a1z4", "밀수꾼 두목", "The Smuggler King",
+                "밀수꾼 동굴에 숨은 갈고리손 바르도를 처치하세요.", "Slay Hookhand Bardo in the Smugglers' Grotto.", { stat = 5 },
+                { base = "hulk", mods = { "swift", "vampiric" }, target = { "갈고리손 바르도", "Hookhand Bardo" } }),
+            Q("a1q4", "kill", "a1z5", "웅덩이 소탕", "Draining the Pools",
+                "조수 웅덩이 동굴에서 괴물 40마리를 처치하세요.", "Slay 40 monsters in the Tidepool Caverns.", { gold = 250, item = 2 }, { count = 40 }),
+            Q("a1q5", "named", "a1z7", "익사한 항해사", "The Drowned Mate",
+                "등대 하층을 떠도는 일등 항해사 코르빈을 처치하세요.", "Slay First Mate Corvin in the Lighthouse Depths.", { skill = 1 },
+                { base = "drowned", mods = { "chilling", "frenzied" }, target = { "일등 항해사 코르빈", "First Mate Corvin" } }),
+            Q("a1q6", "boss", "a1z8", "익사한 선장", "The Drowned Captain",
+                "가라앉은 등대 깊은 곳의 선장 브라인을 처치하세요.", "Slay Captain Brine deep in the Sunken Lighthouse.", { item = 3, gold = 400 },
+                { boss = "brine" }),
         },
     },
     {
@@ -458,20 +576,31 @@ ns.ACTS = {
         town = { name = { "화롯골", "Hearthhollow" }, tiles = "town_snow" },
         questNpc = { "장로 이바르", "Elder Ivar" }, vendorNpc = { "모피상 헬가", "Helga the Furrier" },
         zones = {
-            { id = "a2z1", name = { "눈보라 고개", "Whiteout Pass" }, gen = "field", level = 9, tiles = "snow", monsters = { "wolf", "wight", "hunter" } },
-            { id = "a2z2", name = { "얼어붙은 호수", "The Frozen Mere" }, gen = "field", level = 11, tiles = "ice", pits = 2, monsters = { "wolf", "hunter", "caller", "wight" } },
-            { id = "a2z3", name = { "수정 광산", "Crystal Delve" }, gen = "cave", level = 13, tiles = "crystal", monsters = { "skitter", "wight", "caller", "mauler" } },
-            { id = "a2z4", name = { "빙하 성채", "Glacier Keep" }, gen = "rooms", level = 15, tiles = "keep", monsters = { "wight", "hunter", "mauler", "skitter" }, boss = "jorn" },
+            Z("a2z1", "눈보라 고개", "Whiteout Pass", "field", "snow", { "wolf", "wight", "hunter" }),
+            Z("a2z2", "얼어붙은 호수", "The Frozen Mere", "field", "ice", { "wolf", "hunter", "caller", "wight" }, { pits = 2 }),
+            Z("a2z3", "늑대 이빨 능선", "Wolfsfang Ridge", "field", "ridge", { "wolf", "hunter", "mauler" }),
+            Z("a2z4", "수정 광산", "Crystal Delve", "cave", "crystal", { "skitter", "wight", "caller", "mauler" }),
+            Z("a2z5", "서리 동굴", "Rimecavern", "cave", "rimecave", { "skitter", "wolf", "caller" }),
+            Z("a2z6", "얼음 납골당", "Ice Ossuary", "rooms", "ossuary", { "wight", "caller", "skitter" }),
+            Z("a2z7", "성채 외곽", "The Outer Keep", "rooms", "keep", { "wight", "hunter", "mauler" }),
+            Z("a2z8", "빙하 성채", "Glacier Keep", "rooms", "keep", { "wight", "hunter", "mauler", "skitter" }, { boss = "jorn" }),
         },
         quests = {
-            { id = "a2q1", type = "kill", zone = "a2z1", count = 25, name = { "무리 솎아내기", "Thinning the Pack" },
-              desc = { "눈보라 고개에서 괴물 25마리를 처치하세요.", "Slay 25 monsters in Whiteout Pass." }, reward = { gold = 400 } },
-            { id = "a2q2", type = "fetch", zone = "a2z2", item = { "꺼지지 않는 숯", "The Undying Coal" }, name = { "꺼지지 않는 숯", "The Undying Coal" },
-              desc = { "얼어붙은 호수의 상자에서 꺼지지 않는 숯을 찾아오세요.", "Recover the Undying Coal from a chest on the Frozen Mere." }, reward = { skill = 1 } },
-            { id = "a2q3", type = "named", zone = "a2z3", base = "skitter", mods = { "chilling", "stoneskin" }, target = { "수정 여왕 실리스", "Silith the Crystal Matriarch" }, name = { "수정 여왕", "The Crystal Matriarch" },
-              desc = { "수정 광산의 수정 여왕 실리스를 처치하세요.", "Slay Silith in the Crystal Delve." }, reward = { stat = 5 } },
-            { id = "a2q4", type = "boss", zone = "a2z4", boss = "jorn", name = { "빙하에 묶인 자", "The Glacier-Bound" },
-              desc = { "빙하 성채의 요른을 처치하세요.", "Slay Jorn in Glacier Keep." }, reward = { item = 3, gold = 900 } },
+            Q("a2q1", "kill", "a2z1", "무리 솎아내기", "Thinning the Pack",
+                "눈보라 고개에서 괴물 35마리를 처치하세요.", "Slay 35 monsters in Whiteout Pass.", { gold = 500 }, { count = 35 }),
+            Q("a2q2", "fetch", "a2z2", "꺼지지 않는 숯", "The Undying Coal",
+                "얼어붙은 호수의 상자에서 꺼지지 않는 숯을 찾아오세요.", "Recover the Undying Coal from a chest on the Frozen Mere.", { skill = 1 },
+                { item = { "꺼지지 않는 숯", "The Undying Coal" } }),
+            Q("a2q3", "named", "a2z4", "수정 여왕", "The Crystal Matriarch",
+                "수정 광산의 수정 여왕 실리스를 처치하세요.", "Slay Silith in the Crystal Delve.", { stat = 5 },
+                { base = "skitter", mods = { "chilling", "stoneskin" }, target = { "수정 여왕 실리스", "Silith the Crystal Matriarch" } }),
+            Q("a2q4", "kill", "a2z5", "서리 굴 정화", "Clearing the Rime",
+                "서리 동굴에서 괴물 45마리를 처치하세요.", "Slay 45 monsters in Rimecavern.", { gold = 900, item = 3 }, { count = 45 }),
+            Q("a2q5", "fetch", "a2z6", "선조의 뿔피리", "The Ancestors' Horn",
+                "얼음 납골당의 상자에서 선조의 뿔피리를 찾아오세요.", "Recover the Ancestors' Horn from a chest in the Ice Ossuary.", { skill = 1 },
+                { item = { "선조의 뿔피리", "Ancestors' Horn" } }),
+            Q("a2q6", "boss", "a2z8", "빙하에 묶인 자", "The Glacier-Bound",
+                "빙하 성채의 요른을 처치하세요.", "Slay Jorn in Glacier Keep.", { item = 3, gold = 1500 }, { boss = "jorn" }),
         },
     },
     {
@@ -479,20 +608,31 @@ ns.ACTS = {
         town = { name = { "포자 장터", "Sporemarket" }, tiles = "town_moss" },
         questNpc = { "약초꾼 넬", "Nell the Herbalist" }, vendorNpc = { "두꺼비 상인 구름", "Gurm the Toadmonger" },
         zones = {
-            { id = "a3z1", name = { "버섯 숲", "Toadstool Wood" }, gen = "field", level = 17, tiles = "fungal", monsters = { "shambler", "grub", "spitter" } },
-            { id = "a3z2", name = { "발광 동굴", "Glowmoss Caverns" }, gen = "cave", level = 19, tiles = "glow", monsters = { "grub", "spitter", "burstcap", "priest" } },
-            { id = "a3z3", name = { "썩은 뿌리길", "The Rotroot Warrens" }, gen = "rooms", level = 21, tiles = "root", monsters = { "shambler", "priest", "burstcap", "behemoth" } },
-            { id = "a3z4", name = { "균왕의 정원", "The Sporelord's Garden" }, gen = "cave", level = 23, tiles = "garden", monsters = { "shambler", "spitter", "behemoth", "priest" }, boss = "mykarr" },
+            Z("a3z1", "버섯 숲", "Toadstool Wood", "field", "fungal", { "shambler", "grub", "spitter" }),
+            Z("a3z2", "늪지 균사밭", "Mirefungus Fen", "field", "fen", { "shambler", "grub", "burstcap", "spitter" }, { pits = 2 }),
+            Z("a3z3", "발광 동굴", "Glowmoss Caverns", "cave", "glow", { "grub", "spitter", "burstcap", "priest" }),
+            Z("a3z4", "포자 굴", "Spore Burrows", "cave", "burrow", { "grub", "burstcap", "behemoth" }),
+            Z("a3z5", "썩은 뿌리길", "The Rotroot Warrens", "rooms", "root", { "shambler", "priest", "burstcap", "behemoth" }),
+            Z("a3z6", "뿌리 지하묘", "Root Catacombs", "rooms", "catacomb", { "shambler", "priest", "spitter" }),
+            Z("a3z7", "균사 심부", "The Mycelial Heart", "cave", "heart", { "spitter", "behemoth", "priest", "burstcap" }),
+            Z("a3z8", "균왕의 정원", "The Sporelord's Garden", "cave", "garden", { "shambler", "spitter", "behemoth", "priest" }, { boss = "mykarr" }),
         },
         quests = {
-            { id = "a3q1", type = "kill", zone = "a3z1", count = 30, name = { "포자 정화", "Spore Purge" },
-              desc = { "버섯 숲에서 괴물 30마리를 처치하세요.", "Slay 30 monsters in Toadstool Wood." }, reward = { gold = 1200 } },
-            { id = "a3q2", type = "fetch", zone = "a3z2", item = { "빛나는 균핵", "Glowing Sclerotium" }, name = { "빛나는 균핵", "The Glowing Sclerotium" },
-              desc = { "발광 동굴의 상자에서 빛나는 균핵을 찾아오세요.", "Recover the Glowing Sclerotium from a chest in the Glowmoss Caverns." }, reward = { skill = 1 } },
-            { id = "a3q3", type = "named", zone = "a3z3", base = "behemoth", mods = { "thorned", "frenzied" }, target = { "뿌리 파수꾼 오르그", "Org, Warden of Roots" }, name = { "뿌리의 파수꾼", "Warden of Roots" },
-              desc = { "썩은 뿌리길의 뿌리 파수꾼 오르그를 처치하세요.", "Slay Org in the Rotroot Warrens." }, reward = { stat = 5 } },
-            { id = "a3q4", type = "boss", zone = "a3z4", boss = "mykarr", name = { "균왕", "The Sporelord" },
-              desc = { "균왕의 정원에서 미카르를 처치하세요.", "Slay Mykarr in the Sporelord's Garden." }, reward = { item = 3, gold = 2500 } },
+            Q("a3q1", "kill", "a3z1", "포자 정화", "Spore Purge",
+                "버섯 숲에서 괴물 40마리를 처치하세요.", "Slay 40 monsters in Toadstool Wood.", { gold = 1800 }, { count = 40 }),
+            Q("a3q2", "fetch", "a3z3", "빛나는 균핵", "The Glowing Sclerotium",
+                "발광 동굴의 상자에서 빛나는 균핵을 찾아오세요.", "Recover the Glowing Sclerotium from a chest in the Glowmoss Caverns.", { skill = 1 },
+                { item = { "빛나는 균핵", "Glowing Sclerotium" } }),
+            Q("a3q3", "named", "a3z4", "굴의 어미", "Mother of the Burrow",
+                "포자 굴의 어미벌레 그룰라를 처치하세요.", "Slay Grulla the Broodmother in the Spore Burrows.", { stat = 5 },
+                { base = "behemoth", mods = { "vampiric", "swift" }, target = { "어미벌레 그룰라", "Grulla the Broodmother" } }),
+            Q("a3q4", "kill", "a3z5", "뿌리길 소탕", "Cutting the Roots",
+                "썩은 뿌리길에서 괴물 50마리를 처치하세요.", "Slay 50 monsters in the Rotroot Warrens.", { gold = 3000, item = 3 }, { count = 50 }),
+            Q("a3q5", "named", "a3z7", "뿌리의 파수꾼", "Warden of Roots",
+                "균사 심부의 뿌리 파수꾼 오르그를 처치하세요.", "Slay Org, Warden of Roots, in the Mycelial Heart.", { skill = 1 },
+                { base = "behemoth", mods = { "thorned", "frenzied" }, target = { "뿌리 파수꾼 오르그", "Org, Warden of Roots" } }),
+            Q("a3q6", "boss", "a3z8", "균왕", "The Sporelord",
+                "균왕의 정원에서 미카르를 처치하세요.", "Slay Mykarr in the Sporelord's Garden.", { item = 3, gold = 5000 }, { boss = "mykarr" }),
         },
     },
     {
@@ -500,43 +640,119 @@ ns.ACTS = {
         town = { name = { "마지막 등불", "Last Lantern" }, tiles = "town_ash" },
         questNpc = { "등불지기 오렌", "Lampwright Oren" }, vendorNpc = { "잿빛 대장장이 카라", "Kara Ashforge" },
         zones = {
-            { id = "a4z1", name = { "재의 평원", "Cinder Flats" }, gen = "field", level = 25, tiles = "cinder", monsters = { "legion", "cinderbat", "voidarcher" } },
-            { id = "a4z2", name = { "흑요석 회랑", "Obsidian Galleries" }, gen = "rooms", level = 27, tiles = "obsidian", monsters = { "legion", "acolyte", "voidhound", "cinderbat" } },
-            { id = "a4z3", name = { "공허의 균열", "The Void Rift" }, gen = "cave", level = 29, tiles = "rift", monsters = { "voidarcher", "acolyte", "voidhound", "colossus" } },
-            { id = "a4z4", name = { "일식의 제단", "Altar of the Eclipse" }, gen = "rooms", level = 31, tiles = "altar", monsters = { "legion", "acolyte", "colossus", "voidhound" }, boss = "umbrael" },
+            Z("a4z1", "재의 평원", "Cinder Flats", "field", "cinder", { "legion", "cinderbat", "voidarcher" }),
+            Z("a4z2", "불탄 숲", "The Charred Wood", "field", "charred", { "cinderbat", "voidarcher", "voidhound" }),
+            Z("a4z3", "흑요석 회랑", "Obsidian Galleries", "rooms", "obsidian", { "legion", "acolyte", "voidhound", "cinderbat" }),
+            Z("a4z4", "잿더미 광산", "Ashpit Mines", "cave", "ashpit", { "legion", "cinderbat", "colossus" }),
+            Z("a4z5", "공허의 균열", "The Void Rift", "cave", "rift", { "voidarcher", "acolyte", "voidhound", "colossus" }),
+            Z("a4z6", "그을린 성소", "Scorched Sanctum", "rooms", "sanctum", { "legion", "acolyte", "colossus" }),
+            Z("a4z7", "일식의 계단", "The Eclipse Stair", "rooms", "stair", { "acolyte", "voidhound", "voidarcher", "colossus" }),
+            Z("a4z8", "일식의 제단", "Altar of the Eclipse", "rooms", "altar", { "legion", "acolyte", "colossus", "voidhound" }, { boss = "umbrael" }),
         },
         quests = {
-            { id = "a4q1", type = "kill", zone = "a4z1", count = 35, name = { "재의 군단", "The Ashen Legion" },
-              desc = { "재의 평원에서 괴물 35마리를 처치하세요.", "Slay 35 monsters on the Cinder Flats." }, reward = { gold = 4000 } },
-            { id = "a4q2", type = "fetch", zone = "a4z2", item = { "태양의 파편", "Shard of the Sun" }, name = { "태양의 파편", "Shard of the Sun" },
-              desc = { "흑요석 회랑의 상자에서 태양의 파편을 찾아오세요.", "Recover the Shard of the Sun from a chest in the Obsidian Galleries." }, reward = { skill = 1 } },
-            { id = "a4q3", type = "named", zone = "a4z3", base = "colossus", mods = { "burning", "shocking" }, target = { "공허의 전령 넥스", "Nex, Herald of the Void" }, name = { "공허의 전령", "Herald of the Void" },
-              desc = { "공허의 균열에서 전령 넥스를 처치하세요.", "Slay Nex in the Void Rift." }, reward = { stat = 5 } },
-            { id = "a4q4", type = "boss", zone = "a4z4", boss = "umbrael", name = { "꺼진 태양", "The Dead Sun" },
-              desc = { "일식의 제단에서 움브라엘을 처치하고 태양을 되찾으세요.", "Slay Umbrael at the Altar of the Eclipse and rekindle the sun." }, reward = { item = 4, gold = 8000 } },
+            Q("a4q1", "kill", "a4z1", "재의 군단", "The Ashen Legion",
+                "재의 평원에서 괴물 45마리를 처치하세요.", "Slay 45 monsters on the Cinder Flats.", { gold = 6000 }, { count = 45 }),
+            Q("a4q2", "fetch", "a4z3", "태양의 파편", "Shard of the Sun",
+                "흑요석 회랑의 상자에서 태양의 파편을 찾아오세요.", "Recover the Shard of the Sun from a chest in the Obsidian Galleries.", { skill = 1 },
+                { item = { "태양의 파편", "Shard of the Sun" } }),
+            Q("a4q3", "named", "a4z4", "광산 감독관", "The Pit Overseer",
+                "잿더미 광산의 감독관 바르그를 처치하세요.", "Slay Overseer Varg in the Ashpit Mines.", { stat = 5 },
+                { base = "legion", mods = { "burning", "stoneskin" }, target = { "감독관 바르그", "Overseer Varg" } }),
+            Q("a4q4", "named", "a4z5", "공허의 전령", "Herald of the Void",
+                "공허의 균열에서 전령 넥스를 처치하세요.", "Slay Nex in the Void Rift.", { gold = 9000, item = 3 },
+                { base = "colossus", mods = { "burning", "shocking" }, target = { "공허의 전령 넥스", "Nex, Herald of the Void" } }),
+            Q("a4q5", "kill", "a4z7", "계단의 수호자들", "Guardians of the Stair",
+                "일식의 계단에서 괴물 55마리를 처치하세요.", "Slay 55 monsters on the Eclipse Stair.", { skill = 1 }, { count = 55 }),
+            Q("a4q6", "boss", "a4z8", "꺼진 태양", "The Dead Sun",
+                "일식의 제단에서 움브라엘을 처치하세요.", "Slay Umbrael at the Altar of the Eclipse.", { item = 4, gold = 15000 }, { boss = "umbrael" }),
+        },
+    },
+    {
+        name = { "제5막: 별 없는 봉우리", "Act V: The Starless Peak" },
+        town = { name = { "별지기 야영지", "Stargazer Camp" }, tiles = "town_peak" },
+        questNpc = { "별지기 일사", "Ilsa the Stargazer" }, vendorNpc = { "떠돌이 장인 도란", "Doran the Tinker" },
+        zones = {
+            Z("a5z1", "별 없는 비탈", "The Starless Slope", "field", "slope", { "starwraith", "swarmling", "marksman" }),
+            Z("a5z2", "얼어붙은 폭포", "The Frozen Falls", "field", "falls", { "swarmling", "marksman", "gloomcharger" }, { pits = 2 }),
+            Z("a5z3", "바람골", "Windscar Hollow", "cave", "windscar", { "starwraith", "swarmling", "hierophant" }),
+            Z("a5z4", "무너진 관측소", "The Ruined Observatory", "rooms", "observatory", { "starwraith", "marksman", "hierophant", "titan" }),
+            Z("a5z5", "공허 설원", "Voidsnow Fields", "field", "voidsnow", { "gloomcharger", "marksman", "titan" }),
+            Z("a5z6", "심연 동굴", "Abyssal Hollows", "cave", "hollows", { "swarmling", "gloomcharger", "hierophant", "titan" }),
+            Z("a5z7", "빛 없는 회랑", "The Lightless Halls", "rooms", "lightless", { "starwraith", "hierophant", "titan", "gloomcharger" }),
+            Z("a5z8", "첫 불꽃의 정상", "Summit of the First Flame", "rooms", "summit", { "starwraith", "hierophant", "titan", "marksman" }, { boss = "nocturne" }),
+        },
+        quests = {
+            Q("a5q1", "kill", "a5z1", "비탈을 오르다", "The Ascent",
+                "별 없는 비탈에서 괴물 50마리를 처치하세요.", "Slay 50 monsters on the Starless Slope.", { gold = 20000 }, { count = 50 }),
+            Q("a5q2", "fetch", "a5z2", "얼음 속의 별도", "The Frozen Star Chart",
+                "얼어붙은 폭포의 상자에서 별 지도를 찾아오세요.", "Recover the star chart from a chest at the Frozen Falls.", { skill = 1 },
+                { item = { "얼어붙은 별 지도", "Frozen Star Chart" } }),
+            Q("a5q3", "named", "a5z4", "미친 천문학자", "The Mad Astronomer",
+                "무너진 관측소의 천문학자 벨란을 처치하세요.", "Slay Velan the Astronomer in the Ruined Observatory.", { stat = 5 },
+                { base = "hierophant", mods = { "shocking", "swift" }, target = { "천문학자 벨란", "Velan the Astronomer" } }),
+            Q("a5q4", "kill", "a5z5", "공허 설원 횡단", "Crossing the Voidsnow",
+                "공허 설원에서 괴물 60마리를 처치하세요.", "Slay 60 monsters in the Voidsnow Fields.", { gold = 30000, item = 4 }, { count = 60 }),
+            Q("a5q5", "named", "a5z7", "빛을 지키던 자", "The Last Lightwarden",
+                "빛 없는 회랑의 타락한 수호자 세렌을 처치하세요.", "Slay Seren the Fallen Warden in the Lightless Halls.", { skill = 1 },
+                { base = "titan", mods = { "stoneskin", "vampiric" }, target = { "타락한 수호자 세렌", "Seren the Fallen Warden" } }),
+            Q("a5q6", "boss", "a5z8", "첫 불꽃", "The First Flame",
+                "정상에서 빛을 삼킨 자 녹턴을 처치하고 첫 불꽃을 되살리세요.", "Slay Nocturne the Light-Eater at the summit and rekindle the First Flame.",
+                { item = 5, gold = 50000 }, { boss = "nocturne" }),
         },
     },
 }
+ns.FINAL_BOSS = "nocturne"
 
-ns.ZONES, ns.QUESTS, ns.QUEST_ORDER = {}, {}, {}
+ns.ZONES, ns.QUESTS, ns.QUEST_ORDER, ns.ZONE_ORDER = {}, {}, {}, {}
+ns.ALL_WAYS, ns.ALL_DONE = {}, {}
 for ai, act in ipairs(ns.ACTS) do
     act.index = ai
     for zi, z in ipairs(act.zones) do
         z.act, z.index = ai, zi
+        z.order = #ns.ZONE_ORDER + 1
         ns.ZONES[z.id] = z
+        ns.ZONE_ORDER[z.order] = z
+        ns.ALL_WAYS[z.id] = true
     end
     for qi, q in ipairs(act.quests) do
         q.act, q.index = ai, qi
         ns.QUESTS[q.id] = q
         ns.QUEST_ORDER[#ns.QUEST_ORDER + 1] = q.id
+        ns.ALL_DONE[q.id] = 3
     end
 end
 
 ---------------------------------------------------------------------------
--- Shared formulas
+-- Difficulty and shared formulas
 ---------------------------------------------------------------------------
-function ns.XpForLevel(l)
-    return floor(70 * l + 24 * l * l + 1.0 * l * l * l)
+-- Three campaign difficulties, then endless Abyss tiers (difficulty 4 = tier 1, and so on).
+-- base / step give each zone's monster level from its place in the campaign.
+ns.DIFFICULTIES = {
+    { name = { "보통", "Normal" },  base = 1,  step = 1.13, res = 0,   hp = 1.0, dmg = 1.0,  xp = 1.0, mf = 0, packs = 0 },
+    { name = { "숙련", "Veteran" }, base = 42, step = 0.72, res = -25, hp = 1.3, dmg = 1.15, xp = 1.1, mf = 0, packs = 2 },
+    { name = { "고난", "Torment" }, base = 68, step = 0.62, res = -50, hp = 1.7, dmg = 1.3,  xp = 1.2, mf = 0, packs = 4 },
+}
+local abyssCache = {}
+function ns.Difficulty(d)
+    d = d or 1
+    if d <= 3 then return ns.DIFFICULTIES[d] end
+    local D = abyssCache[d]
+    if not D then
+        local t = d - 3
+        D = {
+            name = { "심연 " .. t .. "단계", "Abyss " .. t }, tier = t,
+            base = 92 + 2 * t, step = 0.05, res = -50 - min(40, 2 * t),
+            hp = 1.7 * 1.2 ^ t, dmg = 1.3 * 1.11 ^ t, xp = 1.2 + 0.1 * t, mf = 15 * t,
+            packs = 5 + min(5, floor(t / 2)), abyss = true,
+        }
+        abyssCache[d] = D
+    end
+    return D
+end
+
+function ns.ZoneLevel(zone, difficulty)
+    local D = ns.Difficulty(difficulty)
+    return floor(D.base + D.step * (zone.order - 1))
 end
 
 function ns.MonsterLife(l)  return 25 + 12.5 * l + 1.25 * l * l end
@@ -545,6 +761,14 @@ function ns.MonsterXp(l)    return 10 + 5 * l + 0.5 * l * l end
 function ns.WeaponDamage(l) return 4 + 1.9 * l + 0.035 * l * l end
 function ns.ArmorValue(l)   return 5 + 2.4 * l + 0.02 * l * l end
 
-function ns.ZoneLevel(zone, difficulty)
-    return zone.level + ns.DIFFICULTIES[difficulty or 1].lvl
+-- Experience for the next level, expressed as a number of same-level kills that grows with level.
+-- The last levels are a long haul on purpose: the cap is a goal for the endgame, not for the campaign.
+function ns.KillsForLevel(l)
+    local k = 14 + 5.4 * l + 0.6 * l * l
+    if l > 90 then k = k + 900 * (l - 90) * (l - 90) end
+    return k
+end
+
+function ns.XpForLevel(l)
+    return floor(ns.MonsterXp(l) * ns.KillsForLevel(l))
 end

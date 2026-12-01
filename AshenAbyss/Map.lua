@@ -476,7 +476,8 @@ end
 
 local function genRooms(m, rng)
     local rooms, tries = {}, 0
-    while #rooms < 11 and tries < 400 do
+    local want = floor(m.w * m.h / 350)
+    while #rooms < want and tries < 600 do
         tries = tries + 1
         local rw, rh = rng:int(8, 13), rng:int(7, 11)
         local rx, ry = rng:int(3, m.w - rw - 4), rng:int(3, m.h - rh - 4)
@@ -500,7 +501,7 @@ local function genRooms(m, rng)
         end
         corridor(m, a.cx, a.cy, best.cx, best.cy, rng)
     end
-    for _ = 1, 3 do
+    for _ = 1, 2 + floor(want / 5) do
         local a, b = rng:pick(rooms), rng:pick(rooms)
         if a ~= b then corridor(m, a.cx, a.cy, b.cx, b.cy, rng) end
     end
@@ -589,7 +590,7 @@ local function genField(m, rng, pits)
         end
     end
     for _ = 1, floor(w * h / 70) do blob(WALL, rng:int(3, 12), false) end
-    for _ = 1, 26 do blob(WALL, rng:int(8, 22), true) end
+    for _ = 1, floor((w + h) / 4.5) do blob(WALL, rng:int(8, 22), true) end
     for _ = 1, floor(w * h / 330) * (pits or 1) do blob(PIT, rng:int(10, 30), false) end
 end
 
@@ -713,6 +714,7 @@ local function buildTown(act, rng)
         { kind = "npc_vendor", x = 17.5, y = 8.5, name = act.vendorNpc, sprite = "npc_vendor" },
         { kind = "waygate", x = 14.0, y = 6.5, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
         { kind = "exit", x = 14.0, y = 14.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        { kind = "stash", x = 17.5, y = 11.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
     }
     -- Camp furniture: blocks movement, drawn from the tileset's town props.
     m.townProps = {
@@ -726,12 +728,13 @@ local function buildTown(act, rng)
     return m
 end
 
--- opts: { town = act } or { zone = zoneDef, prev = id, next = id, questChest = bool, named = questDef, level = n }
+-- opts: { town = act } or { zone = zoneDef, prev = id, next = id, questChest = bool, named = questDef, level = n,
+--         packs = extra monster packs }
 function Map.Generate(opts, seed)
     local rng = ns.NewRNG(seed)
     if opts.town then return buildTown(opts.town, rng) end
     local zone = opts.zone
-    local size = (zone.gen == "field") and 58 or 62
+    local size = (zone.gen == "field") and 74 or 78
     local m, floors
     for attempt = 1, 8 do
         m = Map.New(size, size)
@@ -745,14 +748,14 @@ function Map.Generate(opts, seed)
             openThinWalls(m)
         end
         floors = keepLargest(m)
-        if floors > size * size * 0.3 or (zone.gen == "rooms" and floors > 500) then break end
+        if floors > size * size * 0.3 or (zone.gen == "rooms" and floors > 800) then break end
         if attempt == 8 then
             m = Map.New(size, size)
             genRooms(m, rng)
             floors = keepLargest(m)
         end
     end
-    markProps(m, (zone.gen == "field") and 18 or ((zone.gen == "cave") and 3 or 1))
+    markProps(m, (zone.gen == "field") and 28 or ((zone.gen == "cave") and 5 or 2))
     m.zone = zone
     m.seed = seed
 
@@ -832,7 +835,7 @@ function Map.Generate(opts, seed)
                 name = { "오래된 궤짝", "Old Coffer" }, sprite = "obj_chest_quest" }
         end
     end
-    for _ = 1, rng:int(2, 4) do
+    for _ = 1, rng:int(3, 5) do
         local x, y = pickSpot(anywhere, 8)
         if x then
             objects[#objects + 1] = { kind = "chest", x = x + 0.5, y = y + 0.5,
@@ -871,8 +874,8 @@ function Map.Generate(opts, seed)
                 customName = opts.named.target })
         end
     end
-    local packs = max(10, min(19, floor(floors / 125)))
-    local eliteEvery = 6
+    local packs = max(14, min(30, floor(floors / 115))) + (opts.packs or 0)
+    local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
         local x, y = pickSpot(anywhere, 6)
         if x then

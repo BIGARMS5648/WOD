@@ -82,11 +82,32 @@ frames(12)
 shot("05_vendor")
 UI.panels.inv.cells[1]:Click("LeftButton")
 UI.panels.vendor.sellAll:Click()
+-- Enhancement and gambling at the merchant.
+G.char.gold = 50000
+local worn = G.char.equip.weapon
+UI.panels.vendor.enh[1]:GetScript("OnEnter")(UI.panels.vendor.enh[1])
+UI.panels.vendor.enh[1]:Click()
+assert(worn.plus == 1, "clicking a worn item at the merchant should enhance it")
+local before = #G.char.inv
+UI.panels.vendor.gam[1]:GetScript("OnEnter")(UI.panels.vendor.gam[1])
+UI.panels.vendor.gam[1]:Click()
+assert(#G.char.inv == before + 1, "gambling should add an item to the bags")
+frames(6)
+-- The shared stash.
+walkTo("stash")
+assert(UI.panels.vault:IsShown() and UI.panels.inv:IsShown(), "stash and bags should open")
+UI.panels.inv.cells[1]:Click("RightButton")
+assert(#AshenAbyssDB.vault == 1 and #G.char.inv == before, "right-click should move an item into the stash")
+frames(12)
+shot("05b_stash")
+UI.panels.vault.cells[1]:Click()
+assert(#AshenAbyssDB.vault == 0 and #G.char.inv == before + 1, "clicking a stashed item should take it out")
 walkTo("waygate")
 assert(UI.panels.waygate:IsShown(), "waygate panel should open")
 frames(12)
 shot("06_waygate")
-UI.panels.waygate.acts[1].zones[1]:Click()
+UI.panels.waygate.tabs[1]:Click()
+UI.panels.waygate.zones[1]:Click()
 frames(20)
 assert(not G.zone.isTown, "should have travelled to the first zone")
 
@@ -171,6 +192,64 @@ SlashCmdList.ASHENABYSS("")
 SlashCmdList.ASHENABYSS("reset")
 SlashCmdList.ASHENABYSS("auto")
 frames(30)
+
+-- 8b. The endgame: level cap, Ascension ranks, Abyss tiers, set and abyssal gear.
+do
+    Bot:SetEnabled(false)
+    UI.frame:Show()
+    local char = G.char
+    char.level, char.rank, char.rankXp = ns.MAX_LEVEL, 12, 400000
+    char.maxDiff, char.diff = 9, 3
+    for d = 1, 3 do
+        char.maxAct[d] = #ns.ACTS
+        for id in pairs(ns.ALL_WAYS) do char.ways[d][id] = true end
+        for id in pairs(ns.ALL_DONE) do char.quests[d][id] = 3 end
+    end
+    G:EnterTown(5)
+    assert(G:SetDifficulty(8), "an opened Abyss tier should be selectable")
+    assert(G:Tier() == 5 and G:QuestState("a1q1") == 3 and G:MaxAct() == #ns.ACTS)
+    local set = (char.class == "vanguard") and "corsair" or "dawnwatch"
+    for pi = 1, 4 do
+        local it = ns.Items.Generate(ns.rng, 104, { rarity = 5, set = set, base = ns.SETS[set].pieces[pi].base, class = char.class, tier = 5 })
+        assert(it.set == set, "forced set piece")
+        it.plus = pi + 2
+        if pi == 1 then it.abyssal = true end
+        char.inv[#char.inv + 1] = it
+        assert(G:Equip(#char.inv), "set piece should be wearable")
+    end
+    assert(G.player.st.sets and G.player.st.sets[set] == 4, "four set pieces should count")
+    for _ = 1, 6 do char.inv[#char.inv + 1] = ns.Items.Generate(ns.rng, 104, { rarity = 5, class = char.class, tier = 20 }) end
+    UI:ShowPanel("char"); UI:ShowPanel("inv"); frames(12)
+    local cell = UI.panels.inv.equip.weapon
+    cell:GetScript("OnEnter")(cell)
+    frames(4)
+    shot("12_endgame")
+    UI:CloseAllPanels()
+    walkTo("waygate")
+    assert(UI.panels.waygate:IsShown())
+    UI.panels.waygate.abyssPrev:Click()
+    UI.panels.waygate.abyssNext:Click()
+    UI.panels.waygate.tabs[5]:Click()
+    frames(12)
+    shot("13_abyss_waygate")
+    UI.panels.waygate.zones[8]:Click()
+    frames(20)
+    assert(G.zone.id == "a5z8" and G.zone.level >= 100, "should be in the last boss's lair on an Abyss tier")
+    -- The last boss on the deepest tier opens the next one.
+    char.diff, char.maxDiff = 9, 9
+    for _, m in ipairs(G.zone.monsters) do
+        if m.def.id == ns.FINAL_BOSS then G:KillMonster(m) end
+    end
+    assert(char.maxDiff == 10, "killing the last boss on the deepest tier should open another")
+    -- Experience past the cap becomes Ascension ranks.
+    local r0, pts0 = char.rank, char.statPts
+    G:GainXp(G:RankNeed() * 2.5)
+    assert(char.rank >= r0 + 2 and char.statPts >= pts0 + 2 * ns.RANK_POINTS, "experience at the cap should raise the rank")
+    frames(20)
+    shot("14_abyss_field")
+    G:EnterTown(5)
+    frames(5)
+end
 
 -- 9. Saved data must be plain (no functions or userdata), or WoW cannot write it.
 local function plain(v, path, seen)

@@ -94,7 +94,7 @@ function G:NewChar(classId, name)
         name = name or T(cls.name), class = classId, level = 1, xp = 0, statPts = 0, skillPts = 0,
         stats = {}, skills = {}, slots = {}, equip = {}, inv = {}, gold = 0,
         potions = { life = 4, mana = 2 },
-        diff = 1, maxDiff = 1, act = 1,
+        diff = 1, maxDiff = 1, act = 1, rank = 0, rankXp = 0, ver = 2,
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
         kills = 0, deaths = 0, played = 0,
     }
@@ -105,6 +105,35 @@ function G:NewChar(classId, name)
     c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff })
     for d = 1, 3 do c.ways[d][ns.ACTS[1].zones[1].id] = true end
     return c
+end
+
+-- World progress for the difficulty being played. The three campaign difficulties each keep
+-- their own quests and waygates; Abyss tiers (difficulty 4 and up) have the whole world open.
+function G:Diff()
+    return ns.Difficulty(self.char.diff)
+end
+
+function G:Tier()
+    local d = self.char.diff
+    return (d > 3) and (d - 3) or 0
+end
+
+function G:Quests()
+    local c = self.char
+    if c.diff > 3 then return ns.ALL_DONE end
+    return c.quests[c.diff]
+end
+
+function G:Ways()
+    local c = self.char
+    if c.diff > 3 then return ns.ALL_WAYS end
+    return c.ways[c.diff]
+end
+
+function G:MaxAct()
+    local c = self.char
+    if c.diff > 3 then return #ns.ACTS end
+    return c.maxAct[c.diff]
 end
 
 local function addStats(dst, src)
@@ -129,8 +158,32 @@ end
 function G:ComputeStats(char, equip, buffs)
     local cls = CLASSES[char.class]
     local a = {}
-    for _, item in pairs(equip) do addStats(a, Items.Stats(item)) end
-    local plus = a.skills or 0
+    local sets
+    for _, item in pairs(equip) do
+        addStats(a, Items.Stats(item))
+        if item.set then
+            sets = sets or {}
+            sets[item.set] = sets[item.set] or {}
+            sets[item.set][item.piece] = true
+        end
+    end
+    -- Set bonuses: every threshold reached counts.
+    local setCount
+    if sets then
+        setCount = {}
+        for id, pieces in pairs(sets) do
+            local n = 0
+            for _ in pairs(pieces) do n = n + 1 end
+            setCount[id] = n
+            local def = ns.SETS[id]
+            if def then
+                for need, bonus in pairs(def.bonus) do
+                    if n >= need then addStats(a, bonus) end
+                end
+            end
+        end
+    end
+    local plus = min(12, a.skills or 0)
     for id, rank in pairs(char.skills) do
         local s = SKILLS[id]
         if s and s.kind == "passive" and rank > 0 then addStats(a, s.passive(rank + plus)) end
@@ -139,7 +192,7 @@ function G:ComputeStats(char, equip, buffs)
         for _, b in pairs(buffs) do addStats(a, b.mods) end
     end
     local L = char.level
-    local st = { level = L, plusSkills = plus }
+    local st = { level = L, plusSkills = plus, sets = setCount }
     local all = a.allStats or 0
     for _, k in ipairs(ns.STAT_KEYS) do st[k] = char.stats[k] + (a[k] or 0) + all end
     st.maxLife = floor((cls.baseLife + cls.lifePerLevel * (L - 1) + st.vigor * cls.lifePerVigor + (a.life or 0))
@@ -164,13 +217,13 @@ function G:ComputeStats(char, equip, buffs)
     st.crit = min(75, 5 + st.agility * 0.04 + (a.crit or 0))
     st.critMult = 1.75
     st.haste = min(150, a.haste or 0)
-    local pen = ns.DIFFICULTIES[char.diff or 1].res
+    local pen = ns.Difficulty(char.diff).res
     local all2 = (a.resAll or 0) + pen
     st.res = {
         fire = min(75, (a.resFire or 0) + all2), cold = min(75, (a.resCold or 0) + all2),
         light = min(75, (a.resLight or 0) + all2), poison = min(75, (a.resPoison or 0) + all2),
     }
-    st.leech = a.leech or 0
+    st.leech = min(20, a.leech or 0)
     st.lifeOnKill = a.lifeOnKill or 0
     st.manaOnKill = (a.manaOnKill or 0) + 1 + L * 0.08
     st.lifeRegen = 1 + L * 0.2 + st.vigor * 0.03 + (a.lifeRegen or 0)
@@ -229,7 +282,8 @@ function G:Start(char)
     self.char = char
     self.time = 0
     self.fx, self.msgs = {}, {}
-    self.stash = nil
+    self.away = nil
+    self.vault = self.vault or {}
     self.player = {
         kind = "player", uid = self:NextUid(), x = 0, y = 0, r = 0.35, side = 1, face = 6, fx = 0, fy = 1,
         anim = "stance", animT = 0, cds = {}, buffs = {}, stunUntil = 0, chillUntil = 0, hitFlash = 0,
@@ -257,7 +311,7 @@ function G:RestockVendor()
     for i = 1, 10 do
         local roll = rng:next()
         local rarity = (roll < 0.08) and 3 or ((roll < 0.5) and 2 or 1)
-        stock[i] = Items.Generate(rng, max(1, char.level + rng:int(-1, 2)), { rarity = rarity, class = char.class })
+        stock[i] = Items.Generate(rng, max(1, self:ShopLevel() + rng:int(-1, 2)), { rarity = rarity, class = char.class })
     end
     self.vendor = { items = stock }
     self.dirty.vendor = true
@@ -272,14 +326,14 @@ function G:EnterTown(actIndex, viaRecall)
         effects = {}, objects = map.objects, level = 0, name = act.town.name, tiles = act.town.tiles, alive = 0,
     }
     if viaRecall and self.zone and not self.zone.isTown then
-        self.stash = { zone = self.zone, x = p.x, y = p.y }
+        self.away = { zone = self.zone, x = p.x, y = p.y }
         zone.objects[#zone.objects + 1] = {
             kind = "portal", x = map.portalSpot.x, y = map.portalSpot.y,
             name = { "귀환 차원문", "Return Portal" }, sprite = "portal_gold",
         }
         p.x, p.y = map.portalSpot.x + 1.2, map.portalSpot.y
     else
-        self.stash = nil
+        self.away = nil
         p.x, p.y = map.spawn.x, map.spawn.y
     end
     for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
@@ -299,7 +353,8 @@ function G:EnterZone(zoneId, fromId)
     local def = ns.ZONES[zoneId]
     local act = ns.ACTS[def.act]
     local level = ns.ZoneLevel(def, char.diff)
-    local quests = char.quests[char.diff]
+    local D = self:Diff()
+    local quests = self:Quests()
     local wantChest, named = false, nil
     for _, q in ipairs(act.quests) do
         if q.zone == zoneId and quests[q.id] == 1 then
@@ -311,7 +366,7 @@ function G:EnterZone(zoneId, fromId)
     local nextZone = act.zones[def.index + 1]
     local map = Map.Generate({
         zone = def, prev = prev, next = nextZone and nextZone.id, townName = act.town.name,
-        questChest = wantChest, named = named, level = level,
+        questChest = wantChest, named = named, level = level, packs = D.packs,
     }, rng:int(1, 2000000000))
     local zone = {
         id = zoneId, def = def, act = def.act, map = map, monsters = {}, drops = {}, projs = {}, effects = {},
@@ -319,7 +374,7 @@ function G:EnterZone(zoneId, fromId)
     }
     for _, o in ipairs(zone.objects) do o.uid = self:NextUid() end
     self.zone = zone
-    self.stash = nil
+    self.away = nil
     for _, s in ipairs(map.spawns) do self:SpawnMonster(s) end
     p.x, p.y = map.spawn.x, map.spawn.y
     if fromId and fromId ~= prev then
@@ -327,12 +382,12 @@ function G:EnterZone(zoneId, fromId)
             if o.kind == "exit" and o.to == fromId then p.x, p.y = o.x, o.y end
         end
     end
-    char.ways[char.diff][zoneId] = true
+    if char.diff <= 3 then char.ways[char.diff][zoneId] = true end
     char.act = def.act
     resetTransient(self)
     self:UpdateVision(true)
     self:Fx({ type = "banner", text = T(def.name),
-        sub = ns.tr("몬스터 레벨 ", "Monster level ") .. level })
+        sub = T(D.name) .. "  ·  " .. ns.tr("몬스터 레벨 ", "Monster level ") .. level })
     self.dirty.quests = true
 end
 
@@ -378,11 +433,11 @@ function G:Interact(o)
             self:EnterZone(o.to, self.zone.id)
         end
     elseif o.kind == "portal" then
-        local s = self.stash
+        local s = self.away
         if s then
             self.zone = s.zone
             p.x, p.y = s.x, s.y
-            self.stash = nil
+            self.away = nil
             resetTransient(self)
             self:UpdateVision(true)
             self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, size = 3 })
@@ -396,10 +451,10 @@ function G:Interact(o)
         local n = o.quest and 2 or rng:int(2, 4)
         for _ = 1, n do
             self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, {
-                class = self.char.class, mf = p.st.mf, bonus = 2 }) })
+                class = self.char.class, mf = p.st.mf + self:Diff().mf, bonus = 2, tier = self:Tier() }) })
         end
         self:SpawnDrop(o.x, o.y, { gold = floor((8 + self.zone.level * 5) * rng:range(0.7, 1.5)) })
-    elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "waygate" then
+    elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "waygate" or o.kind == "stash" then
         if self.onService then self.onService(o.kind, o) end
     end
     return true
@@ -409,11 +464,11 @@ function G:WaygateTravel(target)
     local char = self.char
     if not self.zone.isTown or not self:Near("waygate", 4) then return false end
     if type(target) == "number" then
-        if target < 1 or target > char.maxAct[char.diff] then return false end
+        if target < 1 or target > self:MaxAct() then return false end
         self:EnterTown(target)
         return true
     end
-    if not char.ways[char.diff][target] then return false end
+    if not self:Ways()[target] then return false end
     self:EnterZone(target, nil)
     return true
 end
@@ -422,8 +477,9 @@ function G:SetDifficulty(d)
     local char = self.char
     if not self.zone.isTown or d < 1 or d > char.maxDiff or d == char.diff then return false end
     char.diff = d
-    self:EnterTown(min(char.act, char.maxAct[d]))
-    self:Log(ns.tr("난이도: ", "Difficulty: ") .. T(ns.DIFFICULTIES[d].name), 1, 0.8, 0.3)
+    self:EnterTown(min(char.act, self:MaxAct()))
+    self:Log(ns.tr("난이도: ", "Difficulty: ") .. T(ns.Difficulty(d).name), 1, 0.8, 0.3)
+    self.dirty.quests = true
     return true
 end
 
@@ -900,7 +956,7 @@ function G:Respawn()
     local p = self.player
     if not p.dead then return end
     p.dead = false
-    self.stash = nil
+    self.away = nil
     self:EnterTown(self.char.act)
     self.dirty.death = true
 end
@@ -908,9 +964,30 @@ end
 ---------------------------------------------------------------------------
 -- Experience and loot
 ---------------------------------------------------------------------------
+-- Experience needed for the next Ascension rank (earned after the level cap, without end).
+function G:RankNeed(rank)
+    return floor(ns.MonsterXp(ns.MAX_LEVEL) * (1500 + 150 * (rank or self.char.rank)))
+end
+
 function G:GainXp(n)
     local char, p = self.char, self.player
-    if char.level >= ns.MAX_LEVEL then return end
+    if char.level >= ns.MAX_LEVEL then
+        char.rankXp = char.rankXp + floor(n)
+        local need = self:RankNeed()
+        while char.rankXp >= need do
+            char.rankXp = char.rankXp - need
+            char.rank = char.rank + 1
+            char.statPts = char.statPts + ns.RANK_POINTS
+            self:Log(ns.tr("초월 등급 ", "Ascension rank ") .. char.rank .. ns.tr(" 달성! 능력치 점수 +", " reached! Attribute points +")
+                .. ns.RANK_POINTS, 0.75, 0.6, 1)
+            self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5 })
+            self:Fx({ type = "banner", text = ns.tr("초월 ", "Ascension ") .. char.rank })
+            need = self:RankNeed()
+            self.dirty.stats = true
+        end
+        self.dirty.hud = true
+        return
+    end
     char.xp = char.xp + floor(n)
     while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
         char.xp = char.xp - ns.XpForLevel(char.level)
@@ -957,8 +1034,9 @@ function G:DropLoot(m)
     else
         items = rng:int(4, 6); bonus = 6
     end
+    local mf, tier = p.st.mf + self:Diff().mf, self:Tier()
     for _ = 1, items do
-        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l, { class = char.class, mf = p.st.mf, bonus = bonus }) })
+        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l, { class = char.class, mf = mf, bonus = bonus, tier = tier }) })
     end
     if rng:chance(rar > 0 and 1 or 0.35) then
         local amt = (3 + l * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
@@ -986,7 +1064,7 @@ function G:Pickup(drop)
             return false
         end
         char.inv[#char.inv + 1] = drop.item
-        if drop.item.rarity >= 3 then
+        if drop.item.rarity >= 4 then
             self:Log(ns.tr("획득: ", "Looted: ") .. Items.ColoredName(drop.item))
         end
         self.dirty.inv = true
@@ -1012,7 +1090,7 @@ function G:KillMonster(m, pkt)
     char.kills = char.kills + 1
     if m.parent then m.parent.kids = max(0, (m.parent.kids or 1) - 1) end
     if not m.noReward then
-        local xp = m.xp * ns.DIFFICULTIES[char.diff].xp
+        local xp = m.xp * self:Diff().xp
         local over = char.level - m.level - 5
         if over > 0 then xp = xp * max(0.1, 1 - over * 0.15) end
         self:GainXp(xp)
@@ -1034,6 +1112,13 @@ function G:KillMonster(m, pkt)
     if m.rarity == 3 then
         self:Log(T(m.name) .. ns.tr(" 처치!", " has been slain!"), 1, 0.6, 0.1)
         self:Fx({ type = "banner", text = T(m.name), sub = ns.tr("처치했습니다", "Slain") })
+        char.bossKills = (char.bossKills or 0) + 1
+        -- Beating the last boss on the highest Abyss tier reached opens the next one. There is no last tier.
+        if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward then
+            char.maxDiff = char.maxDiff + 1
+            self:Log(ns.tr("더 깊은 심연이 열렸습니다: ", "A deeper Abyss opens: ") .. T(ns.Difficulty(char.maxDiff).name), 0.75, 0.6, 1)
+            self.dirty.quests = true
+        end
     end
     self.dirty.target = true
 end
@@ -1042,17 +1127,19 @@ end
 -- Quests
 ---------------------------------------------------------------------------
 function G:QuestState(id)
-    return self.char.quests[self.char.diff][id] or 0
+    return self:Quests()[id] or 0
 end
 
 function G:QuestProgress(id)
-    return self.char.qprog[self.char.diff][id] or 0
+    local c = self.char
+    if c.diff > 3 then return 0 end
+    return c.qprog[c.diff][id] or 0
 end
 
 function G:QuestAvailable(id)
     local q, char = ns.QUESTS[id], self.char
     if self:QuestState(id) ~= 0 then return false end
-    if q.act > char.maxAct[char.diff] then return false end
+    if q.act > self:MaxAct() then return false end
     if q.index > 1 then
         local prev = ns.ACTS[q.act].quests[q.index - 1]
         if self:QuestState(prev.id) ~= 3 then return false end
@@ -1083,7 +1170,7 @@ end
 
 function G:QuestEvent(kind, m)
     local char, zone = self.char, self.zone
-    if zone.isTown then return end
+    if zone.isTown or char.diff > 3 then return end
     local quests, prog = char.quests[char.diff], char.qprog[char.diff]
     for _, q in ipairs(ns.ACTS[zone.act].quests) do
         if quests[q.id] == 1 and q.zone == zone.id then
@@ -1117,8 +1204,8 @@ function G:QuestTurnIn(id)
     char.quests[char.diff][id] = 3
     local rw = q.reward
     local zl = ns.ZoneLevel(ns.ZONES[q.zone], char.diff)
-    local goldMul = ({ 1, 8, 30 })[char.diff]
-    self:GainXp(ns.XpForLevel(zl) * 0.6)
+    local goldMul = ns.QUEST_GOLD_MUL[char.diff]
+    self:GainXp(ns.XpForLevel(zl) * ns.QUEST_XP)
     self:Log(ns.tr("퀘스트 완료: ", "Quest complete: ") .. T(q.name), 0.4, 1, 0.4)
     if rw.gold then
         char.gold = char.gold + rw.gold * goldMul
@@ -1148,9 +1235,14 @@ function G:QuestTurnIn(id)
                 char.ways[char.diff][ns.ACTS[q.act + 1].zones[1].id] = true
                 self:Log(T(ns.ACTS[q.act + 1].name) .. ns.tr(" 개방! 차원문으로 이동하세요.", " unlocked! Use the Waygate."), 1, 0.7, 0.2)
             end
-        elseif char.diff == char.maxDiff and char.maxDiff < #ns.DIFFICULTIES then
+        elseif char.diff == char.maxDiff then
+            -- The campaign's end opens the next difficulty; after the third comes the endless Abyss.
             char.maxDiff = char.maxDiff + 1
-            self:Log(ns.tr("새 난이도 개방: ", "New difficulty unlocked: ") .. T(ns.DIFFICULTIES[char.maxDiff].name), 1, 0.5, 0.1)
+            self:Log(ns.tr("새 난이도 개방: ", "New difficulty unlocked: ") .. T(ns.Difficulty(char.maxDiff).name), 1, 0.5, 0.1)
+            if char.maxDiff == 4 then
+                self:Log(ns.tr("심연은 끝이 없습니다. 마지막 우두머리를 쓰러뜨릴 때마다 다음 단계가 열립니다.",
+                    "The Abyss has no bottom. Each time the last boss falls, the next tier opens."), 0.75, 0.6, 1)
+            end
         end
     end
     self.dirty.quests, self.dirty.inv, self.dirty.stats = true, true, true
@@ -1267,6 +1359,89 @@ function G:BuyItem(index)
     return true
 end
 
+-- Item level the vendor deals in: the character's level, or the Abyss tier's if that is higher.
+function G:ShopLevel()
+    local D = self:Diff()
+    return max(self.char.level, D.tier and D.base or 0)
+end
+
+-- Enhancement: +1 to an item for gold. where = "equip" (key = slot) or "inv" (key = index).
+function G:EnhanceItem(where, key)
+    if where == "equip" then return self.char.equip[key] end
+    return self.char.inv[key]
+end
+
+function G:Enhance(where, key)
+    local char, p = self.char, self.player
+    local item = self:EnhanceItem(where, key)
+    if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    local cost = Items.EnhanceCost(item)
+    if char.gold < cost then
+        self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
+        return false
+    end
+    char.gold = char.gold - cost
+    item.plus = (item.plus or 0) + 1
+    Items.Invalidate(item)
+    char.goldSpent = (char.goldSpent or 0) + cost
+    if where == "equip" then self:Recalc() end
+    self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = 2 })
+    self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
+    return true
+end
+
+-- Gambling: pay for an unidentified item of a chosen type. Returns the item.
+function G:Gamble(base)
+    local char = self.char
+    if not ns.BASES[base] or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    local ilvl = self:ShopLevel()
+    local price = Items.GamblePrice(base, ilvl)
+    if char.gold < price then
+        self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
+        return false
+    end
+    if #char.inv >= ns.INV_SIZE then
+        self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
+        return false
+    end
+    char.gold = char.gold - price
+    char.goldSpent = (char.goldSpent or 0) + price
+    local item = Items.Gamble(rng, ilvl, base, char.class, self:Tier())
+    char.inv[#char.inv + 1] = item
+    if item.rarity >= 4 then self:Log(ns.tr("도박 성공: ", "Gamble paid off: ") .. Items.ColoredName(item)) end
+    self.dirty.inv, self.dirty.hud = true, true
+    return item
+end
+
+-- The stash is shared by every hero on the account.
+function G:VaultPut(index)
+    local char, v = self.char, self.vault
+    local item = char.inv[index]
+    if not item or not v or not self.zone.isTown or not self:Near("stash", 4) then return false end
+    if #v >= ns.VAULT_SIZE then
+        self:Log(ns.tr("보관함이 가득 찼습니다.", "The stash is full."), 1, 0.4, 0.4)
+        return false
+    end
+    table.remove(char.inv, index)
+    v[#v + 1] = item
+    self.dirty.inv, self.dirty.vault = true, true
+    return true
+end
+
+function G:VaultTake(index)
+    local char, v = self.char, self.vault
+    local item = v and v[index]
+    if not item or not self.zone.isTown or not self:Near("stash", 4) then return false end
+    if #char.inv >= ns.INV_SIZE then
+        self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
+        return false
+    end
+    table.remove(v, index)
+    char.inv[#char.inv + 1] = item
+    self.dirty.inv, self.dirty.vault = true, true
+    return true
+end
+
 -- Power of the character if `item` replaced what is worn in its slot. Returns power, slot.
 function G:PowerWith(item)
     local char = self.char
@@ -1304,6 +1479,7 @@ end
 function G:SortInventory()
     table.sort(self.char.inv, function(a, b)
         if a.rarity ~= b.rarity then return a.rarity > b.rarity end
+        if (a.set and 1 or 0) ~= (b.set and 1 or 0) then return a.set ~= nil end
         if a.ilvl ~= b.ilvl then return a.ilvl > b.ilvl end
         return a.base < b.base
     end)
@@ -1377,20 +1553,32 @@ end
 
 -- Repairs anything missing from an older save.
 function G:Sanitize(c)
+    c.potions = c.potions or { life = 0, mana = 0 }
+    c.slots = c.slots or {}
+    c.inv, c.equip = c.inv or {}, c.equip or {}
+    c.rank, c.rankXp = c.rank or 0, c.rankXp or 0
+    if (c.ver or 1) < 2 then
+        -- The world was rebuilt (five acts of eight zones): the hero keeps level and gear
+        -- and starts the campaign again.
+        c.quests, c.qprog, c.ways, c.maxAct = nil, nil, nil, nil
+        c.diff, c.maxDiff, c.act = 1, 1, 1
+        c.ver = 2
+    end
     c.quests = c.quests or { {}, {}, {} }
     c.qprog = c.qprog or { {}, {}, {} }
     c.ways = c.ways or { {}, {}, {} }
     c.maxAct = c.maxAct or { 1, 1, 1 }
-    c.potions = c.potions or { life = 0, mana = 0 }
-    c.slots = c.slots or {}
-    c.inv, c.equip = c.inv or {}, c.equip or {}
     c.diff, c.maxDiff, c.act = c.diff or 1, c.maxDiff or 1, c.act or 1
+    c.maxDiff = max(1, floor(c.maxDiff))
+    c.diff = max(1, min(floor(c.diff), c.maxDiff))
+    c.act = max(1, min(#ns.ACTS, floor(c.act)))
     for d = 1, 3 do
         c.quests[d] = c.quests[d] or {}
         c.qprog[d] = c.qprog[d] or {}
         c.ways[d] = c.ways[d] or {}
         c.ways[d][ns.ACTS[1].zones[1].id] = true
-        -- A quest that was mid-objective restarts cleanly after a reload.
+        c.maxAct[d] = max(1, min(#ns.ACTS, c.maxAct[d] or 1))
     end
+    c.level = max(1, min(ns.MAX_LEVEL, c.level or 1))
     return c
 end

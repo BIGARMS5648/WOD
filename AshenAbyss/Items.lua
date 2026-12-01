@@ -26,12 +26,34 @@ function Items.SlotOf(item)
     return ns.BASES[item.base].slot
 end
 
+-- Stats that grow with enhancement (+N) and on abyssal items. Capped or special stats do not.
+local SCALES = {
+    dmgPct = true, flatDmg = true, addFire = true, addCold = true, addLight = true, addPoison = true,
+    armorPct = true, life = true, mana = true, acc = true, eva = true,
+    might = true, agility = true, vigor = true, spirit = true,
+    lifeRegen = true, manaRegen = true, lifeOnKill = true, thorns = true, mf = true, gf = true,
+}
+Items.ENHANCE_STEP = 0.04
+Items.ABYSSAL_MUL = 1.3
+
+local function plusMul(item)
+    return 1 + Items.ENHANCE_STEP * (item.plus or 0)
+end
+
+-- Value of one affix line with the item's enhancement applied.
+function Items.AffixValue(item, key, v)
+    if not SCALES[key] or not item.plus or item.plus == 0 then return v end
+    v = v * plusMul(item)
+    if key == "lifeRegen" or key == "manaRegen" then return round1(v) end
+    return floor(v + 0.5)
+end
+
 -- Additive stat contributions of one item.
 function Items.Stats(item)
     local cached = statCache[item]
     if cached then return cached end
     local b = ns.BASES[item.base]
-    local q = item.q or 1
+    local q = (item.q or 1) * plusMul(item)
     local st = {}
     if b.slot == "weapon" then
         local avg = ns.WeaponDamage(item.ilvl) * b.dmg * q
@@ -44,11 +66,23 @@ function Items.Stats(item)
     end
     if item.affixes then
         for _, a in ipairs(item.affixes) do
-            st[a[1]] = (st[a[1]] or 0) + a[2]
+            st[a[1]] = (st[a[1]] or 0) + Items.AffixValue(item, a[1], a[2])
         end
     end
     statCache[item] = st
     return st
+end
+
+-- Number of different pieces of a set among the given equipment.
+function Items.SetCount(equip, setId)
+    local seen, n = {}, 0
+    for _, it in pairs(equip) do
+        if it.set == setId and not seen[it.piece] then
+            seen[it.piece] = true
+            n = n + 1
+        end
+    end
+    return n, seen
 end
 
 function Items.Invalidate(item)
@@ -63,8 +97,12 @@ local function tierName(ilvl)
     return name
 end
 
-function Items.Name(item)
+local function plainName(item)
     local b = ns.BASES[item.base]
+    if item.set then
+        local piece = ns.SETS[item.set] and ns.SETS[item.set].pieces[item.piece]
+        if piece then return T(piece.name) end
+    end
     if item.leg then
         for _, l in ipairs(ns.LEGENDARIES) do
             if l.id == item.leg then return T(l.name) end
@@ -95,15 +133,49 @@ function Items.Name(item)
     return baseName
 end
 
-function Items.ColoredName(item)
-    return "|cff" .. ns.RARITY[item.rarity].hex .. Items.Name(item) .. "|r"
+function Items.Name(item)
+    local name = plainName(item)
+    if item.abyssal then name = ns.tr("심연의 ", "Abyssal ") .. name end
+    if item.plus and item.plus > 0 then name = name .. " +" .. item.plus end
+    return name
 end
 
-function Items.Value(item)
+-- Display colour: set pieces have their own.
+function Items.Color(item)
+    if item.set then return ns.SET_COLOR[1], ns.SET_COLOR[2], ns.SET_COLOR[3] end
+    local c = ns.RARITY[item.rarity].color
+    return c[1], c[2], c[3]
+end
+
+function Items.ColoredName(item)
+    return "|cff" .. (item.set and ns.SET_HEX or ns.RARITY[item.rarity].hex) .. Items.Name(item) .. "|r"
+end
+
+-- Worth of the item as it dropped (no enhancement).
+function Items.BaseValue(item)
     local l = item.ilvl
     local v = (6 + l * 4 + l * l * 0.12) * ns.RARITY[item.rarity].value
     if ns.BASES[item.base].slot == "weapon" then v = v * 1.4 end
+    if item.abyssal then v = v * 1.5 end
     return max(1, floor(v))
+end
+
+function Items.Value(item)
+    return floor(Items.BaseValue(item) * (1 + 0.15 * (item.plus or 0)))
+end
+
+-- Gold needed to raise the item's enhancement by one.
+function Items.EnhanceCost(item)
+    local l = item.ilvl
+    local base = (60 + l * 20 + l * l * 1.4) * (0.6 + 0.2 * item.rarity)
+    return floor(base * 1.5 ^ (item.plus or 0))
+end
+
+-- Price of a gamble for one base type at an item level.
+function Items.GamblePrice(base, ilvl)
+    local v = (6 + ilvl * 4 + ilvl * ilvl * 0.12) * 7
+    if ns.BASES[base].slot == "weapon" then v = v * 1.4 end
+    return floor(v)
 end
 
 function Items.SellPrice(item)
@@ -114,8 +186,8 @@ end
 function Items.RollRarity(rng, mf, bonus, ilvl)
     local eff = 1 + (mf * 250 / (mf + 250)) / 100
     bonus = bonus or 1
-    local wLeg = 0.2 * eff * bonus
-    local wEpic = 1.2 * eff * bonus
+    local wLeg = 0.05 * eff * bonus
+    local wEpic = 0.7 * eff * bonus
     local wRare = 6 * eff * min(bonus, 3)
     local wUnc = 24 * eff
     local wCommon, wCrude = 45, 23.6 / bonus
@@ -190,36 +262,70 @@ local function rollAffixes(rng, base, ilvl, count, onePerSide)
     return out
 end
 
--- opts: rarity, base, class (loot bias), mf, bonus
+-- A legendary or set piece: fixed stats = affix formula at the item level * multiplier.
+local function fixedItem(base, ilvl, stats, flat, abyssal)
+    local boost = abyssal and Items.ABYSSAL_MUL or 1
+    local item = { base = base, ilvl = ilvl, rarity = 5, q = 1.1 * boost, affixes = {}, abyssal = abyssal or nil }
+    for key, mul in pairs(stats) do
+        local def = ns.AFFIX_BY_ID[key]
+        local v = (def.a + def.b * ilvl) * mul
+        if SCALES[key] then v = v * boost end
+        if key == "lifeRegen" or key == "manaRegen" then v = round1(v) else v = max(1, floor(v + 0.5)) end
+        item.affixes[#item.affixes + 1] = { key, v }
+    end
+    if flat then
+        for key, v in pairs(flat) do item.affixes[#item.affixes + 1] = { key, v } end
+    end
+    table.sort(item.affixes, function(a, b) return a[1] < b[1] end)
+    return item
+end
+
+-- Chance for a legendary or set drop to be abyssal at an Abyss tier.
+function Items.AbyssalChance(tier)
+    if not tier or tier <= 0 then return 0 end
+    return min(0.3, 0.05 + 0.02 * tier)
+end
+
+-- opts: rarity, base, class (loot bias), mf, bonus, tier (Abyss tier), set (force a set id)
 function Items.Generate(rng, ilvl, opts)
     opts = opts or {}
     ilvl = max(1, floor(ilvl))
     local rarity = opts.rarity or Items.RollRarity(rng, opts.mf or 0, opts.bonus, ilvl)
     local item
     if rarity == 5 then
+        -- Candidates: { kind, def, piece index }. Gear for the player's class is three times as likely.
         local cands = {}
-        for _, l in ipairs(ns.LEGENDARIES) do
-            if l.minLvl <= ilvl and (not opts.base or opts.base == l.base) then
-                local b = ns.BASES[l.base]
-                local w = (opts.class and b.class and b.class ~= opts.class) and 1 or 3
-                for _ = 1, w do cands[#cands + 1] = l end
+        local function weight(class) return (opts.class and class and class ~= opts.class) and 1 or 3 end
+        if not opts.set then
+            for _, l in ipairs(ns.LEGENDARIES) do
+                if l.minLvl <= ilvl and (not opts.base or opts.base == l.base) then
+                    for _ = 1, weight(ns.BASES[l.base].class) * 2 do cands[#cands + 1] = { l } end
+                end
+            end
+        end
+        for _, id in ipairs(ns.SET_ORDER) do
+            local set = ns.SETS[id]
+            if set.minLvl <= ilvl and (not opts.set or opts.set == id) then
+                for pi, piece in ipairs(set.pieces) do
+                    if not opts.base or opts.base == piece.base then
+                        for _ = 1, weight(set.class or ns.BASES[piece.base].class) do cands[#cands + 1] = { set, id, pi } end
+                    end
+                end
             end
         end
         if #cands == 0 then
             rarity = 4
         else
-            local l = rng:pick(cands)
-            item = { base = l.base, ilvl = ilvl, rarity = 5, leg = l.id, q = 1.1, affixes = {} }
-            for key, mul in pairs(l.stats) do
-                local def = ns.AFFIX_BY_ID[key]
-                local v = (def.a + def.b * ilvl) * mul
-                if key == "lifeRegen" or key == "manaRegen" then v = round1(v) else v = max(1, floor(v + 0.5)) end
-                item.affixes[#item.affixes + 1] = { key, v }
+            local c = rng:pick(cands)
+            local abyssal = rng:chance(Items.AbyssalChance(opts.tier))
+            if c[2] then
+                local piece = c[1].pieces[c[3]]
+                item = fixedItem(piece.base, ilvl, piece.stats, piece.flat, abyssal)
+                item.set, item.piece = c[2], c[3]
+            else
+                item = fixedItem(c[1].base, ilvl, c[1].stats, c[1].flat, abyssal)
+                item.leg = c[1].id
             end
-            if l.flat then
-                for key, v in pairs(l.flat) do item.affixes[#item.affixes + 1] = { key, v } end
-            end
-            table.sort(item.affixes, function(a, b) return a[1] < b[1] end)
             return item
         end
     end
@@ -240,6 +346,13 @@ function Items.Generate(rng, ilvl, opts)
     return item
 end
 
+-- A gamble: always at least uncommon, with a small chance of the very best.
+function Items.Gamble(rng, ilvl, base, classId, tier)
+    local r = rng:next() * 100
+    local rarity = (r < 0.35) and 5 or ((r < 6) and 4 or ((r < 35) and 3 or 2))
+    return Items.Generate(rng, ilvl, { rarity = rarity, base = base, class = classId, tier = tier })
+end
+
 local function fmtValue(v)
     if v == floor(v) then return tostring(v) end
     return string.format("%.1f", v)
@@ -252,16 +365,25 @@ function Items.AffixText(key, value)
     return (T(fmt):gsub("%%s", fmtValue(value))):gsub("%%%%", "%%")
 end
 
--- Returns a list of { text, r, g, b } lines.
-function Items.Tooltip(item, classId)
+-- Returns a list of { text, r, g, b } lines. equip (optional) is used to show set progress.
+function Items.Tooltip(item, classId, equip)
     local b = ns.BASES[item.base]
     local rar = ns.RARITY[item.rarity]
     local lines = {}
     local function add(text, r, g, bl) lines[#lines + 1] = { text, r or 1, g or 1, bl or 1 } end
-    add(Items.Name(item), rar.color[1], rar.color[2], rar.color[3])
+    local cr, cg, cb = Items.Color(item)
+    add(Items.Name(item), cr, cg, cb)
     local slotName = T(ns.SLOT_NAMES[b.slot])
-    add(T(rar.name) .. " " .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
+    local kind = item.set and ns.tr("세트", "Set") or T(rar.name)
+    add(kind .. " " .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
         .. ns.tr("아이템 레벨 ", "Item Level ") .. item.ilvl, 0.7, 0.7, 0.7)
+    if item.abyssal then
+        add(ns.tr("심연의 힘이 깃든 장비 (능력치 +30%)", "Abyss-touched (+30% stats)"), 0.75, 0.55, 1)
+    end
+    if item.plus and item.plus > 0 then
+        add(ns.tr("강화 +", "Enhanced +") .. item.plus .. "  (" .. ns.tr("능력치 +", "stats +")
+            .. floor(item.plus * Items.ENHANCE_STEP * 100 + 0.5) .. "%)", 1, 0.85, 0.4)
+    end
     local st = Items.Stats(item)
     if st.wMin then
         add(ns.tr("피해 ", "Damage ") .. floor(st.wMin + 0.5) .. " - " .. floor(st.wMax + 0.5))
@@ -276,9 +398,30 @@ function Items.Tooltip(item, classId)
     if item.affixes then
         for _, a in ipairs(item.affixes) do
             if ns.AFFIX_BY_ID[a[1]] then
-                add(Items.AffixText(a[1], a[2]), 0.55, 0.75, 1)
+                add(Items.AffixText(a[1], Items.AffixValue(item, a[1], a[2])), 0.55, 0.75, 1)
             else
                 add(Items.AffixText(a[1], a[2]), 1, 0.6, 0.15)
+            end
+        end
+    end
+    if item.set and ns.SETS[item.set] then
+        local set = ns.SETS[item.set]
+        local have, seen = 0, {}
+        if equip then have, seen = Items.SetCount(equip, item.set) end
+        add(" ")
+        add(T(set.name) .. "  (" .. have .. "/" .. #set.pieces .. ")", ns.SET_COLOR[1], ns.SET_COLOR[2], ns.SET_COLOR[3])
+        for pi, piece in ipairs(set.pieces) do
+            local on = seen[pi]
+            add("  " .. T(piece.name), on and 0.6 or 0.5, on and 1 or 0.5, on and 0.7 or 0.5)
+        end
+        for need = 2, #set.pieces do
+            local bonus = set.bonus[need]
+            if bonus then
+                local parts = {}
+                for key, v in pairs(bonus) do parts[#parts + 1] = Items.AffixText(key, v) end
+                table.sort(parts)
+                local on = have >= need
+                add("(" .. need .. ") " .. table.concat(parts, ", "), on and 0.4 or 0.5, on and 1 or 0.5, on and 0.6 or 0.5)
             end
         end
     end

@@ -14,7 +14,7 @@ local SCALE_MUL = { [0] = 1, 1.1, 1.22, 1 }
 function G:SpawnMonster(s, extra)
     local zone, char = self.zone, self.char
     local def = MONSTERS[s.type]
-    local diff = ns.DIFFICULTIES[char.diff]
+    local diff = ns.Difficulty(char.diff)
     local rarity = s.rarity or 0
     local level = zone.level + ((rarity >= 2) and 1 or 0) + ((rarity == 3) and 1 or 0)
     local m = {

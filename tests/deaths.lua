@@ -13,7 +13,7 @@ local byZone, byKiller, order = {}, {}, {}
 local old = G.PlayerDie
 G.PlayerDie = function(self, src)
     if not self.player.dead then
-        local z = "d" .. char.diff .. ":" .. self.zone.id
+        local z = "d" .. char.diff .. ":" .. self.zone.id .. "@" .. char.level
         if not byZone[z] then byZone[z] = 0; order[#order + 1] = z end
         byZone[z] = byZone[z] + 1
         local k = src and src.def and (src.def.id .. (src.rarity > 0 and ("*" .. src.rarity) or "")) or "dot/unknown"
@@ -24,7 +24,8 @@ end
 while G.time < hours * 3600 do G:Update(1 / 30) end
 local n = 0
 for d = 1, 3 do for _, s in pairs(char.quests[d]) do if s == 3 then n = n + 1 end end end
-print(string.format("%s: level %d diff %d quests %d deaths %d", cls, char.level, char.diff, n, char.deaths))
+print(string.format("%s: level %d diff %d (max %d) quests %d/%d deaths %d", cls, char.level, char.diff, char.maxDiff, n,
+    #ns.QUEST_ORDER * 3, char.deaths))
 local zs = {}
 for _, z in ipairs(order) do zs[#zs + 1] = z .. "=" .. byZone[z] end
 print("  zones: " .. table.concat(zs, " "))

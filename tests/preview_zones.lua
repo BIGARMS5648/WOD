@@ -16,7 +16,7 @@ for i = 2, #arg do
     local id = arg[i]
     local town = id:match("^town(%d)$")
     if town then
-        G.char.maxAct[1] = 4
+        G.char.maxAct[1] = #ns.ACTS
         G:EnterTown(tonumber(town))
     else
         G:EnterZone(id, nil)

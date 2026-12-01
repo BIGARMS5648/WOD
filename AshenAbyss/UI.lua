@@ -855,7 +855,7 @@ function UI:Render(dt)
                 self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 0, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD", true)
                 self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.6)
                 self:DrawText(o.x, o.y, 2.4, T(o.name), 11, 1, 0.85, 0.4)
-            elseif o.kind == "chest" then
+            elseif o.kind == "chest" or o.kind == "stash" then
                 local ts = map.ts
                 local set = ts and ((o.quest and #ts.boss > 0) and ts.boss or ts.chest)
                 if set and #set > 0 then
@@ -866,7 +866,9 @@ function UI:Render(dt)
                         shade, shade, shade, 1)
                     tex:SetDrawLayer("ARTWORK", -7)
                 end
-                if not o.used then
+                if o.kind == "stash" then
+                    self:DrawText(o.x, o.y, 1.55, T(o.name), 12, 0.65, 0.9, 1)
+                elseif not o.used then
                     local c = o.quest and { 1, 0.8, 0.2 } or { 0.9, 0.75, 0.5 }
                     self:DrawPart(self.pFx, "glint", o.x, o.y, 0.9, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
                     self:DrawText(o.x, o.y, 1.55, T(o.name), 11, c[1], c[2], c[3])
@@ -966,8 +968,8 @@ function UI:Render(dt)
                 self:DrawPart(self.pFx, "glow", d.x, d.y, 0.1, 0.6, 0, r, g, b, 0.9)
             else
                 rar = d.item.rarity
-                local c = ns.RARITY[rar].color
-                text, r, g, b = Items.Name(d.item), c[1], c[2], c[3]
+                text = Items.Name(d.item)
+                r, g, b = Items.Color(d.item)
                 self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.7 + rar * 0.15, 0, r, g, b, 0.8, "ADD", true)
                 if rar >= 3 then
                     local bob = 0.5 + 0.5 * sin(clock * 3 + d.uid)
@@ -1263,7 +1265,7 @@ function UI:UpdateOverlay(dt)
     if hoverDrop and hoverDrop.item and self.frame:IsMouseOver() then
         if self.tipDrop ~= hoverDrop then
             self.tipDrop = hoverDrop
-            UI.ShowTip(self.viewport, Items.Tooltip(hoverDrop.item, G.char.class), "ANCHOR_CURSOR")
+            UI.ShowTip(self.viewport, Items.Tooltip(hoverDrop.item, G.char.class, G.char.equip), "ANCHOR_CURSOR")
         end
     elseif self.tipDrop then
         self.tipDrop = nil
@@ -1272,7 +1274,7 @@ function UI:UpdateOverlay(dt)
 
     local zname = T(zone.name)
     if not zone.isTown then zname = zname .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
-    o.zone:SetText(zname .. "  ·  " .. T(ns.DIFFICULTIES[G.char.diff].name))
+    o.zone:SetText(zname .. "  ·  " .. T(G:Diff().name))
     if Bot.enabled then
         o.status:SetText(ns.tr("자동사냥: ", "Auto: ") .. (Bot.status or ""))
     else
@@ -1325,7 +1327,7 @@ function UI:UpdateOverlay(dt)
                     dot(ob.x, ob.y, 5, 0.3, 0.7, 1)
                 elseif ob.kind == "chest" then
                     dot(ob.x, ob.y, 4, 1, 0.8, 0.2)
-                elseif ob.kind == "npc_quest" or ob.kind == "npc_vendor" then
+                elseif ob.kind == "npc_quest" or ob.kind == "npc_vendor" or ob.kind == "stash" then
                     dot(ob.x, ob.y, 4, 0.3, 1, 0.3)
                 end
             end
@@ -1497,10 +1499,16 @@ function UI:UpdateHUD()
     hud.mana:SetWidth(max(1, 168 * max(0, p.mana) / st.maxMana))
     hud.lifeText:SetText(floor(max(0, p.life)) .. " / " .. st.maxLife)
     hud.manaText:SetText(floor(p.mana) .. " / " .. st.maxMana)
-    local need = ns.XpForLevel(char.level)
-    local frac = (char.level >= ns.MAX_LEVEL) and 1 or (char.xp / need)
+    -- Past the level cap the bar shows progress to the next Ascension rank.
+    local frac
+    if char.level >= ns.MAX_LEVEL then
+        frac = min(1, char.rankXp / max(1, G:RankNeed()))
+        hud.levelText:SetText("|cffc0a0ff" .. ns.tr("초월 ", "Asc ") .. char.rank .. "|r")
+    else
+        frac = char.xp / ns.XpForLevel(char.level)
+        hud.levelText:SetText(ns.tr("레벨 ", "Lv ") .. char.level)
+    end
     hud.xp:SetWidth(max(1, hud:GetWidth() * frac))
-    hud.levelText:SetText(ns.tr("레벨 ", "Lv ") .. char.level)
     hud.gold:SetText(ns.comma(char.gold) .. " G")
     for i = 1, 6 do
         local b = hud.slots[i]
@@ -1695,6 +1703,7 @@ local function initDB()
     local db = AshenAbyssDB
     db.version = 1
     db.chars = db.chars or {}
+    db.vault = db.vault or {}       -- stash shared by every hero
     db.window = db.window or {}
     db.bot = db.bot or {}
     for k, v in pairs(Bot.defaults) do
@@ -1711,6 +1720,7 @@ function UI:StartChar(index)
     if not char then return end
     db.current = index
     Bot:SetEnabled(false)
+    G.vault = db.vault
     G:Start(G:Sanitize(char))
     self.camZone = nil
     if self.frame then

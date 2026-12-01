@@ -6,9 +6,9 @@ local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local ICONS = "Interface\\Icons\\"
 local tr = ns.tr
 
-local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true }
+local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true }
 local RIGHT = { inv = true, auto = true }
-local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate" }
+local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash" }
 
 ---------------------------------------------------------------------------
 -- Panel framework
@@ -130,6 +130,13 @@ local function itemCell(parent, size)
     b.subText = UI.Font(b, 9)
     b.subText:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, 2)
     b.subText:SetTextColor(0.8, 0.8, 0.8)
+    b.plusText = UI.Font(b, 10)
+    b.plusText:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 2)
+    b.plusText:SetTextColor(1, 0.85, 0.4)
+    b.abyss = UI.Solid(b, "OVERLAY", 0.7, 0.45, 1, 0.9)
+    b.abyss:SetSize(6, 6)
+    b.abyss:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
+    b.abyss:Hide()
     b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.18)
     b.hl:SetAllPoints()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -140,12 +147,15 @@ local function itemCell(parent, size)
             self.icon:SetTexture(ICONS .. ns.BASES[item.base].icon)
             self.icon:SetVertexColor(1, 1, 1)
             self.icon:Show()
-            local c = ns.RARITY[item.rarity].color
-            if item.rarity ~= 1 then r, g, bl = c[1], c[2], c[3] end
+            if item.rarity ~= 1 then r, g, bl = Items.Color(item) end
             self.subText:SetText("")
+            self.plusText:SetText((item.plus and item.plus > 0) and ("+" .. item.plus) or "")
+            if item.abyssal then self.abyss:Show() else self.abyss:Hide() end
         else
             self.icon:Hide()
             self.subText:SetText(placeholder or "")
+            self.plusText:SetText("")
+            self.abyss:Hide()
         end
         for _, e in ipairs(self.edges) do e:SetVertexColor(r, g, bl, 1) end
         self.mark:SetText(mark or "")
@@ -154,14 +164,14 @@ local function itemCell(parent, size)
 end
 
 local function itemTip(owner, item, hints, compare)
-    local lines = Items.Tooltip(item, G.char.class)
+    local lines = Items.Tooltip(item, G.char.class, G.char.equip)
     if compare then
         local slot = Items.SlotOf(item)
         local eq = G.char.equip[(slot == "ring") and "ring1" or slot]
         if eq and eq ~= item then
             lines[#lines + 1] = { " " }
             lines[#lines + 1] = { tr("-- 현재 착용 --", "-- Equipped --"), 0.6, 0.6, 0.6 }
-            for _, l in ipairs(Items.Tooltip(eq, G.char.class)) do lines[#lines + 1] = l end
+            for _, l in ipairs(Items.Tooltip(eq, G.char.class, G.char.equip)) do lines[#lines + 1] = l end
         end
         if Items.Usable(item, G.char.class) then
             local diff = (G:PowerWith(item) / max(1, G:CurrentPower()) - 1) * 100
@@ -211,13 +221,13 @@ end
 -- Character
 ---------------------------------------------------------------------------
 local function buildChar()
-    local p = makePanel("char", 300, 450, tr("캐릭터", "Character"))
+    local p = makePanel("char", 300, 520, tr("캐릭터", "Character"))
     p.head = UI.Font(p, 13)
     p.head:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
     p.head:SetJustifyH("LEFT")
     p.rows = {}
     for i, key in ipairs(ns.STAT_KEYS) do
-        local y = -76 - (i - 1) * 24
+        local y = -94 - (i - 1) * 24
         local name = UI.Font(p, 12)
         name:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y)
         name:SetText(T(ns.STAT_NAMES[key]))
@@ -232,10 +242,10 @@ local function buildChar()
         p.rows[key] = { val = val, plus = plus }
     end
     p.pts = UI.Font(p, 12)
-    p.pts:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -174)
+    p.pts:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -192)
     p.pts:SetTextColor(0.4, 1, 0.4)
     p.detail = UI.Font(p, 11, "OVERLAY", "")
-    p.detail:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -198)
+    p.detail:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -216)
     p.detail:SetJustifyH("LEFT")
     p.detail:SetWidth(272)
     if p.detail.SetSpacing then p.detail:SetSpacing(3) end
@@ -249,8 +259,19 @@ local function buildChar()
     function p:Refresh()
         local char, st = G.char, G.player.st
         local cls = CLASSES[char.class]
-        self.head:SetText(char.name .. "  -  " .. T(cls.name) .. "\n" .. tr("레벨 ", "Level ") .. char.level
-            .. "   " .. tr("경험치 ", "XP ") .. ns.comma(char.xp) .. " / " .. ns.comma(ns.XpForLevel(char.level)))
+        local xpLine
+        if char.level >= ns.MAX_LEVEL then
+            xpLine = "|cffc0a0ff" .. tr("초월 ", "Ascension ") .. char.rank .. "|r   " .. tr("경험치 ", "XP ")
+                .. ns.comma(char.rankXp) .. " / " .. ns.comma(G:RankNeed())
+        else
+            xpLine = tr("경험치 ", "XP ") .. ns.comma(char.xp) .. " / " .. ns.comma(ns.XpForLevel(char.level))
+        end
+        local tierLine = T(G:Diff().name)
+        if char.maxDiff > 3 then
+            tierLine = tierLine .. "   (" .. tr("최고 심연 ", "deepest Abyss ") .. (char.maxDiff - 3) .. ")"
+        end
+        self.head:SetText(char.name .. "  -  " .. T(cls.name) .. "   " .. tr("레벨 ", "Level ") .. char.level
+            .. "\n" .. xpLine .. "\n|cffa0a0a0" .. tierLine .. "|r")
         for _, key in ipairs(ns.STAT_KEYS) do
             local row = self.rows[key]
             local bonus = st[key] - char.stats[key]
@@ -273,8 +294,18 @@ local function buildChar()
                 .. tr("마나 재생", "Mana regen") .. ": " .. string.format("%.1f", st.manaRegen),
             tr("이동 속도", "Move speed") .. ": " .. floor(st.moveSpeed / 5 * 100 + 0.5) .. "%",
             tr("마법 발견", "Magic find") .. ": " .. floor(st.mf) .. "%   " .. tr("금화 획득", "Gold find") .. ": " .. floor(st.gf) .. "%",
+            tr("모든 기술", "All skills") .. ": +" .. st.plusSkills .. "   " .. tr("생명력 흡수", "Life leech") .. ": "
+                .. string.format("%.1f%%", st.leech),
             tr("처치", "Kills") .. ": " .. ns.comma(char.kills) .. "   " .. tr("사망", "Deaths") .. ": " .. char.deaths,
         }
+        if st.sets then
+            for _, id in ipairs(ns.SET_ORDER) do
+                local n = st.sets[id]
+                if n then
+                    L[#L + 1] = "|cff" .. ns.SET_HEX .. T(ns.SETS[id].name) .. " " .. n .. "/" .. #ns.SETS[id].pieces .. "|r"
+                end
+            end
+        end
         self.detail:SetText(table.concat(L, "\n"))
     end
 end
@@ -311,6 +342,9 @@ local function buildInv()
             if not self.item then return end
             if IsShiftKeyDown and IsShiftKeyDown() then
                 G:DropItem(self.index)
+            elseif button == "RightButton" and UI.panels.vault:IsShown() then
+                G:VaultPut(self.index)
+                UI.panels.vault:Refresh()
             elseif button == "RightButton" and UI.panels.vendor:IsShown() then
                 G:SellItem(self.index)
             else
@@ -322,7 +356,11 @@ local function buildInv()
         c:SetScript("OnEnter", function(self)
             if self.item then
                 local hints = { tr("클릭: 착용", "Click: equip"), tr("Shift+클릭: 버리기", "Shift+click: drop") }
-                if UI.panels.vendor:IsShown() then hints[#hints + 1] = tr("우클릭: 판매", "Right-click: sell") end
+                if UI.panels.vault:IsShown() then
+                    hints[#hints + 1] = tr("우클릭: 보관함에 넣기", "Right-click: put in the stash")
+                elseif UI.panels.vendor:IsShown() then
+                    hints[#hints + 1] = tr("우클릭: 판매", "Right-click: sell")
+                end
                 itemTip(self, self.item, hints, true)
             end
         end)
@@ -504,7 +542,7 @@ local STATE_TEXT = {
 
 local function rewardText(q)
     local rw, parts = q.reward, {}
-    local mul = ({ 1, 8, 30 })[G.char.diff]
+    local mul = ns.QUEST_GOLD_MUL[min(3, G.char.diff)]
     if rw.gold then parts[#parts + 1] = ns.comma(rw.gold * mul) .. tr(" 금화", " gold") end
     if rw.skill then parts[#parts + 1] = tr("기술 점수 +", "Skill point +") .. rw.skill end
     if rw.stat then parts[#parts + 1] = tr("능력치 점수 +", "Attribute points +") .. rw.stat end
@@ -513,7 +551,7 @@ local function rewardText(q)
 end
 
 local function buildQuests()
-    local p = makePanel("quests", 350, 452, tr("퀘스트", "Quests"))
+    local p = makePanel("quests", 350, 528, tr("퀘스트", "Quests"))
     p.actIndex = 1
     p.actName = UI.Font(p, 13)
     p.actName:SetPoint("TOP", p, "TOP", 0, -38)
@@ -522,10 +560,10 @@ local function buildQuests()
     local nxt = UI.Button(p, 24, 22, ">", function() p.actIndex = min(#ns.ACTS, p.actIndex + 1); p.manual = true; p:Refresh() end)
     nxt:SetPoint("TOPRIGHT", p, "TOPRIGHT", -12, -34)
     p.blocks = {}
-    for i = 1, 4 do
+    for i = 1, 6 do
         local b = CreateFrame("Frame", nil, p)
-        b:SetSize(326, 90)
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -64 - (i - 1) * 94)
+        b:SetSize(326, 72)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -64 - (i - 1) * 76)
         b.bg = UI.Solid(b, "BACKGROUND", 1, 1, 1, 0.04)
         b.bg:SetAllPoints()
         b.nameText = UI.Font(b, 13)
@@ -533,19 +571,19 @@ local function buildQuests()
         b.state = UI.Font(b, 11)
         b.state:SetPoint("TOPRIGHT", b, "TOPRIGHT", -8, -7)
         b.desc = UI.Font(b, 11, "OVERLAY", "")
-        b.desc:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -26)
+        b.desc:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -24)
         b.desc:SetWidth(310)
         b.desc:SetJustifyH("LEFT")
         b.desc:SetTextColor(0.85, 0.85, 0.85)
         b.reward = UI.Font(b, 10, "OVERLAY", "")
-        b.reward:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 8, 8)
+        b.reward:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 8, 6)
         b.reward:SetTextColor(0.6, 0.85, 1)
-        b.btn = UI.Button(b, 84, 22, "", function()
+        b.btn = UI.Button(b, 84, 20, "", function()
             if not b.q then return end
             if G:QuestState(b.q.id) == 2 then G:QuestTurnIn(b.q.id) else G:QuestAccept(b.q.id) end
             p:Refresh()
         end)
-        b.btn:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 6)
+        b.btn:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 4)
         p.blocks[i] = b
     end
     p:SetScript("OnShow", function(self) self.manual = false end)
@@ -554,7 +592,7 @@ local function buildQuests()
         local zone = G.zone
         if not self.manual then self.actIndex = zone.act or 1 end
         local act = ns.ACTS[self.actIndex]
-        self.actName:SetText(T(act.name))
+        self.actName:SetText(T(act.name) .. "  |cffa0a0a0" .. T(G:Diff().name) .. "|r")
         local atNpc = zone.isTown and zone.act == self.actIndex and G:Near("npc_quest", 5)
         for i, q in ipairs(act.quests) do
             local b = self.blocks[i]
@@ -586,7 +624,7 @@ end
 -- Vendor
 ---------------------------------------------------------------------------
 local function buildVendor()
-    local p = makePanel("vendor", 350, 330, tr("상인", "Merchant"))
+    local p = makePanel("vendor", 350, 432, tr("상인", "Merchant"))
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -637,6 +675,65 @@ local function buildVendor()
     p.hint:SetText(tr("가방의 아이템을 우클릭하면 하나씩 팔 수 있습니다. 상인의 물건은 마을에 올 때마다 바뀝니다.",
         "Right-click an item in your bags to sell it. The stock changes every time you come to town."))
 
+    local function refreshBags()
+        p:Refresh()
+        if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+    end
+    -- Enhancement: click a worn item to raise it by one.
+    p.enhTitle = UI.Font(p, 12)
+    p.enhTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -290)
+    p.enhTitle:SetTextColor(1, 0.82, 0.4)
+    p.enhTitle:SetText(tr("장비 강화  |cffa0a0a0착용한 장비를 클릭 (+1마다 능력치 4%)|r",
+        "Enhance  |cffa0a0a0click a worn item (+4% stats per level)|r"))
+    p.enh = {}
+    for i, slot in ipairs(ns.EQUIP_SLOTS) do
+        local c = itemCell(p, 30)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -310)
+        c.slot = slot
+        local function tip(self)
+            if self.item then
+                itemTip(self, self.item, { tr("클릭: +", "Click: enhance to +") .. ((self.item.plus or 0) + 1)
+                    .. tr(" 강화 - ", " - ") .. ns.comma(Items.EnhanceCost(self.item)) .. tr(" 금화", " gold") })
+            else
+                UI.ShowTip(self, { { T(ns.SLOT_NAMES[self.slot]), 0.8, 0.8, 0.8 } })
+            end
+        end
+        c:SetScript("OnClick", function(self)
+            if self.item and G:Enhance("equip", self.slot) then
+                refreshBags()
+                tip(self)
+            end
+        end)
+        c:SetScript("OnEnter", tip)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.enh[i] = c
+    end
+    -- Gambling: pay for an unidentified item of a chosen type.
+    p.gamTitle = UI.Font(p, 12)
+    p.gamTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -354)
+    p.gamTitle:SetTextColor(1, 0.82, 0.4)
+    p.gamTitle:SetText(tr("도박  |cffa0a0a0종류를 골라 미확인 장비 구매|r", "Gamble  |cffa0a0a0buy an unidentified item of a type|r"))
+    p.gam = {}
+    for i = 1, 10 do
+        local c = itemCell(p, 30)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -374)
+        c:SetScript("OnClick", function(self)
+            if self.base and G:Gamble(self.base) then refreshBags() end
+        end)
+        c:SetScript("OnEnter", function(self)
+            if not self.base then return end
+            UI.ShowTip(self, {
+                { T(ns.BASES[self.base].name), 1, 0.82, 0.4 },
+                { tr("아이템 레벨 ", "Item level ") .. G:ShopLevel(), 0.7, 0.7, 0.7 },
+                { tr("가격: ", "Price: ") .. ns.comma(Items.GamblePrice(self.base, G:ShopLevel())) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
+                { tr("고급 이상이 나오며, 드물게 영웅·전설·세트 장비가 나옵니다.",
+                    "Always uncommon or better; rarely epic, legendary or set gear."), 0.5, 0.8, 1 },
+            })
+        end)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.gam[i] = c
+    end
+
     function p:Refresh()
         local char = G.char
         local items = G.vendor and G.vendor.items or {}
@@ -650,7 +747,68 @@ local function buildVendor()
         local price = ns.comma(G:PotionPrice())
         self.buyLife.label:SetText(tr("생명 물약 ", "Life potion ") .. price .. " G  (" .. char.potions.life .. ")")
         self.buyMana.label:SetText(tr("마나 물약 ", "Mana potion ") .. price .. " G  (" .. char.potions.mana .. ")")
-        self.sellAll.label:SetText(tr("잡템 모두 판매 (", "Sell all junk (") .. T(ns.RARITY[Bot.opts.sellMax].name) .. tr(" 이하)", " and below)"))
+        self.sellAll.label:SetText(tr("잡템 모두 판매 (", "Sell all junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
+        for i, slot in ipairs(ns.EQUIP_SLOTS) do
+            self.enh[i]:SetItem(char.equip[slot], nil, nil)
+        end
+        local n = 0
+        for _, id in ipairs(ns.BASE_LIST) do
+            local b = ns.BASES[id]
+            if not b.class or b.class == char.class then
+                n = n + 1
+                local c = self.gam[n]
+                if c then
+                    c.base = id
+                    c:SetItem(nil)
+                    c.icon:SetTexture(ICONS .. b.icon)
+                    c.icon:SetVertexColor(0.75, 0.75, 0.75)
+                    c.icon:Show()
+                    c:Show()
+                end
+            end
+        end
+        for i = n + 1, #self.gam do self.gam[i].base = nil; self.gam[i]:Hide() end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Stash (shared by every hero)
+---------------------------------------------------------------------------
+local function buildVault()
+    local p = makePanel("vault", 368, 306, tr("보관함", "Stash"))
+    p.cells = {}
+    for i = 1, ns.VAULT_SIZE do
+        local c = itemCell(p, 32)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 10) * 34, -40 - floor((i - 1) / 10) * 34)
+        c.index = i
+        c:SetScript("OnClick", function(self)
+            if self.item and G:VaultTake(self.index) then
+                GameTooltip:Hide()
+                p:Refresh()
+                if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+            end
+        end)
+        c:SetScript("OnEnter", function(self)
+            if self.item then itemTip(self, self.item, { tr("클릭: 가방으로 꺼내기", "Click: take") }, true) end
+        end)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.cells[i] = c
+    end
+    p.count = UI.Font(p, 11)
+    p.count:SetPoint("TOPRIGHT", p, "TOPRIGHT", -44, -12)
+    p.count:SetTextColor(0.8, 0.8, 0.8)
+    p.hint = UI.Font(p, 10, "OVERLAY", "")
+    p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 10)
+    p.hint:SetWidth(340)
+    p.hint:SetJustifyH("LEFT")
+    p.hint:SetTextColor(0.65, 0.65, 0.65)
+    p.hint:SetText(tr("모든 영웅이 함께 쓰는 보관함입니다. 가방의 아이템을 우클릭하면 넣습니다.",
+        "Shared by all of your heroes. Right-click an item in your bags to store it."))
+
+    function p:Refresh()
+        local v = G.vault or {}
+        for i = 1, ns.VAULT_SIZE do self.cells[i]:SetItem(v[i]) end
+        self.count:SetText(#v .. " / " .. ns.VAULT_SIZE)
     end
 end
 
@@ -658,7 +816,8 @@ end
 -- Waygate
 ---------------------------------------------------------------------------
 local function buildWaygate()
-    local p = makePanel("waygate", 350, 470, tr("차원문", "Waygate"))
+    local p = makePanel("waygate", 350, 338, tr("차원문", "Waygate"))
+    p.actIndex, p.tier = 1, 1
     p.diff = {}
     for d = 1, 3 do
         local b = UI.Button(p, 104, 24, T(ns.DIFFICULTIES[d].name), function()
@@ -667,45 +826,100 @@ local function buildWaygate()
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (d - 1) * 110, -38)
         p.diff[d] = b
     end
-    p.acts = {}
-    for a, act in ipairs(ns.ACTS) do
-        local y = -74 - (a - 1) * 96
-        local blk = {}
-        blk.name = UI.Font(p, 12)
-        blk.name:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y)
-        blk.name:SetText(T(act.name))
-        blk.town = UI.Button(p, 110, 20, T(act.town.name), function()
-            if G:WaygateTravel(a) then UI:HidePanel("waygate") end
-        end)
-        blk.town:SetPoint("TOPRIGHT", p, "TOPRIGHT", -14, y + 4)
-        blk.zones = {}
-        for z, zone in ipairs(act.zones) do
-            local b = UI.Button(p, 158, 24, "", function()
-                if G:WaygateTravel(zone.id) then UI:HidePanel("waygate") end
-            end)
-            b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((z - 1) % 2) * 164, y - 22 - floor((z - 1) / 2) * 28)
-            blk.zones[z] = b
-        end
-        p.acts[a] = blk
+    -- The Abyss: endless tiers past the third difficulty.
+    local function maxTier() return max(0, G.char.maxDiff - 3) end
+    p.abyssPrev = UI.Button(p, 24, 24, "<", function() p.tier = max(1, p.tier - 1); p:Refresh() end)
+    p.abyssPrev:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -66)
+    p.abyss = UI.Button(p, 266, 24, "", function()
+        if maxTier() >= 1 and G:SetDifficulty(3 + p.tier) then UI:HidePanel("waygate") end
+    end, tr("심연은 끝이 없습니다. 지금 열린 가장 깊은 단계에서 마지막 우두머리를 쓰러뜨리면 다음 단계가 열립니다.",
+        "The Abyss has no bottom. Slay the last boss on the deepest tier you have opened to open the next."))
+    p.abyss:SetPoint("TOPLEFT", p, "TOPLEFT", 42, -66)
+    p.abyssNext = UI.Button(p, 24, 24, ">", function() p.tier = min(max(1, maxTier()), p.tier + 1); p:Refresh() end)
+    p.abyssNext:SetPoint("TOPLEFT", p, "TOPLEFT", 312, -66)
+    p.info = UI.Font(p, 10, "OVERLAY", "")
+    p.info:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -96)
+    p.info:SetTextColor(0.7, 0.7, 0.7)
+
+    p.tabs = {}
+    for a = 1, #ns.ACTS do
+        local b = UI.Button(p, 60, 22, tr(a .. "막", "Act " .. a), function() p.actIndex = a; p:Refresh() end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (a - 1) * 65.5, -116)
+        p.tabs[a] = b
     end
+    p.actName = UI.Font(p, 12)
+    p.actName:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -150)
+    p.town = UI.Button(p, 110, 22, "", function()
+        if G:WaygateTravel(p.actIndex) then UI:HidePanel("waygate") end
+    end)
+    p.town:SetPoint("TOPRIGHT", p, "TOPRIGHT", -14, -145)
+    p.zones = {}
+    for z = 1, 8 do
+        local b = UI.Button(p, 158, 24, "", function(self)
+            if self.zoneId and G:WaygateTravel(self.zoneId) then UI:HidePanel("waygate") end
+        end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((z - 1) % 2) * 164, -174 - floor((z - 1) / 2) * 28)
+        p.zones[z] = b
+    end
+    p.hint = UI.Font(p, 10, "OVERLAY", "")
+    p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 12)
+    p.hint:SetTextColor(0.65, 0.65, 0.65)
+    p.hint:SetText(tr("??? 는 아직 발을 들이지 않은 지역입니다. 숫자는 몬스터 레벨입니다.",
+        "??? marks places you have not reached yet. The number is the monster level."))
+    p:SetScript("OnShow", function(self) self.fresh = true end)
 
     function p:Refresh()
         local char = G.char
+        local top = maxTier()
+        if self.fresh then
+            self.fresh = false
+            self.actIndex = G.zone.act or 1
+            self.tier = (char.diff > 3) and (char.diff - 3) or max(1, top)
+        end
+        self.tier = max(1, min(max(1, top), self.tier))
         for d = 1, 3 do
             local b = self.diff[d]
             UI.SetDisabled(b, d > char.maxDiff)
             if d == char.diff then UI.TintButton(b, 1, 0.8, 0.45) else UI.TintButton(b, 1, 1, 1) end
         end
-        for a, act in ipairs(ns.ACTS) do
-            local blk = self.acts[a]
-            local open = a <= char.maxAct[char.diff]
-            blk.name:SetTextColor(open and 1 or 0.4, open and 0.85 or 0.4, open and 0.5 or 0.4)
-            UI.SetDisabled(blk.town, not open)
-            for z, zone in ipairs(act.zones) do
-                local b = blk.zones[z]
-                local known = char.ways[char.diff][zone.id]
+        if top < 1 then
+            self.abyss.label:SetText(tr("심연 - 고난 난이도를 끝내면 열립니다", "The Abyss - finish Torment to open it"))
+        else
+            local D = ns.Difficulty(3 + self.tier)
+            self.abyss.label:SetText(T(D.name) .. ((char.diff == 3 + self.tier) and tr("  (현재)", "  (current)") or tr("  입장", "  - enter"))
+                .. "   |cffa0a0a0" .. top .. tr("단계까지 열림", " open") .. "|r")
+        end
+        UI.SetDisabled(self.abyss, top < 1)
+        UI.SetDisabled(self.abyssPrev, top < 1 or self.tier <= 1)
+        UI.SetDisabled(self.abyssNext, top < 1 or self.tier >= top)
+        if char.diff > 3 then UI.TintButton(self.abyss, 0.8, 0.65, 1) else UI.TintButton(self.abyss, 1, 1, 1) end
+        local D = G:Diff()
+        self.info:SetText(T(D.name) .. ":  " .. tr("저항 ", "resistances ") .. D.res .. "   " .. tr("몬스터 생명력 x", "monster life x")
+            .. string.format("%.1f", D.hp) .. "   " .. tr("피해 x", "damage x") .. string.format("%.1f", D.dmg)
+            .. ((D.mf > 0) and ("   " .. tr("발견 +", "find +") .. D.mf .. "%") or ""))
+
+        local ways, maxAct = G:Ways(), G:MaxAct()
+        for a, b in ipairs(self.tabs) do
+            UI.SetDisabled(b, a > maxAct)
+            if a == self.actIndex then UI.TintButton(b, 1, 0.8, 0.45) else UI.TintButton(b, 1, 1, 1) end
+        end
+        local act = ns.ACTS[self.actIndex]
+        local open = self.actIndex <= maxAct
+        self.actName:SetText(T(act.name))
+        self.actName:SetTextColor(open and 1 or 0.4, open and 0.85 or 0.4, open and 0.5 or 0.4)
+        self.town.label:SetText(T(act.town.name))
+        UI.SetDisabled(self.town, not open)
+        for z, b in ipairs(self.zones) do
+            local zone = act.zones[z]
+            if zone then
+                local known = open and ways[zone.id]
+                b.zoneId = zone.id
                 b.label:SetText(known and (T(zone.name) .. "  " .. ns.ZoneLevel(zone, char.diff)) or "???")
                 UI.SetDisabled(b, not known)
+                b:Show()
+            else
+                b.zoneId = nil
+                b:Hide()
             end
         end
     end
@@ -715,14 +929,14 @@ end
 -- Auto-play settings
 ---------------------------------------------------------------------------
 local function buildAuto()
-    local p = makePanel("auto", 300, 478, tr("자동사냥 설정", "Auto-play"))
+    local p = makePanel("auto", 300, 536, tr("자동사냥 설정", "Auto-play"))
     local o = function() return Bot.opts end
     local y = -38
     p.checks = {}
     local function addCheck(key, label, tip)
         local c = checkBox(p, label, function() return o()[key] end, function(v) o()[key] = v end, tip)
         c:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y)
-        y = y - 23
+        y = y - 22
         p.checks[#p.checks + 1] = c
     end
     addCheck("fight", tr("자동 전투", "Fight monsters"))
@@ -732,15 +946,24 @@ local function buildAuto()
     addCheck("points", tr("능력치/기술 점수 자동 분배", "Spend attribute and skill points"))
     addCheck("sell", tr("잡템 자동 판매 (가방이 차면 귀환)", "Sell junk (recalls when bags fill)"))
     addCheck("quest", tr("퀘스트 자동 수락/진행/완료", "Run quests automatically"))
-    addCheck("progress", tr("다음 액트/난이도 자동 진행", "Advance acts and difficulties"),
-        tr("끄면 지금 액트에서 파밍만 반복합니다.", "When off the bot only farms the current act."))
+    addCheck("progress", tr("다음 액트/난이도/심연 단계 자동 진행", "Advance acts, difficulties and tiers"),
+        tr("끄면 지금 열린 곳에서 파밍만 반복합니다. 켜 두면 심연 단계도 알아서 올리고, 계속 죽으면 한 단계 내려 파밍합니다.",
+            "When off the bot only farms what is open. When on it also climbs Abyss tiers and steps down a tier if it keeps dying."))
+    addCheck("enhance", tr("남는 금화로 장비 강화", "Enhance gear with spare gold"),
+        tr("물약 값은 남겨 두고, 전투력이 가장 많이 오르는 장비부터 강화합니다.",
+            "Keeps a potion reserve and enhances whatever gains the most power first."))
+    addCheck("gamble", tr("남는 금화로 도박", "Gamble with spare gold"),
+        tr("가장 약한 부위의 장비를 도박으로 노립니다.", "Gambles for the weakest slot."))
+    addCheck("vault", tr("전설/세트 보관함 수집", "Collect legendaries and sets"),
+        tr("쓰지 않는 전설과 세트는 종류별로 가장 좋은 것 하나씩 보관함에 모으고 나머지는 팝니다. 세트가 모이면 자동으로 입습니다.",
+            "Keeps the best copy of every unused legendary and set piece in the stash and sells the rest. Wears a set once it comes together."))
     local bg = checkBox(p, tr("창을 닫아도 계속 사냥", "Keep playing while closed"),
         function() return AshenAbyssDB.background ~= false end, function(v) AshenAbyssDB.background = v end)
-    bg:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 23
+    bg:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 22
     p.checks[#p.checks + 1] = bg
     local kb = checkBox(p, tr("창 위에서 키보드 단축키 사용", "Keyboard shortcuts over the window"),
         function() return AshenAbyssDB.keys ~= false end, function(v) AshenAbyssDB.keys = v end)
-    kb:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 30
+    kb:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 28
     p.checks[#p.checks + 1] = kb
 
     p.cycles = {}
@@ -762,7 +985,7 @@ local function buildAuto()
     local function rarName(v) return T(ns.RARITY[v].name) end
     addCycle(tr("줍기 최소 등급", "Loot tier"), { 0, 1, 2, 3, 4 }, function() return o().lootMin end,
         function(v) o().lootMin = v end, function(v) return rarName(v) .. tr(" 이상", "+") end)
-    addCycle(tr("판매 등급", "Sell tier"), { 1, 2, 3, 4, 5 }, function() return o().sellMax end,
+    addCycle(tr("판매 등급", "Sell tier"), { 1, 2, 3, 4 }, function() return min(4, o().sellMax) end,
         function(v) o().sellMax = v end, function(v) return rarName(v) .. tr(" 이하", " & below") end)
     addCycle(tr("생명 물약 사용", "Life potion at"), { 30, 40, 50, 60, 70 }, function() return o().lifePct end,
         function(v) o().lifePct = v end, function(v) return v .. "%" end)
@@ -793,8 +1016,8 @@ local function buildStart()
     p.subtitle = UI.Font(p, 12, "OVERLAY", "")
     p.subtitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
     p.subtitle:SetTextColor(0.8, 0.75, 0.65)
-    p.subtitle:SetText(tr("태양이 꺼진 세계. 등불지기가 되어 네 개의 땅을 지나 일식의 군주를 쓰러뜨리세요.",
-        "The sun has gone out. Carry the lantern across four lands and bring down the Lord of the Eclipse."))
+    p.subtitle:SetText(tr("태양이 꺼진 세계. 등불지기가 되어 다섯 개의 땅을 지나 별 없는 봉우리에서 첫 불꽃을 되살리세요.",
+        "The sun has gone out. Carry the lantern across five lands and rekindle the First Flame on the Starless Peak."))
     p.slots = {}
     for i = 1, 4 do
         local row = CreateFrame("Frame", nil, p)
@@ -876,7 +1099,8 @@ local function buildStart()
             row.index = i
             if c then
                 row.text:SetText(c.name .. "  -  " .. T(CLASSES[c.class].name) .. "  " .. tr("레벨 ", "Lv ") .. c.level
-                    .. "  ·  " .. T(ns.DIFFICULTIES[c.diff or 1].name) .. "  ·  " .. T(ns.ACTS[c.act or 1].name))
+                    .. (((c.rank or 0) > 0) and ("  " .. tr("초월 ", "Asc ") .. c.rank) or "")
+                    .. "  ·  " .. T(ns.Difficulty(c.diff or 1).name) .. "  ·  " .. T((ns.ACTS[c.act or 1] or ns.ACTS[1]).name))
                 row.text:SetTextColor(1, 1, 1)
                 row.play:Show(); row.del:Show()
                 row.del.label:SetText(tr("삭제", "Delete"))
@@ -895,10 +1119,10 @@ end
 -- Help
 ---------------------------------------------------------------------------
 local function buildHelp()
-    local p = makePanel("help", 520, 400, tr("도움말", "Help"))
+    local p = makePanel("help", 540, 470, tr("도움말", "Help"))
     p.text = UI.Font(p, 12, "OVERLAY", "")
     p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
-    p.text:SetWidth(488)
+    p.text:SetWidth(508)
     p.text:SetJustifyH("LEFT")
     if p.text.SetSpacing then p.text:SetSpacing(4) end
     p.text:SetText(tr(
@@ -910,8 +1134,13 @@ local function buildHelp()
         .. "마우스 휠: 확대/축소   창 가장자리 드래그: 창 크기 조절   제목 표시줄 드래그: 창 이동\n\n"
         .. "|cffffd060진행|r\n"
         .. "마을의 퀘스트 주는 이(!)에게 말을 걸어 퀘스트를 받고, 차원문으로 사냥터에 갑니다.\n"
-        .. "각 액트의 우두머리를 처치하고 보고하면 다음 액트가 열립니다.\n"
-        .. "네 번째 액트를 끝내면 더 어려운 난이도가 열립니다.\n\n"
+        .. "막은 다섯 개, 막마다 지역 여덟 곳과 퀘스트 여섯 개가 있습니다. 우두머리를 처치하고 보고하면 다음 막이 열립니다.\n"
+        .. "다섯 번째 막을 끝내면 숙련, 고난 난이도가 차례로 열립니다. 최고 레벨은 99입니다.\n\n"
+        .. "|cffffd060끝없는 파밍|r\n"
+        .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다.\n"
+        .. "심연에서는 전설과 세트가 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 세트는 여러 부위를 모으면 추가 효과가 붙습니다.\n"
+        .. "99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r으로 쌓여 능력치 점수를 끝없이 줍니다.\n"
+        .. "상인: 금화로 착용 장비를 |cffffd060강화|r(+1마다 4%)하거나 |cffffd060도박|r으로 장비를 노립니다. 보관함은 모든 영웅이 함께 씁니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "제목 표시줄의 [자동사냥] 버튼(F)을 누르면 전투, 줍기, 장비 교체, 잡템 판매,\n"
         .. "물약 구매, 퀘스트, 액트 진행까지 전부 알아서 합니다. 세부 항목은 [자동] 버튼에서 고르세요.\n"
@@ -924,8 +1153,13 @@ local function buildHelp()
         .. "Mouse wheel: zoom   Drag any window edge: resize   Drag the title bar: move\n\n"
         .. "|cffffd060Progress|r\n"
         .. "Talk to the quest giver (!) in town, then use the Waygate to reach the wilds.\n"
-        .. "Slay each act's boss and report back to open the next act.\n"
-        .. "Finishing the fourth act unlocks a harder difficulty.\n\n"
+        .. "There are five acts of eight areas and six quests each. Slay an act's boss and report back to open the next.\n"
+        .. "Finishing the fifth act unlocks Veteran, then Torment. The level cap is 99.\n\n"
+        .. "|cffffd060Endless farming|r\n"
+        .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels and better finds.\n"
+        .. "In the Abyss legendaries and set pieces can drop as |cffc0a0ffAbyssal|r gear (+30% stats). Sets grant bonuses for wearing several pieces.\n"
+        .. "Experience past level 99 fills |cffc0a0ffAscension ranks|r, which grant attribute points without end.\n"
+        .. "Merchant: spend gold to |cffffd060enhance|r worn gear (+4% per level) or |cffffd060gamble|r for items. The stash is shared by all heroes.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "The [AUTO] button (F) makes the hero fight, loot, swap gear, sell junk, buy potions,\n"
         .. "run quests and advance acts unattended. Fine-tune it under the [Auto] button.\n"
@@ -933,7 +1167,7 @@ local function buildHelp()
 end
 
 function UI:CreatePanels()
-    buildChar(); buildInv(); buildSkills(); buildQuests(); buildVendor(); buildWaygate()
+    buildChar(); buildInv(); buildSkills(); buildQuests(); buildVendor(); buildVault(); buildWaygate()
     buildAuto(); buildStart(); buildHelp()
     G.onService = function(kind)
         if kind == "npc_quest" then
@@ -943,6 +1177,9 @@ function UI:CreatePanels()
             UI:ShowPanel("inv")
         elseif kind == "waygate" then
             UI:ShowPanel("waygate")
+        elseif kind == "stash" then
+            UI:ShowPanel("vault")
+            UI:ShowPanel("inv")
         end
     end
 end
