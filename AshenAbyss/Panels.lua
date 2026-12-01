@@ -3,7 +3,6 @@ local ADDON, ns = ...
 local G, Bot, Items, T, UI = ns.Game, ns.Bot, ns.Items, ns.T, ns.UI
 local floor, min, max = math.floor, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
-local ICONS = "Interface\\Icons\\"
 local tr = ns.tr
 
 local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true }
@@ -13,19 +12,25 @@ local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygat
 ---------------------------------------------------------------------------
 -- Panel framework
 ---------------------------------------------------------------------------
+local panelCount = 0
+
 local function makePanel(name, w, h, title)
     local p = CreateFrame("Frame", nil, UI.viewport)
     p:SetSize(w, h)
     p:SetFrameLevel(UI.overlay:GetFrameLevel() + 10)
     p:EnableMouse(true)
-    p.skin = UI.NineSlice(p, "ui_panel", 16, "BACKGROUND")
-    p.skin.mid:SetVertexColor(0.36, 0.36, 0.36, 1)
+    panelCount = panelCount + 1
+    p.skin = UI.Skin(p, w, h, 14, panelCount)
+    p.headStrip = UI.Strip(p, "BORDER")
+    p.headStrip:SetPoint("TOPLEFT", p, "TOPLEFT", 7, -7)
+    p.headStrip:SetPoint("TOPRIGHT", p, "TOPRIGHT", -7, -7)
+    p.headStrip:SetHeight(24)
     p.title = UI.Font(p, 14)
-    p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -10)
+    p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -12)
     p.title:SetText(title)
-    p.title:SetTextColor(1, 0.82, 0.4)
-    local close = UI.Button(p, 30, 20, "X", function() UI:HidePanel(name) end)
-    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, -6)
+    p.title:SetTextColor(0.95, 0.8, 0.45)
+    local close = UI.Button(p, 26, 18, "X", function() UI:HidePanel(name) end)
+    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, -10)
     p.panelName, p.baseW, p.baseH = name, w, h
     p:Hide()
     UI.panels[name] = p
@@ -35,7 +40,9 @@ end
 function UI:LayoutPanels()
     if not self.vh then return end
     for name, p in pairs(self.panels) do
-        local scale = min(1, (self.vh - 16) / p.baseH, (self.vw - 16) / p.baseW)
+        -- Side panels stop short of the orbs, which rise over the bottom corners of the view.
+        local room = self.vh - 16 - ((LEFT[name] or RIGHT[name]) and 40 or 0)
+        local scale = min(1, room / p.baseH, (self.vw - 16) / p.baseW)
         if scale < 0.5 then scale = 0.5 end
         p:SetScale(scale)
         p:ClearAllPoints()
@@ -118,12 +125,34 @@ end
 ---------------------------------------------------------------------------
 -- Shared widgets
 ---------------------------------------------------------------------------
+-- A recessed slab covering part of a panel (x, y from the panel's top-left corner).
+local function slab(p, x, y, w, h)
+    local f = CreateFrame("Frame", nil, p)
+    f:SetSize(w, h)
+    f:SetPoint("TOPLEFT", p, "TOPLEFT", x, -y)
+    f:SetFrameLevel(p:GetFrameLevel())
+    UI.Inset(f)
+    return f
+end
+
 local function itemCell(parent, size)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(size, size)
     b.bg = UI.SlotBg(b)
-    b.icon = UI.Icon(b, size - 8, "ARTWORK")
+    b.icon = UI.Icon(b, size - 6, "ARTWORK")
     b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+    -- Outline of what belongs in an empty equipment slot.
+    b.ghost = b:CreateTexture(nil, "BORDER")
+    b.ghost:SetTexture(UI.File("ui_doll"))
+    b.ghost:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+    b.ghost:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+    b.ghost:Hide()
+    function b:SetDoll(slot)
+        local d = ns.ART.doll[slot]
+        if not d then return end
+        self.doll = true
+        self.ghost:SetTexCoord((d[1] + 1) / 512, (d[1] + 63) / 512, (d[2] + 1) / 128, (d[2] + 63) / 128)
+    end
     b.edges = UI.Border(b, 0.3, 0.3, 0.3, 1)
     b.mark = UI.Font(b, 12)
     b.mark:SetPoint("TOPRIGHT", b, "TOPRIGHT", -1, -1)
@@ -142,22 +171,25 @@ local function itemCell(parent, size)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     function b:SetItem(item, mark, placeholder)
         self.item = item
-        local r, g, bl = 0.3, 0.3, 0.3
+        local r, g, bl, ea = 0.3, 0.3, 0.3, 0
+        if self.doll then
+            if item then self.ghost:Hide() else self.ghost:Show() end
+        end
         if item then
-            self.icon:SetTexture(ICONS .. ns.BASES[item.base].icon)
+            UI.SetIcon(self.icon, Items.Icon(item))
             self.icon:SetVertexColor(1, 1, 1)
-            self.icon:Show()
-            if item.rarity ~= 1 then r, g, bl = Items.Color(item) end
+            ea = 1
+            if item.rarity ~= 1 then r, g, bl = Items.Color(item) else r, g, bl = 0.45, 0.45, 0.45 end
             self.subText:SetText("")
             self.plusText:SetText((item.plus and item.plus > 0) and ("+" .. item.plus) or "")
             if item.abyssal then self.abyss:Show() else self.abyss:Hide() end
         else
             self.icon:Hide()
-            self.subText:SetText(placeholder or "")
+            self.subText:SetText((not self.doll) and placeholder or "")
             self.plusText:SetText("")
             self.abyss:Hide()
         end
-        for _, e in ipairs(self.edges) do e:SetVertexColor(r, g, bl, 1) end
+        for _, e in ipairs(self.edges) do e:SetVertexColor(r, g, bl, ea) end
         self.mark:SetText(mark or "")
     end
     return b
@@ -220,105 +252,245 @@ end
 ---------------------------------------------------------------------------
 -- Character
 ---------------------------------------------------------------------------
+-- The character sheet is built from two pieces: a caption cut into a stone plate, and a value
+-- shown in a recessed field. Attributes sit on the left with what they govern beside them.
 local function buildChar()
-    local p = makePanel("char", 300, 520, tr("캐릭터", "Character"))
-    p.head = UI.Font(p, 13)
-    p.head:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
-    p.head:SetJustifyH("LEFT")
-    p.rows = {}
+    local W = 344
+    local p = makePanel("char", W, 560, tr("캐릭터", "Character"))
+
+    local function plate(x, y, w, h, text, size)
+        local f = CreateFrame("Frame", nil, p)
+        f:SetSize(w, h)
+        f:SetPoint("TOPLEFT", p, "TOPLEFT", x, -y)
+        local t = UI.Strip(f)
+        t:SetAllPoints(f)
+        t:SetTexCoord(0.02, min(0.98, 0.02 + w / 300), 0, 1)
+        local e1 = UI.Solid(f, "BORDER", 0.68, 0.56, 0.32, 0.55)
+        e1:SetPoint("TOPLEFT"); e1:SetPoint("TOPRIGHT"); e1:SetHeight(1)
+        local e2 = UI.Solid(f, "BORDER", 0, 0, 0, 0.8)
+        e2:SetPoint("BOTTOMLEFT"); e2:SetPoint("BOTTOMRIGHT"); e2:SetHeight(1)
+        local fs = UI.Font(f, size or 11)
+        fs:SetPoint("CENTER", f, "CENTER", 0, 0)
+        fs:SetTextColor(0.93, 0.8, 0.5)
+        fs:SetText(text or "")
+        f.text = fs
+        return f
+    end
+    local function field(x, y, w, h, size, tip)
+        local f = CreateFrame("Frame", nil, p)
+        f:SetSize(w, h)
+        f:SetPoint("TOPLEFT", p, "TOPLEFT", x, -y)
+        UI.NineSlice(f, "ui_inset", 6, "BACKGROUND", 0.125)
+        local fs = UI.Font(f, size or 12)
+        fs:SetPoint("CENTER", f, "CENTER", 0, 0)
+        f.text = fs
+        if tip then
+            f:EnableMouse(true)
+            f:SetScript("OnEnter", function(self) UI.ShowTip(self, { { tip, 1, 1, 1 } }) end)
+            f:SetScript("OnLeave", UI.HideTip)
+        end
+        return f
+    end
+    -- Caption plate on top of its value field.
+    local function stacked(x, y, w, caption, tip)
+        plate(x, y, w, 16, caption, 10)
+        return field(x, y + 16, w, 22, 12, tip)
+    end
+    -- Caption plate to the left of its value field.
+    local function pair(x, y, capW, valW, caption, tip)
+        plate(x, y, capW, 22, caption, 11)
+        return field(x + capW, y, valW, 22, 12, tip)
+    end
+
+    local L, R = 12, W - 12
+    -- Name and class.
+    p.nameField = field(L, 36, 196, 26, 13)
+    p.classField = field(L + 200, 36, R - L - 200, 26, 12)
+    -- Level and experience.
+    local third = (R - L - 8) / 3
+    p.levelCap = plate(L, 66, third, 16, "", 10)
+    p.levelField = field(L, 82, third, 22, 12)
+    p.xpCap = plate(L + third + 4, 66, third, 16, "", 10)
+    p.xpField = field(L + third + 4, 82, third, 22, 11)
+    p.nextCap = plate(L + 2 * (third + 4), 66, third, 16, "", 10)
+    p.nextField = field(L + 2 * (third + 4), 82, third, 22, 11)
+
+    -- Attributes, each with the two numbers it drives.
+    local DERIVED = {
+        might   = { { "dmg", tr("공격 피해", "Damage") },      { "speed", tr("공격 주기", "Attack Time") } },
+        agility = { { "acc", tr("명중", "Accuracy") },          { "eva", tr("회피", "Evasion") } },
+        vigor   = { { "life", tr("생명력", "Life") },           { "lifeRegen", tr("생명력 재생", "Life Regen") } },
+        spirit  = { { "mana", tr("마나", "Mana") },             { "manaRegen", tr("마나 재생", "Mana Regen") } },
+    }
+    local ATTR_TIP = {
+        might = tr("힘: 선봉대의 피해를 올리고 방어도를 조금 올립니다.", "Might: raises a Vanguard's damage and adds a little armor."),
+        agility = tr("민첩: 명중, 회피, 치명타를 올리고 추적자의 피해를 올립니다.",
+            "Agility: raises accuracy, evasion and critical chance, and a Stalker's damage."),
+        vigor = tr("활력: 최대 생명력과 생명력 재생을 올립니다.", "Vigor: raises maximum life and life regeneration."),
+        spirit = tr("정신: 최대 마나와 마나 재생을 올리고 잉걸술사의 피해를 올립니다.",
+            "Spirit: raises maximum mana and mana regeneration, and an Emberweaver's damage."),
+    }
+    p.rows, p.vals = {}, {}
     for i, key in ipairs(ns.STAT_KEYS) do
-        local y = -94 - (i - 1) * 24
-        local name = UI.Font(p, 12)
-        name:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y)
-        name:SetText(T(ns.STAT_NAMES[key]))
-        name:SetTextColor(0.9, 0.85, 0.7)
-        local val = UI.Font(p, 12)
-        val:SetPoint("TOPLEFT", p, "TOPLEFT", 100, y)
-        local plus = UI.Button(p, 22, 20, "+", function()
+        local y = 112 + (i - 1) * 50
+        local cap = plate(L, y, 62, 46, T(ns.STAT_NAMES[key]), 13)
+        cap:EnableMouse(true)
+        cap:SetScript("OnEnter", function(self) UI.ShowTip(self, { { ATTR_TIP[key], 1, 1, 1 } }) end)
+        cap:SetScript("OnLeave", UI.HideTip)
+        local val = field(L + 62, y, 62, 46, 15)
+        local plus = UI.Button(p, 24, 24, "+", function()
             G:AddStat(key, (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1)
             p:Refresh()
         end, tr("능력치 올리기 (Shift: 5점)", "Raise attribute (Shift: 5 points)"))
-        plus:SetPoint("TOPLEFT", p, "TOPLEFT", 160, y + 4)
-        p.rows[key] = { val = val, plus = plus }
+        plus:SetPoint("TOPLEFT", p, "TOPLEFT", L + 127, -(y + 11))
+        p.rows[key] = { val = val.text, plus = plus }
+        for j, d in ipairs(DERIVED[key]) do
+            p.vals[d[1]] = pair(L + 156, y + (j - 1) * 24, 74, R - (L + 156) - 74, d[2]).text
+        end
     end
-    p.pts = UI.Font(p, 12)
-    p.pts:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -192)
-    p.pts:SetTextColor(0.4, 1, 0.4)
-    p.detail = UI.Font(p, 11, "OVERLAY", "")
-    p.detail:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -216)
-    p.detail:SetJustifyH("LEFT")
-    p.detail:SetWidth(272)
-    if p.detail.SetSpacing then p.detail:SetSpacing(3) end
+    p.ptsCap = plate(L, 314, 124, 22, tr("남은 능력치 점수", "Points Left"), 11)
+    p.ptsField = field(L + 124, 314, 28, 22, 12)
+    p.vals.crit = pair(L + 156, 314, 74, R - (L + 156) - 74, tr("치명타", "Critical")).text
+
+    -- Defence and utility, two to a row.
+    local half = (R - L - 4) / 2
+    local GRID = {
+        { "armor", tr("방어도", "Armor"),           "block", tr("방어 확률", "Block") },
+        { "move",  tr("이동 속도", "Move Speed"),   "skills", tr("모든 기술", "All Skills") },
+        { "mf",    tr("마법 발견", "Magic Find"),   "gf",    tr("금화 획득", "Gold Find") },
+        { "leech", tr("생명력 흡수", "Life Leech"), "kills", tr("처치 / 사망", "Kills / Deaths") },
+    }
+    for i, g in ipairs(GRID) do
+        local y = 344 + (i - 1) * 24
+        p.vals[g[1]] = pair(L, y, 70, half - 70, g[2]).text
+        p.vals[g[3]] = pair(L + half + 4, y, 70, half - 70, g[4]).text
+    end
+
+    -- Resistances.
+    local RES = { { "fire", "화염 저항", "Fire" }, { "cold", "냉기 저항", "Cold" }, { "light", "번개 저항", "Lightning" }, { "poison", "독 저항", "Poison" } }
+    local quarter = (R - L - 12) / 4
+    p.res = {}
+    for i, r in ipairs(RES) do
+        local x = L + (i - 1) * (quarter + 4)
+        local cap = plate(x, 444, quarter, 16, tr(r[2], r[3]), 10)
+        local c = ns.ELEMENT_COLORS[r[1]]
+        cap.text:SetTextColor(c[1], c[2], c[3])
+        p.res[r[1]] = field(x, 460, quarter, 24, 13,
+            tr("받는 해당 원소 피해가 이만큼 줄어듭니다 (최대 75%). 높은 난이도에서는 불이익이 붙습니다.",
+                "Reduces that element's damage taken by this much (75% at most). Higher difficulties apply a penalty.")).text
+    end
+
+    p.foot = UI.Font(p, 11, "OVERLAY", "")
+    p.foot:SetPoint("TOPLEFT", p, "TOPLEFT", L + 2, -492)
+    p.foot:SetWidth(R - L - 4)
+    p.foot:SetJustifyH("LEFT")
+    p.foot:SetTextColor(0.75, 0.75, 0.75)
+    if p.foot.SetSpacing then p.foot:SetSpacing(3) end
     local sw = UI.Button(p, 130, 24, tr("캐릭터 선택", "Switch hero"), function()
         Bot:SetEnabled(false)
         UI:UpdateBotButton()
         UI:ShowPanel("start")
     end)
-    sw:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 10)
+    sw:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 10)
 
     function p:Refresh()
-        local char, st = G.char, G.player.st
+        local char, pl = G.char, G.player
+        local st = pl.st
         local cls = CLASSES[char.class]
-        local xpLine
+        self.nameField.text:SetText("|cffffe0a0" .. char.name .. "|r")
+        self.classField.text:SetText(T(cls.name))
         if char.level >= ns.MAX_LEVEL then
-            xpLine = "|cffc0a0ff" .. tr("초월 ", "Ascension ") .. char.rank .. "|r   " .. tr("경험치 ", "XP ")
-                .. ns.comma(char.rankXp) .. " / " .. ns.comma(G:RankNeed())
+            self.levelCap.text:SetText(tr("초월 등급", "Ascension"))
+            self.levelField.text:SetText("|cffc0a0ff" .. char.rank .. "|r")
+            self.xpCap.text:SetText(tr("초월 경험치", "Rank XP"))
+            self.xpField.text:SetText(ns.comma(char.rankXp))
+            self.nextCap.text:SetText(tr("다음 등급", "Next Rank"))
+            self.nextField.text:SetText(ns.comma(G:RankNeed()))
         else
-            xpLine = tr("경험치 ", "XP ") .. ns.comma(char.xp) .. " / " .. ns.comma(ns.XpForLevel(char.level))
+            self.levelCap.text:SetText(tr("레벨", "Level"))
+            self.levelField.text:SetText(char.level)
+            self.xpCap.text:SetText(tr("경험치", "Experience"))
+            self.xpField.text:SetText(ns.comma(char.xp))
+            self.nextCap.text:SetText(tr("다음 레벨", "Next Level"))
+            self.nextField.text:SetText(ns.comma(ns.XpForLevel(char.level)))
         end
-        local tierLine = T(G:Diff().name)
-        if char.maxDiff > 3 then
-            tierLine = tierLine .. "   (" .. tr("최고 심연 ", "deepest Abyss ") .. (char.maxDiff - 3) .. ")"
-        end
-        self.head:SetText(char.name .. "  -  " .. T(cls.name) .. "   " .. tr("레벨 ", "Level ") .. char.level
-            .. "\n" .. xpLine .. "\n|cffa0a0a0" .. tierLine .. "|r")
         for _, key in ipairs(ns.STAT_KEYS) do
             local row = self.rows[key]
             local bonus = st[key] - char.stats[key]
-            row.val:SetText(char.stats[key] .. ((bonus > 0) and (" |cff40ff40+" .. bonus .. "|r") or ""))
+            row.val:SetText((bonus > 0) and ("|cff60b0ff" .. st[key] .. "|r") or st[key])
             if char.statPts > 0 then row.plus:Show() else row.plus:Hide() end
         end
-        self.pts:SetText((char.statPts > 0) and (tr("남은 능력치 점수: ", "Attribute points left: ") .. char.statPts) or "")
-        local dr = floor(G:ArmorReduction(st.armor, char.level) * 100 + 0.5)
-        local speed = st.weaponSpeed / (1 + st.haste / 100)
-        local L = {
-            tr("피해", "Damage") .. ": " .. floor(st.dmgMin * (1 + st.dmgPct / 100)) .. " - " .. floor(st.dmgMax * (1 + st.dmgPct / 100)),
-            tr("공격 주기", "Attack time") .. ": " .. string.format("%.2f", speed) .. tr("초", "s"),
-            tr("치명타", "Critical") .. ": " .. string.format("%.1f%%", st.crit),
-            tr("명중", "Accuracy") .. ": " .. floor(st.acc) .. "   " .. tr("회피", "Evasion") .. ": " .. floor(st.eva),
-            tr("방어도", "Armor") .. ": " .. st.armor .. "  (" .. tr("물리 피해 -", "physical -") .. dr .. "%)",
-            tr("방어 확률", "Block") .. ": " .. floor(st.block) .. "%",
-            tr("저항", "Resist") .. ": |cffff9030" .. floor(st.res.fire) .. "|r / |cff70c8ff" .. floor(st.res.cold)
-                .. "|r / |cffffee60" .. floor(st.res.light) .. "|r / |cff70f050" .. floor(st.res.poison) .. "|r",
-            tr("생명력 재생", "Life regen") .. ": " .. string.format("%.1f", st.lifeRegen) .. "   "
-                .. tr("마나 재생", "Mana regen") .. ": " .. string.format("%.1f", st.manaRegen),
-            tr("이동 속도", "Move speed") .. ": " .. floor(st.moveSpeed / 5 * 100 + 0.5) .. "%",
-            tr("마법 발견", "Magic find") .. ": " .. floor(st.mf) .. "%   " .. tr("금화 획득", "Gold find") .. ": " .. floor(st.gf) .. "%",
-            tr("모든 기술", "All skills") .. ": +" .. st.plusSkills .. "   " .. tr("생명력 흡수", "Life leech") .. ": "
-                .. string.format("%.1f%%", st.leech),
-            tr("처치", "Kills") .. ": " .. ns.comma(char.kills) .. "   " .. tr("사망", "Deaths") .. ": " .. char.deaths,
-        }
+        self.ptsField.text:SetText((char.statPts > 0) and ("|cff40ff40" .. char.statPts .. "|r") or "0")
+        local v = self.vals
+        v.dmg:SetText(floor(st.dmgMin * (1 + st.dmgPct / 100)) .. " - " .. floor(st.dmgMax * (1 + st.dmgPct / 100)))
+        v.speed:SetText(string.format("%.2f", st.weaponSpeed / (1 + st.haste / 100)) .. tr("초", "s"))
+        v.acc:SetText(ns.comma(floor(st.acc)))
+        v.eva:SetText(ns.comma(floor(st.eva)))
+        v.life:SetText(floor(max(0, pl.life)) .. " / " .. st.maxLife)
+        v.lifeRegen:SetText(string.format("%.1f", st.lifeRegen))
+        v.mana:SetText(floor(pl.mana) .. " / " .. st.maxMana)
+        v.manaRegen:SetText(string.format("%.1f", st.manaRegen))
+        v.crit:SetText(string.format("%.1f%%", st.crit))
+        v.armor:SetText(ns.comma(st.armor) .. "  |cffa0a0a0-" .. floor(G:ArmorReduction(st.armor, char.level) * 100 + 0.5) .. "%|r")
+        v.block:SetText(floor(st.block) .. "%")
+        v.move:SetText(floor(st.moveSpeed / 5 * 100 + 0.5) .. "%")
+        v.skills:SetText("+" .. st.plusSkills)
+        v.mf:SetText(floor(st.mf) .. "%")
+        v.gf:SetText(floor(st.gf) .. "%")
+        v.leech:SetText(string.format("%.1f%%", st.leech))
+        v.kills:SetText(ns.comma(char.kills) .. " / " .. char.deaths)
+        for el, fs in pairs(self.res) do
+            local r = floor(st.res[el])
+            fs:SetText(((r < 0) and "|cffff5040" or ((r >= 75) and "|cffffd060" or "|cffffffff")) .. r .. "%|r")
+        end
+        local foot = T(G:Diff().name)
+        if char.maxDiff > 3 then
+            foot = foot .. "   |cffc0a0ff" .. tr("가장 깊은 심연 ", "Deepest Abyss ") .. (char.maxDiff - 3) .. "|r"
+        end
         if st.sets then
             for _, id in ipairs(ns.SET_ORDER) do
                 local n = st.sets[id]
                 if n then
-                    L[#L + 1] = "|cff" .. ns.SET_HEX .. T(ns.SETS[id].name) .. " " .. n .. "/" .. #ns.SETS[id].pieces .. "|r"
+                    foot = foot .. "\n|cff" .. ns.SET_HEX .. T(ns.SETS[id].name) .. " " .. n .. " / " .. #ns.SETS[id].pieces .. "|r"
                 end
             end
         end
-        self.detail:SetText(table.concat(L, "\n"))
+        self.foot:SetText(foot)
     end
 end
 
 ---------------------------------------------------------------------------
 -- Bags and equipment
 ---------------------------------------------------------------------------
+-- Where each equipment slot sits around the figure: column, row.
+local DOLL_AT = {
+    gloves = { 0, 0 }, helm = { 1, 0 }, amulet = { 2, 0 },
+    weapon = { 0, 1 }, chest = { 1, 1 }, offhand = { 2, 1 },
+    ring1 = { 0, 2 }, belt = { 1, 2 }, ring2 = { 2, 2 },
+    boots = { 1, 3 },
+}
+
 local function buildInv()
-    local p = makePanel("inv", 336, 478, tr("가방과 장비", "Bags and Gear"))
+    local p = makePanel("inv", 336, 556, tr("가방과 장비", "Bags and Gear"))
+    p.dollBox = CreateFrame("Frame", nil, p)
+    p.dollBox:SetSize(312, 216)
+    p.dollBox:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -36)
+    UI.Inset(p.dollBox)
+    -- The hero, standing beside the gear.
+    p.figure = p.dollBox:CreateTexture(nil, "ARTWORK")
+    p.figure:SetPoint("BOTTOM", p.dollBox, "BOTTOMLEFT", 238, 58)
+    p.figName = UI.Font(p.dollBox, 13)
+    p.figName:SetPoint("TOP", p.dollBox, "BOTTOMLEFT", 238, 54)
+    p.figName:SetTextColor(0.95, 0.8, 0.45)
+    p.figPower = UI.Font(p.dollBox, 11)
+    p.figPower:SetPoint("TOP", p.figName, "BOTTOM", 0, -4)
+    p.figPower:SetTextColor(0.8, 0.8, 0.8)
     p.equip = {}
-    for i, slot in ipairs(ns.EQUIP_SLOTS) do
-        local c = itemCell(p, 56)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 5) * 62, -38 - floor((i - 1) / 5) * 62)
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do
+        local c = itemCell(p, 46)
+        local at = DOLL_AT[slot]
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 22 + at[1] * 51, -44 - at[2] * 51)
+        c:SetDoll(slot)
         c.slot = slot
         c:SetScript("OnClick", function(self)
             if self.item then G:Unequip(self.slot); p:Refresh() end
@@ -333,10 +505,11 @@ local function buildInv()
         c:SetScript("OnLeave", UI.HideTip)
         p.equip[slot] = c
     end
+    slab(p, 10, 256, 316, 203)
     p.cells = {}
     for i = 1, ns.INV_SIZE do
         local c = itemCell(p, 36)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 8) * 39, -174 - floor((i - 1) / 8) * 39)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 8) * 39, -260 - floor((i - 1) / 8) * 39)
         c.index = i
         c:SetScript("OnClick", function(self, button)
             if not self.item then return end
@@ -402,6 +575,18 @@ local function buildInv()
         end
         self.gold:SetText(ns.comma(char.gold) .. tr(" 금화", " gold"))
         self.count:SetText(#char.inv .. " / " .. ns.INV_SIZE)
+        local cls = CLASSES[char.class]
+        if self.figClass ~= char.class then
+            self.figClass = char.class
+            local file, l, r, t, b, sw, sh = UI.SpriteFrame(cls.sprite, 6, 0)
+            if file then
+                self.figure:SetTexture(file)
+                self.figure:SetTexCoord(l, r, t, b)
+                self.figure:SetSize(sw * 1.8, sh * 1.8)
+            end
+        end
+        self.figName:SetText(T(cls.name) .. "  " .. tr("레벨 ", "Lv ") .. char.level)
+        self.figPower:SetText(tr("전투력 ", "Power ") .. ns.comma(floor(cur)))
     end
 end
 
@@ -415,10 +600,13 @@ local function buildSkills()
         local row = CreateFrame("Frame", nil, p)
         row:SetSize(316, 56)
         row:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -38 - (i - 1) * 60)
-        row.bg = UI.Solid(row, "BACKGROUND", 1, 1, 1, 0.04)
-        row.bg:SetAllPoints()
-        row.icon = UI.Icon(row, 44, "ARTWORK")
-        row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
+        UI.Inset(row)
+        row.socket = row:CreateTexture(nil, "BORDER")
+        row.socket:SetTexture(UI.File("hud_socket"))
+        row.socket:SetSize(50, 50)
+        row.socket:SetPoint("LEFT", row, "LEFT", 4, 0)
+        row.icon = UI.Icon(row, 36, "ARTWORK")
+        row.icon:SetPoint("CENTER", row.socket, "CENTER", 0, 0)
         row.nameText = UI.Font(row, 13)
         row.nameText:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -8)
         row.info = UI.Font(row, 11, "OVERLAY", "")
@@ -449,7 +637,7 @@ local function buildSkills()
         for i, id in ipairs(cls.skills) do
             local row, s = self.rows[i], SKILLS[id]
             row.id = id
-            row.icon:SetTexture(ICONS .. s.icon)
+            UI.SetIcon(row.icon, id)
             local rank = char.skills[id] or 0
             local locked = char.level < s.req
             row.icon:SetVertexColor(locked and 0.3 or 1, locked and 0.3 or 1, locked and 0.3 or 1)
@@ -478,10 +666,9 @@ function UI:OpenSlotPicker(index, anchor)
     if not pk then
         pk = CreateFrame("Frame", nil, self.frame)
         self.picker = pk
-        pk:SetFrameLevel(self.overlay:GetFrameLevel() + 20)
+        pk:SetFrameLevel(self.overlay:GetFrameLevel() + 50)
         pk:EnableMouse(true)
-        pk.skin = UI.NineSlice(pk, "ui_panel", 10, "BACKGROUND")
-        pk.skin.mid:SetVertexColor(0.3, 0.3, 0.3, 1)
+        pk.skin = UI.Skin(pk, 320, 52, 9, 3)
         pk.btns = {}
         for i = 1, 8 do
             local b = CreateFrame("Button", nil, pk)
@@ -518,7 +705,7 @@ function UI:OpenSlotPicker(index, anchor)
         local id = ids[i]
         if id then
             b.id = id
-            b.icon:SetTexture(ICONS .. SKILLS[id].icon)
+            UI.SetIcon(b.icon, id)
             b:Show()
         else
             b:Hide()
@@ -564,8 +751,7 @@ local function buildQuests()
         local b = CreateFrame("Frame", nil, p)
         b:SetSize(326, 72)
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -64 - (i - 1) * 76)
-        b.bg = UI.Solid(b, "BACKGROUND", 1, 1, 1, 0.04)
-        b.bg:SetAllPoints()
+        UI.Inset(b)
         b.nameText = UI.Font(b, 13)
         b.nameText:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -6)
         b.state = UI.Font(b, 11)
@@ -625,6 +811,8 @@ end
 ---------------------------------------------------------------------------
 local function buildVendor()
     local p = makePanel("vendor", 350, 432, tr("상인", "Merchant"))
+    slab(p, 10, 34, 330, 138)
+    slab(p, 10, 284, 330, 138)
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -760,9 +948,8 @@ local function buildVendor()
                 if c then
                     c.base = id
                     c:SetItem(nil)
-                    c.icon:SetTexture(ICONS .. b.icon)
-                    c.icon:SetVertexColor(0.75, 0.75, 0.75)
-                    c.icon:Show()
+                    UI.SetIcon(c.icon, ns.ART.itemIcons[id][1])
+                    c.icon:SetVertexColor(0.8, 0.8, 0.8)
                     c:Show()
                 end
             end
@@ -775,11 +962,18 @@ end
 -- Stash (shared by every hero)
 ---------------------------------------------------------------------------
 local function buildVault()
-    local p = makePanel("vault", 368, 306, tr("보관함", "Stash"))
+    local p = makePanel("vault", 368, 414, tr("보관함", "Stash"))
+    -- Carved lintel over the vault.
+    p.banner = p:CreateTexture(nil, "ARTWORK")
+    p.banner:SetTexture(UI.File("ui_banner"))
+    p.banner:SetTexCoord(0, 1, 0.19, 0.84)
+    p.banner:SetSize(340, 110)
+    p.banner:SetPoint("TOP", p, "TOP", 0, -36)
+    slab(p, 10, 148, 348, 212)
     p.cells = {}
     for i = 1, ns.VAULT_SIZE do
         local c = itemCell(p, 32)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 10) * 34, -40 - floor((i - 1) / 10) * 34)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 10) * 34, -152 - floor((i - 1) / 10) * 34)
         c.index = i
         c:SetScript("OnClick", function(self)
             if self.item and G:VaultTake(self.index) then
@@ -817,6 +1011,8 @@ end
 ---------------------------------------------------------------------------
 local function buildWaygate()
     local p = makePanel("waygate", 350, 338, tr("차원문", "Waygate"))
+    slab(p, 10, 34, 330, 76)
+    slab(p, 10, 142, 330, 150)
     p.actIndex, p.tier = 1, 1
     p.diff = {}
     for d = 1, 3 do
@@ -930,6 +1126,8 @@ end
 ---------------------------------------------------------------------------
 local function buildAuto()
     local p = makePanel("auto", 300, 536, tr("자동사냥 설정", "Auto-play"))
+    slab(p, 10, 34, 280, 292)
+    slab(p, 10, 330, 280, 136)
     local o = function() return Bot.opts end
     local y = -38
     p.checks = {}
@@ -1023,8 +1221,7 @@ local function buildStart()
         local row = CreateFrame("Frame", nil, p)
         row:SetSize(592, 34)
         row:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -62 - (i - 1) * 38)
-        row.bg = UI.Solid(row, "BACKGROUND", 1, 1, 1, 0.05)
-        row.bg:SetAllPoints()
+        UI.Inset(row)
         row.text = UI.Font(row, 13)
         row.text:SetPoint("LEFT", row, "LEFT", 10, 0)
         row.play = UI.Button(row, 100, 26, tr("계속하기", "Continue"), function()
@@ -1061,12 +1258,14 @@ local function buildStart()
         local card = CreateFrame("Frame", nil, p)
         card:SetSize(192, 160)
         card:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 200, -246)
-        card.bg = UI.Solid(card, "BACKGROUND", 1, 1, 1, 0.05)
-        card.bg:SetAllPoints()
-        UI.Border(card, 0.4, 0.34, 0.22, 1)
-        card.icon = UI.Icon(card, 40, "ARTWORK")
-        card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
-        card.icon:SetTexture(ICONS .. cls.icon)
+        UI.Inset(card)
+        card.socket = card:CreateTexture(nil, "BORDER")
+        card.socket:SetTexture(UI.File("hud_socket"))
+        card.socket:SetSize(48, 48)
+        card.socket:SetPoint("TOPLEFT", card, "TOPLEFT", 6, -6)
+        card.icon = UI.Icon(card, 34, "ARTWORK")
+        card.icon:SetPoint("CENTER", card.socket, "CENTER", 0, 0)
+        UI.SetIcon(card.icon, "class_" .. id)
         card.title = UI.Font(card, 14)
         card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 56, -18)
         card.title:SetText(T(cls.name))
@@ -1120,6 +1319,7 @@ end
 ---------------------------------------------------------------------------
 local function buildHelp()
     local p = makePanel("help", 540, 470, tr("도움말", "Help"))
+    slab(p, 10, 34, 520, 426)
     p.text = UI.Font(p, 12, "OVERLAY", "")
     p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
     p.text:SetWidth(508)

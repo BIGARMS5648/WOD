@@ -76,10 +76,6 @@ ns.ART.tex = {
     trace2 = "p_trace2",
     twirl = "p_twirl",
     vortex = "p_vortex",
-    ui_panel = "ui_panel",
-    ui_slot = "ui_slot",
-    ui_button = "ui_button",
-    ui_button_off = "ui_button_off",
     ui_check_off = "ui_check_off",
     ui_check_on = "ui_check_on",
 }

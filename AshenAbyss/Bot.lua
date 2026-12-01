@@ -413,6 +413,9 @@ function Bot:Destination()
     local char, zone = G.char, G.zone
     local o = self.opts
     local ways = G:Ways()
+    -- A newly opened tier means the last push worked: forget earlier failures.
+    if char.maxDiff > (self.topSeen or char.maxDiff) then self.fails = 0 end
+    self.topSeen = char.maxDiff
     local q, state = G:CurrentQuest()
     if q and o.quest and (o.progress or q.act <= zone.act) then
         if state == 0 or state == 2 then
@@ -595,9 +598,13 @@ function Bot:Threats()
                 if map:flowAt(floor(m.x), floor(m.y)) then
                     -- Can be walked to: fight it once it is awake, or when it is close and in view.
                     want = m.awake or (d2 < 49 and map:los(p.x, p.y, m.x, m.y))
+                elseif ranged then
+                    -- Across water or a chasm: a class that can shoot it does.
+                    want = d2 < 90 and map:los(p.x, p.y, m.x, m.y)
                 else
-                    -- Across water or a chasm: only worth it for a class that can shoot it.
-                    want = ranged and d2 < 90 and map:los(p.x, p.y, m.x, m.y)
+                    -- A melee class has to walk around, and only bothers for something that is shooting at it.
+                    want = m.awake and m.range and d2 < 110 and map:los(p.x, p.y, m.x, m.y)
+                    m.botFar = want or nil
                 end
                 if want then
                     m.botD = sqrt(d2)
@@ -671,7 +678,7 @@ function Bot:Fight(threats)
         self.watch, self.watchLife, self.watchT = tgt, tgt.life, G.time
     elseif tgt.life < self.watchLife then
         self.watchLife, self.watchT = tgt.life, G.time
-    elseif G.time - self.watchT > 6 then
+    elseif G.time - self.watchT > (tgt.botFar and 18 or 6) then
         self.blacklist[tgt.uid] = G.time + 30
         self.watch, self.target = nil, nil
         return

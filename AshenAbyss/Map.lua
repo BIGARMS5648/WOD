@@ -591,7 +591,7 @@ local function genField(m, rng, pits)
     end
     for _ = 1, floor(w * h / 70) do blob(WALL, rng:int(3, 12), false) end
     for _ = 1, floor((w + h) / 4.5) do blob(WALL, rng:int(8, 22), true) end
-    for _ = 1, floor(w * h / 330) * (pits or 1) do blob(PIT, rng:int(10, 30), false) end
+    for _ = 1, floor(w * h / 460) * (pits or 1) do blob(PIT, rng:int(10, 30), false) end
 end
 
 -- Keeps the largest connected floor region; everything else becomes wall.

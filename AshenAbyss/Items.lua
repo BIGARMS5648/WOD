@@ -140,6 +140,25 @@ function Items.Name(item)
     return name
 end
 
+-- Key of the item's picture in the icon atlas. Each base type has a few, from plain to grand:
+-- gear looks better as its level rises, legendaries and set pieces use the grandest,
+-- and jewellery simply varies from piece to piece.
+function Items.Icon(item)
+    local list = ns.ART and ns.ART.itemIcons and ns.ART.itemIcons[item.base]
+    if not list then return nil end
+    local n = #list
+    local slot = ns.BASES[item.base].slot
+    local i
+    if slot == "ring" or slot == "amulet" then
+        i = (item.ilvl * 7 + (item.na or 0) * 3 + (item.nb or 0) + item.rarity * 5 + (item.piece or 0)) % n + 1
+    elseif item.rarity >= 5 then
+        i = n
+    else
+        i = min(n, 1 + floor((min(item.ilvl, 80) - 1) / 80 * n))
+    end
+    return list[i]
+end
+
 -- Display colour: set pieces have their own.
 function Items.Color(item)
     if item.set then return ns.SET_COLOR[1], ns.SET_COLOR[2], ns.SET_COLOR[3] end

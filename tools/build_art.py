@@ -240,15 +240,11 @@ def pack_particle(key, name, size):
 
 
 # ---------------------------------------------------------------------------
-# Interface pieces (RPG GUI construction kit) and the treasure chest
+# Check boxes (RPG GUI construction kit). The rest of the interface art comes from build_ui.py.
 # ---------------------------------------------------------------------------
 GUI = "assets4/gui/_archive.png"
 GUI_PIECES = [
     # key, crop box, output size
-    ("ui_panel", (117, 450, 199, 532), (128, 128)),
-    ("ui_slot", (38, 487, 84, 533), (64, 64)),
-    ("ui_button", (13, 126, 298, 182), (256, 64)),
-    ("ui_button_off", (13, 360, 298, 416), (256, 64)),
     ("ui_check_off", (148, 13, 172, 37), (32, 32)),
     ("ui_check_on", (148, 56, 176, 81), (32, 32)),
 ]
