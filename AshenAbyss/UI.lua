@@ -13,7 +13,7 @@ local ICONS = "Interface\\Icons\\"
 local MIN_W, MIN_H = 760, 540
 local TITLE_H, HUD_H = 24, 62
 local EDGE = 9          -- thickness of the window frame art
-local SPRITE = 1.3      -- global size of character sprites relative to a tile
+local SPRITE = 1.15     -- character sprite size relative to the art's native scale
 local STEP = 1 / 30
 
 local function File(key) return ART.File(ART.tex[key]) end
@@ -331,15 +331,19 @@ function UI:Create()
     self.world = world
     world:SetSize(64, 64)
     world:SetPoint("TOPLEFT", vp, "TOPLEFT", 0, 0)
+    local fxFrame = CreateFrame("Frame", nil, vp)
+    self.fxFrame = fxFrame
+    fxFrame:SetAllPoints(world)
+    fxFrame:SetFrameLevel(world:GetFrameLevel() + 115)
     local worldText = CreateFrame("Frame", nil, vp)
     self.worldText = worldText
     worldText:SetAllPoints(world)
-    worldText:SetFrameLevel(world:GetFrameLevel() + 3)
+    worldText:SetFrameLevel(world:GetFrameLevel() + 118)
 
     local shade = CreateFrame("Frame", nil, vp)
     self.shade = shade
     shade:SetAllPoints(vp)
-    shade:SetFrameLevel(world:GetFrameLevel() + 5)
+    shade:SetFrameLevel(world:GetFrameLevel() + 120)
     -- Light falloff: four gradient bands cut from the soft glow particle, tinted black.
     shade.bands = {}
     local cuts = {
@@ -361,7 +365,7 @@ function UI:Create()
     local over = CreateFrame("Frame", nil, vp)
     self.overlay = over
     over:SetAllPoints(vp)
-    over:SetFrameLevel(world:GetFrameLevel() + 8)
+    over:SetFrameLevel(world:GetFrameLevel() + 123)
 
     self:CreatePools()
     self:CreateOverlay()
@@ -391,23 +395,18 @@ function UI:Layout()
     local vp = self.viewport
     self.vw, self.vh = vp:GetWidth(), vp:GetHeight()
     if not self.vw or self.vw < 10 then return end
+    -- T is the zoom setting; a floor diamond is 1.6 T wide and half as tall.
     local T = self.T
-    self.cols, self.rows = ceil(self.vw / T) + 2, ceil(self.vh / T) + 2
-    local need = self.cols * self.rows
-    for i = #self.tiles + 1, need do
-        local g = self.world:CreateTexture(nil, "BACKGROUND")
-        local s = self.world:CreateTexture(nil, "BORDER")
-        s:SetTexture(File("glow"))
-        s:SetTexCoord(0.47, 0.53, 0.5, 1.0)
-        self.tiles[i] = { g = g, s = s }
-    end
-    for i = need + 1, #self.tiles do
-        self.tiles[i].g:Hide(); self.tiles[i].s:Hide()
-    end
+    self.U = T
+    self.TW, self.TH = T * 1.6, T * 0.8
+    self.HW, self.HH = self.TW / 2, self.TH / 2
+    self.SPX = 44 * self.TW / 64 * SPRITE
+    self:EnsureRows(ceil(self.vh / self.TH) + 16)
     local bands = self.shade.bands
     bands[1]:SetHeight(self.vh * 0.34); bands[2]:SetHeight(self.vh * 0.34)
     bands[3]:SetWidth(self.vw * 0.3); bands[4]:SetWidth(self.vw * 0.3)
-    self.tx0 = nil
+    self.tx0, self.binBase = nil, self.binBase or 0
+    self.tileZone = nil
     self.layoutDirty = false
     if self.LayoutPanels then self:LayoutPanels() end
     self.miniDirty = true
@@ -464,14 +463,23 @@ function UI:CycleSpeed()
 end
 
 ---------------------------------------------------------------------------
--- Pools and world drawing primitives
+-- Quarter-view world: projection, pools and drawing primitives
 ---------------------------------------------------------------------------
+-- World (x, y) maps to screen ((x - y) * HW, (x + y) * HH): a 2:1 diamond grid.
+-- Depth is x + y. Walls and sprites live in per-depth "row" frames so nearer things cover
+-- farther ones; floors and ground decals sit below the rows, effects and text above.
+local MAX_ROWS = 110
+
+function UI:Proj(x, y)
+    return (x - y) * self.HW, (x + y) * self.HH
+end
+
 function UI:CreatePools()
-    local world, text = self.world, self.worldText
-    self.tiles = {}
+    local world, text, fxFrame = self.world, self.worldText, self.fxFrame
+    self.rows = {}
+    self.pFloor = Pool(function() return world:CreateTexture(nil, "BACKGROUND") end)
     self.pDecal = Pool(function() return world:CreateTexture(nil, "BORDER") end)
-    self.pSprite = Pool(function() return world:CreateTexture(nil, "ARTWORK") end)
-    self.pFx = Pool(function() return world:CreateTexture(nil, "OVERLAY") end)
+    self.pFx = Pool(function() return fxFrame:CreateTexture(nil, "ARTWORK") end)
     self.pBar = Pool(function() return text:CreateTexture(nil, "ARTWORK") end)
     self.pText = Pool(function()
         local fs = text:CreateFontString(nil, "OVERLAY")
@@ -480,14 +488,36 @@ function UI:CreatePools()
     end)
     self.pLabelBg = Pool(function() return text:CreateTexture(nil, "BACKGROUND") end)
     self.pLine = Pool(function()
-        if world.CreateLine then
-            local l = world:CreateLine(nil, "OVERLAY")
+        if fxFrame.CreateLine then
+            local l = fxFrame:CreateLine(nil, "OVERLAY")
             l:SetTexture(File("beam"))
             if l.SetBlendMode then l:SetBlendMode("ADD") end
             return l
         end
-        return world:CreateTexture(nil, "OVERLAY")
+        return fxFrame:CreateTexture(nil, "OVERLAY")
     end)
+end
+
+function UI:EnsureRows(n)
+    if n > MAX_ROWS then n = MAX_ROWS end
+    local base = self.world:GetFrameLevel()
+    for i = #self.rows + 1, n do
+        local f = CreateFrame("Frame", nil, self.world)
+        f:SetAllPoints(self.world)
+        f:SetFrameLevel(base + 1 + i)
+        self.rows[i] = {
+            frame = f,
+            walls = Pool(function() return f:CreateTexture(nil, "BORDER") end),
+            sprites = Pool(function() return f:CreateTexture(nil, "ARTWORK") end),
+        }
+    end
+    self.nRows = n
+end
+
+function UI:Row(depth)
+    local i = floor(depth) - self.binBase
+    if i < 1 then i = 1 elseif i > self.nRows then i = self.nRows end
+    return self.rows[i]
 end
 
 local function setFile(t, file)
@@ -512,46 +542,69 @@ local function setRot(t, rot)
     end
 end
 
--- One animated sprite frame. Returns the texture and its on-screen size.
-function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a, sub)
+-- Sprite sheet row for an entity's world facing, seen in the quarter view.
+local function faceRow(e)
+    local fx, fy = e.fx or 0, e.fy or 1
+    return G.FaceRow(fx - fy, (fx + fy) * 0.5)
+end
+
+-- One animated sprite frame standing at a world point. Returns the texture and its size.
+function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a)
     local A = ART.sprites[key]
     if not A then return end
-    local t = pget(self.pSprite)
+    local depth = x + y
+    local t = pget(self:Row(depth).sprites)
     setFile(t, ART.File(A.file))
+    setBlend(t, "BLEND")
     local idx = row * 14 + frame
     local col = idx % A.cols
     local rw = (idx - col) / A.cols
     local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
     t:SetTexCoord(l, l + A.sw / A.W, tp, tp + A.sh / A.H)
-    local T = self.T
-    local w, h = A.tw * T * scale * SPRITE, A.th * T * scale * SPRITE
+    local w, h = A.tw * self.SPX * scale, A.th * self.SPX * scale
     t:SetSize(w, h)
-    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - A.ax * w, -(y * T - A.ay * h))
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - A.ax * w, -((x + y) * self.HH - A.ay * h))
     t:SetVertexColor(r, g, b, a or 1)
-    t:SetDrawLayer("ARTWORK", sub or 0)
+    t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
     t:Show()
     return t, w, h
 end
 
--- A single tinted texture centred on a world point (size in tiles).
-function UI:DrawPart(pool, key, x, y, size, rot, r, g, b, a, blend, sub)
+-- A plain upright image (chest and the like) standing at a world point, depth sorted.
+function UI:DrawProp(file, x, y, w, h, r, g, b, a)
+    local depth = x + y
+    local t = pget(self:Row(depth).sprites)
+    setFile(t, file)
+    setBlend(t, "BLEND")
+    t:SetTexCoord(0, 1, 0, 1)
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - w / 2, -((x + y) * self.HH - h * 0.86))
+    t:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
+    t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
+    t:Show()
+    return t
+end
+
+-- A tinted texture at a world point. lift raises it off the ground; ground = lies flat (2:1).
+function UI:DrawPart(pool, key, x, y, lift, size, rot, r, g, b, a, blend, ground)
     local t = pget(pool)
     setFile(t, File(key))
     t:SetTexCoord(0, 1, 0, 1)
     setBlend(t, blend or "ADD")
     setRot(t, rot)
-    local T = self.T
-    local s = size * T
-    t:SetSize(s, s)
-    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - s / 2, -(y * T - s / 2))
+    local w = size * self.U
+    local h = w
+    if ground then w = w * 1.13; h = w * 0.5 end
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - w / 2,
+        -((x + y) * self.HH - (lift or 0) * self.U - h / 2))
     t:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
-    if sub then t:SetDrawLayer(pool == self.pDecal and "BORDER" or "OVERLAY", sub) end
     t:Show()
     return t
 end
 
--- One frame of a 4x4 flipbook centred on a world point.
-function UI:DrawFlip(pool, key, frame, x, y, size, r, g, b, a, blend)
+-- One frame of a 4x4 flipbook at a world point.
+function UI:DrawFlip(pool, key, frame, x, y, lift, size, r, g, b, a, blend, ground)
     local F = ART.fx[key]
     if not F then return end
     local t = pget(pool)
@@ -562,16 +615,18 @@ function UI:DrawFlip(pool, key, frame, x, y, size, r, g, b, a, blend)
     t:SetTexCoord(col / F.cols, (col + 1) / F.cols, rw / F.rows, (rw + 1) / F.rows)
     setBlend(t, blend or "ADD")
     setRot(t, 0)
-    local T = self.T
-    local s = size * T
-    t:SetSize(s, s)
-    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - s / 2, -(y * T - s / 2))
+    local w = size * self.U
+    local h = w
+    if ground then w = w * 1.13; h = w * 0.5 end
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - w / 2,
+        -((x + y) * self.HH - (lift or 0) * self.U - h / 2))
     t:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
     t:Show()
     return t
 end
 
-function UI:DrawText(x, y, text, size, r, g, b, a)
+function UI:DrawText(x, y, lift, text, size, r, g, b, a)
     local fs = pget(self.pText)
     if fs.curSize ~= size then
         fs.curSize = size
@@ -579,84 +634,115 @@ function UI:DrawText(x, y, text, size, r, g, b, a)
     end
     fs:SetText(text)
     fs:SetTextColor(r or 1, g or 1, b or 1, a or 1)
-    local T = self.T
-    fs:SetPoint("CENTER", self.world, "TOPLEFT", x * T, -y * T)
+    fs:SetPoint("CENTER", self.world, "TOPLEFT", (x - y) * self.HW, -((x + y) * self.HH - (lift or 0) * self.U))
     fs:Show()
     return fs
 end
 
-function UI:DrawBar(x, y, w, h, frac, r, g, b)
-    local T = self.T
+function UI:DrawBar(x, y, lift, w, h, frac, r, g, b)
+    local sx, sy = (x - y) * self.HW, (x + y) * self.HH - (lift or 0) * self.U
     local bg = pget(self.pBar)
     setFile(bg, WHITE)
     bg:SetVertexColor(0, 0, 0, 0.75)
     bg:SetSize(w + 2, h + 2)
-    bg:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - w / 2 - 1, -(y * T) + 1)
+    bg:SetPoint("TOPLEFT", self.world, "TOPLEFT", sx - w / 2 - 1, -sy + 1)
     bg:SetDrawLayer("ARTWORK", 0)
     bg:Show()
     local fill = pget(self.pBar)
     setFile(fill, WHITE)
     fill:SetVertexColor(r, g, b, 1)
     fill:SetSize(max(0.5, w * max(0, min(1, frac))), h)
-    fill:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - w / 2, -(y * T))
+    fill:SetPoint("TOPLEFT", self.world, "TOPLEFT", sx - w / 2, -sy)
     fill:SetDrawLayer("ARTWORK", 1)
     fill:Show()
 end
 
 ---------------------------------------------------------------------------
--- Tiles
+-- Ground: floor diamonds and wall blocks
 ---------------------------------------------------------------------------
 function UI:RefreshTiles()
-    local zone = G.zone
+    local zone, p = G.zone, G.player
     local map = zone.map
-    local T, cam = self.T, self.cam
-    local tx0 = floor(cam.x - self.vw / 2 / T) - 1
-    local ty0 = floor(cam.y - self.vh / 2 / T) - 1
-    if tx0 == self.tx0 and ty0 == self.ty0 and not G.dirty.view and self.tileZone == zone then return end
-    self.tx0, self.ty0, self.tileZone = tx0, ty0, zone
+    local cam = self.cam
+    local base = floor(cam.x + cam.y) - floor(self.nRows / 2)
+    local cx, cy = floor(cam.x), floor(cam.y)
+    if cx == self.tx0 and cy == self.ty0 and base == self.binBase and not G.dirty.view and self.tileZone == zone then
+        return
+    end
+    self.tx0, self.ty0, self.tileZone, self.binBase = cx, cy, zone, base
     G.dirty.view = nil
     local ts = TILESETS[zone.tiles] or TILESETS.grotto
+    local iso = ART.iso
     local w, h, tiles, explored, vis, stamp = map.w, map.h, map.tiles, map.explored, map.vis, map.visStamp
     local world = self.world
-    local cols, rows = self.cols, self.rows
-    local size = T + 0.6
-    for j = 0, rows - 1 do
-        local ty = ty0 + j
-        for i = 0, cols - 1 do
-            local tx = tx0 + i
-            local cell = self.tiles[j * cols + i + 1]
-            local g, s = cell.g, cell.s
-            local idx = ty * w + tx + 1
-            if tx < 0 or ty < 0 or tx >= w or ty >= h or not explored[idx] then
-                g:Hide(); s:Hide()
-            else
-                local t = tiles[idx]
-                local def = (t == 1) and ts.floor or ((t == 0) and ts.wall or ts.pit)
-                setFile(g, File(def[1]))
-                local u, v = (tx % 4) / 4, (ty % 4) / 4
-                g:SetTexCoord(u, u + 0.25, v, v + 0.25)
-                local lit = (vis[idx] == stamp) and 1 or 0.5
-                local n = ((tx * 7919 + ty * 104729) % 23) / 23 * 0.12 + 0.94
-                local k = lit * n
-                if t == 0 then
-                    local below = (ty + 1 < h) and tiles[idx + w] or 0
-                    k = k * ((below ~= 0) and 1.25 or 0.72)
-                end
-                g:SetVertexColor(min(1, def[2] * k), min(1, def[3] * k), min(1, def[4] * k), 1)
-                g:SetSize(size, size)
-                g:SetPoint("TOPLEFT", world, "TOPLEFT", tx * T, -ty * T)
-                g:Show()
-                if t ~= 0 and ty > 0 and tiles[idx - w] == 0 then
-                    s:SetSize(size, size * 0.8)
-                    s:SetPoint("TOPLEFT", world, "TOPLEFT", tx * T, -ty * T)
-                    s:SetVertexColor(0, 0, 0, lit * 0.9)
-                    s:Show()
-                else
-                    s:Hide()
+    local HW, HH, TW, TH = self.HW, self.HH, self.TW, self.TH
+    local blockPx = TW * iso.blockH / iso.cellW
+    -- Screen window (in world-layer pixels) with margins for tall blocks.
+    local csx, csy = (cam.x - cam.y) * HW, (cam.x + cam.y) * HH
+    local L, R = csx - self.vw / 2 - TW, csx + self.vw / 2 + TW
+    local Tp, B = csy - self.vh / 2 - TH * 2, csy + self.vh / 2 + blockPx + TH
+    -- World-space box containing that window.
+    local function inv(px, py) return px / TW + py / TH, py / TH - px / TW end
+    local x1, y1 = inv(L, Tp)
+    local x2, y2 = inv(R, Tp)
+    local x3, y3 = inv(L, B)
+    local x4, y4 = inv(R, B)
+    local xmin, xmax = floor(min(x1, x2, x3, x4)) - 1, floor(max(x1, x2, x3, x4)) + 1
+    local ymin, ymax = floor(min(y1, y2, y3, y4)) - 1, floor(max(y1, y2, y3, y4)) + 1
+    if xmin < 0 then xmin = 0 end
+    if ymin < 0 then ymin = 0 end
+    if xmax > w - 1 then xmax = w - 1 end
+    if ymax > h - 1 then ymax = h - 1 end
+    local pDepth = p.x + p.y
+    local psx, psy = (p.x - p.y) * HW, (p.x + p.y) * HH
+    local fuv, fvv = 0.5 / iso.floorW, 0.5 / iso.floorH
+    local wuv, wvv = 0.5 / iso.wallW, 0.5 / iso.wallH
+    local cellV = iso.blockH / iso.wallH
+
+    pbegin(self.pFloor)
+    for i = 1, #self.rows do pbegin(self.rows[i].walls) end
+    for y = ymin, ymax do
+        for x = xmin, xmax do
+            local idx = y * w + x + 1
+            if explored[idx] then
+                local sx, sy = (x - y) * HW, (x + y) * HH
+                if sx + HW >= L and sx - HW <= R and sy + TH >= Tp and sy <= B then
+                    local t = tiles[idx]
+                    local lit = (vis[idx] == stamp) and 1 or 0.5
+                    local k = lit * (((x * 7919 + y * 104729) % 23) / 23 * 0.12 + 0.94)
+                    if t == 0 then
+                        local def = ts.wall
+                        local tex = pget(self:Row(x + y + 1).walls)
+                        setFile(tex, ART.File(iso[def[1]:sub(3)].wall))
+                        local u, v = (x % 4) / 4, (y % 2) * cellV
+                        tex:SetTexCoord(u + wuv, u + 0.25 - wuv, v + wvv, v + cellV - wvv)
+                        tex:SetSize(TW + 1, blockPx + 0.5)
+                        tex:SetPoint("TOPLEFT", world, "TOPLEFT", sx - HW - 0.5, -(sy + TH - blockPx))
+                        -- Blocks standing between the camera and the hero turn translucent.
+                        local a = 1
+                        if (x + y + 1) > pDepth then
+                            local dx, dy = sx - psx, (sy + HH) - psy
+                            if dx > -TW * 0.8 and dx < TW * 0.8 and dy > 0 and dy < TW * 1.5 then a = 0.4 end
+                        end
+                        tex:SetVertexColor(min(1, def[2] * k * 1.35), min(1, def[3] * k * 1.35), min(1, def[4] * k * 1.35), a)
+                        tex:Show()
+                    else
+                        local def = (t == 1) and ts.floor or ts.pit
+                        local tex = pget(self.pFloor)
+                        setFile(tex, ART.File(iso[def[1]:sub(3)].floor))
+                        local u, v = (x % 4) / 4, (y % 4) / 4
+                        tex:SetTexCoord(u + fuv, u + 0.25 - fuv, v + fvv, v + 0.25 - fvv)
+                        tex:SetSize(TW + 1.4, TH + 0.8)
+                        tex:SetPoint("TOPLEFT", world, "TOPLEFT", sx - HW - 0.7, -(sy - 0.4))
+                        tex:SetVertexColor(min(1, def[2] * k), min(1, def[3] * k), min(1, def[4] * k), 1)
+                        tex:Show()
+                    end
                 end
             end
         end
     end
+    pend(self.pFloor)
+    for i = 1, #self.rows do pend(self.rows[i].walls) end
 end
 
 ---------------------------------------------------------------------------
@@ -684,11 +770,12 @@ local PROJ_LOOK = {
 function UI:Render(dt)
     local zone, p = G.zone, G.player
     if not zone or not p or not self.vw then return end
-    local TS, cam, map = self.T, self.cam, zone.map
+    local cam, map = self.cam, zone.map
+    local U, HW, HH = self.U, self.HW, self.HH
     self.clock = self.clock + dt
     local clock = self.clock
 
-    -- Camera eases toward the player.
+    -- Camera eases toward the hero.
     if self.camZone ~= zone then
         self.camZone = zone
         cam.x, cam.y = p.x, p.y
@@ -696,24 +783,22 @@ function UI:Render(dt)
         self.miniDirty = true
     else
         local k = min(1, dt * 10)
-        cam.x, cam.y = cam.x + (p.x - cam.x) * k, cam.y + (p.y - 0.4 - cam.y) * k
+        cam.x, cam.y = cam.x + (p.x - cam.x) * k, cam.y + (p.y - cam.y) * k
     end
-    self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - cam.x * TS, -(self.vh / 2) + cam.y * TS)
+    local csx, csy = (cam.x - cam.y) * HW, (cam.x + cam.y) * HH - U * 0.5
+    self.csx, self.csy = csx, csy
+    self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - csx, -(self.vh / 2) + csy)
     self:RefreshTiles()
 
-    local halfW, halfH = self.vw / 2 / TS + 2, self.vh / 2 / TS + 3
-    local topY = cam.y - halfH
+    local halfW, halfH = self.vw / 2 + U * 3, self.vh / 2 + U * 4
     local function onScreen(x, y)
-        return abs(x - cam.x) < halfW and abs(y - cam.y) < halfH
-    end
-    local function sub(y)
-        local s = floor((y - topY) / (halfH * 2) * 15) - 7
-        if s < -8 then s = -8 elseif s > 7 then s = 7 end
-        return s
+        local sx, sy = (x - y) * HW - csx, (x + y) * HH - csy
+        return sx > -halfW and sx < halfW and sy > -halfH and sy < halfH
     end
 
-    pbegin(self.pDecal); pbegin(self.pSprite); pbegin(self.pFx); pbegin(self.pBar)
+    pbegin(self.pDecal); pbegin(self.pFx); pbegin(self.pBar)
     pbegin(self.pText); pbegin(self.pLabelBg); pbegin(self.pLine)
+    for i = 1, #self.rows do pbegin(self.rows[i].sprites) end
 
     -- Ground effects (telegraphs and lingering zones).
     for _, e in ipairs(zone.effects) do
@@ -722,18 +807,18 @@ function UI:Render(dt)
             if e.kind == "blast" then
                 local k = 1 - max(0, e.t) / max(0.01, e.total)
                 local pulse = 0.55 + 0.25 * sin(clock * 18)
-                self:DrawPart(self.pDecal, "rune", e.x, e.y, e.r * 2.1, clock * 1.5, c[1], c[2], c[3], pulse, "ADD")
-                self:DrawPart(self.pDecal, "glow", e.x, e.y, e.r * 2 * k, 0, c[1], c[2], c[3], 0.35, "ADD")
+                self:DrawPart(self.pDecal, "rune", e.x, e.y, 0, e.r * 2.1, clock * 1.5, c[1], c[2], c[3], pulse, "ADD", true)
+                self:DrawPart(self.pDecal, "glow", e.x, e.y, 0, e.r * 2 * k, 0, c[1], c[2], c[3], 0.4, "ADD", true)
                 if e.meteor then
-                    local hgt = (1 - k) * 9
-                    self:DrawFlip(self.pFx, "fire_big", floor(clock * 20) % 16, e.x + hgt * 0.35, e.y - hgt, 2.6, 1, 1, 1, 1)
-                    self:DrawPart(self.pFx, "glow", e.x + hgt * 0.35, e.y - hgt, 4, 0, 1, 0.6, 0.2, 0.7)
+                    local hgt = (1 - k) * 10
+                    self:DrawFlip(self.pFx, "fire_big", floor(clock * 20) % 16, e.x, e.y, hgt + 0.6, 2.6, 1, 1, 1, 1)
+                    self:DrawPart(self.pFx, "glow", e.x, e.y, hgt + 0.6, 4, 0, 1, 0.6, 0.2, 0.7)
                 end
             elseif e.kind == "zone" then
                 local left = e.untilT - G.time
                 local a = min(1, left * 2) * 0.7
-                self:DrawPart(self.pDecal, "rune2", e.x, e.y, e.r * 2.1, -clock * 0.6, c[1], c[2], c[3], a, "ADD")
-                self:DrawPart(self.pDecal, "glow", e.x, e.y, e.r * 2, 0, c[1], c[2], c[3], 0.18, "ADD")
+                self:DrawPart(self.pDecal, "rune2", e.x, e.y, 0, e.r * 2.1, -clock * 0.6, c[1], c[2], c[3], a, "ADD", true)
+                self:DrawPart(self.pDecal, "glow", e.x, e.y, 0, e.r * 2, 0, c[1], c[2], c[3], 0.2, "ADD", true)
             end
         end
     end
@@ -748,44 +833,39 @@ function UI:Render(dt)
                 setBlend(t, "BLEND"); setRot(t, 0)
                 local fr = 1 + floor(clock * 6) % 4
                 t:SetTexCoord(0, 1, fr * W.fh / W.H, (fr + 1) * W.fh / W.H)
-                local w = 2.6 * TS
+                local w = self.TW * 2.1
                 t:SetSize(w, w / 2)
-                t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * TS - w / 2, -(o.y * TS - w / 4))
+                t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (o.x - o.y) * HW - w / 2, -((o.x + o.y) * HH - w / 4))
                 if o.kind == "exit" and o.back then t:SetVertexColor(1, 0.8, 0.6, 1) else t:SetVertexColor(1, 1, 1, 1) end
                 t:Show()
                 if o.kind == "waygate" then
-                    self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y - 0.9, 2.2, 1, 1, 1, 0.9)
+                    self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.2, 1, 1, 1, 0.9)
                 end
-                self:DrawText(o.x, o.y - ((o.kind == "waygate") and 2.3 or 1.0), T(o.name), 11, 0.6, 0.85, 1)
+                self:DrawText(o.x, o.y, (o.kind == "waygate") and 2.3 or 1.0, T(o.name), 11, 0.6, 0.85, 1)
             elseif o.kind == "portal" then
-                self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y - 0.8, 2.6)
-                self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD")
-                self:DrawText(o.x, o.y - 2.2, T(o.name), 11, 1, 0.85, 0.4)
+                self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 0, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD", true)
+                self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.6)
+                self:DrawText(o.x, o.y, 2.4, T(o.name), 11, 1, 0.85, 0.4)
             elseif o.kind == "chest" then
                 if not o.used then
                     local c = o.quest and { 1, 0.8, 0.2 } or { 0.9, 0.75, 0.5 }
-                    self:DrawPart(self.pDecal, "glow", o.x, o.y, 1.6, 0, c[1], c[2], c[3], 0.35, "ADD")
-                    self:DrawPart(self.pDecal, "glow", o.x, o.y + 0.1, 1.5, 0, 0, 0, 0, 0.5, "BLEND")
-                    local t = pget(self.pSprite)
-                    setFile(t, ART.File(ART.objects.chest.file))
-                    t:SetTexCoord(0, 1, 0, 1)
-                    local s = TS * 1.25
-                    t:SetSize(s, s)
-                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * TS - s / 2, -(o.y * TS - s * 0.82))
-                    if o.quest then t:SetVertexColor(1, 0.9, 0.55, 1) else t:SetVertexColor(1, 1, 1, 1) end
-                    t:SetDrawLayer("ARTWORK", sub(o.y))
-                    t:Show()
-                    self:DrawPart(self.pFx, "glint", o.x + 0.3, o.y - 0.75, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
-                    self:DrawText(o.x, o.y - 1.45, T(o.name), 11, c[1], c[2], c[3])
+                    self:DrawPart(self.pDecal, "glow", o.x, o.y, 0, 1.5, 0, 0, 0, 0, 0.5, "BLEND", true)
+                    local s = U * 1.25
+                    if o.quest then
+                        self:DrawProp(ART.File(ART.objects.chest.file), o.x, o.y, s, s, 1, 0.9, 0.55, 1)
+                    else
+                        self:DrawProp(ART.File(ART.objects.chest.file), o.x, o.y, s, s, 1, 1, 1, 1)
+                    end
+                    self:DrawPart(self.pFx, "glint", o.x, o.y, 0.9, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
+                    self:DrawText(o.x, o.y, 1.55, T(o.name), 11, c[1], c[2], c[3])
                 end
             elseif o.kind == "npc_quest" or o.kind == "npc_vendor" then
                 local key = (o.kind == "npc_quest") and "cultist" or "hero_stalker"
                 local r, g, b = 1, 1, 1
                 if o.kind == "npc_quest" then r, g, b = 1, 0.92, 0.75 end
-                self:DrawPart(self.pDecal, "glow", o.x, o.y, 1.3, 0, 0, 0, 0, 0.45, "BLEND")
-                local _, _, nh = self:DrawSprite(key, 6, floor(clock * 1.4) % 2, o.x, o.y, 1, r, g, b, 1, sub(o.y))
-                local head = (nh or TS * 2) / TS * 0.8
-                self:DrawText(o.x, o.y - head - 0.2, T(o.name), 12, 1, 0.9, 0.5)
+                local _, _, nh = self:DrawSprite(key, 6, floor(clock * 1.4) % 2, o.x, o.y, 1, r, g, b, 1)
+                local head = (nh or U * 2) / U * 0.8
+                self:DrawText(o.x, o.y, head + 0.2, T(o.name), 12, 1, 0.9, 0.5)
                 local mark
                 if o.kind == "npc_quest" then
                     for _, q in ipairs(ns.ACTS[zone.act].quests) do
@@ -794,7 +874,7 @@ function UI:Render(dt)
                     end
                 end
                 if mark then
-                    self:DrawText(o.x, o.y - head - 0.75 + 0.1 * sin(clock * 4), mark, 22, 1, 0.85, 0.1)
+                    self:DrawText(o.x, o.y, head + 0.75 + 0.1 * sin(clock * 4), mark, 22, 1, 0.85, 0.1)
                 end
             end
         end
@@ -815,45 +895,46 @@ function UI:Render(dt)
                 if m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
                 if m.rarity > 0 then
                     local c = RARITY_AURA[m.rarity]
-                    self:DrawFlip(self.pDecal, "ring", floor(clock * 12) % 16, m.x, m.y, m.r * 5.5, c[1], c[2], c[3], 0.8)
+                    self:DrawFlip(self.pDecal, "ring", floor(clock * 12) % 16, m.x, m.y, 0, m.r * 5.5, c[1], c[2], c[3], 0.8, "ADD", true)
                 end
                 if m == hover then
-                    self:DrawPart(self.pDecal, "ring", m.x, m.y, m.r * 3.6, 0, 1, 0.3, 0.2, 0.9, "ADD")
+                    self:DrawPart(self.pDecal, "ring", m.x, m.y, 0, m.r * 3.6, 0, 1, 0.3, 0.2, 0.9, "ADD", true)
                 end
             end
             local k
             if m.anim == "attack" then k = min(0.999, m.animT / max(0.2, m.atkTime * 0.7)) end
-            local _, sw, sh = self:DrawSprite(m.sprite, m.face, animFrame(m, k), m.x, m.y, m.scale, r, g, b, a, sub(m.y))
+            local _, _, sh = self:DrawSprite(m.sprite, faceRow(m), animFrame(m, k), m.x, m.y, m.scale, r, g, b, a)
             if not m.dead and sh then
-                local top = m.y - (sh / TS) * 0.78
+                local top = (sh / U) * 0.78
+                m.uiTop = top
                 if m.life < m.maxLife or m.rarity > 0 then
                     local c = (m.rarity > 0) and RARITY_AURA[m.rarity] or { 0.85, 0.15, 0.1 }
-                    self:DrawBar(m.x, top, (m.rarity == 3) and 90 or 40, (m.rarity == 3) and 6 or 4, m.life / m.maxLife, c[1], c[2], c[3])
+                    self:DrawBar(m.x, m.y, top, (m.rarity == 3) and 90 or 40, (m.rarity == 3) and 6 or 4, m.life / m.maxLife, c[1], c[2], c[3])
                 end
                 if m.rarity > 0 then
                     local c = RARITY_AURA[m.rarity]
-                    self:DrawText(m.x, top - 0.28, T(m.name), (m.rarity == 3) and 13 or 11, c[1], c[2], c[3])
+                    self:DrawText(m.x, m.y, top + 0.28, T(m.name), (m.rarity == 3) and 13 or 11, c[1], c[2], c[3])
                 end
-                if m.poison then self:DrawPart(self.pFx, "smoke", m.x, m.y - 0.8, 0.9, clock, 0.4, 1, 0.3, 0.5) end
-                if m.stunUntil > G.time then self:DrawPart(self.pFx, "glint2", m.x, top - 0.1, 0.7, clock * 4, 1, 1, 0.5, 1) end
+                if m.poison then self:DrawPart(self.pFx, "smoke", m.x, m.y, 0.8, 0.9, clock, 0.4, 1, 0.3, 0.5) end
+                if m.stunUntil > G.time then self:DrawPart(self.pFx, "glint2", m.x, m.y, top + 0.1, 0.7, clock * 4, 1, 1, 0.5, 1) end
             end
         end
     end
 
-    -- Player.
-    if not p.dead or true then
+    -- Hero.
+    do
         local r, g, b = 1, 1, 1
         if p.hitFlash > 0 then r, g, b = 1, 0.4, 0.35 end
         if p.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
         if p.poison then r, g, b = r * 0.7, g, b * 0.6 end
-        self:DrawPart(self.pDecal, "light", p.x, p.y - 0.3, 5.5, 0, 1, 0.9, 0.7, 0.16, "ADD")
+        self:DrawPart(self.pDecal, "light", p.x, p.y, 0, 5.5, 0, 1, 0.9, 0.7, 0.16, "ADD", true)
         for id in pairs(p.buffs) do
             local c = (id == "s_veil") and { 0.6, 0.5, 1 } or { 1, 0.8, 0.3 }
-            self:DrawFlip(self.pDecal, "ring", floor(clock * 14) % 16, p.x, p.y, 2.4, c[1], c[2], c[3], 0.9)
+            self:DrawFlip(self.pDecal, "ring", floor(clock * 14) % 16, p.x, p.y, 0, 2.4, c[1], c[2], c[3], 0.9, "ADD", true)
         end
         local k
         if p.act and p.act.dur then k = min(0.999, p.act.t / p.act.dur) end
-        self:DrawSprite(p.sprite, p.face, animFrame(p, k), p.x, p.y, 1.1, r, g, b, 1, sub(p.y))
+        self:DrawSprite(p.sprite, faceRow(p), animFrame(p, k), p.x, p.y, 1.1, r, g, b, 1)
     end
 
     -- Drops.
@@ -863,29 +944,29 @@ function UI:Render(dt)
             local text, r, g, b, rar = nil, 1, 1, 1, 1
             if d.gold then
                 text, r, g, b = ns.comma(d.gold) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.2
-                self:DrawPart(self.pFx, "glint", d.x, d.y - 0.1, 0.5, clock * 2, 1, 0.85, 0.2, 0.9)
+                self:DrawPart(self.pFx, "glint", d.x, d.y, 0.1, 0.5, clock * 2, 1, 0.85, 0.2, 0.9)
             elseif d.potion then
                 if d.potion == "life" then
                     text, r, g, b = ns.tr("생명 물약", "Life Potion"), 1, 0.35, 0.35
                 else
                     text, r, g, b = ns.tr("마나 물약", "Mana Potion"), 0.4, 0.6, 1
                 end
-                self:DrawPart(self.pFx, "glow", d.x, d.y - 0.1, 0.6, 0, r, g, b, 0.9)
+                self:DrawPart(self.pFx, "glow", d.x, d.y, 0.1, 0.6, 0, r, g, b, 0.9)
             else
                 rar = d.item.rarity
                 local c = ns.RARITY[rar].color
                 text, r, g, b = Items.Name(d.item), c[1], c[2], c[3]
-                self:DrawPart(self.pFx, "glow", d.x, d.y - 0.1, 0.5 + rar * 0.12, 0, r, g, b, 0.8)
+                self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.7 + rar * 0.15, 0, r, g, b, 0.8, "ADD", true)
                 if rar >= 3 then
                     local bob = 0.5 + 0.5 * sin(clock * 3 + d.uid)
-                    local t = self:DrawPart(self.pFx, "trace", d.x, d.y - 1.6, 3.2, 0, r, g, b, 0.55 + 0.25 * bob)
-                    t:SetSize(TS * 0.7, TS * 3.2)
-                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", d.x * TS - TS * 0.35, -(d.y * TS - TS * 3.2))
-                    self:DrawPart(self.pFx, "glint2", d.x, d.y - 0.2, 1.0 + 0.3 * bob, clock, r, g, b, 0.9)
+                    local t = self:DrawPart(self.pFx, "trace", d.x, d.y, 1.6, 3.2, 0, r, g, b, 0.55 + 0.25 * bob)
+                    t:SetSize(U * 0.7, U * 3.2)
+                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (d.x - d.y) * HW - U * 0.35, -((d.x + d.y) * HH - U * 3.2))
+                    self:DrawPart(self.pFx, "glint2", d.x, d.y, 0.2, 1.0 + 0.3 * bob, clock, r, g, b, 0.9)
                 end
             end
             if rar >= 1 or showAll or d.gold or d.potion then
-                local fs = self:DrawText(d.x, d.y - 0.55 - ((d.uid % 3) * 0.28), text, 11, r, g, b)
+                local fs = self:DrawText(d.x, d.y, 0.55 + ((d.uid % 3) * 0.28), text, 11, r, g, b)
                 local bg = pget(self.pLabelBg)
                 setFile(bg, WHITE)
                 bg:SetVertexColor(0, 0, 0, 0.6)
@@ -903,13 +984,12 @@ function UI:Render(dt)
             local c = ns.ELEMENT_COLORS[pr.element or "phys"]
             local r, g, b = look.r, look.g, look.b
             if pr.side == 2 then r, g, b = c[1], c[2], c[3] end
-            local y = pr.y - 0.8
-            self:DrawPart(self.pFx, "glow", pr.x, y, look.glow * 1.4, 0, r, g, b, 0.75)
+            self:DrawPart(self.pFx, "glow", pr.x, pr.y, 0.8, look.glow * 1.4, 0, r, g, b, 0.75)
             if look.flip then
-                self:DrawFlip(self.pFx, look.flip, floor(clock * 24 + pr.uid) % 16, pr.x, y, look.size, r, g, b, 1)
+                self:DrawFlip(self.pFx, look.flip, floor(clock * 24 + pr.uid) % 16, pr.x, pr.y, 0.8, look.size, r, g, b, 1)
             else
-                local rot = -math.atan2(pr.vy, pr.vx) - 1.5708
-                self:DrawPart(self.pFx, look.part, pr.x, y, look.size, rot, r, g, b, 1)
+                local rot = -math.atan2((pr.vx + pr.vy) * 0.5, pr.vx - pr.vy) - 1.5708
+                self:DrawPart(self.pFx, look.part, pr.x, pr.y, 0.8, look.size, rot, r, g, b, 1)
             end
         end
     end
@@ -942,38 +1022,40 @@ function UI:Render(dt)
             local k = e.t / e.dur
             local x, y = e.x, e.y
             if e.follow then x, y = e.follow.x, e.follow.y end
+            local lift = e.lift or 0
             local ty = e.type
             if ty == "burst" then
                 local c = e.color
-                self:DrawFlip(self.pFx, e.key, floor(k * 16), x, y, e.size or 2, c and c[1], c and c[2], c and c[3], 1)
+                self:DrawFlip(self.pFx, e.key, floor(k * 16), x, y, lift, e.size or 2, c and c[1], c and c[2], c and c[3], 1)
             elseif ty == "text" then
-                local size = e.big and 17 or 12
-                self:DrawText(x + ((e.big and 0.2) or 0), y - k * 1.3, e.text, size, e.r, e.g, e.b, 1 - k * k)
+                self:DrawText(x, y, lift + k * 1.3, e.text, e.big and 17 or 12, e.r, e.g, e.b, 1 - k * k)
             elseif ty == "slash" then
-                local rot = -math.atan2(e.dy, e.dx) + 1.5708
-                self:DrawPart(self.pFx, "slash", x, y, (e.size or 2) * (0.8 + k * 0.5), rot, 1, 0.95, 0.85, 1 - k)
+                local rot = -math.atan2((e.dx + e.dy) * 0.5, e.dx - e.dy) + 1.5708
+                self:DrawPart(self.pFx, "slash", x, y, lift + 0.3, (e.size or 2) * (0.8 + k * 0.5), rot, 1, 0.95, 0.85, 1 - k)
             elseif ty == "spin" then
-                self:DrawPart(self.pFx, "twirl", x, y - 0.4, e.size, -e.t * 26, 1, 0.95, 0.8, 1 - k * 0.6)
-                self:DrawPart(self.pFx, "twirl", x, y - 0.4, e.size * 0.7, -e.t * 34 + 2, 1, 0.8, 0.5, 1 - k)
-                self:DrawFlip(self.pFx, "tornado", floor(k * 16), x, y - 1.2, e.size * 0.8, 1, 1, 1, 0.8 * (1 - k))
+                self:DrawPart(self.pDecal, "twirl", x, y, 0, e.size, -e.t * 26, 1, 0.95, 0.8, 1 - k * 0.6, "ADD", true)
+                self:DrawPart(self.pDecal, "twirl", x, y, 0, e.size * 0.7, -e.t * 34 + 2, 1, 0.8, 0.5, 1 - k, "ADD", true)
+                self:DrawFlip(self.pFx, "tornado", floor(k * 16), x, y, 1.2, e.size * 0.8, 1, 1, 1, 0.8 * (1 - k))
             elseif ty == "shock" then
                 local c = e.color or { 1, 1, 1 }
-                self:DrawPart(self.pDecal, "ring", x, y, e.size * (0.25 + 0.75 * k), 0, c[1], c[2], c[3], 1 - k, "ADD")
-                self:DrawPart(self.pDecal, "scorch", x, y, e.size * 0.8, 0, c[1] * 0.3, c[2] * 0.3, c[3] * 0.3, 0.5 * (1 - k), "BLEND")
+                self:DrawPart(self.pDecal, "ring", x, y, 0, e.size * (0.25 + 0.75 * k), 0, c[1], c[2], c[3], 1 - k, "ADD", true)
+                self:DrawPart(self.pDecal, "scorch", x, y, 0, e.size * 0.8, 0, c[1] * 0.3, c[2] * 0.3, c[3] * 0.3, 0.5 * (1 - k), "BLEND", true)
             elseif ty == "loop" then
                 local c = e.color
-                self:DrawFlip(self.pFx, e.key, floor(e.t * 16) % 16, x, y - 0.8, e.size or 2, c and c[1], c and c[2], c and c[3], min(1, (1 - k) * 3))
+                self:DrawFlip(self.pFx, e.key, floor(e.t * 16) % 16, x, y, 0.8, e.size or 2, c and c[1], c and c[2], c and c[3], min(1, (1 - k) * 3))
             elseif ty == "claw" then
-                self:DrawPart(self.pFx, "claw", x, y, 1.5 + k * 0.4, 0, 1, 0.25, 0.2, 1 - k)
+                self:DrawPart(self.pFx, "claw", x, y, lift + 0.3, 1.5 + k * 0.4, 0, 1, 0.25, 0.2, 1 - k)
             elseif ty == "warn" then
-                self:DrawText(x, y - 2.2, "!", 22, 1, 0.3, 0.2, 1)
+                self:DrawText(x, y, 2.4, "!", 22, 1, 0.3, 0.2, 1)
             elseif ty == "beam" then
                 local c = e.color or { 1, 1, 1 }
+                local x0, y0 = (e.x0 - e.y0) * HW, (e.x0 + e.y0) * HH - lift * U
+                local x1, y1 = (e.x1 - e.y1) * HW, (e.x1 + e.y1) * HH - lift * U
                 local l = pget(self.pLine)
                 if l.SetStartPoint then
-                    l:SetStartPoint("TOPLEFT", self.world, e.x0 * TS, -e.y0 * TS)
-                    l:SetEndPoint("TOPLEFT", self.world, e.x1 * TS, -e.y1 * TS)
-                    l:SetThickness(TS * 0.9)
+                    l:SetStartPoint("TOPLEFT", self.world, x0, -y0)
+                    l:SetEndPoint("TOPLEFT", self.world, x1, -y1)
+                    l:SetThickness(U * 0.9)
                     l:SetVertexColor(c[1], c[2], c[3], 1 - k)
                     l:Show()
                 else
@@ -981,7 +1063,7 @@ function UI:Render(dt)
                 end
                 for s = 0, 4 do
                     local f = s / 4
-                    self:DrawPart(self.pFx, "elec", e.x0 + (e.x1 - e.x0) * f, e.y0 + (e.y1 - e.y0) * f, 1.1,
+                    self:DrawPart(self.pFx, "elec", e.x0 + (e.x1 - e.x0) * f, e.y0 + (e.y1 - e.y0) * f, lift, 1.1,
                         clock * 9 + s, c[1], c[2], c[3], 1 - k)
                 end
             end
@@ -989,8 +1071,9 @@ function UI:Render(dt)
         end
     end
 
-    pend(self.pDecal); pend(self.pSprite); pend(self.pFx); pend(self.pBar)
+    pend(self.pDecal); pend(self.pFx); pend(self.pBar)
     pend(self.pText); pend(self.pLabelBg); pend(self.pLine)
+    for r = 1, #self.rows do pend(self.rows[r].sprites) end
 
     self:UpdateOverlay(dt)
     self:UpdateHUD(dt)
@@ -1043,7 +1126,7 @@ function UI:CreateOverlay()
 
     local mini = CreateFrame("Frame", nil, o)
     o.mini = mini
-    mini:SetSize(150, 150)
+    mini:SetSize(150, 86)
     mini:SetPoint("TOPRIGHT", o, "TOPRIGHT", -8, -8)
     mini.bg = UI.Solid(mini, "BACKGROUND", 0, 0, 0, 0.55)
     mini.bg:SetAllPoints()
@@ -1066,33 +1149,36 @@ function UI:CreateOverlay()
     dead:Hide()
 end
 
+-- Minimap position of a world point (same quarter-view orientation as the screen).
+function UI:MiniPos(x, y)
+    local s = self.miniScale or 1
+    return (x - y) * s + self.miniOX, (x + y) * s * 0.5 + 4
+end
+
 function UI:RefreshMinimap()
     local mini, zone = self.overlay.mini, G.zone
     local map = zone.map
-    local s = 150 / max(map.w, map.h)
+    local s = 150 / (map.w + map.h)
+    self.miniScale = s
+    self.miniOX = map.h * s
     local runs = mini.runs
     pbegin(runs)
     local explored, tiles, w = map.explored, map.tiles, map.w
-    for y = 0, map.h - 1 do
-        local x = 0
-        while x < w do
+    local dw, dh = s * 2.4, s * 1.4
+    for y = 0, map.h - 1, 2 do
+        for x = 0, w - 1, 2 do
             local idx = y * w + x + 1
             if explored[idx] and tiles[idx] == 1 then
-                local x0 = x
-                while x < w and explored[y * w + x + 1] and tiles[y * w + x + 1] == 1 do x = x + 1 end
                 local t = pget(runs)
-                setFile(t, WHITE)
+                if t.curFile ~= WHITE then t.curFile = WHITE; t:SetTexture(WHITE) end
                 t:SetVertexColor(0.75, 0.7, 0.6, 0.75)
-                t:SetSize((x - x0) * s, s + 0.2)
-                t:SetPoint("TOPLEFT", mini, "TOPLEFT", x0 * s, -y * s)
+                t:SetSize(dw, dh)
+                t:SetPoint("TOPLEFT", mini, "TOPLEFT", (x - y) * s + self.miniOX - dw / 2, -((x + y) * s * 0.5 + 4))
                 t:Show()
-            else
-                x = x + 1
             end
         end
     end
     pend(runs)
-    self.miniScale = s
     self.miniDirty = false
 end
 
@@ -1114,29 +1200,34 @@ function UI:UpdateOverlay(dt)
         end
     end
 
-    -- Hover detection under the cursor.
-    local wx, wy = self:CursorWorld()
+    -- Hover detection under the cursor, in screen pixels.
+    local wx = self:CursorWorld()
     local hover, hoverDrop, hoverObj
     if wx and not self.sizing then
-        local bd = 1.0
+        local U, HW, HH = self.U, self.HW, self.HH
+        local cpx, cpy = self.curPX, self.curPY
+        local bd = U * 0.3
         for _, m in ipairs(zone.monsters) do
             if not m.dead and zone.map:isVisible(floor(m.x), floor(m.y)) then
-                local dx, dy = m.x - wx, (m.y - 0.8 * m.scale) - wy
-                local d = sqrt(dx * dx + dy * dy) - m.r
+                local dx = (m.x - m.y) * HW - cpx
+                local dy = (m.x + m.y) * HH - U * 0.7 * m.scale - cpy
+                local d = sqrt(dx * dx + dy * dy) - U * (0.45 + m.r * 0.6) * m.scale
                 if d < bd then bd, hover = d, m end
             end
         end
         if not hover then
-            local dd = 0.8
+            local dd = U * 0.8
             for _, d in ipairs(zone.drops) do
-                local dx, dy = d.x - wx, (d.y - 0.3) - wy
-                local dist = sqrt(dx * dx + dy * dy)
+                local dx = (d.x - d.y) * HW - cpx
+                local dy = (d.x + d.y) * HH - U * 0.3 - cpy
+                local dist = sqrt(dx * dx + dy * dy * 0.6)
                 if dist < dd then dd, hoverDrop = dist, d end
             end
-            local od = 1.3
+            local od = U * 1.3
             for _, ob in ipairs(zone.objects) do
                 if not ob.used then
-                    local dx, dy = ob.x - wx, (ob.y - 0.5) - wy
+                    local dx = (ob.x - ob.y) * HW - cpx
+                    local dy = (ob.x + ob.y) * HH - U * 0.6 - cpy
                     local dist = sqrt(dx * dx + dy * dy)
                     if dist < od then od, hoverObj = dist, ob end
                 end
@@ -1205,15 +1296,15 @@ function UI:UpdateOverlay(dt)
             self.miniT = 0.4
             self:RefreshMinimap()
         end
-        local s = self.miniScale or 2
         local dots = o.mini.dots
         pbegin(dots)
         local function dot(x, y, size, r, g, bb)
             local t = pget(dots)
-            setFile(t, WHITE)
+            if t.curFile ~= WHITE then t.curFile = WHITE; t:SetTexture(WHITE) end
             t:SetVertexColor(r, g, bb, 1)
             t:SetSize(size, size)
-            t:SetPoint("TOPLEFT", o.mini, "TOPLEFT", x * s - size / 2, -(y * s - size / 2))
+            local mx, my = self:MiniPos(x, y)
+            t:SetPoint("TOPLEFT", o.mini, "TOPLEFT", mx - size / 2, -(my - size / 2))
             t:Show()
         end
         for _, ob in ipairs(zone.objects) do
@@ -1441,7 +1532,7 @@ end
 ---------------------------------------------------------------------------
 function UI:CursorWorld()
     local vp = self.viewport
-    if not vp or not self.vw or not GetCursorPosition then return nil end
+    if not vp or not self.vw or not self.csx or not GetCursorPosition then return nil end
     local cx, cy = GetCursorPosition()
     local s = vp:GetEffectiveScale()
     cx, cy = cx / s, cy / s
@@ -1449,7 +1540,10 @@ function UI:CursorWorld()
     if not left then return nil end
     local px, py = cx - left, top - cy
     if px < 0 or py < 0 or px > self.vw or py > self.vh then return nil end
-    return self.cam.x + (px - self.vw / 2) / self.T, self.cam.y + (py - self.vh / 2) / self.T
+    -- Pixel position on the world layer, then back to tile coordinates.
+    local wpx, wpy = self.csx + px - self.vw / 2, self.csy + py - self.vh / 2
+    self.curPX, self.curPY = wpx, wpy
+    return wpx / self.TW + wpy / self.TH, wpy / self.TH - wpx / self.TW
 end
 
 function UI:UserActed()

@@ -68,12 +68,12 @@ function G:FireSkill(act)
         if not tgt then
             tgt = self:NearestMonster(p.x + p.fx * 0.8, p.y + p.fy * 0.8, reach + 0.3)
         end
-        self:Fx({ type = "slash", x = p.x + p.fx * 0.9, y = p.y + p.fy * 0.9 - 0.5, dx = p.fx, dy = p.fy, size = 2.4 })
+        self:Fx({ type = "slash", x = p.x + p.fx * 0.9, y = p.y + p.fy * 0.9, lift = 0.5, dx = p.fx, dy = p.fy, size = 2.4 })
         if tgt then
             local pkt = self:SkillPacket(s, rank)
             pkt.melee = true
             self:Hit(p, tgt, pkt)
-            self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y - 0.5, size = 1.6 })
+            self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.6 })
             if s.arc and s.arc > 0 then
                 local list = self.zone.monsters
                 for i = 1, #list do
@@ -113,11 +113,11 @@ function G:FireSkill(act)
     elseif kind == "buff" then
         p.buffs[s.id] = { untilT = self.time + s.dur, mods = s.buff(rank) }
         self:Recalc()
-        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y - 0.5, size = 3.5 })
+        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 3.5 })
         self:Fx({ type = "loop", key = "ring", follow = p, dur = 1.2, size = 2.6, color = { 1, 0.8, 0.3 } })
 
     elseif kind == "nova" then
-        self:Fx({ type = "burst", key = "cold_burst", x = p.x, y = p.y - 0.3, size = s.radius * 2.6 })
+        self:Fx({ type = "burst", key = "cold_burst", x = p.x, y = p.y, lift = 0.3, size = s.radius * 2.6 })
         self:Fx({ type = "shock", x = p.x, y = p.y, size = s.radius * 2.2, color = { 0.5, 0.85, 1 } })
         self:AreaHit(p.x, p.y, s.radius, nil, function()
             local pkt = self:SkillPacket(s, rank)
@@ -158,8 +158,8 @@ function G:FireSkill(act)
         while tgt and n < jumps do
             n = n + 1
             hit[tgt.uid] = true
-            self:Fx({ type = "beam", x0 = fx, y0 = fy - 0.6, x1 = tgt.x, y1 = tgt.y - 0.6, color = { 0.75, 0.85, 1 } })
-            self:Fx({ type = "burst", key = "void_burst", x = tgt.x, y = tgt.y - 0.5, size = 1.8, color = { 0.7, 0.85, 1 } })
+            self:Fx({ type = "beam", x0 = fx, y0 = fy, x1 = tgt.x, y1 = tgt.y, lift = 0.6, color = { 0.75, 0.85, 1 } })
+            self:Fx({ type = "burst", key = "void_burst", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.8, color = { 0.7, 0.85, 1 } })
             self:Hit(p, tgt, self:SkillPacket(s, rank))
             fx, fy = tgt.x, tgt.y
             tgt = self:NearestMonster(fx, fy, 4.5, function(m)
@@ -175,10 +175,10 @@ function G:FireSkill(act)
         local gx, gy = p.x + dx, p.y + dy
         local wx, wy = map:nearestWalkable(floor(gx), floor(gy), 3)
         if wx then
-            self:Fx({ type = "burst", key = "fire_burst", x = p.x, y = p.y - 0.4, size = 2.6 })
+            self:Fx({ type = "burst", key = "fire_burst", x = p.x, y = p.y, lift = 0.4, size = 2.6 })
             if map:canFit(gx, gy, 0.3) then p.x, p.y = gx, gy else p.x, p.y = wx + 0.5, wy + 0.5 end
             p.path = nil
-            self:Fx({ type = "burst", key = "fire_burst", x = p.x, y = p.y - 0.4, size = 2.6 })
+            self:Fx({ type = "burst", key = "fire_burst", x = p.x, y = p.y, lift = 0.4, size = 2.6 })
             self:UpdateVision(true)
         end
 
@@ -234,7 +234,7 @@ function G:UpdateProjectiles(dt)
                 if pr.splash and pr.side == 1 then
                     self:AreaHit(pr.x, pr.y, pr.splash, scaled(pr.pkt, 0.5))
                 end
-                self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y - 0.5, size = pr.splash and 3 or 1.4 })
+                self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y, lift = 0.5, size = pr.splash and 3 or 1.4 })
                 break
             end
             if pr.side == 1 then
@@ -252,7 +252,7 @@ function G:UpdateProjectiles(dt)
                                     sp.proc = true
                                     self:AreaHit(pr.x, pr.y, pr.splash, sp)
                                 end
-                                self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y - 0.5,
+                                self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y, lift = 0.5,
                                     size = pr.splash and 3 or 1.5 })
                                 if not (pr.pierce and pr.pierce > 0 and rng:next() * 100 < pr.pierce) then dead = true end
                                 break
@@ -265,7 +265,7 @@ function G:UpdateProjectiles(dt)
                 local rr = p.r + pr.r
                 if dx * dx + dy * dy <= rr * rr then
                     self:Hit(pr.owner, p, pr.pkt)
-                    self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y - 0.5, size = 1.5 })
+                    self:Fx({ type = "burst", key = BURST[pr.element] or "hit", x = pr.x, y = pr.y, lift = 0.5, size = 1.5 })
                     dead = true
                 end
             end
@@ -311,7 +311,7 @@ function G:UpdateEffects(dt)
             e.t = e.t - dt
             if e.t <= 0 then
                 done = true
-                self:Fx({ type = "burst", key = e.fxKey, x = e.x, y = e.y - 0.2, size = e.r * 2.7 })
+                self:Fx({ type = "burst", key = e.fxKey, x = e.x, y = e.y, lift = 0.2, size = e.r * 2.7 })
                 self:Fx({ type = "shock", x = e.x, y = e.y, size = e.r * 2.1, color = e.color })
                 if e.side == 1 then
                     self:AreaHit(e.x, e.y, e.r, e.pkt)

@@ -149,7 +149,8 @@ UI:CloseAllPanels()
 UI.frame:SetSize(1500, 860)
 UI.frame:GetScript("OnSizeChanged")(UI.frame, 1500, 860)
 frames(120)
-assert(AshenAbyssDB.window.w and UI.cols >= math.ceil(UI.vw / UI.T), "tile grid should cover the new size")
+assert(AshenAbyssDB.window.w and UI.nRows >= math.ceil(UI.vh / UI.TH), "depth rows should cover the new size")
+assert(UI.pFloor.n > 150, "floor tiles should fill the larger view")
 shot("11_large")
 
 -- 8. Death screen, revive, closing and background play, slash commands.

@@ -172,7 +172,7 @@ local function meleeStrike(self, m)
     local reach = m.r + p.r + 1.0
     if dx * dx + dy * dy <= reach * reach then
         self:Hit(m, p, monsterPacket(m, 1, true))
-        self:Fx({ type = "claw", x = p.x, y = p.y - 0.6 })
+        self:Fx({ type = "claw", x = p.x, y = p.y, lift = 0.6 })
     end
 end
 
@@ -268,7 +268,7 @@ local function aiCharger(self, m, dt, d)
         local reach = m.r + p.r + 0.3
         if dx * dx + dy * dy <= reach * reach then
             self:Hit(m, p, monsterPacket(m, 1.6, true))
-            self:Fx({ type = "claw", x = p.x, y = p.y - 0.6 })
+            self:Fx({ type = "claw", x = p.x, y = p.y, lift = 0.6 })
             m.dash = nil
             m.atkCd = m.atkTime
         elseif m.dash.t <= 0 or blocked then

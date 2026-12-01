@@ -250,17 +250,67 @@ GROUNDS = [
 ]
 
 
-def pack_ground(key, path, sat=0.45, target=0.8):
+ISO_W, ISO_H, WALL_H = 128, 64, 80   # diamond size and block height, in atlas pixels
+
+
+def _ground(path, sat=0.45, target=0.8):
+    """Loads a ground texture as float RGB, mildly desaturated and normalised so tints behave."""
     im = load(path).convert("RGB").resize((512, 512), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32) / 255.0
     lum = (a * np.array([0.299, 0.587, 0.114], np.float32)).sum(-1, keepdims=True)
     a = lum + (a - lum) * sat
-    a = a * (target / float(lum.mean()))
-    out = np.zeros((512, 512, 4), np.uint8)
-    out[:, :, :3] = np.clip(a * 255.0, 0, 255).astype(np.uint8)
-    out[:, :, 3] = 255
-    save_tga(Image.fromarray(out, "RGBA"), "g_" + key)
-    return '    g_%s = "g_%s",' % (key, key)
+    return np.clip(a * (target / float(lum.mean())), 0, 1)
+
+
+def _iso_cell(tile, wall):
+    """Projects one square ground tile into the quarter view: a floor diamond, or a wall block
+    (lit top plus two shaded faces). Rendered at 3x and reduced for clean edges."""
+    S = 3
+    W, H = ISO_W * S, (ISO_H + (WALL_H if wall else 0)) * S
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    X, Y = (xx + 0.5) / S, (yy + 0.5) / S
+    n = tile.shape[0] - 1
+    a, b = (X - ISO_W / 2) / (ISO_W / 2), Y / (ISO_H / 2)
+    u, v = (a + b) / 2, (b - a) / 2
+    top = (u >= 0) & (u <= 1) & (v >= 0) & (v <= 1)
+    out = np.zeros((H, W, 4), np.float32)
+    px, py = np.clip(u * n, 0, n).astype(int), np.clip(v * n, 0, n).astype(int)
+    out[top, :3] = tile[py[top], px[top]]
+    out[top, 3] = 1
+    if wall:
+        left = X < ISO_W / 2
+        edge = np.where(left, ISO_H / 2 + X * 0.5, ISO_H - (X - ISO_W / 2) * 0.5)
+        t = (Y - edge) / WALL_H
+        face = (~top) & (t >= 0) & (t <= 1)
+        s = np.where(left, X / (ISO_W / 2), 1 - (X - ISO_W / 2) / (ISO_W / 2))
+        fx = np.clip(s * n, 0, n).astype(int)
+        fy = (np.clip(t, 0, 1) * WALL_H * 1.3).astype(int) % (n + 1)
+        shade = np.where(left, 0.55, 0.78) * (1 - 0.3 * np.clip(t, 0, 1))
+        col = tile[fy, fx] * shade[:, :, None]
+        out[face, :3] = col[face]
+        out[face, 3] = 1
+    im = Image.fromarray((out * 255).astype(np.uint8), "RGBA")
+    return resize(im, (ISO_W, H // S))
+
+
+def pack_ground(key, path):
+    g = _ground(path)
+    # Floors: 4x4 variants cut from neighbouring parts of the texture, so the ground stays continuous.
+    floor = Image.new("RGBA", (512, 256), (0, 0, 0, 0))
+    for j in range(4):
+        for i in range(4):
+            tile = g[j * 128:(j + 1) * 128, i * 128:(i + 1) * 128]
+            floor.paste(_iso_cell(tile, False), (i * ISO_W, j * ISO_H))
+    save_tga(bleed(floor, 3), "iso_f_" + key)
+    # Walls: 4x2 block variants.
+    wall = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    ch = ISO_H + WALL_H
+    for j in range(2):
+        for i in range(4):
+            tile = g[j * 128:(j + 1) * 128, i * 128:(i + 1) * 128]
+            wall.paste(_iso_cell(tile, True), (i * ISO_W, j * ch))
+    save_tga(bleed(wall, 3), "iso_w_" + key)
+    return '    %s = { floor = "iso_f_%s", wall = "iso_w_%s" },' % (key, key, key)
 
 
 # ---------------------------------------------------------------------------
@@ -336,9 +386,12 @@ def main():
     out += ["}", "", "-- Single textures.", "ns.ART.tex = {"]
     for key, name, size in PARTICLES:
         out.append(pack_particle(key, name, size))
+    out += pack_gui()
+    out += ["}", "", "-- Quarter-view ground: floor diamonds (4x4 variants) and wall blocks (4x2 variants).",
+            "ns.ART.iso = {", "    floorW = 512, floorH = 256, wallW = 512, wallH = 512,",
+            "    cellW = %d, cellH = %d, blockH = %d," % (ISO_W, ISO_H, ISO_H + WALL_H)]
     for key, path in GROUNDS:
         out.append(pack_ground(key, path))
-    out += pack_gui()
     out += ["}", "", "ns.ART.objects = {", pack_waygate(), pack_chest(), "}", "",
             "function ns.ART.File(name)", '    return PATH .. name .. ".tga"', "end", ""]
     with open(LUA, "w", encoding="utf-8") as f:

@@ -199,6 +199,11 @@ def render(src, dst):
         box = (int(math.floor(cx0)), int(math.floor(cy0)), max(int(math.floor(cx0)) + 1, int(math.ceil(cx1))),
                max(int(math.floor(cy0)) + 1, int(math.ceil(cy1))))
         crop = Image.fromarray(tex, "RGBA").crop(box).convert("RGBa").resize((iw, ih), Image.BILINEAR).convert("RGBA")
+        # Reversed texture coordinates mirror the image, as the client does.
+        if tc[0] > tc[1]:
+            crop = crop.transpose(Image.FLIP_LEFT_RIGHT)
+        if tc[2] > tc[3]:
+            crop = crop.transpose(Image.FLIP_TOP_BOTTOM)
         rot = it.get("rot")
         if rot:
             crop = crop.rotate(math.degrees(rot), resample=Image.BILINEAR)

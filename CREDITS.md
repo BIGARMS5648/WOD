@@ -23,7 +23,7 @@ project.
 | Interface pieces (`ui_*`) | [RPG GUI construction kit v1.0](https://opengameart.org/content/rpg-gui-construction-kit-v10) | Lamoot | CC-BY 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
-| Ground textures (`g_*`) | [handpainted rock textures](https://opengameart.org/content/handpainted-rock-textures) | rubberduck | CC0 |
+| Ground and wall blocks (`iso_*`) | [handpainted rock textures](https://opengameart.org/content/handpainted-rock-textures) | rubberduck | CC0 |
 
 License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/),
 [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/),

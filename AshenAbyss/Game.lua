@@ -32,9 +32,9 @@ function G:Fx(t)
     end
 end
 
-function G:Text(x, y, text, r, g, b, big)
+function G:Text(x, y, text, r, g, b, big, lift)
     if self.hasUI then
-        self:Fx({ type = "text", x = x, y = y, text = text, r = r, g = g, b = b, big = big })
+        self:Fx({ type = "text", x = x, y = y, text = text, r = r, g = g, b = b, big = big, lift = lift })
     end
 end
 
@@ -488,11 +488,11 @@ function G:UsePotion(kind)
     if kind == "life" then
         if p.life >= p.st.maxLife then return false end
         p.life = min(p.st.maxLife, p.life + p.st.maxLife * 0.45)
-        self:Fx({ type = "burst", key = "blood", x = p.x, y = p.y - 0.6, size = 1.6, color = { 1, 0.3, 0.3 } })
+        self:Fx({ type = "burst", key = "blood", x = p.x, y = p.y, lift = 0.6, size = 1.6, color = { 1, 0.3, 0.3 } })
     else
         if p.mana >= p.st.maxMana then return false end
         p.mana = min(p.st.maxMana, p.mana + p.st.maxMana * 0.5)
-        self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y - 0.6, size = 1.6 })
+        self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = 1.6 })
     end
     char.potions[kind] = char.potions[kind] - 1
     p.potionCd[kind] = self.time + 5
@@ -767,11 +767,11 @@ function G:Hit(src, tgt, pkt)
         local chance = acc / (acc + eva * 0.6)
         chance = max(toPlayer and 0.35 or 0.4, min(0.97, chance))
         if rng:next() > chance then
-            self:Text(tgt.x, tgt.y - 1, ns.tr("빗나감", "Miss"), 0.7, 0.7, 0.7)
+            self:Text(tgt.x, tgt.y, ns.tr("빗나감", "Miss"), 0.7, 0.7, 0.7, false, 1)
             return 0
         end
         if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
-            self:Text(tgt.x, tgt.y - 1, ns.tr("방어", "Block"), 0.6, 0.8, 1)
+            self:Text(tgt.x, tgt.y, ns.tr("방어", "Block"), 0.6, 0.8, 1, false, 1)
             return 0
         end
     end
@@ -821,7 +821,7 @@ function G:Hit(src, tgt, pkt)
 
     if toPlayer then
         p.hitFlash = 0.15
-        if total > 0 then self:Text(p.x, p.y - 1.2, "-" .. total, 1, 0.25, 0.2) end
+        if total > 0 then self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3) end
         if pkt.melee and p.st.thorns > 0 and src and src ~= p and not src.dead then
             self:Hit(p, src, { phys = p.st.thorns, proc = true })
         end
@@ -836,9 +836,9 @@ function G:Hit(src, tgt, pkt)
         if total > 0 then
             local c = ns.ELEMENT_COLORS[topEl]
             if crit then
-                self:Text(tgt.x, tgt.y - 1.1, total .. "!", 1, 0.9, 0.2, true)
+                self:Text(tgt.x, tgt.y, total .. "!", 1, 0.9, 0.2, true, 1.2)
             else
-                self:Text(tgt.x, tgt.y - 1.0, tostring(total), c[1], c[2], c[3])
+                self:Text(tgt.x, tgt.y, tostring(total), c[1], c[2], c[3], false, 1.1)
             end
         end
         if src == p and total > 0 then
@@ -920,7 +920,7 @@ function G:GainXp(n)
         self:Recalc()
         p.life, p.mana = p.st.maxLife, p.st.maxMana
         self:Log(ns.tr("레벨 ", "Level ") .. char.level .. ns.tr(" 달성!", " reached!"), 1, 0.85, 0.2)
-        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y - 0.5, size = 5 })
+        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5 })
         self:Fx({ type = "banner", text = ns.tr("레벨 ", "Level ") .. char.level })
     end
     self.dirty.hud = true
@@ -973,7 +973,7 @@ function G:Pickup(drop)
     if drop.taken then return false end
     if drop.gold then
         char.gold = char.gold + drop.gold
-        self:Text(drop.x, drop.y - 0.5, "+" .. drop.gold, 1, 0.85, 0.2)
+        self:Text(drop.x, drop.y, "+" .. drop.gold, 1, 0.85, 0.2, false, 0.5)
     elseif drop.potion then
         if char.potions[drop.potion] >= ns.MAX_POTIONS then return false end
         char.potions[drop.potion] = char.potions[drop.potion] + 1
@@ -1021,7 +1021,7 @@ function G:KillMonster(m, pkt)
         p.mana = min(p.st.maxMana, p.mana + p.st.manaOnKill)
         self:QuestEvent("kill", m)
     end
-    self:Fx({ type = "burst", key = "blood", x = m.x, y = m.y - 0.4, size = 1.6 + m.r * 2 })
+    self:Fx({ type = "burst", key = "blood", x = m.x, y = m.y, lift = 0.4, size = 1.6 + m.r * 2 })
     if m.mods and m.mods.burning then
         zone.effects[#zone.effects + 1] = { kind = "blast", x = m.x, y = m.y, r = 2.2, t = 0.8, total = 0.8, side = 2,
             pkt = { fire = m.dmg * 1.5, level = m.level }, fxKey = "explosion", color = ns.ELEMENT_COLORS.fire }
