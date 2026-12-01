@@ -6,8 +6,10 @@ local Map = {}
 Map.__index = Map
 ns.Map = Map
 
-local WALL, FLOOR, PIT = 0, 1, 2
-Map.WALL, Map.FLOOR, Map.PIT = WALL, FLOOR, PIT
+-- WALL blocks movement and sight; PIT (water, chasm) and PROP (tree, rock, pillar) block
+-- movement only.
+local WALL, FLOOR, PIT, PROP = 0, 1, 2, 3
+Map.WALL, Map.FLOOR, Map.PIT, Map.PROP = WALL, FLOOR, PIT, PROP
 
 function Map.New(w, h)
     local m = setmetatable({
@@ -643,23 +645,82 @@ local function distanceField(m, sx, sy)
     return dist, far, fx, fy
 end
 
+-- A wall one tile thick with open ground on both sides reads badly in the cave and outdoor
+-- tilesets (their walls are cliffs with solid rock behind them), so such tiles are opened up.
+local function openThinWalls(m)
+    local w, h, t = m.w, m.h, m.tiles
+    for _ = 1, 3 do
+        local changed = false
+        for y = 3, h - 4 do
+            for x = 3, w - 4 do
+                local i = y * w + x + 1
+                if t[i] == WALL then
+                    local n, s, e, wst = t[i - w], t[i + w], t[i + 1], t[i - 1]
+                    if (n ~= WALL and s ~= WALL) or (e ~= WALL and wst ~= WALL) then
+                        t[i] = FLOOR
+                        changed = true
+                    end
+                end
+            end
+        end
+        if not changed then break end
+    end
+end
+
+-- Small free-standing wall groups become props: scenery standing on ordinary ground.
+local function markProps(m, limit)
+    local w, h, t = m.w, m.h, m.tiles
+    local label, sx, sy = {}, {}, {}
+    for y = 0, h - 1 do
+        for x = 0, w - 1 do
+            local i = y * w + x + 1
+            if t[i] == WALL and not label[i] then
+                local cells, top, touches = {}, 1, false
+                sx[1], sy[1] = x, y
+                label[i] = true
+                while top > 0 do
+                    local cx, cy = sx[top], sy[top]
+                    top = top - 1
+                    cells[#cells + 1] = cy * w + cx + 1
+                    if cx <= 1 or cy <= 1 or cx >= w - 2 or cy >= h - 2 then touches = true end
+                    for d = 1, 4 do
+                        local nx, ny = cx + DIRS[d][1], cy + DIRS[d][2]
+                        if nx >= 0 and ny >= 0 and nx < w and ny < h then
+                            local ni = ny * w + nx + 1
+                            if t[ni] == WALL and not label[ni] then
+                                label[ni] = true
+                                top = top + 1
+                                sx[top], sy[top] = nx, ny
+                            end
+                        end
+                    end
+                end
+                if not touches and #cells <= limit then
+                    for _, ci in ipairs(cells) do t[ci] = PROP end
+                end
+            end
+        end
+    end
+end
+
 local function buildTown(act, rng)
     local m = Map.New(28, 20)
     m.isTown = true
     carveRect(m, 5, 4, 18, 12)
-    -- Buildings in the corners frame a small square.
-    for _, b in ipairs({ { 5, 4, 4, 3 }, { 19, 4, 4, 3 }, { 5, 13, 3, 3 }, { 20, 13, 3, 3 } }) do
-        for y = b[2], b[2] + b[4] - 1 do
-            for x = b[1], b[1] + b[3] - 1 do m:set(x, y, WALL) end
-        end
-    end
     m.spawn = { x = 14.0, y = 11.5 }
     m.objects = {
         { kind = "npc_quest", x = 10.5, y = 8.5, name = act.questNpc, sprite = "npc_quest" },
         { kind = "npc_vendor", x = 17.5, y = 8.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 14.0, y = 6.6, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "exit", x = 14.0, y = 14.6, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        { kind = "waygate", x = 14.0, y = 6.5, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+        { kind = "exit", x = 14.0, y = 14.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
     }
+    -- Camp furniture: blocks movement, drawn from the tileset's town props.
+    m.townProps = {
+        { 7, 5, "tent" }, { 20, 5, "tent" }, { 6, 13, "tent" }, { 21, 13, "tent" },
+        { 14, 9, "fire" }, { 19, 8, "crate" }, { 19, 9, "crate" }, { 8, 8, "logs" }, { 9, 12, "logs" },
+        { 18, 12, "crate" },
+    }
+    for _, tp in ipairs(m.townProps) do m:set(tp[1], tp[2], PROP) end
     m.portalSpot = { x = 11.0, y = 11.8 }
     m:revealAll()
     return m
@@ -678,8 +739,10 @@ function Map.Generate(opts, seed)
             genRooms(m, rng)
         elseif zone.gen == "cave" then
             genCave(m, rng)
+            openThinWalls(m)
         else
             genField(m, rng, zone.pits)
+            openThinWalls(m)
         end
         floors = keepLargest(m)
         if floors > size * size * 0.3 or (zone.gen == "rooms" and floors > 500) then break end
@@ -689,6 +752,7 @@ function Map.Generate(opts, seed)
             floors = keepLargest(m)
         end
     end
+    markProps(m, (zone.gen == "field") and 18 or ((zone.gen == "cave") and 3 or 1))
     m.zone = zone
     m.seed = seed
 

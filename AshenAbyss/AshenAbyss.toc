@@ -9,7 +9,9 @@
 Core.lua
 Data.lua
 Art.lua
+Tiles.lua
 Map.lua
+TileMap.lua
 Items.lua
 Game.lua
 Monsters.lua

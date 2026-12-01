@@ -7,7 +7,7 @@ local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local G = { time = 0, fx = {}, msgs = {}, dirty = {}, uid = 0, speed = 1, hasUI = false }
 ns.Game = G
 
-local VISION = 9
+local VISION = 11
 local FLOW_RADIUS = 22
 
 ---------------------------------------------------------------------------

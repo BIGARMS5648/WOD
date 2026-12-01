@@ -308,14 +308,29 @@ end
 function Bot:Threats()
     local p, map, t = G.player, G.zone.map, G.time
     local list, out = G.zone.monsters, {}
+    local ranged = G.char.class ~= "vanguard"
+    local cur = self.target
     for i = 1, #list do
         local m = list[i]
         if not m.dead and (self.blacklist[m.uid] or 0) <= t then
             local dx, dy = m.x - p.x, m.y - p.y
             local d2 = dx * dx + dy * dy
-            if (m.awake and d2 < 144) or (d2 < 49 and map:los(p.x, p.y, m.x, m.y)) then
-                m.botD = sqrt(d2)
-                out[#out + 1] = m
+            -- A little extra range for the monster already being fought, so the bot does not
+            -- dither at the edge of its awareness.
+            local reach = (m == cur) and 225 or 144
+            if d2 < reach then
+                local want
+                if map:flowAt(floor(m.x), floor(m.y)) then
+                    -- Can be walked to: fight it once it is awake, or when it is close and in view.
+                    want = m.awake or (d2 < 49 and map:los(p.x, p.y, m.x, m.y))
+                else
+                    -- Across water or a chasm: only worth it for a class that can shoot it.
+                    want = ranged and d2 < 90 and map:los(p.x, p.y, m.x, m.y)
+                end
+                if want then
+                    m.botD = sqrt(d2)
+                    out[#out + 1] = m
+                end
             end
         end
     end
@@ -369,7 +384,7 @@ function Bot:Fight(threats)
     local p, char, map = G.player, G.char, G.zone.map
     local cls = char.class
     local tgt = self.target
-    if tgt and (tgt.dead or (self.blacklist[tgt.uid] or 0) > G.time or dist(p, tgt) > 13) then tgt = nil end
+    if tgt and (tgt.dead or (self.blacklist[tgt.uid] or 0) > G.time or dist(p, tgt) > 15) then tgt = nil end
     local near = threats[1]
     if not tgt or (near ~= tgt and near.botD < dist(p, tgt) - 2) then tgt = near end
     -- Ranged classes shoot whatever is about to blow up or is in plain sight first.
@@ -385,7 +400,7 @@ function Bot:Fight(threats)
     elseif tgt.life < self.watchLife then
         self.watchLife, self.watchT = tgt.life, G.time
     elseif G.time - self.watchT > 6 then
-        self.blacklist[tgt.uid] = G.time + 12
+        self.blacklist[tgt.uid] = G.time + 30
         self.watch, self.target = nil, nil
         return
     end

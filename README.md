@@ -57,7 +57,8 @@ WoW 포에버(클라이언트 1.60.1, Interface 16001) 안의 창에서 돌아�
 | --- | --- |
 | `AshenAbyss/` | 애드온 본체 (이 폴더만 게임에 복사하면 됩니다) |
 | `AshenAbyss/Art/` | 텍스처 (TGA). 출처와 라이선스는 [CREDITS.md](CREDITS.md) |
-| `tools/build_art.py` | 무료 에셋 팩을 TGA 아틀라스와 `Art.lua`로 변환하는 스크립트 (바닥 텍스처를 쿼터뷰 마름모와 벽 블록으로 투영) |
+| `tools/build_art.py` | 캐릭터·이펙트·UI 에셋 팩을 TGA 아틀라스와 `Art.lua`로 변환하는 스크립트 |
+| `tools/build_tiles.py` | Flare의 쿼터뷰 타일셋과 자동 배치 규칙을 타일 아틀라스와 `Tiles.lua`로 변환하는 스크립트 |
 | `tools/render_preview.py` | 테스트가 남긴 화면 목록을 PNG 미리보기로 그리는 스크립트 |
 | `tests/` | 게임 밖에서 돌리는 테스트 |
 
@@ -79,7 +80,12 @@ lua5.1 tests/run_bot.lua stalker 4
 lua5.1 tests/run_ui.lua /tmp/shots
 ```
 
+```bash
+lua5.1 tests/tilemap.lua
+```
+
 - `smoke.lua`: 직업별 기본 전투 루프
+- `tilemap.lua`: 타일 배치 규칙 해석기가 Flare 원본 맵과 같은 결과를 내는지, 모든 지역에 빈 벽·빈 바닥이 없는지 점검
 - `run_bot.lua <직업> <게임 시간>`: 자동사냥만으로 새 캐릭터를 얼마나 진행하는지 출력
 - `run_ui.lua <출력 폴더>`: 실제 UI 코드를 모의 WoW API(`tests/wowmock.lua`) 위에서 실행해
   창 생성, 모든 패널, 입력, 창 크기 조절, 자동사냥, 저장 데이터를 점검

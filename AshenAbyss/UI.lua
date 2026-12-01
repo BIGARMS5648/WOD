@@ -19,30 +19,6 @@ local STEP = 1 / 30
 local function File(key) return ART.File(ART.tex[key]) end
 UI.File = File
 
--- Ground look per zone: { texture, r, g, b } for floor, wall and pit.
-local TILESETS = {
-    town_coast = { floor = { "g_cobble", 0.9, 0.84, 0.72 },  wall = { "g_strata", 0.62, 0.46, 0.34 }, pit = { "g_slab", 0.25, 0.5, 0.7 } },
-    shore      = { floor = { "g_rocks", 1.0, 0.9, 0.68 },    wall = { "g_slab", 0.5, 0.48, 0.46 },    pit = { "g_slab", 0.2, 0.5, 0.75 } },
-    marsh      = { floor = { "g_rocks", 0.62, 0.76, 0.5 },   wall = { "g_cobble", 0.3, 0.4, 0.3 },    pit = { "g_slab", 0.2, 0.45, 0.4 } },
-    grotto     = { floor = { "g_cobble", 0.62, 0.68, 0.8 },  wall = { "g_rocks", 0.3, 0.32, 0.42 },   pit = { "g_slab", 0.1, 0.2, 0.35 } },
-    lighthouse = { floor = { "g_slab", 0.75, 0.82, 0.9 },    wall = { "g_cobble", 0.32, 0.38, 0.5 },  pit = { "g_slab", 0.1, 0.25, 0.4 } },
-    town_snow  = { floor = { "g_cobble", 0.95, 0.97, 1.0 },  wall = { "g_strata", 0.55, 0.45, 0.4 },  pit = { "g_slab", 0.5, 0.75, 0.95 } },
-    snow       = { floor = { "g_rocks", 1.0, 1.0, 1.0 },     wall = { "g_slab", 0.55, 0.65, 0.8 },    pit = { "g_slab", 0.45, 0.7, 0.95 } },
-    ice        = { floor = { "g_slab", 0.85, 0.95, 1.0 },    wall = { "g_rocks", 0.5, 0.6, 0.75 },    pit = { "g_slab", 0.3, 0.6, 0.95 } },
-    crystal    = { floor = { "g_cobble", 0.6, 0.85, 0.9 },   wall = { "g_slab", 0.3, 0.5, 0.6 },      pit = { "g_slab", 0.1, 0.3, 0.4 } },
-    keep       = { floor = { "g_slab", 0.7, 0.8, 0.95 },     wall = { "g_cobble", 0.35, 0.42, 0.6 },  pit = { "g_slab", 0.2, 0.4, 0.7 } },
-    town_moss  = { floor = { "g_cobble", 0.7, 0.85, 0.6 },   wall = { "g_strata", 0.4, 0.5, 0.3 },    pit = { "g_slab", 0.2, 0.5, 0.3 } },
-    fungal     = { floor = { "g_rocks", 0.65, 0.8, 0.55 },   wall = { "g_slab", 0.35, 0.3, 0.45 },    pit = { "g_slab", 0.3, 0.2, 0.4 } },
-    glow       = { floor = { "g_cobble", 0.5, 0.8, 0.7 },    wall = { "g_rocks", 0.2, 0.35, 0.35 },   pit = { "g_slab", 0.1, 0.4, 0.35 } },
-    root       = { floor = { "g_slab", 0.72, 0.62, 0.46 },   wall = { "g_rocks", 0.35, 0.28, 0.2 },   pit = { "g_slab", 0.2, 0.25, 0.1 } },
-    garden     = { floor = { "g_rocks", 0.75, 0.9, 0.5 },    wall = { "g_cobble", 0.35, 0.25, 0.4 },  pit = { "g_slab", 0.4, 0.6, 0.2 } },
-    town_ash   = { floor = { "g_cobble", 0.75, 0.7, 0.68 },  wall = { "g_strata", 0.4, 0.3, 0.28 },   pit = { "g_slab", 0.9, 0.4, 0.15 } },
-    cinder     = { floor = { "g_rocks", 0.72, 0.56, 0.5 },   wall = { "g_slab", 0.3, 0.22, 0.2 },     pit = { "g_slab", 0.95, 0.4, 0.1 } },
-    obsidian   = { floor = { "g_slab", 0.5, 0.45, 0.6 },     wall = { "g_cobble", 0.2, 0.18, 0.28 },  pit = { "g_slab", 0.9, 0.35, 0.1 } },
-    rift       = { floor = { "g_rocks", 0.55, 0.45, 0.75 },  wall = { "g_slab", 0.22, 0.15, 0.35 },   pit = { "g_slab", 0.4, 0.1, 0.6 } },
-    altar      = { floor = { "g_slab", 0.75, 0.6, 0.5 },     wall = { "g_cobble", 0.3, 0.2, 0.2 },    pit = { "g_slab", 0.95, 0.5, 0.15 } },
-}
-
 ---------------------------------------------------------------------------
 -- Widget helpers
 ---------------------------------------------------------------------------
@@ -331,6 +307,10 @@ function UI:Create()
     self.world = world
     world:SetSize(64, 64)
     world:SetPoint("TOPLEFT", vp, "TOPLEFT", 0, 0)
+    local decalFrame = CreateFrame("Frame", nil, vp)
+    self.decalFrame = decalFrame
+    decalFrame:SetAllPoints(world)
+    decalFrame:SetFrameLevel(world:GetFrameLevel() + 1)
     local fxFrame = CreateFrame("Frame", nil, vp)
     self.fxFrame = fxFrame
     fxFrame:SetAllPoints(world)
@@ -356,7 +336,7 @@ function UI:Create()
         local t = shade:CreateTexture(nil, "ARTWORK")
         t:SetTexture(File("glow"))
         t:SetTexCoord(c[3], c[4], c[5], c[6])
-        t:SetVertexColor(0, 0, 0, 0.55)
+        t:SetVertexColor(0, 0, 0, 0.4)
         t:SetPoint(c[1], shade, c[1], 0, 0)
         t:SetPoint(c[2], shade, c[2], 0, 0)
         shade.bands[i] = t
@@ -477,8 +457,10 @@ end
 function UI:CreatePools()
     local world, text, fxFrame = self.world, self.worldText, self.fxFrame
     self.rows = {}
+    local decalFrame = self.decalFrame
     self.pFloor = Pool(function() return world:CreateTexture(nil, "BACKGROUND") end)
-    self.pDecal = Pool(function() return world:CreateTexture(nil, "BORDER") end)
+    self.pFloor2 = Pool(function() return world:CreateTexture(nil, "BORDER") end)
+    self.pDecal = Pool(function() return decalFrame:CreateTexture(nil, "ARTWORK") end)
     self.pFx = Pool(function() return fxFrame:CreateTexture(nil, "ARTWORK") end)
     self.pBar = Pool(function() return text:CreateTexture(nil, "ARTWORK") end)
     self.pText = Pool(function()
@@ -658,11 +640,45 @@ function UI:DrawBar(x, y, lift, w, h, frac, r, g, b)
 end
 
 ---------------------------------------------------------------------------
--- Ground: floor diamonds and wall blocks
+-- Ground and walls: tiles laid out by the tileset rules (see TileMap.lua)
 ---------------------------------------------------------------------------
+-- Places one tileset tile so that its anchor sits on a world-layer pixel position.
+local function putTile(tex, ts, id, world, cxs, cys, k, r, g, b, a, grow)
+    local t = ts.tiles[id]
+    if not t then
+        tex:Hide()
+        return nil
+    end
+    local at = ts.atlas[t[1]]
+    setFile(tex, ART.File(at[1]))
+    setBlend(tex, "BLEND")
+    setRot(tex, 0)
+    tex:SetTexCoord(t[2] / at[2], (t[2] + t[4]) / at[2], t[3] / at[3], (t[3] + t[5]) / at[3])
+    grow = grow or 0
+    tex:SetSize(t[4] * k + grow, t[5] * k + grow * 0.5)
+    tex:SetPoint("TOPLEFT", world, "TOPLEFT", cxs - t[6] * k - grow * 0.5, -(cys - t[7] * k - grow * 0.25))
+    tex:SetVertexColor(r, g, b, a)
+    tex:Show()
+    return t
+end
+
+-- A tileset tile centred on a world point (gates, chests).
+function UI:DrawTile(pool, id, x, y, r, g, b, a)
+    local ts = G.zone.map.ts
+    if not ts or not id then return end
+    local tex = pget(pool)
+    putTile(tex, ts, id, self.world, (x - y) * self.HW, (x + y) * self.HH, self.TW / (192 * ts.scale),
+        r or 1, g or 1, b or 1, a or 1)
+    return tex
+end
+
 function UI:RefreshTiles()
     local zone, p = G.zone, G.player
     local map = zone.map
+    if not map.ts then
+        ns.TileMap.Build(map, zone.tiles, map.seed or 1)
+        self.tileZone = nil
+    end
     local cam = self.cam
     local base = floor(cam.x + cam.y) - floor(self.nRows / 2)
     local cx, cy = floor(cam.x), floor(cam.y)
@@ -671,17 +687,18 @@ function UI:RefreshTiles()
     end
     self.tx0, self.ty0, self.tileZone, self.binBase = cx, cy, zone, base
     G.dirty.view = nil
-    local ts = TILESETS[zone.tiles] or TILESETS.grotto
-    local iso = ART.iso
-    local w, h, tiles, explored, vis, stamp = map.w, map.h, map.tiles, map.explored, map.vis, map.visStamp
+    local ts, look = map.ts, map.look
+    local tr, tg, tb = look[2], look[3], look[4]
+    local w, h, explored, vis, stamp = map.w, map.h, map.explored, map.vis, map.visStamp
+    local L1, L2, L3, L4 = map.L1, map.L2, map.L3, map.L4
     local world = self.world
     local HW, HH, TW, TH = self.HW, self.HH, self.TW, self.TH
-    local blockPx = TW * iso.blockH / iso.cellW
-    -- Screen window (in world-layer pixels) with margins for tall blocks.
+    local k = TW / (192 * ts.scale)
+    local tall = TW * 3.4
+    -- Screen window (in world-layer pixels), with room below for tall walls and trees.
     local csx, csy = (cam.x - cam.y) * HW, (cam.x + cam.y) * HH
-    local L, R = csx - self.vw / 2 - TW, csx + self.vw / 2 + TW
-    local Tp, B = csy - self.vh / 2 - TH * 2, csy + self.vh / 2 + blockPx + TH
-    -- World-space box containing that window.
+    local L, R = csx - self.vw / 2 - TW * 1.5, csx + self.vw / 2 + TW * 1.5
+    local Tp, B = csy - self.vh / 2 - TH * 2, csy + self.vh / 2 + tall
     local function inv(px, py) return px / TW + py / TH, py / TH - px / TW end
     local x1, y1 = inv(L, Tp)
     local x2, y2 = inv(R, Tp)
@@ -695,53 +712,48 @@ function UI:RefreshTiles()
     if ymax > h - 1 then ymax = h - 1 end
     local pDepth = p.x + p.y
     local psx, psy = (p.x - p.y) * HW, (p.x + p.y) * HH
-    local fuv, fvv = 0.5 / iso.floorW, 0.5 / iso.floorH
-    local wuv, wvv = 0.5 / iso.wallW, 0.5 / iso.wallH
-    local cellV = iso.blockH / iso.wallH
+    local town = zone.isTown
 
-    pbegin(self.pFloor)
+    pbegin(self.pFloor); pbegin(self.pFloor2)
     for i = 1, #self.rows do pbegin(self.rows[i].walls) end
     for y = ymin, ymax do
         for x = xmin, xmax do
             local idx = y * w + x + 1
             if explored[idx] then
-                local sx, sy = (x - y) * HW, (x + y) * HH
-                if sx + HW >= L and sx - HW <= R and sy + TH >= Tp and sy <= B then
-                    local t = tiles[idx]
-                    local lit = (vis[idx] == stamp) and 1 or 0.5
-                    local k = lit * (((x * 7919 + y * 104729) % 23) / 23 * 0.12 + 0.94)
-                    if t == 0 then
-                        local def = ts.wall
-                        local tex = pget(self:Row(x + y + 1).walls)
-                        setFile(tex, ART.File(iso[def[1]:sub(3)].wall))
-                        local u, v = (x % 4) / 4, (y % 2) * cellV
-                        tex:SetTexCoord(u + wuv, u + 0.25 - wuv, v + wvv, v + cellV - wvv)
-                        tex:SetSize(TW + 1, blockPx + 0.5)
-                        tex:SetPoint("TOPLEFT", world, "TOPLEFT", sx - HW - 0.5, -(sy + TH - blockPx))
-                        -- Blocks standing between the camera and the hero turn translucent.
-                        local a = 1
-                        if (x + y + 1) > pDepth then
-                            local dx, dy = sx - psx, (sy + HH) - psy
-                            if dx > -TW * 0.8 and dx < TW * 0.8 and dy > 0 and dy < TW * 1.5 then a = 0.4 end
+                -- Anchor: the centre of the cell's diamond.
+                local sx, sy = (x - y) * HW, (x + y + 1) * HH
+                if sx + TW >= L and sx - TW <= R and sy + TH >= Tp and sy - TH <= B then
+                    local lit = (town or vis[idx] == stamp) and 1 or 0.62
+                    local r, g, b = tr * lit, tg * lit, tb * lit
+                    local id = L1[idx]
+                    if id then putTile(pget(self.pFloor), ts, id, world, sx, sy, k, r, g, b, 1, 1.2) end
+                    id = L2[idx]
+                    if id then putTile(pget(self.pFloor2), ts, id, world, sx, sy, k, r, g, b, 1) end
+                    id = L3[idx]
+                    if id then
+                        local row = self:Row(x + y + 1)
+                        local tex = pget(row.walls)
+                        local t = putTile(tex, ts, id, world, sx, sy, k, r, g, b, 1)
+                        -- Tall pieces standing between the camera and the hero turn translucent.
+                        if t and t[5] > 120 and (x + y + 1) > pDepth then
+                            local dx, dy = sx - psx, sy - psy
+                            if dx > -TW * 0.9 and dx < TW * 0.9 and dy > 0 and dy < TW * 1.8 then
+                                tex:SetVertexColor(r, g, b, 0.4)
+                            end
                         end
-                        tex:SetVertexColor(min(1, def[2] * k * 1.35), min(1, def[3] * k * 1.35), min(1, def[4] * k * 1.35), a)
-                        tex:Show()
-                    else
-                        local def = (t == 1) and ts.floor or ts.pit
-                        local tex = pget(self.pFloor)
-                        setFile(tex, ART.File(iso[def[1]:sub(3)].floor))
-                        local u, v = (x % 4) / 4, (y % 4) / 4
-                        tex:SetTexCoord(u + fuv, u + 0.25 - fuv, v + fvv, v + 0.25 - fvv)
-                        tex:SetSize(TW + 1.4, TH + 0.8)
-                        tex:SetPoint("TOPLEFT", world, "TOPLEFT", sx - HW - 0.7, -(sy - 0.4))
-                        tex:SetVertexColor(min(1, def[2] * k), min(1, def[3] * k), min(1, def[4] * k), 1)
-                        tex:Show()
+                        tex:SetDrawLayer("BORDER", 0)
+                    end
+                    id = L4[idx]
+                    if id then
+                        local tex = pget(self:Row(x + y + 1).walls)
+                        putTile(tex, ts, id, world, sx, sy, k, r, g, b, 1)
+                        tex:SetDrawLayer("BORDER", 3)
                     end
                 end
             end
         end
     end
-    pend(self.pFloor)
+    pend(self.pFloor); pend(self.pFloor2)
     for i = 1, #self.rows do pend(self.rows[i].walls) end
 end
 
@@ -827,17 +839,14 @@ function UI:Render(dt)
     for _, o in ipairs(zone.objects) do
         if onScreen(o.x, o.y) and map:isExplored(floor(o.x), floor(o.y)) then
             if o.kind == "waygate" or o.kind == "exit" then
-                local W = ART.objects.waygate
-                local t = pget(self.pDecal)
-                setFile(t, ART.File(W.file))
-                setBlend(t, "BLEND"); setRot(t, 0)
-                local fr = 1 + floor(clock * 6) % 4
-                t:SetTexCoord(0, 1, fr * W.fh / W.H, (fr + 1) * W.fh / W.H)
-                local w = self.TW * 2.1
-                t:SetSize(w, w / 2)
-                t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (o.x - o.y) * HW - w / 2, -((o.x + o.y) * HH - w / 4))
-                if o.kind == "exit" and o.back then t:SetVertexColor(1, 0.8, 0.6, 1) else t:SetVertexColor(1, 1, 1, 1) end
-                t:Show()
+                local gate = map.ts and map.ts.gate
+                if gate then
+                    if o.kind == "exit" and o.back then
+                        self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, 1, 0.8, 0.6, 1)
+                    else
+                        self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, 1, 1, 1, 1)
+                    end
+                end
                 if o.kind == "waygate" then
                     self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.2, 1, 1, 1, 0.9)
                 end
@@ -847,15 +856,18 @@ function UI:Render(dt)
                 self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.6)
                 self:DrawText(o.x, o.y, 2.4, T(o.name), 11, 1, 0.85, 0.4)
             elseif o.kind == "chest" then
+                local ts = map.ts
+                local set = ts and ((o.quest and #ts.boss > 0) and ts.boss or ts.chest)
+                if set and #set > 0 then
+                    local id = o.used and (set[2] or set[1]) or set[1]
+                    local tex = pget(self:Row(o.x + o.y).sprites)
+                    local shade = o.used and 0.6 or 1
+                    putTile(tex, ts, id, self.world, (o.x - o.y) * HW, (o.x + o.y) * HH, self.TW / (192 * ts.scale),
+                        shade, shade, shade, 1)
+                    tex:SetDrawLayer("ARTWORK", -7)
+                end
                 if not o.used then
                     local c = o.quest and { 1, 0.8, 0.2 } or { 0.9, 0.75, 0.5 }
-                    self:DrawPart(self.pDecal, "glow", o.x, o.y, 0, 1.5, 0, 0, 0, 0, 0.5, "BLEND", true)
-                    local s = U * 1.25
-                    if o.quest then
-                        self:DrawProp(ART.File(ART.objects.chest.file), o.x, o.y, s, s, 1, 0.9, 0.55, 1)
-                    else
-                        self:DrawProp(ART.File(ART.objects.chest.file), o.x, o.y, s, s, 1, 1, 1, 1)
-                    end
                     self:DrawPart(self.pFx, "glint", o.x, o.y, 0.9, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
                     self:DrawText(o.x, o.y, 1.55, T(o.name), 11, c[1], c[2], c[3])
                 end

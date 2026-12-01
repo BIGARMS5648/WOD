@@ -84,21 +84,6 @@ ns.ART.tex = {
     ui_check_on = "ui_check_on",
 }
 
--- Quarter-view ground: floor diamonds (4x4 variants) and wall blocks (4x2 variants).
-ns.ART.iso = {
-    floorW = 512, floorH = 256, wallW = 512, wallH = 512,
-    cellW = 128, cellH = 64, blockH = 144,
-    cobble = { floor = "iso_f_cobble", wall = "iso_w_cobble" },
-    slab = { floor = "iso_f_slab", wall = "iso_w_slab" },
-    rocks = { floor = "iso_f_rocks", wall = "iso_w_rocks" },
-    strata = { floor = "iso_f_strata", wall = "iso_w_strata" },
-}
-
-ns.ART.objects = {
-    waygate = { file = "obj_waygate", frames = 5, fh = 128, H = 1024 },
-    chest = { file = "obj_chest" },
-}
-
 function ns.ART.File(name)
     return PATH .. name .. ".tga"
 end
