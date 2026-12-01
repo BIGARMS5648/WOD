@@ -1,0 +1,1396 @@
+-- Ashen Abyss: game state, player, combat, loot, quests and town services.
+local ADDON, ns = ...
+local floor, min, max, sqrt, abs = math.floor, math.min, math.max, math.sqrt, math.abs
+local T, Items, Map, rng = ns.T, ns.Items, ns.Map, ns.rng
+local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
+
+local G = { time = 0, fx = {}, msgs = {}, dirty = {}, uid = 0, speed = 1, hasUI = false }
+ns.Game = G
+
+local VISION = 9
+local FLOW_RADIUS = 22
+
+---------------------------------------------------------------------------
+-- Small helpers
+---------------------------------------------------------------------------
+function G:NextUid()
+    self.uid = self.uid + 1
+    return self.uid
+end
+
+function G:Log(text, r, g, b)
+    local m = self.msgs
+    m[#m + 1] = { text, r or 1, g or 1, b or 1, self.time }
+    if #m > 80 then table.remove(m, 1) end
+    self.dirty.log = true
+end
+
+function G:Fx(t)
+    if self.hasUI then
+        local q = self.fx
+        if #q < 200 then q[#q + 1] = t end
+    end
+end
+
+function G:Text(x, y, text, r, g, b, big)
+    if self.hasUI then
+        self:Fx({ type = "text", x = x, y = y, text = text, r = r, g = g, b = b, big = big })
+    end
+end
+
+-- Sprite row for a facing vector (rows: W, NW, N, NE, E, SE, S, SW).
+function G.FaceRow(dx, dy)
+    local a = math.atan2(dy, dx)
+    local i = floor(a / (math.pi / 4) + 0.5) % 8
+    return (i + 4) % 8
+end
+
+local function faceTo(e, tx, ty)
+    local dx, dy = tx - e.x, ty - e.y
+    if dx * dx + dy * dy > 0.0001 then
+        e.face = G.FaceRow(dx, dy)
+        local d = sqrt(dx * dx + dy * dy)
+        e.fx, e.fy = dx / d, dy / d
+    end
+end
+G.FaceTo = faceTo
+
+local function setAnim(e, anim)
+    if e.anim ~= anim then e.anim = anim; e.animT = 0 end
+end
+G.SetAnim = setAnim
+
+-- Moves an entity up to `step` toward a point, sliding along walls. Returns true on arrival.
+function G:MoveEntity(e, tx, ty, step)
+    local map = self.zone.map
+    local dx, dy = tx - e.x, ty - e.y
+    local d = sqrt(dx * dx + dy * dy)
+    if d <= step or d < 0.0001 then
+        if map:canFit(tx, ty, 0.25) then e.x, e.y = tx, ty end
+        return true
+    end
+    local ux, uy = dx / d, dy / d
+    e.face = G.FaceRow(dx, dy)
+    e.fx, e.fy = ux, uy
+    local nx, ny = e.x + ux * step, e.y + uy * step
+    if map:canFit(nx, ny, 0.25) then
+        e.x, e.y = nx, ny
+    elseif map:canFit(nx, e.y, 0.25) then
+        e.x = nx
+    elseif map:canFit(e.x, ny, 0.25) then
+        e.y = ny
+    else
+        return false, true
+    end
+    return false
+end
+
+---------------------------------------------------------------------------
+-- Character creation and stats
+---------------------------------------------------------------------------
+function G:NewChar(classId, name)
+    local cls = CLASSES[classId]
+    local c = {
+        name = name or T(cls.name), class = classId, level = 1, xp = 0, statPts = 0, skillPts = 0,
+        stats = {}, skills = {}, slots = {}, equip = {}, inv = {}, gold = 0,
+        potions = { life = 4, mana = 2 },
+        diff = 1, maxDiff = 1, act = 1,
+        quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
+        kills = 0, deaths = 0, played = 0,
+    }
+    for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
+    c.skills[cls.skills[1]] = 1
+    c.slots[1] = cls.skills[1]
+    c.equip.weapon = Items.Generate(rng, 1, { rarity = 1, base = cls.startWeapon })
+    c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff })
+    for d = 1, 3 do c.ways[d][ns.ACTS[1].zones[1].id] = true end
+    return c
+end
+
+local function addStats(dst, src)
+    for k, v in pairs(src) do
+        if type(v) == "number" then dst[k] = (dst[k] or 0) + v end
+    end
+end
+
+function G:SkillRank(id, char, plus)
+    char = char or self.char
+    local r = char.skills[id] or 0
+    if r <= 0 then
+        if SKILLS[id].basic then return 1 end
+        return 0
+    end
+    if SKILLS[id].basic then return 1 end
+    plus = plus or (self.player and self.player.st and self.player.st.plusSkills) or 0
+    return r + plus
+end
+
+-- Pure function: full derived stats for a character with the given equipment and buffs.
+function G:ComputeStats(char, equip, buffs)
+    local cls = CLASSES[char.class]
+    local a = {}
+    for _, item in pairs(equip) do addStats(a, Items.Stats(item)) end
+    local plus = a.skills or 0
+    for id, rank in pairs(char.skills) do
+        local s = SKILLS[id]
+        if s and s.kind == "passive" and rank > 0 then addStats(a, s.passive(rank + plus)) end
+    end
+    if buffs then
+        for _, b in pairs(buffs) do addStats(a, b.mods) end
+    end
+    local L = char.level
+    local st = { level = L, plusSkills = plus }
+    local all = a.allStats or 0
+    for _, k in ipairs(ns.STAT_KEYS) do st[k] = char.stats[k] + (a[k] or 0) + all end
+    st.maxLife = floor((cls.baseLife + cls.lifePerLevel * (L - 1) + st.vigor * cls.lifePerVigor + (a.life or 0))
+        * (1 + (a.lifePct or 0) / 100))
+    st.maxMana = floor((cls.baseMana + cls.manaPerLevel * (L - 1) + st.spirit * cls.manaPerSpirit + (a.mana or 0))
+        * (1 + (a.manaPct or 0) / 100))
+    local flat = a.flatDmg or 0
+    st.dmgMin = (a.wMin or (1 + L * 0.3)) + flat
+    st.dmgMax = (a.wMax or (2 + L * 0.5)) + flat
+    st.weaponSpeed = a.wSpeed or 1.0
+    local w = equip.weapon
+    st.wtype = w and ns.BASES[w.base].wtype or cls.wtype
+    st.dmgPct = (a.dmgPct or 0) + st[cls.dmgStat]
+    st.elemPct = a.elemPct or 0
+    st.addFire, st.addCold = a.addFire or 0, a.addCold or 0
+    st.addLight, st.addPoison = a.addLight or 0, a.addPoison or 0
+    st.acc = (60 + 12 * L + st.agility * 4 + (a.acc or 0)) * (1 + (a.accPct or 0) / 100)
+    st.eva = (20 + 5 * L + st.agility * 2 + (a.eva or 0)) * (1 + (a.evaPct or 0) / 100)
+    st.armor = floor(((a.armor or 0) + st.might * 0.5) * (1 + (a.armorPct or 0) / 100))
+    local hasShield = equip.offhand and ns.BASES[equip.offhand.base].block
+    st.block = hasShield and min(60, a.block or 0) or 0
+    st.crit = min(75, 5 + st.agility * 0.04 + (a.crit or 0))
+    st.critMult = 1.75
+    st.haste = min(150, a.haste or 0)
+    local pen = ns.DIFFICULTIES[char.diff or 1].res
+    local all2 = (a.resAll or 0) + pen
+    st.res = {
+        fire = min(75, (a.resFire or 0) + all2), cold = min(75, (a.resCold or 0) + all2),
+        light = min(75, (a.resLight or 0) + all2), poison = min(75, (a.resPoison or 0) + all2),
+    }
+    st.leech = a.leech or 0
+    st.lifeOnKill = a.lifeOnKill or 0
+    st.manaOnKill = (a.manaOnKill or 0) + 1 + L * 0.08
+    st.lifeRegen = 1 + L * 0.2 + st.vigor * 0.03 + (a.lifeRegen or 0)
+    st.manaRegen = (1.2 + L * 0.05 + st.spirit * 0.05 + (a.manaRegen or 0)) * (1 + (a.manaRegenPct or 0) / 100)
+    st.moveSpeed = 5.0 * (1 + min(60, a.moveSpeed or 0) / 100)
+    st.mf, st.gf = a.mf or 0, a.gf or 0
+    st.thorns = a.thorns or 0
+    st.pierce = min(100, a.pierce or 0)
+    st.extraProj = a.extraProj or 0
+    st.explodeOnKill = a.explodeOnKill or 0
+    st.novaOnHit = a.novaOnHit or 0
+    return st
+end
+
+function G:ArmorReduction(armor, attackerLevel)
+    return min(0.75, armor / (armor + 60 + 25 * attackerLevel))
+end
+
+-- A single number used to compare equipment sets.
+function G:Power(st, classId)
+    local avg = (st.dmgMin + st.dmgMax) / 2
+    local elem = (st.addFire + st.addCold + st.addLight + st.addPoison) * (1 + st.elemPct / 100)
+    local cls = CLASSES[classId]
+    local mainMul = (cls.wtype == "magic") and (1 + st.elemPct / 100) or 1
+    local dmg = (avg * (1 + st.dmgPct / 100) * mainMul + elem) * (1 + st.crit / 100 * (st.critMult - 1))
+    local dps = dmg / (st.weaponSpeed / (1 + st.haste / 100))
+    if cls.wtype ~= "magic" then
+        local lvl = st.level
+        dps = dps * (st.acc / (st.acc + (20 + 9 * lvl) * 0.6))
+    end
+    local dr = self:ArmorReduction(st.armor, st.level)
+    local avgRes = (st.res.fire + st.res.cold + st.res.light + st.res.poison) / 400
+    avgRes = max(-1, min(0.75, avgRes))
+    local ehp = st.maxLife / (1 - dr * 0.6) / (1 - avgRes * 0.4) / (1 - st.block / 100 * 0.5)
+    ehp = ehp * (1 + st.eva / (st.eva + 400) * 0.3)
+    local util = 1 + st.mf / 500 + (st.moveSpeed / 5 - 1) * 0.3 + st.leech / 60 + st.plusSkills * 0.08
+        + st.maxMana / 3000 + st.lifeRegen / 400
+    return dps * (ehp ^ 0.65) * util
+end
+
+function G:Recalc()
+    local p, char = self.player, self.char
+    local old = p.st
+    p.st = self:ComputeStats(char, char.equip, p.buffs)
+    if old then
+        p.life = min(p.life, p.st.maxLife)
+        p.mana = min(p.mana, p.st.maxMana)
+    end
+    self.dirty.stats = true
+end
+
+---------------------------------------------------------------------------
+-- Starting, zones and travel
+---------------------------------------------------------------------------
+function G:Start(char)
+    self.char = char
+    self.time = 0
+    self.fx, self.msgs = {}, {}
+    self.stash = nil
+    self.player = {
+        kind = "player", uid = self:NextUid(), x = 0, y = 0, r = 0.35, side = 1, face = 6, fx = 0, fy = 1,
+        anim = "stance", animT = 0, cds = {}, buffs = {}, stunUntil = 0, chillUntil = 0, hitFlash = 0,
+        potionCd = { life = 0, mana = 0 }, sprite = CLASSES[char.class].sprite,
+    }
+    self:Recalc()
+    self.player.life, self.player.mana = self.player.st.maxLife, self.player.st.maxMana
+    self:EnterTown(char.act or 1)
+    self.dirty.all = true
+end
+
+local function resetTransient(self)
+    local p = self.player
+    p.intent, p.act, p.path = nil, nil, nil
+    p.poison = nil
+    p.stunUntil, p.chillUntil = 0, 0
+    setAnim(p, "stance")
+    self.lastTx, self.lastTy = nil, nil
+    self.dirty.zone = true
+end
+
+function G:RestockVendor()
+    local char = self.char
+    local stock = {}
+    for i = 1, 10 do
+        local roll = rng:next()
+        local rarity = (roll < 0.08) and 3 or ((roll < 0.5) and 2 or 1)
+        stock[i] = Items.Generate(rng, max(1, char.level + rng:int(-1, 2)), { rarity = rarity, class = char.class })
+    end
+    self.vendor = { items = stock }
+    self.dirty.vendor = true
+end
+
+function G:EnterTown(actIndex, viaRecall)
+    local char, p = self.char, self.player
+    local act = ns.ACTS[actIndex]
+    local map = Map.Generate({ town = act }, 1)
+    local zone = {
+        id = "town", isTown = true, act = actIndex, map = map, monsters = {}, drops = {}, projs = {},
+        effects = {}, objects = map.objects, level = 0, name = act.town.name, tiles = act.town.tiles, alive = 0,
+    }
+    if viaRecall and self.zone and not self.zone.isTown then
+        self.stash = { zone = self.zone, x = p.x, y = p.y }
+        zone.objects[#zone.objects + 1] = {
+            kind = "portal", x = map.portalSpot.x, y = map.portalSpot.y,
+            name = { "귀환 차원문", "Return Portal" }, sprite = "portal_gold",
+        }
+        p.x, p.y = map.portalSpot.x + 1.2, map.portalSpot.y
+    else
+        self.stash = nil
+        p.x, p.y = map.spawn.x, map.spawn.y
+    end
+    for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
+    char.act = actIndex
+    self.zone = zone
+    resetTransient(self)
+    p.buffs = {}
+    self:Recalc()
+    p.life, p.mana = p.st.maxLife, p.st.maxMana
+    self:RestockVendor()
+    self:UpdateVision(true)
+    self:Fx({ type = "banner", text = T(act.town.name), sub = T(act.name) })
+end
+
+function G:EnterZone(zoneId, fromId)
+    local char, p = self.char, self.player
+    local def = ns.ZONES[zoneId]
+    local act = ns.ACTS[def.act]
+    local level = ns.ZoneLevel(def, char.diff)
+    local quests = char.quests[char.diff]
+    local wantChest, named = false, nil
+    for _, q in ipairs(act.quests) do
+        if q.zone == zoneId and quests[q.id] == 1 then
+            if q.type == "fetch" then wantChest = true end
+            if q.type == "named" then named = q end
+        end
+    end
+    local prev = (def.index == 1) and "town" or act.zones[def.index - 1].id
+    local nextZone = act.zones[def.index + 1]
+    local map = Map.Generate({
+        zone = def, prev = prev, next = nextZone and nextZone.id, townName = act.town.name,
+        questChest = wantChest, named = named, level = level,
+    }, rng:int(1, 2000000000))
+    local zone = {
+        id = zoneId, def = def, act = def.act, map = map, monsters = {}, drops = {}, projs = {}, effects = {},
+        objects = map.objects, level = level, name = def.name, tiles = def.tiles, alive = 0,
+    }
+    for _, o in ipairs(zone.objects) do o.uid = self:NextUid() end
+    self.zone = zone
+    self.stash = nil
+    for _, s in ipairs(map.spawns) do self:SpawnMonster(s) end
+    p.x, p.y = map.spawn.x, map.spawn.y
+    if fromId and fromId ~= prev then
+        for _, o in ipairs(zone.objects) do
+            if o.kind == "exit" and o.to == fromId then p.x, p.y = o.x, o.y end
+        end
+    end
+    char.ways[char.diff][zoneId] = true
+    char.act = def.act
+    resetTransient(self)
+    self:UpdateVision(true)
+    self:Fx({ type = "banner", text = T(def.name),
+        sub = ns.tr("몬스터 레벨 ", "Monster level ") .. level })
+    self.dirty.quests = true
+end
+
+function G:UpdateVision(force)
+    local p, map = self.player, self.zone.map
+    local tx, ty = floor(p.x), floor(p.y)
+    if force or tx ~= self.lastTx or ty ~= self.lastTy then
+        self.lastTx, self.lastTy = tx, ty
+        if map:computeFOV(p.x, p.y, VISION) then self.dirty.map = true end
+        if not self.zone.isTown then map:buildFlow(p.x, p.y, FLOW_RADIUS) end
+        self.dirty.view = true
+    end
+end
+
+-- Nearest object of a kind within reach of the player.
+function G:Near(kind, reach)
+    local p = self.player
+    reach = reach or 3.2
+    for _, o in ipairs(self.zone.objects) do
+        if o.kind == kind and not o.used then
+            local dx, dy = o.x - p.x, o.y - p.y
+            if dx * dx + dy * dy <= reach * reach then return o end
+        end
+    end
+    return nil
+end
+
+function G:FindObject(kind, pred)
+    for _, o in ipairs(self.zone.objects) do
+        if o.kind == kind and not o.used and (not pred or pred(o)) then return o end
+    end
+    return nil
+end
+
+function G:Interact(o)
+    local p = self.player
+    local dx, dy = o.x - p.x, o.y - p.y
+    if dx * dx + dy * dy > 3.2 * 3.2 or o.used then return false end
+    if o.kind == "exit" then
+        if o.to == "town" then
+            self:EnterTown(self.zone.act)
+        else
+            self:EnterZone(o.to, self.zone.id)
+        end
+    elseif o.kind == "portal" then
+        local s = self.stash
+        if s then
+            self.zone = s.zone
+            p.x, p.y = s.x, s.y
+            self.stash = nil
+            resetTransient(self)
+            self:UpdateVision(true)
+            self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, size = 3 })
+        end
+    elseif o.kind == "chest" then
+        o.used = true
+        self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
+        if o.quest then
+            self:QuestEvent("fetch")
+        end
+        local n = o.quest and 2 or rng:int(2, 4)
+        for _ = 1, n do
+            self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, {
+                class = self.char.class, mf = p.st.mf, bonus = 2 }) })
+        end
+        self:SpawnDrop(o.x, o.y, { gold = floor((8 + self.zone.level * 5) * rng:range(0.7, 1.5)) })
+    elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "waygate" then
+        if self.onService then self.onService(o.kind, o) end
+    end
+    return true
+end
+
+function G:WaygateTravel(target)
+    local char = self.char
+    if not self.zone.isTown or not self:Near("waygate", 4) then return false end
+    if type(target) == "number" then
+        if target < 1 or target > char.maxAct[char.diff] then return false end
+        self:EnterTown(target)
+        return true
+    end
+    if not char.ways[char.diff][target] then return false end
+    self:EnterZone(target, nil)
+    return true
+end
+
+function G:SetDifficulty(d)
+    local char = self.char
+    if not self.zone.isTown or d < 1 or d > char.maxDiff or d == char.diff then return false end
+    char.diff = d
+    self:EnterTown(min(char.act, char.maxAct[d]))
+    self:Log(ns.tr("난이도: ", "Difficulty: ") .. T(ns.DIFFICULTIES[d].name), 1, 0.8, 0.3)
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Player commands
+---------------------------------------------------------------------------
+function G:PathTo(x, y)
+    local p, map = self.player, self.zone.map
+    local path = map:findPath(p.x, p.y, x, y)
+    if not path then return false end
+    if #path > 0 then
+        -- Finish on the exact point when it is standable, not on the tile centre.
+        if map:canFit(x, y, 0.25) and floor(x) == floor(path[#path].x) and floor(y) == floor(path[#path].y) then
+            path[#path] = { x = x, y = y }
+        end
+        path = map:smoothPath(p.x, p.y, path)
+    end
+    p.path, p.pathI = path, 1
+    p.pathGoalX, p.pathGoalY = x, y
+    p.pathT = self.time
+    return true
+end
+
+function G:CmdMove(x, y)
+    local p = self.player
+    if p.dead then return false end
+    if self:PathTo(x, y) then
+        p.intent = { kind = "move" }
+        return true
+    end
+    return false
+end
+
+-- target: entity or nil; x, y: aim point. hold = keep repeating while the target lives.
+function G:CmdSkill(skillId, target, x, y)
+    local p = self.player
+    if p.dead then return false end
+    p.intent = { kind = "skill", skill = skillId, target = target, x = x, y = y }
+    return true
+end
+
+function G:CmdInteract(o)
+    if self.player.dead then return false end
+    self.player.intent = { kind = "interact", obj = o }
+    return true
+end
+
+function G:CmdPickup(drop)
+    if self.player.dead then return false end
+    self.player.intent = { kind = "pickup", drop = drop }
+    return true
+end
+
+function G:CmdStop()
+    local p = self.player
+    p.intent, p.path = nil, nil
+end
+
+function G:UsePotion(kind)
+    local p, char = self.player, self.char
+    if p.dead or (char.potions[kind] or 0) <= 0 or p.potionCd[kind] > self.time then return false end
+    if kind == "life" then
+        if p.life >= p.st.maxLife then return false end
+        p.life = min(p.st.maxLife, p.life + p.st.maxLife * 0.45)
+        self:Fx({ type = "burst", key = "blood", x = p.x, y = p.y - 0.6, size = 1.6, color = { 1, 0.3, 0.3 } })
+    else
+        if p.mana >= p.st.maxMana then return false end
+        p.mana = min(p.st.maxMana, p.mana + p.st.maxMana * 0.5)
+        self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y - 0.6, size = 1.6 })
+    end
+    char.potions[kind] = char.potions[kind] - 1
+    p.potionCd[kind] = self.time + 5
+    self.dirty.hud = true
+    return true
+end
+
+function G:CastRecall()
+    local p = self.player
+    if p.dead or self.zone.isTown or p.act then return false end
+    p.intent, p.path = nil, nil
+    p.act = { recall = true, t = 0, dur = 1.6, hitAt = 1.6 }
+    setAnim(p, "attack")
+    self:Fx({ type = "loop", key = "portal_gold", follow = p, dur = 1.6, size = 2.6 })
+    return true
+end
+
+function G:ActionTime(s)
+    local st, p = self.player.st, self.player
+    local base
+    if s.kind == "buff" then base = 0.4
+    elseif s.kind == "blink" then base = 0.15
+    elseif s.kind == "meteor" then base = 0.65
+    elseif s.kind == "nova" or s.kind == "zone" then base = 0.5
+    elseif s.kind == "charge" then base = 0.4
+    else base = st.weaponSpeed end
+    local t = base / (1 + st.haste / 100)
+    if p.chillUntil > self.time then t = t * 1.3 end
+    return t
+end
+
+function G:SkillCooldown(s, rank)
+    if not s.cd then return 0 end
+    if type(s.cd) == "function" then return s.cd(rank) end
+    return s.cd
+end
+
+function G:SkillReady(id)
+    local p, s = self.player, SKILLS[id]
+    local rank = self:SkillRank(id)
+    if rank <= 0 then return false, "unlearned" end
+    if (p.cds[id] or 0) > self.time then return false, "cd" end
+    if p.mana < s.mana(rank) then return false, "mana" end
+    return true
+end
+
+-- Distance at which the skill can be used on its target (nil = no range needed).
+function G:SkillReach(s, target)
+    if s.kind == "melee" then return (s.reach or 1.7) + (target and target.r or 0) end
+    if s.kind == "proj" or s.kind == "chain" then return s.range or 9 end
+    if s.kind == "charge" then return s.range or 8 end
+    return nil
+end
+
+function G:BeginSkill(s, target, tx, ty)
+    local p = self.player
+    local ok, why = self:SkillReady(s.id)
+    if not ok then return false, why end
+    local rank = self:SkillRank(s.id)
+    p.mana = p.mana - s.mana(rank)
+    local cd = self:SkillCooldown(s, rank)
+    if cd > 0 then p.cds[s.id] = self.time + cd end
+    local dur = self:ActionTime(s)
+    p.act = { skill = s, rank = rank, t = 0, dur = dur, hitAt = dur * 0.45, target = target, tx = tx, ty = ty }
+    faceTo(p, tx, ty)
+    if s.kind == "charge" then
+        p.act.sx, p.act.sy = p.x, p.y
+        local dx, dy = tx - p.x, ty - p.y
+        local d = sqrt(dx * dx + dy * dy)
+        local stop = max(0, d - 1.1)
+        p.act.ex, p.act.ey = p.x + dx / max(d, 0.001) * stop, p.y + dy / max(d, 0.001) * stop
+        p.act.hitAt = dur * 0.6
+    end
+    setAnim(p, "attack")
+    p.animT = 0
+    self.dirty.hud = true
+    return true
+end
+
+local function followPath(self, p, dt)
+    local path = p.path
+    if not path then return true end
+    local step = p.st.moveSpeed * dt
+    if p.chillUntil > self.time then step = step * 0.65 end
+    while p.pathI <= #path do
+        local wp = path[p.pathI]
+        local arrived, blocked = self:MoveEntity(p, wp.x, wp.y, step)
+        if blocked then
+            p.path = nil
+            return true
+        end
+        if not arrived then
+            setAnim(p, "run")
+            return false
+        end
+        p.pathI = p.pathI + 1
+        step = step * 0.5
+    end
+    p.path = nil
+    return true
+end
+
+-- Walks toward a point, repathing when the goal moves.
+local function approach(self, p, x, y, dt)
+    local need = not p.path
+    if not need then
+        local gx, gy = p.pathGoalX - x, p.pathGoalY - y
+        if gx * gx + gy * gy > 1.0 and self.time - p.pathT > 0.25 then need = true end
+    end
+    if need then
+        if not self:PathTo(x, y) then return false end
+    end
+    followPath(self, p, dt)
+    return true
+end
+
+function G:UpdatePlayer(dt)
+    local p, char = self.player, self.char
+    if p.dead then return end
+    local st = p.st
+    p.life = min(st.maxLife, p.life + st.lifeRegen * dt)
+    p.mana = min(st.maxMana, p.mana + st.manaRegen * dt)
+    if p.hitFlash > 0 then p.hitFlash = p.hitFlash - dt end
+    p.animT = p.animT + dt
+
+    -- Expiring buffs.
+    local changed = false
+    for id, b in pairs(p.buffs) do
+        if b.untilT <= self.time then p.buffs[id] = nil; changed = true end
+    end
+    if changed then self:Recalc() end
+
+    -- Poison.
+    if p.poison then
+        if p.poison.untilT <= self.time then
+            p.poison = nil
+        else
+            p.life = p.life - p.poison.dps * dt
+            if p.life <= 0 then self:PlayerDie(); return end
+        end
+    end
+
+    if p.stunUntil > self.time then
+        setAnim(p, "stance")
+        return
+    end
+
+    local act = p.act
+    if act then
+        act.t = act.t + dt
+        if act.recall then
+            if act.t >= act.dur then
+                p.act = nil
+                self:EnterTown(self.zone.act, true)
+            end
+            return
+        end
+        if act.sx and act.t <= act.hitAt then
+            local k = min(1, act.t / act.hitAt)
+            local nx, ny = act.sx + (act.ex - act.sx) * k, act.sy + (act.ey - act.sy) * k
+            if self.zone.map:canFit(nx, ny, 0.25) then p.x, p.y = nx, ny end
+        end
+        if not act.fired and act.t >= act.hitAt then
+            act.fired = true
+            self:FireSkill(act)
+        end
+        if act.t >= act.dur then
+            p.act = nil
+            setAnim(p, "stance")
+        end
+        return
+    end
+
+    local it = p.intent
+    if not it then
+        setAnim(p, "stance")
+        return
+    end
+    if it.kind == "move" then
+        if followPath(self, p, dt) then
+            p.intent = nil
+            setAnim(p, "stance")
+        end
+    elseif it.kind == "skill" then
+        local s = SKILLS[it.skill]
+        local tgt = it.target
+        if tgt and tgt.dead then
+            p.intent = nil
+            setAnim(p, "stance")
+            return
+        end
+        local tx, ty = it.x, it.y
+        if tgt then tx, ty = tgt.x, tgt.y end
+        if not tx then tx, ty = p.x + p.fx, p.y + p.fy end
+        local reach = self:SkillReach(s, tgt)
+        local dx, dy = tx - p.x, ty - p.y
+        local d = sqrt(dx * dx + dy * dy)
+        local inRange = true
+        if reach and tgt then
+            inRange = d <= reach
+            if inRange and s.kind ~= "melee" then
+                inRange = self.zone.map:los(p.x, p.y, tx, ty)
+            end
+        end
+        if not inRange then
+            if not approach(self, p, tx, ty, dt) then
+                p.intent = nil
+                it.failed = true
+            end
+            return
+        end
+        p.path = nil
+        local ok, why = self:BeginSkill(s, tgt, tx, ty)
+        if not ok then
+            if why == "mana" or why == "cd" then
+                -- Fall back to the free basic attack so the fight keeps going.
+                local basic = SKILLS[CLASSES[char.class].basic]
+                if s.id ~= basic.id and tgt then
+                    local breach = self:SkillReach(basic, tgt)
+                    if d <= breach then
+                        self:BeginSkill(basic, tgt, tx, ty)
+                    else
+                        approach(self, p, tx, ty, dt)
+                        return
+                    end
+                end
+            end
+        end
+        p.intent = nil
+    elseif it.kind == "interact" then
+        local o = it.obj
+        local dx, dy = o.x - p.x, o.y - p.y
+        if dx * dx + dy * dy <= 2.2 * 2.2 then
+            p.intent, p.path = nil, nil
+            setAnim(p, "stance")
+            self:Interact(o)
+        elseif not approach(self, p, o.x, o.y, dt) then
+            p.intent = nil
+        end
+    elseif it.kind == "pickup" then
+        local drop = it.drop
+        if drop.taken then
+            p.intent = nil
+            return
+        end
+        local dx, dy = drop.x - p.x, drop.y - p.y
+        if dx * dx + dy * dy <= 1.3 * 1.3 then
+            p.intent, p.path = nil, nil
+            setAnim(p, "stance")
+            self:Pickup(drop)
+        elseif not approach(self, p, drop.x, drop.y, dt) then
+            p.intent = nil
+            drop.unreachable = true
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Damage
+---------------------------------------------------------------------------
+local ELEMS = { "fire", "cold", "light" }
+
+-- pkt: phys / fire / cold / light / poison amounts, attack (can miss, block, leech),
+--      acc, crit, critMult, chill, stun, level, proc (no further procs), melee.
+function G:Hit(src, tgt, pkt)
+    if tgt.dead then return 0 end
+    local p = self.player
+    local toPlayer = (tgt == p)
+    if pkt.attack then
+        local acc = pkt.acc or 100
+        local eva = toPlayer and p.st.eva or (tgt.eva or 0)
+        local chance = acc / (acc + eva * 0.6)
+        chance = max(toPlayer and 0.35 or 0.4, min(0.97, chance))
+        if rng:next() > chance then
+            self:Text(tgt.x, tgt.y - 1, ns.tr("빗나감", "Miss"), 0.7, 0.7, 0.7)
+            return 0
+        end
+        if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
+            self:Text(tgt.x, tgt.y - 1, ns.tr("방어", "Block"), 0.6, 0.8, 1)
+            return 0
+        end
+    end
+    local crit = pkt.crit and (rng:next() * 100 < pkt.crit) or false
+    local mul = crit and (pkt.critMult or 1.75) or 1
+    local total, top, topEl = 0, 0, "phys"
+    if pkt.phys then
+        local v = pkt.phys * mul
+        if toPlayer then
+            v = v * (1 - self:ArmorReduction(p.st.armor, pkt.level or 1))
+        elseif tgt.physRes then
+            v = v * (1 - tgt.physRes)
+        end
+        total = total + v
+        top = v
+    end
+    for i = 1, 3 do
+        local el = ELEMS[i]
+        local v = pkt[el]
+        if v then
+            local res = toPlayer and p.st.res[el] or (tgt.res and tgt.res[el] or 0)
+            v = v * mul * (1 - res / 100)
+            total = total + v
+            if v > top then top, topEl = v, el end
+        end
+    end
+    if pkt.poison then
+        local res = toPlayer and p.st.res.poison or (tgt.res and tgt.res.poison or 0)
+        local dps = pkt.poison * (1 - res / 100) / (pkt.poisonDur or 3)
+        if dps > 0 and (not tgt.poison or tgt.poison.dps <= dps or tgt.poison.untilT < self.time) then
+            tgt.poison = { dps = dps, untilT = self.time + (pkt.poisonDur or 3) }
+        end
+        if total <= 0 then topEl = "poison" end
+    end
+    total = floor(total + 0.5)
+    tgt.life = tgt.life - total
+
+    if pkt.chill and pkt.chill > 0 then
+        local dur = pkt.chill * ((tgt.rarity == 3) and 0.5 or 1)
+        if toPlayer then dur = dur * (1 - max(0, p.st.res.cold) / 100) end
+        tgt.chillUntil = max(tgt.chillUntil or 0, self.time + dur)
+    end
+    if pkt.stun and pkt.stun > 0 and tgt.rarity ~= 3 then
+        tgt.stunUntil = max(tgt.stunUntil or 0, self.time + pkt.stun)
+        tgt.act = nil
+    end
+
+    if toPlayer then
+        p.hitFlash = 0.15
+        if total > 0 then self:Text(p.x, p.y - 1.2, "-" .. total, 1, 0.25, 0.2) end
+        if pkt.melee and p.st.thorns > 0 and src and src ~= p and not src.dead then
+            self:Hit(p, src, { phys = p.st.thorns, proc = true })
+        end
+        if src and src.mods and src.mods.vampiric and total > 0 then
+            src.life = min(src.maxLife, src.life + total * 2)
+        end
+        self.dirty.hud = true
+        if p.life <= 0 then self:PlayerDie(src) end
+    else
+        tgt.hitFlash = 0.12
+        if not tgt.awake then self:Wake(tgt) end
+        if total > 0 then
+            local c = ns.ELEMENT_COLORS[topEl]
+            if crit then
+                self:Text(tgt.x, tgt.y - 1.1, total .. "!", 1, 0.9, 0.2, true)
+            else
+                self:Text(tgt.x, tgt.y - 1.0, tostring(total), c[1], c[2], c[3])
+            end
+        end
+        if src == p and total > 0 then
+            if pkt.attack and p.st.leech > 0 then
+                p.life = min(p.st.maxLife, p.life + total * p.st.leech / 100)
+            end
+            if pkt.melee and tgt.thorns and tgt.thorns > 0 and not pkt.proc then
+                self:Hit(tgt, p, { phys = tgt.thorns, level = tgt.level })
+            end
+            if not pkt.proc and p.st.novaOnHit > 0 and pkt.attack and rng:next() * 100 < p.st.novaOnHit then
+                self:AreaHit(tgt.x, tgt.y, 2.6, { cold = (p.st.dmgMin + p.st.dmgMax) * 0.4, chill = 2, proc = true })
+                self:Fx({ type = "burst", key = "cold_burst", x = tgt.x, y = tgt.y, size = 5.5 })
+            end
+            if tgt.mods and tgt.mods.shocking and not pkt.proc and rng:chance(0.25) and not tgt.dead then
+                self:MonsterRing(tgt, 6, 0.35, "light")
+            end
+        end
+        if tgt.life <= 0 then self:KillMonster(tgt, pkt) end
+    end
+    return total, crit
+end
+
+-- Player-side area damage around a point. Returns the number of monsters hit.
+function G:AreaHit(x, y, radius, pkt, each)
+    local n = 0
+    local list = self.zone.monsters
+    for i = 1, #list do
+        local m = list[i]
+        if not m.dead then
+            local dx, dy = m.x - x, m.y - y
+            local rr = radius + m.r
+            if dx * dx + dy * dy <= rr * rr then
+                n = n + 1
+                self:Hit(self.player, m, each and each(m) or pkt)
+            end
+        end
+    end
+    return n
+end
+
+function G:PlayerDie(src)
+    local p, char = self.player, self.char
+    if p.dead then return end
+    p.dead = true
+    p.life = 0
+    p.act, p.intent, p.path = nil, nil, nil
+    p.deathT = self.time
+    setAnim(p, "die")
+    char.deaths = char.deaths + 1
+    local lost = floor(char.gold * 0.05)
+    char.gold = char.gold - lost
+    self:Log(ns.tr("사망했습니다. 금화 ", "You died. Lost ") .. ns.comma(lost)
+        .. ns.tr("개를 잃었습니다.", " gold."), 1, 0.3, 0.3)
+    self.dirty.hud = true
+    self.dirty.death = true
+end
+
+function G:Respawn()
+    local p = self.player
+    if not p.dead then return end
+    p.dead = false
+    self.stash = nil
+    self:EnterTown(self.char.act)
+    self.dirty.death = true
+end
+
+---------------------------------------------------------------------------
+-- Experience and loot
+---------------------------------------------------------------------------
+function G:GainXp(n)
+    local char, p = self.char, self.player
+    if char.level >= ns.MAX_LEVEL then return end
+    char.xp = char.xp + floor(n)
+    while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
+        char.xp = char.xp - ns.XpForLevel(char.level)
+        char.level = char.level + 1
+        char.statPts = char.statPts + 5
+        char.skillPts = char.skillPts + 1
+        self:Recalc()
+        p.life, p.mana = p.st.maxLife, p.st.maxMana
+        self:Log(ns.tr("레벨 ", "Level ") .. char.level .. ns.tr(" 달성!", " reached!"), 1, 0.85, 0.2)
+        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y - 0.5, size = 5 })
+        self:Fx({ type = "banner", text = ns.tr("레벨 ", "Level ") .. char.level })
+    end
+    self.dirty.hud = true
+end
+
+function G:SpawnDrop(x, y, drop)
+    local map = self.zone.map
+    local dx, dy = x, y
+    for _ = 1, 8 do
+        local nx, ny = x + rng:range(-1.3, 1.3), y + rng:range(-1.3, 1.3)
+        if map:canFit(nx, ny, 0.3) then dx, dy = nx, ny; break end
+    end
+    drop.x, drop.y = dx, dy
+    drop.uid = self:NextUid()
+    drop.t = self.time
+    self.zone.drops[#self.zone.drops + 1] = drop
+    if drop.item and drop.item.rarity >= 4 then
+        self:Fx({ type = "burst", key = "gold_burst", x = dx, y = dy, size = 3 })
+    end
+    return drop
+end
+
+function G:DropLoot(m)
+    local p, char = self.player, self.char
+    local rar = m.rarity or 0
+    local l = m.level
+    local items, bonus = 0, 1
+    if rar == 0 then
+        if rng:chance(0.16) then items = 1 end
+    elseif rar == 1 then
+        items = rng:chance(0.7) and 1 or 0; bonus = 2
+    elseif rar == 2 then
+        items = rng:int(2, 3); bonus = 3.5
+    else
+        items = rng:int(4, 6); bonus = 6
+    end
+    for _ = 1, items do
+        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l, { class = char.class, mf = p.st.mf, bonus = bonus }) })
+    end
+    if rng:chance(rar > 0 and 1 or 0.35) then
+        local amt = (3 + l * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
+        self:SpawnDrop(m.x, m.y, { gold = max(1, floor(amt)) })
+    end
+    if rng:chance(0.06 + rar * 0.1) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
+    if rng:chance(0.045 + rar * 0.08) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
+end
+
+function G:Pickup(drop)
+    local char = self.char
+    if drop.taken then return false end
+    if drop.gold then
+        char.gold = char.gold + drop.gold
+        self:Text(drop.x, drop.y - 0.5, "+" .. drop.gold, 1, 0.85, 0.2)
+    elseif drop.potion then
+        if char.potions[drop.potion] >= ns.MAX_POTIONS then return false end
+        char.potions[drop.potion] = char.potions[drop.potion] + 1
+    elseif drop.item then
+        if #char.inv >= ns.INV_SIZE then
+            if not self.fullWarned or self.time - self.fullWarned > 5 then
+                self.fullWarned = self.time
+                self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
+            end
+            return false
+        end
+        char.inv[#char.inv + 1] = drop.item
+        if drop.item.rarity >= 3 then
+            self:Log(ns.tr("획득: ", "Looted: ") .. Items.ColoredName(drop.item))
+        end
+        self.dirty.inv = true
+    end
+    drop.taken = true
+    local drops = self.zone.drops
+    for i = #drops, 1, -1 do
+        if drops[i] == drop then table.remove(drops, i); break end
+    end
+    self.dirty.hud = true
+    return true
+end
+
+function G:KillMonster(m, pkt)
+    if m.dead then return end
+    local p, char, zone = self.player, self.char, self.zone
+    m.dead = true
+    m.life = 0
+    m.deadT = 0
+    m.act = nil
+    setAnim(m, "die")
+    zone.alive = zone.alive - 1
+    char.kills = char.kills + 1
+    if m.parent then m.parent.kids = max(0, (m.parent.kids or 1) - 1) end
+    if not m.noReward then
+        local xp = m.xp * ns.DIFFICULTIES[char.diff].xp
+        local over = char.level - m.level - 5
+        if over > 0 then xp = xp * max(0.1, 1 - over * 0.15) end
+        self:GainXp(xp)
+        if not m.noLoot then self:DropLoot(m) end
+        if p.st.lifeOnKill > 0 then p.life = min(p.st.maxLife, p.life + p.st.lifeOnKill) end
+        p.mana = min(p.st.maxMana, p.mana + p.st.manaOnKill)
+        self:QuestEvent("kill", m)
+    end
+    self:Fx({ type = "burst", key = "blood", x = m.x, y = m.y - 0.4, size = 1.6 + m.r * 2 })
+    if m.mods and m.mods.burning then
+        zone.effects[#zone.effects + 1] = { kind = "blast", x = m.x, y = m.y, r = 2.2, t = 0.8, total = 0.8, side = 2,
+            pkt = { fire = m.dmg * 1.5, level = m.level }, fxKey = "explosion", color = ns.ELEMENT_COLORS.fire }
+    end
+    if p.st.explodeOnKill > 0 and not (pkt and pkt.proc) then
+        local dmg = m.maxLife * p.st.explodeOnKill / 100
+        self:Fx({ type = "burst", key = "explosion", x = m.x, y = m.y, size = 5 })
+        self:AreaHit(m.x, m.y, 2.3, { fire = dmg, proc = true })
+    end
+    if m.rarity == 3 then
+        self:Log(T(m.name) .. ns.tr(" 처치!", " has been slain!"), 1, 0.6, 0.1)
+        self:Fx({ type = "banner", text = T(m.name), sub = ns.tr("처치했습니다", "Slain") })
+    end
+    self.dirty.target = true
+end
+
+---------------------------------------------------------------------------
+-- Quests
+---------------------------------------------------------------------------
+function G:QuestState(id)
+    return self.char.quests[self.char.diff][id] or 0
+end
+
+function G:QuestProgress(id)
+    return self.char.qprog[self.char.diff][id] or 0
+end
+
+function G:QuestAvailable(id)
+    local q, char = ns.QUESTS[id], self.char
+    if self:QuestState(id) ~= 0 then return false end
+    if q.act > char.maxAct[char.diff] then return false end
+    if q.index > 1 then
+        local prev = ns.ACTS[q.act].quests[q.index - 1]
+        if self:QuestState(prev.id) ~= 3 then return false end
+    end
+    return true
+end
+
+-- The quest the character should be working on now (first unfinished one), or nil.
+function G:CurrentQuest()
+    for _, id in ipairs(ns.QUEST_ORDER) do
+        local s = self:QuestState(id)
+        if s ~= 3 then return ns.QUESTS[id], s end
+    end
+    return nil
+end
+
+function G:QuestAccept(id)
+    local q = ns.QUESTS[id]
+    if not self.zone.isTown or self.zone.act ~= q.act or not self:Near("npc_quest", 4) then return false end
+    if not self:QuestAvailable(id) then return false end
+    local char = self.char
+    char.quests[char.diff][id] = 1
+    char.qprog[char.diff][id] = 0
+    self:Log(ns.tr("퀘스트 수락: ", "Quest accepted: ") .. T(q.name), 1, 0.85, 0.3)
+    self.dirty.quests = true
+    return true
+end
+
+function G:QuestEvent(kind, m)
+    local char, zone = self.char, self.zone
+    if zone.isTown then return end
+    local quests, prog = char.quests[char.diff], char.qprog[char.diff]
+    for _, q in ipairs(ns.ACTS[zone.act].quests) do
+        if quests[q.id] == 1 and q.zone == zone.id then
+            local done = false
+            if kind == "kill" then
+                if q.type == "kill" then
+                    prog[q.id] = (prog[q.id] or 0) + 1
+                    done = prog[q.id] >= q.count
+                elseif q.type == "named" then
+                    done = (m.named == q.id)
+                elseif q.type == "boss" then
+                    done = (m.def.id == q.boss)
+                end
+            elseif kind == "fetch" and q.type == "fetch" then
+                done = true
+            end
+            if done then
+                quests[q.id] = 2
+                self:Log(ns.tr("퀘스트 목표 달성: ", "Quest objective complete: ") .. T(q.name), 0.4, 1, 0.4)
+                self:Fx({ type = "banner", text = T(q.name), sub = ns.tr("목표 달성 - 마을로 돌아가세요", "Objective complete - return to town") })
+            end
+            self.dirty.quests = true
+        end
+    end
+end
+
+function G:QuestTurnIn(id)
+    local q, char, p = ns.QUESTS[id], self.char, self.player
+    if not self.zone.isTown or self.zone.act ~= q.act or not self:Near("npc_quest", 4) then return false end
+    if self:QuestState(id) ~= 2 then return false end
+    char.quests[char.diff][id] = 3
+    local rw = q.reward
+    local zl = ns.ZoneLevel(ns.ZONES[q.zone], char.diff)
+    local goldMul = ({ 1, 8, 30 })[char.diff]
+    self:GainXp(ns.XpForLevel(zl) * 0.6)
+    self:Log(ns.tr("퀘스트 완료: ", "Quest complete: ") .. T(q.name), 0.4, 1, 0.4)
+    if rw.gold then
+        char.gold = char.gold + rw.gold * goldMul
+        self:Log("  + " .. ns.comma(rw.gold * goldMul) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.3)
+    end
+    if rw.skill then
+        char.skillPts = char.skillPts + rw.skill
+        self:Log(ns.tr("  + 기술 점수 ", "  + Skill points ") .. rw.skill, 0.5, 0.8, 1)
+    end
+    if rw.stat then
+        char.statPts = char.statPts + rw.stat
+        self:Log(ns.tr("  + 능력치 점수 ", "  + Attribute points ") .. rw.stat, 0.5, 0.8, 1)
+    end
+    if rw.item then
+        local item = Items.Generate(rng, zl + 2, { rarity = rw.item, class = char.class })
+        if #char.inv < ns.INV_SIZE then
+            char.inv[#char.inv + 1] = item
+        else
+            self:SpawnDrop(p.x, p.y, { item = item })
+        end
+        self:Log("  + " .. Items.ColoredName(item))
+    end
+    if q.index == #ns.ACTS[q.act].quests then
+        if q.act < #ns.ACTS then
+            if char.maxAct[char.diff] < q.act + 1 then
+                char.maxAct[char.diff] = q.act + 1
+                char.ways[char.diff][ns.ACTS[q.act + 1].zones[1].id] = true
+                self:Log(T(ns.ACTS[q.act + 1].name) .. ns.tr(" 개방! 차원문으로 이동하세요.", " unlocked! Use the Waygate."), 1, 0.7, 0.2)
+            end
+        elseif char.diff == char.maxDiff and char.maxDiff < #ns.DIFFICULTIES then
+            char.maxDiff = char.maxDiff + 1
+            self:Log(ns.tr("새 난이도 개방: ", "New difficulty unlocked: ") .. T(ns.DIFFICULTIES[char.maxDiff].name), 1, 0.5, 0.1)
+        end
+    end
+    self.dirty.quests, self.dirty.inv, self.dirty.stats = true, true, true
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Inventory, equipment and trade
+---------------------------------------------------------------------------
+function G:Equip(index, ringSlot)
+    local char = self.char
+    local item = char.inv[index]
+    if not item then return false end
+    local b = ns.BASES[item.base]
+    if not Items.Usable(item, char.class) then
+        self:Log(ns.tr("이 직업은 사용할 수 없는 장비입니다.", "Your class cannot use that."), 1, 0.4, 0.4)
+        return false
+    end
+    local slot = b.slot
+    if slot == "ring" then
+        slot = ringSlot or ((not char.equip.ring1) and "ring1" or ((not char.equip.ring2) and "ring2" or "ring1"))
+    end
+    local out = {}
+    if char.equip[slot] then out[#out + 1] = char.equip[slot] end
+    if slot == "weapon" and b.twoHand and char.equip.offhand then
+        out[#out + 1] = char.equip.offhand
+    end
+    if slot == "offhand" then
+        local w = char.equip.weapon
+        if w and ns.BASES[w.base].twoHand then
+            self:Log(ns.tr("양손 무기와 함께 쓸 수 없습니다.", "Cannot be used with a two-handed weapon."), 1, 0.4, 0.4)
+            return false
+        end
+    end
+    if #char.inv - 1 + #out > ns.INV_SIZE then
+        self:Log(ns.tr("가방에 공간이 부족합니다.", "Not enough bag space."), 1, 0.4, 0.4)
+        return false
+    end
+    table.remove(char.inv, index)
+    if slot == "weapon" and b.twoHand then char.equip.offhand = nil end
+    char.equip[slot] = item
+    for _, o in ipairs(out) do char.inv[#char.inv + 1] = o end
+    self:Recalc()
+    self.dirty.inv = true
+    return true
+end
+
+function G:Unequip(slot)
+    local char = self.char
+    local item = char.equip[slot]
+    if not item or #char.inv >= ns.INV_SIZE then return false end
+    char.equip[slot] = nil
+    char.inv[#char.inv + 1] = item
+    self:Recalc()
+    self.dirty.inv = true
+    return true
+end
+
+function G:DropItem(index)
+    local char, p = self.char, self.player
+    local item = char.inv[index]
+    if not item then return false end
+    table.remove(char.inv, index)
+    self:SpawnDrop(p.x, p.y, { item = item, dropped = true })
+    self.dirty.inv = true
+    return true
+end
+
+function G:SellItem(index)
+    local char = self.char
+    local item = char.inv[index]
+    if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    table.remove(char.inv, index)
+    char.gold = char.gold + Items.SellPrice(item)
+    self.dirty.inv, self.dirty.hud = true, true
+    return true
+end
+
+function G:PotionPrice()
+    return 12 + self.char.level * 5
+end
+
+function G:BuyPotion(kind, count)
+    local char = self.char
+    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return 0 end
+    local price, n = self:PotionPrice(), 0
+    for _ = 1, count or 1 do
+        if char.gold < price or char.potions[kind] >= ns.MAX_POTIONS then break end
+        char.gold = char.gold - price
+        char.potions[kind] = char.potions[kind] + 1
+        n = n + 1
+    end
+    if n > 0 then self.dirty.hud = true end
+    return n
+end
+
+function G:BuyItem(index)
+    local char = self.char
+    local item = self.vendor and self.vendor.items[index]
+    if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    local price = Items.Value(item)
+    if char.gold < price then
+        self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
+        return false
+    end
+    if #char.inv >= ns.INV_SIZE then
+        self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
+        return false
+    end
+    char.gold = char.gold - price
+    table.remove(self.vendor.items, index)
+    char.inv[#char.inv + 1] = item
+    self.dirty.inv, self.dirty.vendor, self.dirty.hud = true, true, true
+    return true
+end
+
+-- Power of the character if `item` replaced what is worn in its slot. Returns power, slot.
+function G:PowerWith(item)
+    local char = self.char
+    local b = ns.BASES[item.base]
+    if not Items.Usable(item, char.class) then return 0 end
+    local best, bestSlot = 0, nil
+    local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }
+    for _, slot in ipairs(slots) do
+        local eq = {}
+        for k, v in pairs(char.equip) do eq[k] = v end
+        local ok = true
+        if slot == "offhand" then
+            local w = eq.weapon
+            if w and ns.BASES[w.base].twoHand then ok = false end
+        end
+        if ok then
+            eq[slot] = item
+            if slot == "weapon" and b.twoHand then eq.offhand = nil end
+            local pw = self:Power(self:ComputeStats(char, eq, nil), char.class)
+            if pw > best then best, bestSlot = pw, slot end
+        end
+    end
+    return best, bestSlot
+end
+
+function G:CurrentPower()
+    return self:Power(self:ComputeStats(self.char, self.char.equip, nil), self.char.class)
+end
+
+function G:IsUpgrade(item)
+    local pw = self:PowerWith(item)
+    return pw > self:CurrentPower() * 1.02
+end
+
+function G:SortInventory()
+    table.sort(self.char.inv, function(a, b)
+        if a.rarity ~= b.rarity then return a.rarity > b.rarity end
+        if a.ilvl ~= b.ilvl then return a.ilvl > b.ilvl end
+        return a.base < b.base
+    end)
+    self.dirty.inv = true
+end
+
+---------------------------------------------------------------------------
+-- Points
+---------------------------------------------------------------------------
+function G:AddStat(key, n)
+    local char = self.char
+    n = min(n or 1, char.statPts)
+    if n <= 0 then return false end
+    char.stats[key] = char.stats[key] + n
+    char.statPts = char.statPts - n
+    self:Recalc()
+    return true
+end
+
+function G:CanLearn(id)
+    local char, s = self.char, SKILLS[id]
+    if char.skillPts <= 0 or char.level < s.req then return false end
+    if (char.skills[id] or 0) >= s.maxRank then return false end
+    return true
+end
+
+function G:AddSkill(id)
+    local char, s = self.char, SKILLS[id]
+    if not self:CanLearn(id) then return false end
+    local was = char.skills[id] or 0
+    char.skills[id] = was + 1
+    char.skillPts = char.skillPts - 1
+    if was == 0 and s.kind ~= "passive" then
+        for i = 1, 6 do
+            if not char.slots[i] then char.slots[i] = id; break end
+        end
+    end
+    self:Recalc()
+    self.dirty.skills, self.dirty.hud = true, true
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Main update
+---------------------------------------------------------------------------
+function G:Update(dt)
+    if not self.char then return end
+    if dt > 0.1 then dt = 0.1 end
+    self.time = self.time + dt
+    self.char.played = self.char.played + dt
+    local bot = ns.Bot
+    if bot and bot.enabled then bot:Update(dt) end
+    self:UpdatePlayer(dt)
+    if not self.zone.isTown then
+        self:UpdateMonsters(dt)
+        self:UpdateProjectiles(dt)
+        self:UpdateEffects(dt)
+    end
+    self:UpdateVision(false)
+    if not self.hasUI then
+        if #self.fx > 0 then self.fx = {} end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Saving
+---------------------------------------------------------------------------
+function G:SaveData()
+    return self.char
+end
+
+-- Repairs anything missing from an older save.
+function G:Sanitize(c)
+    c.quests = c.quests or { {}, {}, {} }
+    c.qprog = c.qprog or { {}, {}, {} }
+    c.ways = c.ways or { {}, {}, {} }
+    c.maxAct = c.maxAct or { 1, 1, 1 }
+    c.potions = c.potions or { life = 0, mana = 0 }
+    c.slots = c.slots or {}
+    c.inv, c.equip = c.inv or {}, c.equip or {}
+    c.diff, c.maxDiff, c.act = c.diff or 1, c.maxDiff or 1, c.act or 1
+    for d = 1, 3 do
+        c.quests[d] = c.quests[d] or {}
+        c.qprog[d] = c.qprog[d] or {}
+        c.ways[d] = c.ways[d] or {}
+        c.ways[d][ns.ACTS[1].zones[1].id] = true
+        -- A quest that was mid-objective restarts cleanly after a reload.
+    end
+    return c
+end

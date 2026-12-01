@@ -1,0 +1,456 @@
+-- Ashen Abyss: monster spawning and behaviour.
+local ADDON, ns = ...
+local G = ns.Game
+local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
+local rng, T = ns.rng, ns.T
+local MONSTERS = ns.MONSTERS
+local setAnim, faceTo = G.SetAnim, G.FaceTo
+
+local HP_MUL = { [0] = 1, 2.6, 4.5, 1 }
+local DMG_MUL = { [0] = 1, 1.25, 1.4, 1 }
+local XP_MUL = { [0] = 1, 2.5, 5, 1 }
+local SCALE_MUL = { [0] = 1, 1.1, 1.22, 1 }
+
+function G:SpawnMonster(s, extra)
+    local zone, char = self.zone, self.char
+    local def = MONSTERS[s.type]
+    local diff = ns.DIFFICULTIES[char.diff]
+    local rarity = s.rarity or 0
+    local level = zone.level + ((rarity >= 2) and 1 or 0) + ((rarity == 3) and 1 or 0)
+    local m = {
+        kind = "monster", uid = self:NextUid(), def = def, level = level, rarity = rarity,
+        x = s.x, y = s.y, r = def.r * ((rarity == 2) and 1.15 or 1), side = 2, face = rng:int(0, 7), fx = 0, fy = 1,
+        anim = "stance", animT = rng:next(), speed = def.speed, atkTime = def.atk or 1.4, range = def.range,
+        element = def.element, awake = false, pack = s.pack, atkCd = rng:range(0, 0.5),
+        stunUntil = 0, chillUntil = 0, slowUntil = 0, hitFlash = 0, wakeT = rng:next() * 0.4,
+        kids = 0, cds = {}, sprite = def.sprite, tint = def.tint, scale = def.scale * SCALE_MUL[rarity],
+        named = s.named, name = def.name,
+    }
+    m.maxLife = floor(ns.MonsterLife(level) * def.hp * diff.hp * HP_MUL[rarity])
+    m.dmg = ns.MonsterDamage(level) * def.dmg * diff.dmg * DMG_MUL[rarity]
+    m.xp = ns.MonsterXp(level) * def.xp * XP_MUL[rarity]
+    m.acc = 40 + 14 * level
+    m.eva = 20 + 9 * level
+    m.res = {}
+    if def.element and def.element ~= "phys" then m.res[def.element] = 50 end
+    if rarity == 3 then
+        for _, k in ipairs({ "fire", "cold", "light", "poison" }) do m.res[k] = max(m.res[k] or 0, 25) end
+    end
+    if s.mods then
+        m.mods = {}
+        local ko, en = "", ""
+        for _, id in ipairs(s.mods) do
+            m.mods[id] = true
+            local mn = ns.ELITE_MODS[id].name
+            ko, en = ko .. mn[1] .. " ", en .. mn[2] .. " "
+        end
+        m.name = s.customName or { ko .. def.name[1], en .. def.name[2] }
+        if m.mods.swift then m.speed = m.speed * 1.35; m.atkTime = m.atkTime * 0.75 end
+        if m.mods.stoneskin then m.physRes = 0.5 end
+        if m.mods.frenzied then m.dmg = m.dmg * 1.35 end
+        if m.mods.thorned then m.thorns = m.dmg * 0.35 end
+    elseif rarity == 1 then
+        m.name = { "정예 " .. def.name[1], "Veteran " .. def.name[2] }
+    end
+    m.life = m.maxLife
+    if extra then
+        for k, v in pairs(extra) do m[k] = v end
+    end
+    zone.monsters[#zone.monsters + 1] = m
+    zone.alive = zone.alive + 1
+    return m
+end
+
+function G:Wake(m)
+    if m.awake then return end
+    m.awake = true
+    if m.pack and m.pack ~= 0 then
+        local list = self.zone.monsters
+        for i = 1, #list do
+            local o = list[i]
+            if o.pack == m.pack then o.awake = true end
+        end
+    end
+end
+
+-- Damage packet for a monster attack.
+local function monsterPacket(m, mult, melee, element)
+    local base = m.dmg * rng:range(0.85, 1.15) * (mult or 1)
+    local pkt = { level = m.level, acc = m.acc, melee = melee }
+    local el = element or m.element
+    if el == "poison" then
+        if melee then pkt.phys = base * 0.6; pkt.attack = true end
+        pkt.poison = base * (melee and 0.8 or 1.3)
+    elseif el and el ~= "phys" then
+        if melee then
+            pkt.phys = base * 0.5; pkt[el] = base * 0.6; pkt.attack = true
+        else
+            pkt[el] = base
+        end
+    else
+        pkt.phys = base
+        pkt.attack = true
+    end
+    local mods = m.mods
+    if mods then
+        if mods.burning then pkt.fire = (pkt.fire or 0) + base * 0.4 end
+        if mods.chilling then pkt.cold = (pkt.cold or 0) + base * 0.3; pkt.chill = 1.5 end
+        if mods.shocking then pkt.light = (pkt.light or 0) + base * 0.4 end
+    end
+    if m.def.chill and (el == "cold") then pkt.chill = max(pkt.chill or 0, m.def.chill) end
+    return pkt
+end
+
+local ELEMENT_PROJ = { fire = "fire_orb", cold = "ice", light = "spark", poison = "venom" }
+
+local function shoot(self, m, angleOffset, mult, element)
+    local p = self.player
+    local a = math.atan2(p.y - m.y, p.x - m.x) + (angleOffset or 0)
+    local el = element or m.element or "phys"
+    self:SpawnProjectile({
+        x = m.x, y = m.y, vx = cos(a) * 9, vy = sin(a) * 9, r = 0.22, life = 1.5, side = 2,
+        pkt = monsterPacket(m, mult, false, element), owner = m, fx = ELEMENT_PROJ[el] or "arrow", element = el,
+    })
+end
+
+function G:MonsterRing(m, count, mult, element)
+    local phase = rng:next() * 6.2832
+    local el = element or m.element or "phys"
+    for k = 1, count do
+        local a = phase + (k - 1) * 6.2832 / count
+        self:SpawnProjectile({
+            x = m.x, y = m.y, vx = cos(a) * 7.5, vy = sin(a) * 7.5, r = 0.22, life = 1.6, side = 2,
+            pkt = monsterPacket(m, mult, false, element), owner = m, fx = ELEMENT_PROJ[el] or "arrow", element = el,
+        })
+    end
+end
+
+function G:SummonAround(owner, mtype, count, cap)
+    local map = self.zone.map
+    for _ = 1, count do
+        if owner.kids >= cap then break end
+        for _ = 1, 10 do
+            local x, y = owner.x + rng:range(-2.2, 2.2), owner.y + rng:range(-2.2, 2.2)
+            if map:canFit(x, y, 0.3) then
+                local kid = self:SpawnMonster({ type = mtype, x = x, y = y, pack = owner.pack },
+                    { awake = true, parent = owner, noLoot = true })
+                kid.xp = kid.xp * 0.3
+                owner.kids = owner.kids + 1
+                self:Fx({ type = "burst", key = "void_burst", x = x, y = y, size = 2.2 })
+                break
+            end
+        end
+    end
+end
+
+local function chase(self, m, dt, d)
+    local map, p = self.zone.map, self.player
+    m.losT = (m.losT or 0) - dt
+    if m.losT <= 0 then
+        m.losT = 0.3 + rng:next() * 0.15
+        m.direct = d < 12 and map:walkLine(m.x, m.y, p.x, p.y, 0.25)
+    end
+    local tx, ty
+    if m.direct then
+        tx, ty = p.x, p.y
+    else
+        local nx, ny = map:flowStep(floor(m.x), floor(m.y))
+        if not nx then
+            setAnim(m, "stance")
+            return false
+        end
+        tx, ty = nx + 0.5, ny + 0.5
+    end
+    self:MoveEntity(m, tx, ty, m.speed * dt)
+    setAnim(m, "run")
+    return true
+end
+
+local function meleeStrike(self, m)
+    local p = self.player
+    local dx, dy = p.x - m.x, p.y - m.y
+    local reach = m.r + p.r + 1.0
+    if dx * dx + dy * dy <= reach * reach then
+        self:Hit(m, p, monsterPacket(m, 1, true))
+        self:Fx({ type = "claw", x = p.x, y = p.y - 0.6 })
+    end
+end
+
+local function aiMelee(self, m, dt, d)
+    local p = self.player
+    local reach = m.r + p.r + 0.4
+    if d <= reach then
+        faceTo(m, p.x, p.y)
+        if m.atkCd <= 0 then
+            m.atkCd = m.atkTime
+            setAnim(m, "attack"); m.animT = 0
+            m.act = { t = m.atkTime * 0.35, fn = meleeStrike }
+        elseif m.anim ~= "attack" or m.animT > m.atkTime * 0.6 then
+            setAnim(m, "stance")
+        end
+    else
+        chase(self, m, dt, d)
+    end
+end
+
+local function rangedShot(self, m) shoot(self, m) end
+
+local function blasterCast(self, m)
+    local p = self.player
+    self:AddBlast(p.x, p.y, 1.7, 0.9, monsterPacket(m, 1, false), m)
+end
+
+local function aiRanged(self, m, dt, d, castFn)
+    local p, map = self.player, self.zone.map
+    local range = m.range or 7
+    m.sightT = (m.sightT or 0) - dt
+    if m.sightT <= 0 then
+        m.sightT = 0.25
+        m.sees = d <= range + 1 and map:los(m.x, m.y, p.x, p.y)
+    end
+    if m.fleeT and m.fleeT > 0 then
+        m.fleeT = m.fleeT - dt
+        local k = 2 / max(d, 0.01)
+        self:MoveEntity(m, m.x - (p.x - m.x) * k, m.y - (p.y - m.y) * k, m.speed * dt)
+        setAnim(m, "run")
+        return
+    end
+    if m.sees and d <= range then
+        faceTo(m, p.x, p.y)
+        if m.atkCd <= 0 then
+            m.atkCd = m.atkTime
+            setAnim(m, "attack"); m.animT = 0
+            m.act = { t = m.atkTime * 0.3, fn = castFn or rangedShot }
+        elseif d < 2.6 and (m.kiteCd or 0) <= self.time then
+            m.kiteCd = self.time + 3
+            m.fleeT = 0.7
+        elseif m.anim ~= "attack" or m.animT > 0.6 then
+            setAnim(m, "stance")
+        end
+    else
+        chase(self, m, dt, d)
+    end
+end
+
+local function aiBlaster(self, m, dt, d)
+    aiRanged(self, m, dt, d, blasterCast)
+end
+
+local function explode(self, m)
+    if not m.dead then self:KillMonster(m) end
+end
+
+local function aiExploder(self, m, dt, d)
+    if d <= 1.3 then
+        setAnim(m, "attack"); m.animT = 0
+        local el = m.element or "fire"
+        self:AddBlast(m.x, m.y, 2.2, 0.55, monsterPacket(m, 1, false), m, (el == "poison") and "poison_burst" or "explosion")
+        m.act = { t = 0.55, fn = explode }
+    else
+        chase(self, m, dt, d)
+    end
+end
+
+local function startDash(self, m)
+    local p = self.player
+    local dx, dy = p.x - m.x, p.y - m.y
+    local d = max(0.01, sqrt(dx * dx + dy * dy))
+    m.dash = { vx = dx / d, vy = dy / d, t = 0.9 }
+end
+
+local function aiCharger(self, m, dt, d)
+    local p, map = self.player, self.zone.map
+    if m.dash then
+        local _, blocked = self:MoveEntity(m, m.x + m.dash.vx * 10, m.y + m.dash.vy * 10, m.speed * 3.2 * dt)
+        m.dash.t = m.dash.t - dt
+        setAnim(m, "run")
+        local dx, dy = p.x - m.x, p.y - m.y
+        local reach = m.r + p.r + 0.3
+        if dx * dx + dy * dy <= reach * reach then
+            self:Hit(m, p, monsterPacket(m, 1.6, true))
+            self:Fx({ type = "claw", x = p.x, y = p.y - 0.6 })
+            m.dash = nil
+            m.atkCd = m.atkTime
+        elseif m.dash.t <= 0 or blocked then
+            m.dash = nil
+        end
+        return
+    end
+    if d > 3.5 and d < 8.5 and (m.cds.charge or 0) <= self.time and map:walkLine(m.x, m.y, p.x, p.y, 0.25) then
+        m.cds.charge = self.time + 5 + rng:next() * 2
+        faceTo(m, p.x, p.y)
+        setAnim(m, "stance")
+        m.act = { t = 0.5, fn = startDash }
+        self:Fx({ type = "warn", follow = m, dur = 0.5 })
+        return
+    end
+    aiMelee(self, m, dt, d)
+end
+
+local function summonCast(self, m)
+    self:SummonAround(m, m.def.summon, 2, 6)
+end
+
+local function aiSummoner(self, m, dt, d)
+    if d < 10 and (m.cds.summon or 0) <= self.time and m.kids < 6 then
+        m.cds.summon = self.time + 7
+        setAnim(m, "attack"); m.animT = 0
+        m.act = { t = 0.6, fn = summonCast }
+        return
+    end
+    aiRanged(self, m, dt, d)
+end
+
+local function bossAbility(self, m, ab)
+    local p = self.player
+    if ab.kind == "blast" then
+        for k = 1, ab.count or 1 do
+            local x, y = p.x, p.y
+            if k > 1 then x, y = x + rng:range(-3, 3), y + rng:range(-3, 3) end
+            self:AddBlast(x, y, ab.radius, ab.delay + (k - 1) * 0.15, monsterPacket(m, ab.mult, false, ab.element), m, nil, ab.chill)
+        end
+    elseif ab.kind == "nova" then
+        self:AddBlast(m.x, m.y, ab.radius, ab.delay, monsterPacket(m, ab.mult, false, ab.element), m, nil, ab.chill)
+    elseif ab.kind == "fan" then
+        for k = 1, ab.count do
+            shoot(self, m, (k - (ab.count + 1) / 2) * ab.spread, ab.mult, ab.element)
+        end
+    elseif ab.kind == "ring" then
+        self:MonsterRing(m, ab.count, ab.mult, ab.element)
+    elseif ab.kind == "summon" then
+        self:SummonAround(m, ab.type, ab.count, ab.cap)
+    elseif ab.kind == "blink" then
+        local map = self.zone.map
+        for _ = 1, 14 do
+            local a, r = rng:next() * 6.2832, rng:range(2, 4)
+            local x, y = p.x + cos(a) * r, p.y + sin(a) * r
+            if map:canFit(x, y, 0.4) then
+                self:Fx({ type = "burst", key = "void_burst", x = m.x, y = m.y, size = 4 })
+                m.x, m.y = x, y
+                self:Fx({ type = "burst", key = "void_burst", x = x, y = y, size = 4 })
+                break
+            end
+        end
+    end
+end
+
+local function aiBoss(self, m, dt, d)
+    if d < 13 then
+        local abilities = m.def.abilities
+        for i = 1, #abilities do
+            local ab = abilities[i]
+            if not m.cds[i] then m.cds[i] = self.time + 1.5 + i * 1.3 end
+            if m.cds[i] <= self.time then
+                if ab.kind == "summon" and m.kids >= ab.cap then
+                    m.cds[i] = self.time + 3
+                else
+                    m.cds[i] = self.time + ab.cd
+                    faceTo(m, self.player.x, self.player.y)
+                    setAnim(m, "attack"); m.animT = 0
+                    m.act = { t = 0.45, fn = function(g, mm) bossAbility(g, mm, ab) end }
+                    return
+                end
+            end
+        end
+    end
+    aiMelee(self, m, dt, d)
+end
+
+local AI = {
+    melee = aiMelee, ranged = aiRanged, blaster = aiBlaster, exploder = aiExploder,
+    charger = aiCharger, summoner = aiSummoner, boss = aiBoss,
+}
+
+function G:UpdateMonster(m, dt)
+    m.animT = m.animT + dt
+    if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
+    local t = self.time
+    if m.poison then
+        if m.poison.untilT <= t then
+            m.poison = nil
+        else
+            m.life = m.life - m.poison.dps * dt
+            if m.life <= 0 then
+                self:KillMonster(m)
+                return
+            end
+        end
+    end
+    local p = self.player
+    local dx, dy = p.x - m.x, p.y - m.y
+    if not m.awake then
+        m.wakeT = m.wakeT - dt
+        if m.wakeT <= 0 then
+            m.wakeT = 0.4
+            if not p.dead and abs(dx) < 9.5 and abs(dy) < 9.5 and dx * dx + dy * dy < 90
+                and self.zone.map:los(m.x, m.y, p.x, p.y) then
+                self:Wake(m)
+            end
+        end
+        return
+    end
+    if p.dead or m.stunUntil > t then
+        setAnim(m, "stance")
+        return
+    end
+    local slow = 1
+    if m.chillUntil > t then slow = 0.65 end
+    if m.slowUntil > t then slow = slow * 0.5 end
+    local sdt = dt * slow
+    m.atkCd = m.atkCd - sdt
+    local act = m.act
+    if act then
+        act.t = act.t - sdt
+        if act.t <= 0 then
+            m.act = nil
+            act.fn(self, m)
+        end
+        return
+    end
+    AI[m.def.ai](self, m, sdt, sqrt(dx * dx + dy * dy))
+end
+
+local awake = {}
+
+function G:UpdateMonsters(dt)
+    local zone = self.zone
+    local list, map = zone.monsters, zone.map
+    local n = 0
+    local i = 1
+    while i <= #list do
+        local m = list[i]
+        if m.dead then
+            m.deadT = m.deadT + dt
+            m.animT = m.animT + dt
+            if m.deadT > 4 then table.remove(list, i) else i = i + 1 end
+        else
+            self:UpdateMonster(m, dt)
+            if m.awake and not m.dead then
+                n = n + 1
+                awake[n] = m
+            end
+            i = i + 1
+        end
+    end
+    for k = n + 1, #awake do awake[k] = nil end
+    -- Keep awake monsters from stacking on top of each other.
+    for a = 1, n - 1 do
+        local ma = awake[a]
+        for b = a + 1, n do
+            local mb = awake[b]
+            local dx, dy = mb.x - ma.x, mb.y - ma.y
+            if abs(dx) < 1.3 and abs(dy) < 1.3 then
+                local rr = (ma.r + mb.r) * 0.9
+                local d2 = dx * dx + dy * dy
+                if d2 < rr * rr and d2 > 0.000001 then
+                    local d = sqrt(d2)
+                    local push = (rr - d) * 0.5
+                    local ux, uy = dx / d * push, dy / d * push
+                    if not ma.dash and map:canFit(ma.x - ux, ma.y - uy, 0.25) then ma.x, ma.y = ma.x - ux, ma.y - uy end
+                    if not mb.dash and map:canFit(mb.x + ux, mb.y + uy, 0.25) then mb.x, mb.y = mb.x + ux, mb.y + uy end
+                end
+            end
+        end
+    end
+    self.awakeCount = n
+end
