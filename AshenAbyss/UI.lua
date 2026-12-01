@@ -1,7 +1,7 @@
 -- Ashen Abyss: the game window, world rendering, HUD and input.
 local ADDON, ns = ...
 local G, Bot, Items, T, ART = ns.Game, ns.Bot, ns.Items, ns.T, ns.ART
-local floor, ceil, min, max, sqrt, abs, sin, cos = math.floor, math.ceil, math.min, math.max, math.sqrt, math.abs, math.sin, math.cos
+local floor, ceil, min, max, sqrt, abs, sin = math.floor, math.ceil, math.min, math.max, math.sqrt, math.abs, math.sin
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 
 local UI = { T = 40, cam = { x = 0, y = 0 }, panels = {}, fxList = {}, clock = 0 }
@@ -11,7 +11,9 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local ICONS = "Interface\\Icons\\"
 local MIN_W, MIN_H = 760, 540
-local TITLE_H, HUD_H = 26, 64
+local TITLE_H, HUD_H = 24, 62
+local EDGE = 9          -- thickness of the window frame art
+local SPRITE = 1.3      -- global size of character sprites relative to a tile
 local STEP = 1 / 30
 
 local function File(key) return ART.File(ART.tex[key]) end
@@ -19,26 +21,26 @@ UI.File = File
 
 -- Ground look per zone: { texture, r, g, b } for floor, wall and pit.
 local TILESETS = {
-    town_coast = { floor = { "g_cobble", 0.85, 0.8, 0.7 },   wall = { "g_strata", 0.6, 0.45, 0.35 }, pit = { "g_slab", 0.25, 0.5, 0.7 } },
-    shore      = { floor = { "g_strata", 1.0, 0.9, 0.7 },    wall = { "g_rocks", 0.6, 0.55, 0.5 },   pit = { "g_slab", 0.2, 0.5, 0.7 } },
-    marsh      = { floor = { "g_rocks", 0.62, 0.74, 0.5 },   wall = { "g_rocks", 0.3, 0.4, 0.3 },    pit = { "g_slab", 0.2, 0.45, 0.4 } },
-    grotto     = { floor = { "g_cobble", 0.62, 0.68, 0.8 },  wall = { "g_rocks", 0.3, 0.32, 0.42 },  pit = { "g_slab", 0.1, 0.2, 0.35 } },
-    lighthouse = { floor = { "g_slab", 0.75, 0.82, 0.9 },    wall = { "g_cobble", 0.32, 0.38, 0.5 }, pit = { "g_slab", 0.1, 0.25, 0.4 } },
-    town_snow  = { floor = { "g_cobble", 0.95, 0.97, 1.0 },  wall = { "g_strata", 0.55, 0.45, 0.4 }, pit = { "g_slab", 0.5, 0.75, 0.95 } },
-    snow       = { floor = { "g_rocks", 1.0, 1.0, 1.0 },     wall = { "g_slab", 0.55, 0.65, 0.8 },   pit = { "g_slab", 0.45, 0.7, 0.95 } },
-    ice        = { floor = { "g_slab", 0.85, 0.95, 1.0 },    wall = { "g_rocks", 0.5, 0.6, 0.75 },   pit = { "g_slab", 0.3, 0.6, 0.95 } },
-    crystal    = { floor = { "g_cobble", 0.6, 0.85, 0.9 },   wall = { "g_slab", 0.3, 0.5, 0.6 },     pit = { "g_slab", 0.1, 0.3, 0.4 } },
-    keep       = { floor = { "g_slab", 0.7, 0.8, 0.95 },     wall = { "g_cobble", 0.35, 0.42, 0.6 }, pit = { "g_slab", 0.2, 0.4, 0.7 } },
-    town_moss  = { floor = { "g_cobble", 0.7, 0.85, 0.6 },   wall = { "g_strata", 0.4, 0.5, 0.3 },   pit = { "g_slab", 0.2, 0.5, 0.3 } },
-    fungal     = { floor = { "g_rocks", 0.65, 0.8, 0.55 },   wall = { "g_rocks", 0.35, 0.3, 0.45 },  pit = { "g_slab", 0.3, 0.2, 0.4 } },
-    glow       = { floor = { "g_cobble", 0.5, 0.8, 0.7 },    wall = { "g_rocks", 0.2, 0.35, 0.35 },  pit = { "g_slab", 0.1, 0.4, 0.35 } },
-    root       = { floor = { "g_strata", 0.7, 0.6, 0.45 },   wall = { "g_rocks", 0.35, 0.28, 0.2 },  pit = { "g_slab", 0.2, 0.25, 0.1 } },
-    garden     = { floor = { "g_rocks", 0.75, 0.9, 0.5 },    wall = { "g_cobble", 0.35, 0.25, 0.4 }, pit = { "g_slab", 0.4, 0.6, 0.2 } },
-    town_ash   = { floor = { "g_cobble", 0.75, 0.7, 0.68 },  wall = { "g_strata", 0.4, 0.3, 0.28 },  pit = { "g_slab", 0.9, 0.4, 0.15 } },
-    cinder     = { floor = { "g_strata", 0.7, 0.55, 0.5 },   wall = { "g_rocks", 0.3, 0.22, 0.2 },   pit = { "g_slab", 0.95, 0.4, 0.1 } },
-    obsidian   = { floor = { "g_slab", 0.5, 0.45, 0.6 },     wall = { "g_cobble", 0.2, 0.18, 0.28 }, pit = { "g_slab", 0.9, 0.35, 0.1 } },
-    rift       = { floor = { "g_rocks", 0.55, 0.45, 0.75 },  wall = { "g_slab", 0.22, 0.15, 0.35 },  pit = { "g_slab", 0.4, 0.1, 0.6 } },
-    altar      = { floor = { "g_slab", 0.75, 0.6, 0.5 },     wall = { "g_cobble", 0.3, 0.2, 0.2 },   pit = { "g_slab", 0.95, 0.5, 0.15 } },
+    town_coast = { floor = { "g_cobble", 0.9, 0.84, 0.72 },  wall = { "g_strata", 0.62, 0.46, 0.34 }, pit = { "g_slab", 0.25, 0.5, 0.7 } },
+    shore      = { floor = { "g_rocks", 1.0, 0.9, 0.68 },    wall = { "g_slab", 0.5, 0.48, 0.46 },    pit = { "g_slab", 0.2, 0.5, 0.75 } },
+    marsh      = { floor = { "g_rocks", 0.62, 0.76, 0.5 },   wall = { "g_cobble", 0.3, 0.4, 0.3 },    pit = { "g_slab", 0.2, 0.45, 0.4 } },
+    grotto     = { floor = { "g_cobble", 0.62, 0.68, 0.8 },  wall = { "g_rocks", 0.3, 0.32, 0.42 },   pit = { "g_slab", 0.1, 0.2, 0.35 } },
+    lighthouse = { floor = { "g_slab", 0.75, 0.82, 0.9 },    wall = { "g_cobble", 0.32, 0.38, 0.5 },  pit = { "g_slab", 0.1, 0.25, 0.4 } },
+    town_snow  = { floor = { "g_cobble", 0.95, 0.97, 1.0 },  wall = { "g_strata", 0.55, 0.45, 0.4 },  pit = { "g_slab", 0.5, 0.75, 0.95 } },
+    snow       = { floor = { "g_rocks", 1.0, 1.0, 1.0 },     wall = { "g_slab", 0.55, 0.65, 0.8 },    pit = { "g_slab", 0.45, 0.7, 0.95 } },
+    ice        = { floor = { "g_slab", 0.85, 0.95, 1.0 },    wall = { "g_rocks", 0.5, 0.6, 0.75 },    pit = { "g_slab", 0.3, 0.6, 0.95 } },
+    crystal    = { floor = { "g_cobble", 0.6, 0.85, 0.9 },   wall = { "g_slab", 0.3, 0.5, 0.6 },      pit = { "g_slab", 0.1, 0.3, 0.4 } },
+    keep       = { floor = { "g_slab", 0.7, 0.8, 0.95 },     wall = { "g_cobble", 0.35, 0.42, 0.6 },  pit = { "g_slab", 0.2, 0.4, 0.7 } },
+    town_moss  = { floor = { "g_cobble", 0.7, 0.85, 0.6 },   wall = { "g_strata", 0.4, 0.5, 0.3 },    pit = { "g_slab", 0.2, 0.5, 0.3 } },
+    fungal     = { floor = { "g_rocks", 0.65, 0.8, 0.55 },   wall = { "g_slab", 0.35, 0.3, 0.45 },    pit = { "g_slab", 0.3, 0.2, 0.4 } },
+    glow       = { floor = { "g_cobble", 0.5, 0.8, 0.7 },    wall = { "g_rocks", 0.2, 0.35, 0.35 },   pit = { "g_slab", 0.1, 0.4, 0.35 } },
+    root       = { floor = { "g_slab", 0.72, 0.62, 0.46 },   wall = { "g_rocks", 0.35, 0.28, 0.2 },   pit = { "g_slab", 0.2, 0.25, 0.1 } },
+    garden     = { floor = { "g_rocks", 0.75, 0.9, 0.5 },    wall = { "g_cobble", 0.35, 0.25, 0.4 },  pit = { "g_slab", 0.4, 0.6, 0.2 } },
+    town_ash   = { floor = { "g_cobble", 0.75, 0.7, 0.68 },  wall = { "g_strata", 0.4, 0.3, 0.28 },   pit = { "g_slab", 0.9, 0.4, 0.15 } },
+    cinder     = { floor = { "g_rocks", 0.72, 0.56, 0.5 },   wall = { "g_slab", 0.3, 0.22, 0.2 },     pit = { "g_slab", 0.95, 0.4, 0.1 } },
+    obsidian   = { floor = { "g_slab", 0.5, 0.45, 0.6 },     wall = { "g_cobble", 0.2, 0.18, 0.28 },  pit = { "g_slab", 0.9, 0.35, 0.1 } },
+    rift       = { floor = { "g_rocks", 0.55, 0.45, 0.75 },  wall = { "g_slab", 0.22, 0.15, 0.35 },   pit = { "g_slab", 0.4, 0.1, 0.6 } },
+    altar      = { floor = { "g_slab", 0.75, 0.6, 0.5 },     wall = { "g_cobble", 0.3, 0.2, 0.2 },    pit = { "g_slab", 0.95, 0.5, 0.15 } },
 }
 
 ---------------------------------------------------------------------------
@@ -84,17 +86,66 @@ function UI.HideTip()
     GameTooltip:Hide()
 end
 
+-- Stretches a framed texture over a region as nine pieces so its border keeps its size.
+function UI.NineSlice(frame, key, margin, layer, m)
+    m = m or 0.125
+    layer = layer or "BACKGROUND"
+    local file = File(key)
+    local parts = {}
+    local function piece(l, r, t, b)
+        local tex = frame:CreateTexture(nil, layer)
+        tex:SetTexture(file)
+        tex:SetTexCoord(l, r, t, b)
+        parts[#parts + 1] = tex
+        return tex
+    end
+    local tl = piece(0, m, 0, m); tl:SetSize(margin, margin); tl:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    local tr = piece(1 - m, 1, 0, m); tr:SetSize(margin, margin); tr:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+    local bl = piece(0, m, 1 - m, 1); bl:SetSize(margin, margin); bl:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    local br = piece(1 - m, 1, 1 - m, 1); br:SetSize(margin, margin); br:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    local top = piece(m, 1 - m, 0, m); top:SetPoint("TOPLEFT", tl, "TOPRIGHT", 0, 0); top:SetPoint("BOTTOMRIGHT", tr, "BOTTOMLEFT", 0, 0)
+    local bot = piece(m, 1 - m, 1 - m, 1); bot:SetPoint("TOPLEFT", bl, "TOPRIGHT", 0, 0); bot:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT", 0, 0)
+    local left = piece(0, m, m, 1 - m); left:SetPoint("TOPLEFT", tl, "BOTTOMLEFT", 0, 0); left:SetPoint("BOTTOMRIGHT", bl, "TOPRIGHT", 0, 0)
+    local right = piece(1 - m, 1, m, 1 - m); right:SetPoint("TOPLEFT", tr, "BOTTOMLEFT", 0, 0); right:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT", 0, 0)
+    local mid = piece(m, 1 - m, m, 1 - m); mid:SetPoint("TOPLEFT", tl, "BOTTOMRIGHT", 0, 0); mid:SetPoint("BOTTOMRIGHT", br, "TOPLEFT", 0, 0)
+    parts.mid = mid
+    return parts
+end
+
+function UI.TintParts(parts, r, g, b, a)
+    for i = 1, #parts do parts[i]:SetVertexColor(r, g, b, a or 1) end
+end
+
+local CAP = 0.156  -- width of the button art's end caps, as a texture fraction
+
+local function skinButton(b, h)
+    local file = File("ui_button")
+    local cap = h * 0.62
+    local l = b:CreateTexture(nil, "BACKGROUND")
+    l:SetTexture(file); l:SetTexCoord(0, CAP, 0, 1); l:SetSize(cap, h); l:SetPoint("LEFT", b, "LEFT", 0, 0)
+    local r = b:CreateTexture(nil, "BACKGROUND")
+    r:SetTexture(file); r:SetTexCoord(1 - CAP, 1, 0, 1); r:SetSize(cap, h); r:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+    local m = b:CreateTexture(nil, "BACKGROUND")
+    m:SetTexture(file); m:SetTexCoord(CAP, 1 - CAP, 0, 1)
+    m:SetPoint("TOPLEFT", l, "TOPRIGHT", 0, 0); m:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT", 0, 0)
+    b.skin = { l, r, m }
+end
+
+function UI.TintButton(b, r, g, bl)
+    UI.TintParts(b.skin, r, g, bl, 1)
+end
+
 function UI.Button(parent, w, h, text, onClick, tip)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, h)
-    b.bg = UI.Solid(b, "BACKGROUND", 0.15, 0.13, 0.11, 0.96)
-    b.bg:SetAllPoints()
-    b.edges = UI.Border(b, 0.5, 0.42, 0.28, 1)
-    b.hl = UI.Solid(b, "HIGHLIGHT", 1, 0.9, 0.6, 0.16)
-    b.hl:SetAllPoints()
+    skinButton(b, h)
+    b.hl = UI.Solid(b, "HIGHLIGHT", 1, 0.9, 0.6, 0.18)
+    b.hl:SetPoint("TOPLEFT", b, "TOPLEFT", h * 0.3, -2)
+    b.hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -h * 0.3, 2)
     b.label = UI.Font(b, 12)
     b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.label:SetText(text or "")
+    b.label:SetTextColor(1, 0.92, 0.7)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, button)
         if self.disabled then return end
@@ -114,8 +165,20 @@ function UI.Button(parent, w, h, text, onClick, tip)
 end
 
 function UI.SetDisabled(b, disabled)
+    disabled = disabled and true or false
+    if b.disabled == disabled then return end
     b.disabled = disabled
-    b.label:SetTextColor(disabled and 0.45 or 1, disabled and 0.45 or 1, disabled and 0.45 or 1)
+    local file = File(disabled and "ui_button_off" or "ui_button")
+    for i = 1, #b.skin do b.skin[i]:SetTexture(file) end
+    b.label:SetTextColor(disabled and 0.5 or 1, disabled and 0.5 or 0.92, disabled and 0.45 or 0.7)
+end
+
+-- A square slot backed by the kit's framed tile.
+function UI.SlotBg(b)
+    local t = b:CreateTexture(nil, "BACKGROUND")
+    t:SetTexture(File("ui_slot"))
+    t:SetAllPoints(b)
+    return t
 end
 
 function UI.Icon(parent, size, layer)
@@ -186,6 +249,7 @@ function UI:Create()
     self.T = db.tile or 40
     local f = CreateFrame("Frame", "AshenAbyssFrame", UIParent)
     self.frame = f
+    f:Hide()
     f:SetSize(max(MIN_W, db.w or 980), max(MIN_H, db.h or 680))
     f:SetPoint("CENTER", UIParent, "CENTER", db.x or 0, db.y or 0)
     f:SetFrameStrata("MEDIUM")
@@ -198,29 +262,22 @@ function UI:Create()
     elseif f.SetMinResize then
         f:SetMinResize(MIN_W, MIN_H)
     end
-    f.bg = UI.Solid(f, "BACKGROUND", 0.04, 0.04, 0.05, 1)
-    f.bg:SetAllPoints()
-    UI.Border(f, 0.55, 0.45, 0.28, 1, 2)
+    f.skin = UI.NineSlice(f, "ui_panel", 18, "BACKGROUND")
+    f.skin.mid:SetVertexColor(0.5, 0.5, 0.5, 1)
 
     -- Title bar (drag to move).
     local title = CreateFrame("Frame", nil, f)
     self.titleBar = title
-    title:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2)
-    title:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, -2)
+    title:SetPoint("TOPLEFT", f, "TOPLEFT", EDGE, -EDGE)
+    title:SetPoint("TOPRIGHT", f, "TOPRIGHT", -EDGE, -EDGE)
     title:SetHeight(TITLE_H)
     title:EnableMouse(true)
-    title.bg = UI.Solid(title, "BACKGROUND", 0.13, 0.1, 0.08, 1)
-    title.bg:SetAllPoints()
     title:SetScript("OnMouseDown", function() f:StartMoving() end)
     title:SetScript("OnMouseUp", function() f:StopMovingOrSizing(); saveWindow() end)
     title.text = UI.Font(title, 14)
     title.text:SetPoint("LEFT", title, "LEFT", 10, 0)
     title.text:SetText("|cffff8000" .. ns.tr("잿빛 심연", "Ashen Abyss") .. "|r")
-    title.zone = UI.Font(title, 12)
-    title.zone:SetPoint("LEFT", title.text, "RIGHT", 14, 0)
-    title.zone:SetTextColor(0.85, 0.8, 0.65)
-
-    local close = UI.Button(title, 22, 20, "X", function() f:Hide() end, ns.tr("닫기", "Close"))
+    local close = UI.Button(title, 30, 20, "X", function() f:Hide() end, ns.tr("닫기", "Close"))
     close:SetPoint("RIGHT", title, "RIGHT", -4, 0)
     self.autoBtn = UI.Button(title, 118, 20, "", function() UI:ToggleBot() end,
         ns.tr("자동사냥 켜기/끄기 (F)", "Toggle auto-play (F)"))
@@ -228,8 +285,22 @@ function UI:Create()
     self.speedBtn = UI.Button(title, 52, 20, "x1", function() UI:CycleSpeed() end,
         ns.tr("게임 속도", "Game speed"))
     self.speedBtn:SetPoint("RIGHT", self.autoBtn, "LEFT", -6, 0)
-    local help = UI.Button(title, 22, 20, "?", function() UI:TogglePanel("help") end, ns.tr("도움말 (H)", "Help (H)"))
+    local help = UI.Button(title, 30, 20, "?", function() UI:TogglePanel("help") end, ns.tr("도움말 (H)", "Help (H)"))
     help:SetPoint("RIGHT", self.speedBtn, "LEFT", -6, 0)
+    -- Panel buttons.
+    local menu = {
+        { "auto", ns.tr("자동설정", "Auto"), ns.tr("자동사냥 설정", "Auto-play settings") },
+        { "quests", ns.tr("퀘스트", "Quests"), ns.tr("퀘스트 (J)", "Quests (J)") },
+        { "skills", ns.tr("기술", "Skills"), ns.tr("기술 (K)", "Skills (K)") },
+        { "inv", ns.tr("가방", "Bags"), ns.tr("가방과 장비 (I)", "Bags and gear (I)") },
+        { "char", ns.tr("캐릭터", "Hero"), ns.tr("캐릭터 (C)", "Character (C)") },
+    }
+    local prev = help
+    for _, m in ipairs(menu) do
+        local mb = UI.Button(title, 66, 20, m[2], function() UI:TogglePanel(m[1]) end, m[3])
+        mb:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+        prev = mb
+    end
 
     -- Resize handles on every edge and corner.
     makeGrip(f, "BOTTOMRIGHT", 18, 18)
@@ -243,13 +314,13 @@ function UI:Create()
     local gripTex = f:CreateTexture(nil, "OVERLAY")
     gripTex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     gripTex:SetSize(16, 16)
-    gripTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
+    gripTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
 
     -- Viewport (clipped) and the world layers inside it.
     local vp = CreateFrame("Frame", nil, f)
     self.viewport = vp
-    vp:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -(TITLE_H + 3))
-    vp:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, HUD_H + 3)
+    vp:SetPoint("TOPLEFT", f, "TOPLEFT", EDGE, -(TITLE_H + EDGE + 2))
+    vp:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -EDGE, HUD_H + EDGE)
     if vp.SetClipsChildren then vp:SetClipsChildren(true) end
     vp:EnableMouse(true)
     if vp.EnableMouseWheel then vp:EnableMouseWheel(true) end
@@ -269,9 +340,23 @@ function UI:Create()
     self.shade = shade
     shade:SetAllPoints(vp)
     shade:SetFrameLevel(world:GetFrameLevel() + 5)
-    shade.tex = shade:CreateTexture(nil, "ARTWORK")
-    shade.tex:SetTexture(File("vignette"))
-    shade.tex:SetPoint("CENTER", shade, "CENTER", 0, 0)
+    -- Light falloff: four gradient bands cut from the soft glow particle, tinted black.
+    shade.bands = {}
+    local cuts = {
+        { "TOPLEFT", "TOPRIGHT", 0.47, 0.53, 0.5, 1.0 },
+        { "BOTTOMLEFT", "BOTTOMRIGHT", 0.47, 0.53, 1.0, 0.5 },
+        { "TOPLEFT", "BOTTOMLEFT", 0.5, 1.0, 0.47, 0.53 },
+        { "TOPRIGHT", "BOTTOMRIGHT", 1.0, 0.5, 0.47, 0.53 },
+    }
+    for i, c in ipairs(cuts) do
+        local t = shade:CreateTexture(nil, "ARTWORK")
+        t:SetTexture(File("glow"))
+        t:SetTexCoord(c[3], c[4], c[5], c[6])
+        t:SetVertexColor(0, 0, 0, 0.55)
+        t:SetPoint(c[1], shade, c[1], 0, 0)
+        t:SetPoint(c[2], shade, c[2], 0, 0)
+        shade.bands[i] = t
+    end
 
     local over = CreateFrame("Frame", nil, vp)
     self.overlay = over
@@ -312,14 +397,16 @@ function UI:Layout()
     for i = #self.tiles + 1, need do
         local g = self.world:CreateTexture(nil, "BACKGROUND")
         local s = self.world:CreateTexture(nil, "BORDER")
-        s:SetTexture(File("shadow"))
+        s:SetTexture(File("glow"))
+        s:SetTexCoord(0.47, 0.53, 0.5, 1.0)
         self.tiles[i] = { g = g, s = s }
     end
     for i = need + 1, #self.tiles do
         self.tiles[i].g:Hide(); self.tiles[i].s:Hide()
     end
-    local side = max(self.vw, self.vh) * 1.5
-    self.shade.tex:SetSize(side, side)
+    local bands = self.shade.bands
+    bands[1]:SetHeight(self.vh * 0.34); bands[2]:SetHeight(self.vh * 0.34)
+    bands[3]:SetWidth(self.vw * 0.3); bands[4]:SetWidth(self.vw * 0.3)
     self.tx0 = nil
     self.layoutDirty = false
     if self.LayoutPanels then self:LayoutPanels() end
@@ -351,10 +438,10 @@ function UI:UpdateBotButton()
     if not b then return end
     if Bot.enabled then
         b.label:SetText("|cff40ff40" .. ns.tr("자동사냥 ON", "AUTO ON") .. "|r")
-        b.bg:SetVertexColor(0.08, 0.25, 0.08, 0.96)
+        UI.TintButton(b, 0.55, 1, 0.55)
     else
         b.label:SetText(ns.tr("자동사냥 OFF", "AUTO OFF"))
-        b.bg:SetVertexColor(0.15, 0.13, 0.11, 0.96)
+        UI.TintButton(b, 1, 1, 1)
     end
     self.speedBtn.label:SetText("x" .. (G.speed or 1))
 end
@@ -404,23 +491,23 @@ function UI:CreatePools()
 end
 
 local function setFile(t, file)
-    if t.file ~= file then
-        t.file = file
+    if t.curFile ~= file then
+        t.curFile = file
         t:SetTexture(file)
     end
 end
 
 local function setBlend(t, mode)
-    if t.blend ~= mode then
-        t.blend = mode
+    if t.curBlend ~= mode then
+        t.curBlend = mode
         t:SetBlendMode(mode)
     end
 end
 
 local function setRot(t, rot)
     rot = rot or 0
-    if t.rot ~= rot then
-        t.rot = rot
+    if t.curRot ~= rot then
+        t.curRot = rot
         if t.SetRotation then t:SetRotation(rot) end
     end
 end
@@ -437,7 +524,7 @@ function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a, sub)
     local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
     t:SetTexCoord(l, l + A.sw / A.W, tp, tp + A.sh / A.H)
     local T = self.T
-    local w, h = A.tw * T * scale, A.th * T * scale
+    local w, h = A.tw * T * scale * SPRITE, A.th * T * scale * SPRITE
     t:SetSize(w, h)
     t:SetPoint("TOPLEFT", self.world, "TOPLEFT", x * T - A.ax * w, -(y * T - A.ay * h))
     t:SetVertexColor(r, g, b, a or 1)
@@ -486,8 +573,8 @@ end
 
 function UI:DrawText(x, y, text, size, r, g, b, a)
     local fs = pget(self.pText)
-    if fs.size ~= size then
-        fs.size = size
+    if fs.curSize ~= size then
+        fs.curSize = size
         fs:SetFont(FONT, size, "OUTLINE")
     end
     fs:SetText(text)
@@ -548,7 +635,7 @@ function UI:RefreshTiles()
                 setFile(g, File(def[1]))
                 local u, v = (tx % 4) / 4, (ty % 4) / 4
                 g:SetTexCoord(u, u + 0.25, v, v + 0.25)
-                local lit = (vis[idx] == stamp) and 1 or 0.42
+                local lit = (vis[idx] == stamp) and 1 or 0.5
                 local n = ((tx * 7919 + ty * 104729) % 23) / 23 * 0.12 + 0.94
                 local k = lit * n
                 if t == 0 then
@@ -562,7 +649,7 @@ function UI:RefreshTiles()
                 if t ~= 0 and ty > 0 and tiles[idx - w] == 0 then
                     s:SetSize(size, size * 0.8)
                     s:SetPoint("TOPLEFT", world, "TOPLEFT", tx * T, -ty * T)
-                    s:SetVertexColor(1, 1, 1, lit)
+                    s:SetVertexColor(0, 0, 0, lit * 0.9)
                     s:Show()
                 else
                     s:Hide()
@@ -597,7 +684,7 @@ local PROJ_LOOK = {
 function UI:Render(dt)
     local zone, p = G.zone, G.player
     if not zone or not p or not self.vw then return end
-    local T, cam, map = self.T, self.cam, zone.map
+    local TS, cam, map = self.T, self.cam, zone.map
     self.clock = self.clock + dt
     local clock = self.clock
 
@@ -611,10 +698,10 @@ function UI:Render(dt)
         local k = min(1, dt * 10)
         cam.x, cam.y = cam.x + (p.x - cam.x) * k, cam.y + (p.y - 0.4 - cam.y) * k
     end
-    self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - cam.x * T, -(self.vh / 2) + cam.y * T)
+    self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - cam.x * TS, -(self.vh / 2) + cam.y * TS)
     self:RefreshTiles()
 
-    local halfW, halfH = self.vw / 2 / T + 2, self.vh / 2 / T + 3
+    local halfW, halfH = self.vw / 2 / TS + 2, self.vh / 2 / TS + 3
     local topY = cam.y - halfH
     local function onScreen(x, y)
         return abs(x - cam.x) < halfW and abs(y - cam.y) < halfH
@@ -636,7 +723,7 @@ function UI:Render(dt)
                 local k = 1 - max(0, e.t) / max(0.01, e.total)
                 local pulse = 0.55 + 0.25 * sin(clock * 18)
                 self:DrawPart(self.pDecal, "rune", e.x, e.y, e.r * 2.1, clock * 1.5, c[1], c[2], c[3], pulse, "ADD")
-                self:DrawPart(self.pDecal, "softdisc", e.x, e.y, e.r * 2 * k, 0, c[1], c[2], c[3], 0.35, "ADD")
+                self:DrawPart(self.pDecal, "glow", e.x, e.y, e.r * 2 * k, 0, c[1], c[2], c[3], 0.35, "ADD")
                 if e.meteor then
                     local hgt = (1 - k) * 9
                     self:DrawFlip(self.pFx, "fire_big", floor(clock * 20) % 16, e.x + hgt * 0.35, e.y - hgt, 2.6, 1, 1, 1, 1)
@@ -646,7 +733,7 @@ function UI:Render(dt)
                 local left = e.untilT - G.time
                 local a = min(1, left * 2) * 0.7
                 self:DrawPart(self.pDecal, "rune2", e.x, e.y, e.r * 2.1, -clock * 0.6, c[1], c[2], c[3], a, "ADD")
-                self:DrawPart(self.pDecal, "softdisc", e.x, e.y, e.r * 2, 0, c[1], c[2], c[3], 0.18, "ADD")
+                self:DrawPart(self.pDecal, "glow", e.x, e.y, e.r * 2, 0, c[1], c[2], c[3], 0.18, "ADD")
             end
         end
     end
@@ -661,15 +748,15 @@ function UI:Render(dt)
                 setBlend(t, "BLEND"); setRot(t, 0)
                 local fr = 1 + floor(clock * 6) % 4
                 t:SetTexCoord(0, 1, fr * W.fh / W.H, (fr + 1) * W.fh / W.H)
-                local w = 2.6 * T
+                local w = 2.6 * TS
                 t:SetSize(w, w / 2)
-                t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * T - w / 2, -(o.y * T - w / 4))
+                t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * TS - w / 2, -(o.y * TS - w / 4))
                 if o.kind == "exit" and o.back then t:SetVertexColor(1, 0.8, 0.6, 1) else t:SetVertexColor(1, 1, 1, 1) end
                 t:Show()
                 if o.kind == "waygate" then
                     self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y - 0.9, 2.2, 1, 1, 1, 0.9)
                 end
-                self:DrawText(o.x, o.y - ((o.kind == "waygate") and 2.2 or 1.0), T(o.name), 11, 0.6, 0.85, 1)
+                self:DrawText(o.x, o.y - ((o.kind == "waygate") and 2.3 or 1.0), T(o.name), 11, 0.6, 0.85, 1)
             elseif o.kind == "portal" then
                 self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y - 0.8, 2.6)
                 self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD")
@@ -677,26 +764,28 @@ function UI:Render(dt)
             elseif o.kind == "chest" then
                 if not o.used then
                     local c = o.quest and { 1, 0.8, 0.2 } or { 0.9, 0.75, 0.5 }
-                    self:DrawPart(self.pDecal, "softdisc", o.x, o.y, 1.6, 0, c[1], c[2], c[3], 0.35, "ADD")
+                    self:DrawPart(self.pDecal, "glow", o.x, o.y, 1.6, 0, c[1], c[2], c[3], 0.35, "ADD")
+                    self:DrawPart(self.pDecal, "glow", o.x, o.y + 0.1, 1.5, 0, 0, 0, 0, 0.5, "BLEND")
                     local t = pget(self.pSprite)
-                    setFile(t, ICONS .. "INV_Box_01")
-                    t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-                    local s = T * 0.9
+                    setFile(t, ART.File(ART.objects.chest.file))
+                    t:SetTexCoord(0, 1, 0, 1)
+                    local s = TS * 1.25
                     t:SetSize(s, s)
-                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * T - s / 2, -(o.y * T - s * 0.8))
-                    t:SetVertexColor(1, 1, 1, 1)
+                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", o.x * TS - s / 2, -(o.y * TS - s * 0.82))
+                    if o.quest then t:SetVertexColor(1, 0.9, 0.55, 1) else t:SetVertexColor(1, 1, 1, 1) end
                     t:SetDrawLayer("ARTWORK", sub(o.y))
                     t:Show()
-                    self:DrawPart(self.pFx, "glint", o.x + 0.25, o.y - 0.7, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
-                    self:DrawText(o.x, o.y - 1.3, T(o.name), 11, c[1], c[2], c[3])
+                    self:DrawPart(self.pFx, "glint", o.x + 0.3, o.y - 0.75, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
+                    self:DrawText(o.x, o.y - 1.45, T(o.name), 11, c[1], c[2], c[3])
                 end
             elseif o.kind == "npc_quest" or o.kind == "npc_vendor" then
                 local key = (o.kind == "npc_quest") and "cultist" or "hero_stalker"
                 local r, g, b = 1, 1, 1
                 if o.kind == "npc_quest" then r, g, b = 1, 0.92, 0.75 end
-                self:DrawPart(self.pDecal, "softdisc", o.x, o.y, 1.3, 0, 0, 0, 0, 0.45, "BLEND")
-                self:DrawSprite(key, 6, floor(clock * 1.4) % 2, o.x, o.y, 1, r, g, b, 1, sub(o.y))
-                self:DrawText(o.x, o.y - 2.1, T(o.name), 12, 1, 0.9, 0.5)
+                self:DrawPart(self.pDecal, "glow", o.x, o.y, 1.3, 0, 0, 0, 0, 0.45, "BLEND")
+                local _, _, nh = self:DrawSprite(key, 6, floor(clock * 1.4) % 2, o.x, o.y, 1, r, g, b, 1, sub(o.y))
+                local head = (nh or TS * 2) / TS * 0.8
+                self:DrawText(o.x, o.y - head - 0.2, T(o.name), 12, 1, 0.9, 0.5)
                 local mark
                 if o.kind == "npc_quest" then
                     for _, q in ipairs(ns.ACTS[zone.act].quests) do
@@ -705,7 +794,7 @@ function UI:Render(dt)
                     end
                 end
                 if mark then
-                    self:DrawText(o.x, o.y - 2.7 + 0.1 * sin(clock * 4), mark, 22, 1, 0.85, 0.1)
+                    self:DrawText(o.x, o.y - head - 0.75 + 0.1 * sin(clock * 4), mark, 22, 1, 0.85, 0.1)
                 end
             end
         end
@@ -736,7 +825,7 @@ function UI:Render(dt)
             if m.anim == "attack" then k = min(0.999, m.animT / max(0.2, m.atkTime * 0.7)) end
             local _, sw, sh = self:DrawSprite(m.sprite, m.face, animFrame(m, k), m.x, m.y, m.scale, r, g, b, a, sub(m.y))
             if not m.dead and sh then
-                local top = m.y - (sh / T) * 0.78
+                local top = m.y - (sh / TS) * 0.78
                 if m.life < m.maxLife or m.rarity > 0 then
                     local c = (m.rarity > 0) and RARITY_AURA[m.rarity] or { 0.85, 0.15, 0.1 }
                     self:DrawBar(m.x, top, (m.rarity == 3) and 90 or 40, (m.rarity == 3) and 6 or 4, m.life / m.maxLife, c[1], c[2], c[3])
@@ -790,8 +879,8 @@ function UI:Render(dt)
                 if rar >= 3 then
                     local bob = 0.5 + 0.5 * sin(clock * 3 + d.uid)
                     local t = self:DrawPart(self.pFx, "trace", d.x, d.y - 1.6, 3.2, 0, r, g, b, 0.55 + 0.25 * bob)
-                    t:SetSize(T * 0.7, T * 3.2)
-                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", d.x * T - T * 0.35, -(d.y * T - T * 3.2))
+                    t:SetSize(TS * 0.7, TS * 3.2)
+                    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", d.x * TS - TS * 0.35, -(d.y * TS - TS * 3.2))
                     self:DrawPart(self.pFx, "glint2", d.x, d.y - 0.2, 1.0 + 0.3 * bob, clock, r, g, b, 0.9)
                 end
             end
@@ -814,7 +903,7 @@ function UI:Render(dt)
             local c = ns.ELEMENT_COLORS[pr.element or "phys"]
             local r, g, b = look.r, look.g, look.b
             if pr.side == 2 then r, g, b = c[1], c[2], c[3] end
-            local y = pr.y - 0.6
+            local y = pr.y - 0.8
             self:DrawPart(self.pFx, "glow", pr.x, y, look.glow * 1.4, 0, r, g, b, 0.75)
             if look.flip then
                 self:DrawFlip(self.pFx, look.flip, floor(clock * 24 + pr.uid) % 16, pr.x, y, look.size, r, g, b, 1)
@@ -882,9 +971,9 @@ function UI:Render(dt)
                 local c = e.color or { 1, 1, 1 }
                 local l = pget(self.pLine)
                 if l.SetStartPoint then
-                    l:SetStartPoint("TOPLEFT", self.world, e.x0 * T, -e.y0 * T)
-                    l:SetEndPoint("TOPLEFT", self.world, e.x1 * T, -e.y1 * T)
-                    l:SetThickness(T * 0.9)
+                    l:SetStartPoint("TOPLEFT", self.world, e.x0 * TS, -e.y0 * TS)
+                    l:SetEndPoint("TOPLEFT", self.world, e.x1 * TS, -e.y1 * TS)
+                    l:SetThickness(TS * 0.9)
                     l:SetVertexColor(c[1], c[2], c[3], 1 - k)
                     l:Show()
                 else
@@ -927,16 +1016,20 @@ function UI:CreateOverlay()
     o.target.fill = UI.Solid(o.target, "BORDER", 0.7, 0.12, 0.1, 1)
     o.target.fill:SetPoint("TOPLEFT", o.target, "TOPLEFT", 1, -1)
     o.target.fill:SetHeight(28)
-    o.target.name = UI.Font(o.target, 12)
-    o.target.name:SetPoint("CENTER", o.target, "CENTER", 0, 5)
+    o.target.nameText = UI.Font(o.target, 12)
+    o.target.nameText:SetPoint("CENTER", o.target, "CENTER", 0, 5)
     o.target.info = UI.Font(o.target, 10)
     o.target.info:SetPoint("CENTER", o.target, "CENTER", 0, -8)
     o.target.info:SetTextColor(0.9, 0.9, 0.9)
     UI.Border(o.target, 0.5, 0.42, 0.28, 1)
     o.target:Hide()
 
+    o.zone = UI.Font(o, 12)
+    o.zone:SetPoint("TOPLEFT", o, "TOPLEFT", 8, -8)
+    o.zone:SetTextColor(0.95, 0.85, 0.6)
+    o.zone:SetJustifyH("LEFT")
     o.status = UI.Font(o, 12)
-    o.status:SetPoint("TOPLEFT", o, "TOPLEFT", 8, -8)
+    o.status:SetPoint("TOPLEFT", o, "TOPLEFT", 8, -26)
     o.status:SetTextColor(0.5, 1, 0.5)
     o.status:SetJustifyH("LEFT")
 
@@ -956,6 +1049,7 @@ function UI:CreateOverlay()
     mini.bg:SetAllPoints()
     UI.Border(mini, 0.5, 0.42, 0.28, 0.9)
     mini.runs = Pool(function() return mini:CreateTexture(nil, "ARTWORK") end)
+    mini:Hide()
     mini.dots = Pool(function() return mini:CreateTexture(nil, "OVERLAY") end)
 
     local dead = CreateFrame("Frame", nil, o)
@@ -1004,7 +1098,6 @@ end
 
 function UI:UpdateOverlay(dt)
     local o, p, zone = self.overlay, G.player, G.zone
-    local T = self.T
 
     local b = self.banner
     if b then
@@ -1028,7 +1121,7 @@ function UI:UpdateOverlay(dt)
         local bd = 1.0
         for _, m in ipairs(zone.monsters) do
             if not m.dead and zone.map:isVisible(floor(m.x), floor(m.y)) then
-                local dx, dy = m.x - wx, (m.y - 0.6 * m.scale) - wy
+                local dx, dy = m.x - wx, (m.y - 0.8 * m.scale) - wy
                 local d = sqrt(dx * dx + dy * dy) - m.r
                 if d < bd then bd, hover = d, m end
             end
@@ -1057,8 +1150,8 @@ function UI:UpdateOverlay(dt)
         o.target:Show()
         o.target.fill:SetWidth(max(1, 258 * max(0, tgt.life) / tgt.maxLife))
         local c = (tgt.rarity > 0) and RARITY_AURA[tgt.rarity] or { 1, 1, 1 }
-        o.target.name:SetText(T(tgt.name))
-        o.target.name:SetTextColor(c[1], c[2], c[3])
+        o.target.nameText:SetText(T(tgt.name))
+        o.target.nameText:SetTextColor(c[1], c[2], c[3])
         o.target.info:SetText(ns.tr("레벨 ", "Level ") .. tgt.level .. "   " .. ns.comma(max(0, tgt.life)) .. " / " .. ns.comma(tgt.maxLife))
     else
         o.target:Hide()
@@ -1074,6 +1167,9 @@ function UI:UpdateOverlay(dt)
         GameTooltip:Hide()
     end
 
+    local zname = T(zone.name)
+    if not zone.isTown then zname = zname .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
+    o.zone:SetText(zname .. "  ·  " .. T(ns.DIFFICULTIES[G.char.diff].name))
     if Bot.enabled then
         o.status:SetText(ns.tr("자동사냥: ", "Auto: ") .. (Bot.status or ""))
     else
@@ -1177,11 +1273,9 @@ function UI:CreateHUD()
     local f = self.frame
     local hud = CreateFrame("Frame", nil, f)
     self.hud = hud
-    hud:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 3, 3)
-    hud:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+    hud:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", EDGE, EDGE - 2)
+    hud:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -EDGE, EDGE - 2)
     hud:SetHeight(HUD_H)
-    hud.bg = UI.Solid(hud, "BACKGROUND", 0.09, 0.08, 0.07, 1)
-    hud.bg:SetAllPoints()
 
     hud.xpBg = UI.Solid(hud, "BORDER", 0, 0, 0, 1)
     hud.xpBg:SetPoint("TOPLEFT", hud, "TOPLEFT", 0, 0)
@@ -1192,22 +1286,24 @@ function UI:CreateHUD()
     hud.xp:SetHeight(5)
 
     local function bar(y, r, g, b)
-        local bg = UI.Solid(hud, "BORDER", 0, 0, 0, 1)
-        bg:SetSize(170, 20)
-        bg:SetPoint("TOPLEFT", hud, "TOPLEFT", 8, y)
-        local fill = UI.Solid(hud, "ARTWORK", r, g, b, 1)
-        fill:SetPoint("TOPLEFT", bg, "TOPLEFT", 1, -1)
-        fill:SetHeight(18)
-        local text = UI.Font(hud, 11)
-        text:SetPoint("CENTER", bg, "CENTER", 0, 0)
+        local holder = CreateFrame("Frame", nil, hud)
+        holder:SetSize(174, 22)
+        holder:SetPoint("TOPLEFT", hud, "TOPLEFT", 6, y + 1)
+        local skin = UI.NineSlice(holder, "ui_slot", 5, "BACKGROUND", 0.11)
+        skin.mid:SetVertexColor(0.25, 0.25, 0.25, 1)
+        local fill = UI.Solid(holder, "ARTWORK", r, g, b, 1)
+        fill:SetPoint("TOPLEFT", holder, "TOPLEFT", 3, -3)
+        fill:SetHeight(16)
+        local text = UI.Font(holder, 11)
+        text:SetPoint("CENTER", holder, "CENTER", 0, 0)
         return fill, text
     end
     hud.life, hud.lifeText = bar(-11, 0.75, 0.1, 0.08)
     hud.mana, hud.manaText = bar(-35, 0.12, 0.3, 0.85)
 
-    hud.level = UI.Font(hud, 12)
-    hud.level:SetPoint("TOPLEFT", hud, "TOPLEFT", 186, -13)
-    hud.level:SetTextColor(1, 0.85, 0.5)
+    hud.levelText = UI.Font(hud, 12)
+    hud.levelText:SetPoint("TOPLEFT", hud, "TOPLEFT", 186, -13)
+    hud.levelText:SetTextColor(1, 0.85, 0.5)
     hud.gold = UI.Font(hud, 12)
     hud.gold:SetPoint("TOPLEFT", hud, "TOPLEFT", 186, -37)
     hud.gold:SetTextColor(1, 0.85, 0.2)
@@ -1218,13 +1314,12 @@ function UI:CreateHUD()
         local b = CreateFrame("Button", nil, hud)
         b:SetSize(40, 40)
         b:SetPoint("TOPLEFT", hud, "TOPLEFT", 270 + (i - 1) * 44, -14)
-        b.bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 1)
-        b.bg:SetAllPoints()
-        b.icon = UI.Icon(b, 38, "ARTWORK")
+        b.bg = UI.SlotBg(b)
+        b.icon = UI.Icon(b, 32, "ARTWORK")
         b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
         b.dim = UI.Solid(b, "OVERLAY", 0, 0, 0, 0.65)
-        b.dim:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1)
-        b.dim:SetWidth(38)
+        b.dim:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 4, 4)
+        b.dim:SetWidth(32)
         b.dim:SetHeight(1)
         b.key = UI.Font(b, 9)
         b.key:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
@@ -1232,7 +1327,6 @@ function UI:CreateHUD()
         b.key:SetTextColor(1, 0.9, 0.6)
         b.cd = UI.Font(b, 13)
         b.cd:SetPoint("CENTER", b, "CENTER", 0, 0)
-        UI.Border(b, 0.5, 0.42, 0.28, 1)
         b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.15)
         b.hl:SetAllPoints()
         b.index = i
@@ -1265,9 +1359,8 @@ function UI:CreateHUD()
         local b = CreateFrame("Button", nil, hud)
         b:SetSize(36, 36)
         b:SetPoint("TOPLEFT", hud, "TOPLEFT", x, -16)
-        b.bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 1)
-        b.bg:SetAllPoints()
-        b.icon = UI.Icon(b, 34, "ARTWORK")
+        b.bg = UI.SlotBg(b)
+        b.icon = UI.Icon(b, 28, "ARTWORK")
         b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
         b.icon:SetTexture(ICONS .. icon)
         b.key = UI.Font(b, 9)
@@ -1276,7 +1369,6 @@ function UI:CreateHUD()
         b.key:SetTextColor(1, 0.9, 0.6)
         b.count = UI.Font(b, 12)
         b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
-        UI.Border(b, 0.5, 0.42, 0.28, 1)
         b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.15)
         b.hl:SetAllPoints()
         b:RegisterForClicks("LeftButtonUp")
@@ -1289,25 +1381,10 @@ function UI:CreateHUD()
     hud.potMana = consumable(584, "INV_Potion_76", "2", ns.tr("마나 물약 (2)", "Mana Potion (2)"), function() G:UsePotion("mana") end)
     hud.recall = consumable(624, "Spell_Arcane_PortalStormwind", "T", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
 
-    -- Menu buttons, anchored from the right edge.
-    local menu = {
-        { "auto", ns.tr("자동", "Auto"), ns.tr("자동사냥 설정", "Auto-play settings") },
-        { "quests", ns.tr("퀘스트", "Quests"), ns.tr("퀘스트 (J)", "Quests (J)") },
-        { "skills", ns.tr("기술", "Skills"), ns.tr("기술 (K)", "Skills (K)") },
-        { "inv", ns.tr("가방", "Bags"), ns.tr("가방과 장비 (I)", "Bags and gear (I)") },
-        { "char", ns.tr("캐릭터", "Hero"), ns.tr("캐릭터 (C)", "Character (C)") },
-    }
-    hud.menu = {}
-    local prev
-    for _, m in ipairs(menu) do
-        local b = UI.Button(hud, 58, 26, m[2], function() UI:TogglePanel(m[1]) end, m[3])
-        if prev then b:SetPoint("RIGHT", prev, "LEFT", -4, 0) else b:SetPoint("BOTTOMRIGHT", hud, "BOTTOMRIGHT", -22, 6) end
-        prev = b
-        hud.menu[m[1]] = b
-    end
-    hud.points = UI.Font(hud, 11)
-    hud.points:SetPoint("BOTTOMRIGHT", hud, "BOTTOMRIGHT", -24, 38)
-    hud.points:SetTextColor(0.4, 1, 0.4)
+    hud.pointsText = UI.Font(hud, 11)
+    hud.pointsText:SetPoint("RIGHT", hud, "RIGHT", -26, 0)
+    hud.pointsText:SetJustifyH("RIGHT")
+    hud.pointsText:SetTextColor(0.4, 1, 0.4)
 end
 
 function UI:UpdateHUD()
@@ -1320,22 +1397,22 @@ function UI:UpdateHUD()
     local need = ns.XpForLevel(char.level)
     local frac = (char.level >= ns.MAX_LEVEL) and 1 or (char.xp / need)
     hud.xp:SetWidth(max(1, hud:GetWidth() * frac))
-    hud.level:SetText(ns.tr("레벨 ", "Lv ") .. char.level)
+    hud.levelText:SetText(ns.tr("레벨 ", "Lv ") .. char.level)
     hud.gold:SetText(ns.comma(char.gold) .. " G")
     for i = 1, 6 do
         local b = hud.slots[i]
         local id = char.slots[i]
         if id and SKILLS[id] then
             local s = SKILLS[id]
-            if b.shown ~= id then
-                b.shown = id
+            if b.skillId ~= id then
+                b.skillId = id
                 b.icon:SetTexture(ICONS .. s.icon)
                 b.icon:Show()
             end
             local cdLeft = (p.cds[id] or 0) - G.time
             local total = G:SkillCooldown(s, max(1, G:SkillRank(id)))
             if cdLeft > 0 and total > 0 then
-                b.dim:SetHeight(max(1, 38 * min(1, cdLeft / total)))
+                b.dim:SetHeight(max(1, 32 * min(1, cdLeft / total)))
                 b.dim:Show()
                 b.cd:SetText(string.format("%.0f", cdLeft + 0.5))
             else
@@ -1345,7 +1422,7 @@ function UI:UpdateHUD()
             local rank = max(1, G:SkillRank(id))
             if p.mana < s.mana(rank) then b.icon:SetVertexColor(0.35, 0.4, 0.9) else b.icon:SetVertexColor(1, 1, 1) end
         else
-            b.shown = nil
+            b.skillId = nil
             b.icon:Hide()
             b.dim:Hide()
             b.cd:SetText("")
@@ -1355,13 +1432,8 @@ function UI:UpdateHUD()
     hud.potMana.count:SetText(char.potions.mana)
     local pts = ""
     if char.statPts > 0 then pts = ns.tr("능력치 +", "Attributes +") .. char.statPts end
-    if char.skillPts > 0 then pts = pts .. ((pts ~= "") and "   " or "") .. ns.tr("기술 +", "Skills +") .. char.skillPts end
-    hud.points:SetText(pts)
-
-    local zone = G.zone
-    local name = T(zone.name)
-    if not zone.isTown then name = name .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
-    self.titleBar.zone:SetText(name .. "  ·  " .. T(ns.DIFFICULTIES[char.diff].name))
+    if char.skillPts > 0 then pts = pts .. ((pts ~= "") and "\n" or "") .. ns.tr("기술 +", "Skills +") .. char.skillPts end
+    hud.pointsText:SetText(pts)
 end
 
 ---------------------------------------------------------------------------
@@ -1490,6 +1562,8 @@ local acc = 0
 local function onUpdate(_, elapsed)
     local f = UI.frame
     local visible = f and f:IsShown()
+    -- The window has to lay itself out even before a hero exists (start screen).
+    if visible and UI.layoutDirty then UI:Layout() end
     if not G.char then return end
     if not visible and not (Bot.enabled and AshenAbyssDB.background ~= false) then return end
     if elapsed > 0.25 then elapsed = 0.25 end
@@ -1502,7 +1576,6 @@ local function onUpdate(_, elapsed)
     end
     if acc > STEP * 4 then acc = 0 end
     if visible then
-        if UI.layoutDirty then UI:Layout() end
         UI:UpdateKeyboard()
         UI:HeldInput(elapsed)
         UI:Render(elapsed)

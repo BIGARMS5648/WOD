@@ -1,7 +1,7 @@
 -- Ashen Abyss: player skill execution, projectiles and area effects.
 local ADDON, ns = ...
 local G = ns.Game
-local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
+local floor, min, sqrt, abs, cos, sin = math.floor, math.min, math.sqrt, math.abs, math.cos, math.sin
 local rng = ns.rng
 
 -- Rolls a damage packet for the player's skill.

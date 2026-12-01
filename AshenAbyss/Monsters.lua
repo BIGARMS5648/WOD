@@ -1,8 +1,8 @@
 -- Ashen Abyss: monster spawning and behaviour.
 local ADDON, ns = ...
 local G = ns.Game
-local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
-local rng, T = ns.rng, ns.T
+local floor, max, sqrt, abs, cos, sin = math.floor, math.max, math.sqrt, math.abs, math.cos, math.sin
+local rng = ns.rng
 local MONSTERS = ns.MONSTERS
 local setAnim, faceTo = G.SetAnim, G.FaceTo
 

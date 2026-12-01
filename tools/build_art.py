@@ -263,30 +263,52 @@ def pack_ground(key, path, sat=0.45, target=0.8):
     return '    g_%s = "g_%s",' % (key, key)
 
 
-def make_generated():
+# ---------------------------------------------------------------------------
+# Interface pieces (RPG GUI construction kit) and the treasure chest
+# ---------------------------------------------------------------------------
+GUI = "assets4/gui/_archive.png"
+GUI_PIECES = [
+    # key, crop box, output size
+    ("ui_panel", (117, 450, 199, 532), (128, 128)),
+    ("ui_slot", (38, 487, 84, 533), (64, 64)),
+    ("ui_button", (13, 126, 298, 182), (256, 64)),
+    ("ui_button_off", (13, 360, 298, 416), (256, 64)),
+    ("ui_check_off", (148, 13, 172, 37), (32, 32)),
+    ("ui_check_on", (148, 56, 176, 81), (32, 32)),
+]
+
+
+def pack_gui():
+    sheet = load(GUI)
     lines = []
-    # Soft drop shadow cast by walls onto the floor below them.
-    g = np.zeros((64, 64, 4), np.uint8)
-    ramp = np.linspace(1.0, 0.0, 64) ** 1.6
-    g[:, :, 3] = (ramp[:, None] * 165).astype(np.uint8)
-    save_tga(Image.fromarray(g, "RGBA"), "u_shadow")
-    lines.append('    shadow = "u_shadow",')
-    # Light-radius vignette: clear centre, dark edges.
-    yy, xx = np.mgrid[0:256, 0:256]
-    d = np.sqrt((xx - 127.5) ** 2 + (yy - 127.5) ** 2) / 127.5
-    v = np.zeros((256, 256, 4), np.uint8)
-    v[:, :, 3] = (np.clip((d - 0.38) / 0.62, 0, 1) ** 1.4 * 235).astype(np.uint8)
-    save_tga(Image.fromarray(v, "RGBA"), "u_vignette")
-    lines.append('    vignette = "u_vignette",')
-    # Blob shadow / selection disc.
-    b = np.zeros((64, 64, 4), np.uint8)
-    yy, xx = np.mgrid[0:64, 0:64]
-    d = np.sqrt((xx - 31.5) ** 2 + (yy - 31.5) ** 2) / 31.5
-    b[:, :, :3] = 255
-    b[:, :, 3] = (np.clip(1 - d, 0, 1) ** 0.7 * 255).astype(np.uint8)
-    save_tga(Image.fromarray(b, "RGBA"), "u_disc")
-    lines.append('    softdisc = "u_disc",')
+    for key, box, size in GUI_PIECES:
+        piece = resize(sheet.crop(box), size)
+        save_tga(bleed(piece, 2), key)
+        lines.append('    %s = "%s",' % (key, key))
     return lines
+
+
+def pack_chest():
+    """The chest render sits on an opaque black backdrop: remove the connected background."""
+    from PIL import ImageDraw
+    im = load("assets4/chest/_archive.png").convert("RGB")
+    mask = Image.new("L", im.size, 255)
+    work = im.copy()
+    key = (255, 0, 255)
+    w, h = im.size
+    for seed in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)):
+        if work.getpixel(seed) != key:
+            ImageDraw.floodfill(work, seed, key, thresh=26)
+    arr = np.array(work)
+    bg = (arr[:, :, 0] == 255) & (arr[:, :, 1] == 0) & (arr[:, :, 2] == 255)
+    out = np.dstack([np.array(im), np.where(bg, 0, 255).astype(np.uint8)])
+    cut = Image.fromarray(out, "RGBA")
+    cut = cut.crop(cut.getbbox())
+    side = max(cut.size)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.paste(cut, ((side - cut.size[0]) // 2, side - cut.size[1]))
+    save_tga(bleed(resize(sq, (128, 128)), 2), "obj_chest")
+    return '    chest = { file = "obj_chest" },'
 
 
 def pack_waygate():
@@ -316,8 +338,8 @@ def main():
         out.append(pack_particle(key, name, size))
     for key, path in GROUNDS:
         out.append(pack_ground(key, path))
-    out += make_generated()
-    out += ["}", "", "ns.ART.objects = {", pack_waygate(), "}", "",
+    out += pack_gui()
+    out += ["}", "", "ns.ART.objects = {", pack_waygate(), pack_chest(), "}", "",
             "function ns.ART.File(name)", '    return PATH .. name .. ".tga"', "end", ""]
     with open(LUA, "w", encoding="utf-8") as f:
         f.write("\n".join(out))

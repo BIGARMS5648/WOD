@@ -1,6 +1,6 @@
 -- Ashen Abyss: game state, player, combat, loot, quests and town services.
 local ADDON, ns = ...
-local floor, min, max, sqrt, abs = math.floor, math.min, math.max, math.sqrt, math.abs
+local floor, min, max, sqrt = math.floor, math.min, math.max, math.sqrt
 local T, Items, Map, rng = ns.T, ns.Items, ns.Map, ns.rng
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 

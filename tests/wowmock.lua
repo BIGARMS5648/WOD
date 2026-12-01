@@ -4,14 +4,10 @@ local M = { now = 0, created = 0, regions = {}, cursor = { x = 800, y = 450 }, s
 
 local LAYERS = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4, HIGHLIGHT = 5 }
 
+-- Widgets are plain tables whose methods come from a metatable, as in the real client:
+-- reading a missing field gives nil, calling a method that does not exist raises an error.
 local function strict(name, methods)
-    return {
-        __index = function(_, k)
-            local v = methods[k]
-            if v == nil then error("unknown method '" .. tostring(k) .. "' on " .. name, 2) end
-            return v
-        end,
-    }
+    return { __index = methods }
 end
 
 ---------------------------------------------------------------------------

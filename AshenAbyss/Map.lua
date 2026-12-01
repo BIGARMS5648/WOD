@@ -644,24 +644,23 @@ local function distanceField(m, sx, sy)
 end
 
 local function buildTown(act, rng)
-    local m = Map.New(28, 22)
+    local m = Map.New(28, 20)
     m.isTown = true
-    carveRect(m, 4, 4, 20, 14)
-    -- Buildings in the corners and a small well in the middle.
-    for _, b in ipairs({ { 4, 4, 5, 3 }, { 19, 4, 5, 3 }, { 4, 15, 4, 3 }, { 20, 15, 4, 3 } }) do
+    carveRect(m, 5, 4, 18, 12)
+    -- Buildings in the corners frame a small square.
+    for _, b in ipairs({ { 5, 4, 4, 3 }, { 19, 4, 4, 3 }, { 5, 13, 3, 3 }, { 20, 13, 3, 3 } }) do
         for y = b[2], b[2] + b[4] - 1 do
             for x = b[1], b[1] + b[3] - 1 do m:set(x, y, WALL) end
         end
     end
-    m:set(13, 10, PIT); m:set(14, 10, PIT); m:set(13, 11, PIT); m:set(14, 11, PIT)
-    m.spawn = { x = 14.0, y = 14.5 }
+    m.spawn = { x = 14.0, y = 11.5 }
     m.objects = {
-        { kind = "npc_quest", x = 9.5, y = 8.5, name = act.questNpc, sprite = "npc_quest" },
-        { kind = "npc_vendor", x = 18.5, y = 8.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 14.0, y = 6.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "exit", x = 14.0, y = 17.2, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        { kind = "npc_quest", x = 10.5, y = 8.5, name = act.questNpc, sprite = "npc_quest" },
+        { kind = "npc_vendor", x = 17.5, y = 8.5, name = act.vendorNpc, sprite = "npc_vendor" },
+        { kind = "waygate", x = 14.0, y = 6.6, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+        { kind = "exit", x = 14.0, y = 14.6, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
     }
-    m.portalSpot = { x = 11.0, y = 14.5 }
+    m.portalSpot = { x = 11.0, y = 11.8 }
     m:revealAll()
     return m
 end

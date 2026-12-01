@@ -80,13 +80,17 @@ ns.ART.tex = {
     g_slab = "g_slab",
     g_rocks = "g_rocks",
     g_strata = "g_strata",
-    shadow = "u_shadow",
-    vignette = "u_vignette",
-    softdisc = "u_disc",
+    ui_panel = "ui_panel",
+    ui_slot = "ui_slot",
+    ui_button = "ui_button",
+    ui_button_off = "ui_button_off",
+    ui_check_off = "ui_check_off",
+    ui_check_on = "ui_check_on",
 }
 
 ns.ART.objects = {
     waygate = { file = "obj_waygate", frames = 5, fh = 128, H = 1024 },
+    chest = { file = "obj_chest" },
 }
 
 function ns.ART.File(name)

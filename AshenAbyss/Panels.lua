@@ -18,16 +18,15 @@ local function makePanel(name, w, h, title)
     p:SetSize(w, h)
     p:SetFrameLevel(UI.overlay:GetFrameLevel() + 10)
     p:EnableMouse(true)
-    p.bg = UI.Solid(p, "BACKGROUND", 0.07, 0.06, 0.05, 0.96)
-    p.bg:SetAllPoints()
-    UI.Border(p, 0.55, 0.45, 0.28, 1, 2)
+    p.skin = UI.NineSlice(p, "ui_panel", 16, "BACKGROUND")
+    p.skin.mid:SetVertexColor(0.36, 0.36, 0.36, 1)
     p.title = UI.Font(p, 14)
     p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -10)
     p.title:SetText(title)
     p.title:SetTextColor(1, 0.82, 0.4)
-    local close = UI.Button(p, 20, 20, "X", function() UI:HidePanel(name) end)
+    local close = UI.Button(p, 30, 20, "X", function() UI:HidePanel(name) end)
     close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, -6)
-    p.name, p.w, p.h = name, w, h
+    p.panelName, p.baseW, p.baseH = name, w, h
     p:Hide()
     UI.panels[name] = p
     return p
@@ -36,7 +35,7 @@ end
 function UI:LayoutPanels()
     if not self.vh then return end
     for name, p in pairs(self.panels) do
-        local scale = min(1, (self.vh - 16) / p.h, (self.vw - 16) / p.w)
+        local scale = min(1, (self.vh - 16) / p.baseH, (self.vw - 16) / p.baseW)
         if scale < 0.5 then scale = 0.5 end
         p:SetScale(scale)
         p:ClearAllPoints()
@@ -122,16 +121,15 @@ end
 local function itemCell(parent, size)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(size, size)
-    b.bg = UI.Solid(b, "BACKGROUND", 0, 0, 0, 0.85)
-    b.bg:SetAllPoints()
-    b.icon = UI.Icon(b, size - 4, "ARTWORK")
+    b.bg = UI.SlotBg(b)
+    b.icon = UI.Icon(b, size - 8, "ARTWORK")
     b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.edges = UI.Border(b, 0.3, 0.3, 0.3, 1)
     b.mark = UI.Font(b, 12)
     b.mark:SetPoint("TOPRIGHT", b, "TOPRIGHT", -1, -1)
-    b.sub = UI.Font(b, 9)
-    b.sub:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, 2)
-    b.sub:SetTextColor(0.8, 0.8, 0.8)
+    b.subText = UI.Font(b, 9)
+    b.subText:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, 2)
+    b.subText:SetTextColor(0.8, 0.8, 0.8)
     b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.18)
     b.hl:SetAllPoints()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -144,10 +142,10 @@ local function itemCell(parent, size)
             self.icon:Show()
             local c = ns.RARITY[item.rarity].color
             if item.rarity ~= 1 then r, g, bl = c[1], c[2], c[3] end
-            self.sub:SetText("")
+            self.subText:SetText("")
         else
             self.icon:Hide()
-            self.sub:SetText(placeholder or "")
+            self.subText:SetText(placeholder or "")
         end
         for _, e in ipairs(self.edges) do e:SetVertexColor(r, g, bl, 1) end
         self.mark:SetText(mark or "")
@@ -181,14 +179,16 @@ end
 local function checkBox(parent, label, get, set, tip)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(260, 20)
-    b.box = UI.Solid(b, "BACKGROUND", 0, 0, 0, 0.9)
-    b.box:SetSize(16, 16)
+    b.box = b:CreateTexture(nil, "BACKGROUND")
+    b.box:SetTexture(UI.File("ui_check_off"))
+    b.box:SetSize(18, 18)
     b.box:SetPoint("LEFT", b, "LEFT", 0, 0)
-    b.tick = UI.Solid(b, "ARTWORK", 0.3, 1, 0.3, 1)
-    b.tick:SetSize(10, 10)
-    b.tick:SetPoint("CENTER", b.box, "CENTER", 0, 0)
+    b.tick = b:CreateTexture(nil, "ARTWORK")
+    b.tick:SetTexture(UI.File("ui_check_on"))
+    b.tick:SetSize(20, 20)
+    b.tick:SetPoint("CENTER", b.box, "CENTER", 1, 1)
     b.label = UI.Font(b, 12)
-    b.label:SetPoint("LEFT", b, "LEFT", 22, 0)
+    b.label:SetPoint("LEFT", b, "LEFT", 26, 0)
     b.label:SetText(label)
     b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.08)
     b.hl:SetAllPoints()
@@ -381,8 +381,8 @@ local function buildSkills()
         row.bg:SetAllPoints()
         row.icon = UI.Icon(row, 44, "ARTWORK")
         row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
-        row.name = UI.Font(row, 13)
-        row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -8)
+        row.nameText = UI.Font(row, 13)
+        row.nameText:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -8)
         row.info = UI.Font(row, 11, "OVERLAY", "")
         row.info:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -28)
         row.info:SetTextColor(0.8, 0.8, 0.8)
@@ -415,8 +415,8 @@ local function buildSkills()
             local rank = char.skills[id] or 0
             local locked = char.level < s.req
             row.icon:SetVertexColor(locked and 0.3 or 1, locked and 0.3 or 1, locked and 0.3 or 1)
-            row.name:SetText(T(s.name) .. ((s.kind == "passive") and tr("  (지속)", "  (passive)") or ""))
-            row.name:SetTextColor(rank > 0 and 1 or 0.6, rank > 0 and 0.85 or 0.6, rank > 0 and 0.4 or 0.6)
+            row.nameText:SetText(T(s.name) .. ((s.kind == "passive") and tr("  (지속)", "  (passive)") or ""))
+            row.nameText:SetTextColor(rank > 0 and 1 or 0.6, rank > 0 and 0.85 or 0.6, rank > 0 and 0.4 or 0.6)
             if locked then
                 row.info:SetText(tr("필요 레벨 ", "Requires level ") .. s.req)
             else
@@ -442,9 +442,8 @@ function UI:OpenSlotPicker(index, anchor)
         self.picker = pk
         pk:SetFrameLevel(self.overlay:GetFrameLevel() + 20)
         pk:EnableMouse(true)
-        pk.bg = UI.Solid(pk, "BACKGROUND", 0.05, 0.05, 0.05, 0.97)
-        pk.bg:SetAllPoints()
-        UI.Border(pk, 0.55, 0.45, 0.28, 1)
+        pk.skin = UI.NineSlice(pk, "ui_panel", 10, "BACKGROUND")
+        pk.skin.mid:SetVertexColor(0.3, 0.3, 0.3, 1)
         pk.btns = {}
         for i = 1, 8 do
             local b = CreateFrame("Button", nil, pk)
@@ -529,8 +528,8 @@ local function buildQuests()
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -64 - (i - 1) * 94)
         b.bg = UI.Solid(b, "BACKGROUND", 1, 1, 1, 0.04)
         b.bg:SetAllPoints()
-        b.name = UI.Font(b, 13)
-        b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -6)
+        b.nameText = UI.Font(b, 13)
+        b.nameText:SetPoint("TOPLEFT", b, "TOPLEFT", 8, -6)
         b.state = UI.Font(b, 11)
         b.state:SetPoint("TOPRIGHT", b, "TOPRIGHT", -8, -7)
         b.desc = UI.Font(b, 11, "OVERLAY", "")
@@ -562,8 +561,8 @@ local function buildQuests()
             b.q = q
             local s = G:QuestState(q.id)
             local st = STATE_TEXT[s]
-            b.name:SetText(T(q.name))
-            b.name:SetTextColor(st[3], st[4], st[5])
+            b.nameText:SetText(T(q.name))
+            b.nameText:SetTextColor(st[3], st[4], st[5])
             b.state:SetText(T(st))
             b.state:SetTextColor(st[3], st[4], st[5])
             local desc = T(q.desc)
@@ -695,7 +694,7 @@ local function buildWaygate()
         for d = 1, 3 do
             local b = self.diff[d]
             UI.SetDisabled(b, d > char.maxDiff)
-            b.bg:SetVertexColor((d == char.diff) and 0.35 or 0.15, (d == char.diff) and 0.25 or 0.13, 0.11, 0.96)
+            if d == char.diff then UI.TintButton(b, 1, 0.8, 0.45) else UI.TintButton(b, 1, 1, 1) end
         end
         for a, act in ipairs(ns.ACTS) do
             local blk = self.acts[a]
@@ -791,10 +790,10 @@ end
 ---------------------------------------------------------------------------
 local function buildStart()
     local p = makePanel("start", 620, 430, tr("잿빛 심연", "Ashen Abyss"))
-    p.sub = UI.Font(p, 12, "OVERLAY", "")
-    p.sub:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
-    p.sub:SetTextColor(0.8, 0.75, 0.65)
-    p.sub:SetText(tr("태양이 꺼진 세계. 등불지기가 되어 네 개의 땅을 지나 일식의 군주를 쓰러뜨리세요.",
+    p.subtitle = UI.Font(p, 12, "OVERLAY", "")
+    p.subtitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
+    p.subtitle:SetTextColor(0.8, 0.75, 0.65)
+    p.subtitle:SetText(tr("태양이 꺼진 세계. 등불지기가 되어 네 개의 땅을 지나 일식의 군주를 쓰러뜨리세요.",
         "The sun has gone out. Carry the lantern across four lands and bring down the Lord of the Eclipse."))
     p.slots = {}
     for i = 1, 4 do
@@ -845,9 +844,9 @@ local function buildStart()
         card.icon = UI.Icon(card, 40, "ARTWORK")
         card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
         card.icon:SetTexture(ICONS .. cls.icon)
-        card.name = UI.Font(card, 14)
-        card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 56, -18)
-        card.name:SetText(T(cls.name))
+        card.title = UI.Font(card, 14)
+        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 56, -18)
+        card.title:SetText(T(cls.name))
         card.desc = UI.Font(card, 11, "OVERLAY", "")
         card.desc:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -56)
         card.desc:SetWidth(176)

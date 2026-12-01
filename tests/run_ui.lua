@@ -141,7 +141,7 @@ UI.frame:SetSize(760, 540)
 UI.frame:GetScript("OnSizeChanged")(UI.frame, 760, 540)
 grip:GetScript("OnMouseUp")(grip, "LeftButton")
 frames(30)
-assert(math.abs(UI.vw - (760 - 6)) < 1, "viewport should follow the window width")
+assert(math.abs(UI.vw - (760 - 18)) < 1, "viewport should follow the window width")
 for _, name in ipairs({ "char", "inv" }) do UI:ShowPanel(name) end
 frames(20)
 shot("10_small")

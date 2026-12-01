@@ -1,9 +1,9 @@
 -- Ashen Abyss: auto-play. Fights, loots, sells junk, runs quests and advances acts by itself.
 local ADDON, ns = ...
 local G = ns.Game
-local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
+local floor, max, sqrt, abs, cos, sin = math.floor, math.max, math.sqrt, math.abs, math.cos, math.sin
 local rng, T, Items = ns.rng, ns.T, ns.Items
-local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
+local CLASSES = ns.CLASSES
 
 local Bot = {
     enabled = false, status = "", t = 0, blacklist = {}, kiteCd = 0, resume = false,
