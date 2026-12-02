@@ -646,6 +646,12 @@ function G:UpdateAllies(dt)
         local s = a.skill
         a.animT = a.animT + dt
         a.next = a.next - dt
+        if a.hire then
+            -- The hireling mends slowly (a hundredth of its life a second, more with gear that heals).
+            local mc, ms = self:Merc(), self:MercStats()
+            if mc and ms then mc.life = min(ms.maxLife, (mc.life or ms.maxLife) + (ms.maxLife * 0.01 + ms.lifeRegen) * dt) end
+            if a.hitFlash and a.hitFlash > 0 then a.hitFlash = a.hitFlash - dt end
+        end
         if (a.untilT and self.time >= a.untilT) or p.dead then
             self:Fx({ type = "burst", key = "void_burst", x = a.x, y = a.y, lift = 0.4, size = 1.8, color = a.tint })
             table.remove(list, i)
@@ -686,9 +692,9 @@ function G:UpdateAllies(dt)
                     a.stuck = 0
                     a.fx, a.fy = dx / max(d, 0.01), dy / max(d, 0.01)
                     if a.next <= 0 then
-                        a.next = s.rate / haste
+                        a.next = (a.hire and self:MercStats().rate or s.rate) / haste
                         a.anim, a.animT = "attack", 0
-                        local pkt = self:SkillPacket(s, a.rank)
+                        local pkt = a.hire and self:MercPacket(s) or self:SkillPacket(s, a.rank)
                         for _, k in ipairs({ "phys", "fire", "cold", "light", "poison", "bleed" }) do
                             if pkt[k] then pkt[k] = pkt[k] * (1 + st.minionPct / 100) end
                         end
@@ -705,7 +711,12 @@ function G:UpdateAllies(dt)
                                 pkt.stun = max(pkt.stun or 0, 0.7)
                                 tgt.heldT = self.time + 2.6
                             end
-                            self:Hit(p, tgt, pkt)
+                            local dealt = self:Hit(p, tgt, pkt)
+                            -- A hireling's gear may leech life from what it strikes.
+                            if a.hire and dealt and dealt > 0 then
+                                local mc, ms = self:Merc(), self:MercStats()
+                                if ms.leech > 0 then mc.life = min(ms.maxLife, mc.life + dealt * ms.leech / 100) end
+                            end
                             self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.4 })
                             if s.splash then
                                 local side = scaled(pkt, 0.6)

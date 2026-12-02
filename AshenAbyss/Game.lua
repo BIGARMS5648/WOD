@@ -909,6 +909,12 @@ function G:UsePotion(kind)
     if kind == "life" then
         if p.life >= p.st.maxLife then return false end
         p.life = min(p.st.maxLife, p.life + p.st.maxLife * 0.45 * (1 + p.st.potionPct / 100))
+        -- The hireling at the hero's side drinks with them (Diablo II's potion fed to the mercenary).
+        local mc = self:Merc()
+        if mc and not mc.dead and self:MercAlly() then
+            local ms = self:MercStats()
+            mc.life = min(ms.maxLife, (mc.life or ms.maxLife) + ms.maxLife * 0.35)
+        end
         self:Fx({ type = "burst", key = "blood", x = p.x, y = p.y, lift = 0.6, size = 1.6, color = { 1, 0.3, 0.3 } })
     else
         if p.mana >= p.st.maxMana then return false end
@@ -1534,6 +1540,7 @@ function G:GainXp(n)
         return
     end
     char.xp = char.xp + floor(n)
+    self:MercXp(n)
     while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
         char.xp = char.xp - ns.XpForLevel(char.level)
         char.level = char.level + 1
@@ -2121,6 +2128,8 @@ end
 function G:EnsureHire()
     local def = self.char.hire and ns.HIRE_BY_ID[self.char.hire]
     if not def or self.player.dead then return end
+    local mc = self:Merc()
+    if mc and mc.dead then return end
     for _, a in ipairs(self.allies) do
         if a.hire then return end
     end
@@ -2130,6 +2139,196 @@ function G:EnsureHire()
         sprite = def.sprite, tint = def.tint, alpha = 1, scale = def.scale or 1,
         face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.5,
     }
+end
+
+---------------------------------------------------------------------------
+-- The hireling as a mercenary (see ns.HIRELINGS).
+---------------------------------------------------------------------------
+function G:Merc()
+    local c = self.char
+    return c and c.hire and c.merc or nil
+end
+
+-- The hireling standing in the world, if any.
+function G:MercAlly()
+    for _, a in ipairs(self.allies or {}) do
+        if a.hire then return a end
+    end
+    return nil
+end
+
+local function mercXpNeed(l) return floor(ns.XpForLevel(l) * 0.6) end
+
+-- Which of the hireling's slots an item would go into (nil if it cannot use it).
+function G:MercSlotFor(item)
+    local def = ns.HIRE_BY_ID[self.char.hire or ""]
+    if not def or not item or item.unid then return nil end
+    local b = ns.BASES[item.base]
+    if b.slot == "weapon" then return def.weapons[item.base] and "weapon" or nil end
+    if b.slot == "helm" or b.slot == "chest" then return b.slot end
+    return nil
+end
+
+-- The hireling's own numbers: its level and what it wears (an item above its level does nothing).
+function G:MercStats(equip)
+    local mc = self:Merc()
+    local def = mc and ns.HIRE_BY_ID[self.char.hire]
+    if not def then return nil end
+    if not equip and self.mercSt then return self.mercSt end
+    local L = mc.level
+    local a = {}
+    for _, slot in ipairs(ns.MERC_SLOTS) do
+        local it = (equip or mc.equip)[slot]
+        if it and L >= Items.ReqLevel(it) then
+            for k, v in pairs(Items.Stats(it)) do
+                if type(v) == "number" then a[k] = (a[k] or 0) + v end
+            end
+        end
+    end
+    local st = { level = L }
+    st.maxLife = floor((50 + 14 * L + 0.25 * L * L) * def.life * (1 + (a.lifePct or 0) / 100) + (a.life or 0) + (a.vigor or 0) * 2)
+    st.armor = floor(((a.armor or 0) + 4 * L) * (1 + (a.armorPct or 0) / 100))
+    local all = (def.res or 0) + (a.resAll or 0)
+    st.res = { fire = min(75, all + (a.resFire or 0)), cold = min(75, all + (a.resCold or 0)),
+               light = min(75, all + (a.resLight or 0)), poison = min(75, all + (a.resPoison or 0)) }
+    local bare = ns.WeaponDamage(L) * 0.55
+    local flat = a.flatDmg or 0
+    st.dmgMin, st.dmgMax = (a.wMin or bare * 0.75) + flat, (a.wMax or bare * 1.25) + flat
+    st.dmgPct = a.dmgPct or 0
+    st.rate = def.rate * (a.wSpeed or 1) / (1 + min(75, a.haste or 0) / 100)
+    st.adds = { fire = a.addFire or 0, cold = a.addCold or 0, light = a.addLight or 0, poison = a.addPoison or 0 }
+    st.leech = min(15, a.leech or 0)
+    st.lifeRegen = a.lifeRegen or 0
+    st.acc = 60 + 12 * L + (a.acc or 0)
+    st.crit = 5 + (a.crit or 0)
+    if not equip then self.mercSt = st end
+    return st
+end
+
+-- One number to compare the hireling's gear by: damage per second times the root of what it can take.
+function G:MercPower(st)
+    st = st or self:MercStats()
+    if not st then return 0 end
+    local adds = st.adds.fire + st.adds.cold + st.adds.light + st.adds.poison * 0.5
+    local dps = ((st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100) + adds) / st.rate
+    local res = (st.res.fire + st.res.cold + st.res.light + st.res.poison) / 4
+    local ehp = st.maxLife * (1 + st.armor / (st.armor + 60 + 25 * st.level)) / (1 - res / 150)
+    return dps * sqrt(ehp)
+end
+
+-- A blow the hireling deals.
+function G:MercPacket(def)
+    local mc = self:Merc()
+    local st = self:MercStats()
+    local base = rng:range(st.dmgMin, st.dmgMax) * def.power * (1 + st.dmgPct / 100)
+    local pkt = { acc = st.acc, crit = st.crit, critMult = 1.75, level = mc.level }
+    local el = def.element or "phys"
+    pkt[el] = (pkt[el] or 0) + base
+    for k, v in pairs(st.adds) do
+        if v > 0 then pkt[k] = (pkt[k] or 0) + v end
+    end
+    if def.chill then pkt.chill = def.chill end
+    return pkt
+end
+
+-- A blow that reaches the hireling: its armor and resistances take their share, and it may fall.
+function G:HitMerc(src, pkt)
+    local mc, a = self:Merc(), self:MercAlly()
+    if not mc or mc.dead or not a then return 0 end
+    local st = self:MercStats()
+    -- As the hero would: some blows miss.
+    if pkt.attack and rng:chance(0.2) then return 0 end
+    local total = 0
+    if pkt.phys then total = total + pkt.phys * (1 - self:ArmorReduction(st.armor, pkt.level or 1)) end
+    for _, el in ipairs({ "fire", "cold", "light" }) do
+        if pkt[el] then total = total + pkt[el] * (1 - st.res[el] / 100) end
+    end
+    if pkt.poison then total = total + pkt.poison * 0.6 * (1 - st.res.poison / 100) end
+    mc.life = min(st.maxLife, mc.life or st.maxLife) - total
+    a.hitFlash = 0.15
+    if mc.life <= 0 then
+        mc.life, mc.dead = 0, true
+        for i = #self.allies, 1, -1 do
+            if self.allies[i].hire then table.remove(self.allies, i) end
+        end
+        self:Fx({ type = "burst", key = "blood", x = a.x, y = a.y, lift = 0.5, size = 2.2 })
+        self:Sound("die_beast")
+        self:Log(T(ns.HIRE_BY_ID[self.char.hire].name) .. ns.tr("이(가) 쓰러졌습니다. 상인이 되살려 줍니다.",
+            " has fallen. The merchant can bring them back."), 1, 0.45, 0.35)
+    end
+    self.dirty.hud = true
+    return total
+end
+
+-- The hireling learns from the hero's kills (but never outgrows the hero).
+function G:MercXp(n)
+    local mc = self:Merc()
+    if not mc or mc.dead then return end
+    mc.xp = (mc.xp or 0) + floor(n * 0.6)
+    while mc.level < self.char.level and mc.xp >= mercXpNeed(mc.level) do
+        mc.xp = mc.xp - mercXpNeed(mc.level)
+        mc.level = mc.level + 1
+        self.mercSt = nil
+        mc.life = self:MercStats().maxLife
+        self:Log(T(ns.HIRE_BY_ID[self.char.hire].name) .. ns.tr(" 레벨 ", " reached level ") .. mc.level, 0.6, 0.9, 1)
+    end
+    if mc.level >= self.char.level then mc.xp = min(mc.xp, mercXpNeed(mc.level) - 1) end
+end
+G.MercXpNeed = function(_, l) return mercXpNeed(l) end
+
+-- Puts a carried item on the hireling (what it wore goes to the bags).
+function G:MercEquip(index)
+    local char, mc = self.char, self:Merc()
+    local item = char.inv[index]
+    local slot = item and self:MercSlotFor(item)
+    if not mc or not slot then return false end
+    if mc.level < Items.ReqLevel(item) then
+        self:Log(ns.tr("용병의 레벨이 모자랍니다: ", "The hireling's level is too low: ") .. Items.ReqLevel(item), 1, 0.4, 0.4)
+        return false
+    end
+    table.remove(char.inv, index)
+    local old = mc.equip[slot]
+    mc.equip[slot] = item
+    if old then char.inv[#char.inv + 1] = old end
+    self.mercSt = nil
+    self:Sound("pick")
+    self.dirty.inv, self.dirty.hud = true, true
+    return true
+end
+
+function G:MercUnequip(slot)
+    local char, mc = self.char, self:Merc()
+    if not mc or not mc.equip[slot] or #char.inv >= ns.INV_SIZE then return false end
+    char.inv[#char.inv + 1] = mc.equip[slot]
+    mc.equip[slot] = nil
+    self.mercSt = nil
+    self.dirty.inv, self.dirty.hud = true, true
+    return true
+end
+
+-- Bringing a fallen hireling back, at the merchant.
+function G:ReviveCost()
+    return floor(self:HireCost() * 0.6)
+end
+
+function G:ReviveMerc()
+    local char, mc = self.char, self:Merc()
+    if not mc or not mc.dead or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    local cost = self:ReviveCost()
+    if char.gold < cost then
+        self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
+        return false
+    end
+    char.gold = char.gold - cost
+    char.goldSpent = (char.goldSpent or 0) + cost
+    mc.dead = false
+    self.mercSt = nil
+    mc.life = self:MercStats().maxLife
+    self:EnsureHire()
+    self:Sound("buff")
+    self:Log(T(ns.HIRE_BY_ID[char.hire].name) .. ns.tr("이(가) 다시 곁에 섰습니다.", " stands at your side again."), 0.6, 0.9, 1)
+    self.dirty.hud, self.dirty.vendor = true, true
+    return true
 end
 
 -- Hires one of the three at the merchant. Whoever was hired before leaves.
@@ -2143,7 +2342,22 @@ function G:Hire(id)
         return false
     end
     char.gold = char.gold - cost
+    -- What the last one wore comes back to the bags (or the ground, when they are full).
+    local old = char.merc
+    if old and old.equip then
+        for _, slot in ipairs(ns.MERC_SLOTS) do
+            local it = old.equip[slot]
+            if it then
+                if #char.inv < ns.INV_SIZE then char.inv[#char.inv + 1] = it
+                else self:SpawnDrop(self.player.x, self.player.y, { item = it }) end
+            end
+        end
+    end
     char.hire = id
+    -- A new hand comes at about the hero's level.
+    char.merc = { level = max(1, char.level - 2), xp = 0, equip = {} }
+    self.mercSt = nil
+    char.merc.life = self:MercStats().maxLife
     for i = #self.allies, 1, -1 do
         if self.allies[i].hire then table.remove(self.allies, i) end
     end
@@ -2661,6 +2875,8 @@ end
 -- Repairs anything missing from an older save.
 function G:Sanitize(c)
     if c.hire and not ns.HIRE_BY_ID[c.hire] then c.hire = nil end
+    -- Hirelings from before they had levels and gear of their own.
+    if c.hire and not c.merc then c.merc = { level = max(1, (c.level or 1) - 2), xp = 0, equip = {} } end
     c.stones = c.stones or {}
     c.respec = c.respec or 1
     c.seals = c.seals or {}

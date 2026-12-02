@@ -466,20 +466,25 @@ ns.SHRINE_BY_ID = {}
 for _, sh in ipairs(ns.SHRINES) do ns.SHRINE_BY_ID[sh.id] = sh end
 
 ---------------------------------------------------------------------------
--- Hirelings: one sword for hire fights at the hero's side for good (until another is hired).
--- What they deal follows the hero's own weapon, so they stay useful at every level.
+-- Hirelings, as Diablo II's mercenaries: one fights at the hero's side for good (until another is
+-- hired). It has levels of its own (it learns from the hero's kills, never past the hero), wears a
+-- weapon of its kind, a helm and armor of its own, and loses life to the blows that reach it; when
+-- it falls, the merchant brings it back for gold. power multiplies its weapon's damage (without a
+-- weapon it fights with a level's worth of bare skill); life multiplies the life of its level; res
+-- is its own resistance to every element; icon is its picture on the bar.
 ---------------------------------------------------------------------------
 ns.HIRELINGS = {
     { id = "archer", name = { "궁수", "Archer" }, desc = { "멀리서 활을 쏩니다.", "Shoots from afar." },
-      sprite = "hero_stalker", tint = { 0.95, 0.85, 0.7 }, scale = 0.95, ranged = true, reach = 7.5, rate = 0.9, power = 0.28,
-      fx = "arrow", element = "phys", speed = 5.6 },
+      sprite = "hero_stalker", tint = { 0.95, 0.85, 0.7 }, scale = 0.95, ranged = true, reach = 7.5, rate = 0.9, power = 1.0,
+      fx = "arrow", element = "phys", speed = 5.6, life = 0.9, res = 10, weapons = { bow = true }, icon = "class_stalker" },
     { id = "guard", name = { "방패병", "Shieldbearer" }, desc = { "앞에 서서 적을 붙잡고 주변까지 벱니다.", "Stands in front, holds foes and cuts those beside them." },
-      sprite = "hero_vanguard", tint = { 0.85, 0.9, 1 }, scale = 0.95, reach = 1.7, rate = 1.0, power = 0.32, splash = 1.4,
-      element = "phys", speed = 5.6 },
+      sprite = "hero_vanguard", tint = { 0.85, 0.9, 1 }, scale = 0.95, reach = 1.7, rate = 1.0, power = 1.1, splash = 1.4,
+      element = "phys", speed = 5.6, life = 1.35, res = 25, weapons = { sword = true, axe2h = true, mace = true }, icon = "class_vanguard" },
     { id = "mystic", name = { "서리 술사", "Frost Mystic" }, desc = { "냉기 화살로 적을 느리게 합니다.", "Slows foes with bolts of frost." },
-      sprite = "hero_ember", tint = { 0.8, 0.9, 1 }, scale = 0.95, ranged = true, reach = 7.5, rate = 1.2, power = 0.26,
-      fx = "ice", element = "cold", chill = 1.5, speed = 5.4 },
+      sprite = "hero_ember", tint = { 0.8, 0.9, 1 }, scale = 0.95, ranged = true, reach = 7.5, rate = 1.2, power = 0.9,
+      fx = "ice", element = "cold", chill = 1.5, speed = 5.4, life = 0.8, res = 15, weapons = { staff = true, wand = true }, icon = "class_ember" },
 }
+ns.MERC_SLOTS = { "weapon", "helm", "chest" }
 ns.HIRE_BY_ID = {}
 for _, h in ipairs(ns.HIRELINGS) do
     h.kind = "minion"

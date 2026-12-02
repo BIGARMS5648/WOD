@@ -1573,7 +1573,16 @@ function UI:Render(dt)
             -- hero's side stands in the dark like the rest of the world.
             local qr, qg, qb = self:LightAt(a.x, a.y)
             qr, qg, qb = qr * HERO_LIT, qg * HERO_LIT, qb * HERO_LIT
-            self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale, c[1] * qr, c[2] * qg, c[3] * qb, a.alpha)
+            local flash = (a.hitFlash or 0) > 0 and 1.3 or 1
+            local _, _, sh = self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale,
+                min(1, c[1] * qr * flash), c[2] * qg, c[3] * qb, a.alpha)
+            -- The hireling's life, a green bar over its head when it has been hurt.
+            local mc = a.hire and G:Merc()
+            if mc and sh then
+                local ms = G:MercStats()
+                local frac = (mc.life or ms.maxLife) / ms.maxLife
+                if frac < 0.999 then self:DrawBar(a.x, a.y, (sh / U) * 0.78, 40, 4, frac, 0.25, 0.85, 0.3) end
+            end
         end
     end
 
@@ -1837,6 +1846,29 @@ function UI:CreateOverlay()
     o.zone:SetJustifyH("LEFT")
     o.status = UI.Font(o, 12)
     o.status:SetPoint("TOPLEFT", o.zone, "BOTTOMLEFT", 0, -4)
+    -- The hireling's picture under the top-left lines, its life beneath (Diablo II's mercenary
+    -- portrait); a click opens its panel (O).
+    o.merc = UI.Socket(o, 40)
+    o.merc:SetPoint("TOPLEFT", o.status, "BOTTOMLEFT", -2, -8)
+    o.merc.lifeBg = UI.Solid(o.merc, "OVERLAY", 0, 0, 0, 0.85)
+    o.merc.lifeBg:SetPoint("TOPLEFT", o.merc, "BOTTOMLEFT", 3, -1)
+    o.merc.lifeBg:SetSize(34, 5)
+    o.merc.life = UI.Solid(o.merc, "OVERLAY", 0.25, 0.85, 0.3, 1)
+    o.merc.life:SetPoint("TOPLEFT", o.merc.lifeBg, "TOPLEFT", 1, -1)
+    o.merc.life:SetSize(32, 3)
+    o.merc:RegisterForClicks("LeftButtonUp")
+    o.merc:SetScript("OnClick", function() UI:TogglePanel("merc") end)
+    o.merc:SetScript("OnEnter", function(self2)
+        local mc, def = G:Merc(), G.char and G.char.hire and ns.HIRE_BY_ID[G.char.hire]
+        if not mc or not def then return end
+        local ms = G:MercStats()
+        UI.ShowTip(self2, { { T(def.name) .. ns.tr("  레벨 ", "  level ") .. mc.level, 0.6, 0.9, 1 },
+            mc.dead and { ns.tr("쓰러짐: 상인에게서 되살릴 수 있습니다", "Fallen: the merchant can bring them back"), 1, 0.45, 0.35 }
+                or { ns.tr("생명력 ", "Life ") .. floor(mc.life or ms.maxLife) .. " / " .. ms.maxLife },
+            { ns.tr("클릭: 용병 창 (O)", "Click: hireling panel (O)"), 0.6, 0.6, 0.6 } }, "ANCHOR_RIGHT")
+    end)
+    o.merc:SetScript("OnLeave", UI.HideTip)
+    o.merc:Hide()
     o.status:SetTextColor(0.5, 1, 0.5)
     o.status:SetJustifyH("LEFT")
     -- Both wrap within the room left of the target bar, so a long line never runs under it.
@@ -2123,6 +2155,22 @@ function UI:UpdateOverlay(dt)
             else
                 fs:SetText("")
             end
+        end
+    end
+
+    -- The hireling's portrait.
+    do
+        local mc, def = G:Merc(), G.char.hire and ns.HIRE_BY_ID[G.char.hire]
+        if mc and def then
+            if o.merc.icon.key ~= def.icon then o.merc.icon.key = def.icon; UI.SetIcon(o.merc.icon, def.icon) end
+            o.merc:Show()
+            local ms = G:MercStats()
+            local frac = mc.dead and 0 or max(0, min(1, (mc.life or ms.maxLife) / ms.maxLife))
+            o.merc.life:SetWidth(max(1, 32 * frac))
+            if mc.dead then o.merc.icon:SetVertexColor(0.35, 0.2, 0.2) else o.merc.icon:SetVertexColor(1, 1, 1) end
+            if frac < 0.3 then o.merc.life:SetVertexColor(0.9, 0.25, 0.2) else o.merc.life:SetVertexColor(0.25, 0.85, 0.3) end
+        else
+            o.merc:Hide()
         end
     end
 
@@ -2685,7 +2733,7 @@ function UI:HeldInput(dt)
 end
 
 local KEY_SLOT = { Q = 3, W = 4, E = 5, R = 6 }
-local KEY_PANEL = { C = "char", I = "inv", B = "inv", K = "skills", J = "quests", L = "quests", H = "help", U = "forge" }
+local KEY_PANEL = { C = "char", I = "inv", B = "inv", K = "skills", J = "quests", L = "quests", H = "help", U = "forge", O = "merc" }
 
 function UI:OnKey(key)
     local handled = false

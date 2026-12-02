@@ -209,8 +209,29 @@ local function chase(self, m, dt, d)
     return true
 end
 
+-- The hireling, when it stands within a monster's reach and nearer than the hero.
+local function mercInReach(self, m, extra)
+    local a = self:MercAlly()
+    if not a then return nil end
+    local p = self.player
+    local ax, ay = a.x - m.x, a.y - m.y
+    local ar = m.r + a.r + extra
+    local d2 = ax * ax + ay * ay
+    if d2 > ar * ar then return nil end
+    local px, py = p.x - m.x, p.y - m.y
+    if d2 < px * px + py * py then return a end
+    return nil
+end
+
 local function meleeStrike(self, m)
     local p = self.player
+    -- The hireling, standing nearer, takes the blow.
+    local a = mercInReach(self, m, 1.0)
+    if a then
+        self:HitMerc(m, monsterPacket(m, 1, true))
+        self:Fx({ type = "claw", x = a.x, y = a.y, lift = 0.6 })
+        return
+    end
     local dx, dy = p.x - m.x, p.y - m.y
     local reach = m.r + p.r + 1.0
     if dx * dx + dy * dy <= reach * reach then
@@ -222,8 +243,10 @@ end
 local function aiMelee(self, m, dt, d)
     local p = self.player
     local reach = m.r + p.r + 0.4
-    if d <= reach then
-        faceTo(m, p.x, p.y)
+    -- A hireling in the way is fought where it stands.
+    local a = mercInReach(self, m, 0.4)
+    if d <= reach or a then
+        if a then faceTo(m, a.x, a.y) else faceTo(m, p.x, p.y) end
         if m.atkCd <= 0 then
             m.atkCd = m.atkTime
             setAnim(m, "attack"); m.animT = 0

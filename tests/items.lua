@@ -237,4 +237,38 @@ assert(host.stones and host.stones[1][1] == "jewel" and (Items.Stats(host)[key] 
 assert(Items.FreeSockets(host) == 0 and not Items.Inscription(host), "it fills the socket")
 char.inv = { Items.Generate(rng, 50, { base = "jewel" }) }
 assert(not G:Equip(1) and G:PowerWith(char.inv[1]) == 0, "a jewel is never worn")
+-- The hireling: hired at the merchant, dressed from the bags, struck down and brought back.
+G:EnterTown(1)
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x, o.y end end
+char.gold = 10 ^ 7
+char.inv = {}
+assert(G:Hire("guard") and G:Merc() and G:MercAlly(), "a guard is hired and stands by")
+local mc = G:Merc()
+mc.level = 30
+G.mercSt = nil
+local bare = G:MercStats()
+local blade = Items.Generate(rng, 30, { rarity = 1, base = "sword", ql = 30 })
+local mail = Items.Generate(rng, 30, { rarity = 1, base = "chest", ql = 30 })
+char.inv = { blade, mail, Items.Generate(rng, 30, { rarity = 1, base = "bow" }) }
+assert(not G:MercSlotFor(char.inv[3]), "a guard cannot use a bow")
+assert(G:MercEquip(1) and mc.equip.weapon == blade, "a sword goes on the guard")
+assert(G:MercEquip(1) and mc.equip.chest == mail and #char.inv == 1, "and armor")
+local dressed = G:MercStats()
+assert(dressed.armor > bare.armor and dressed.dmgMax > 0, "its gear counts")
+local life = mc.life
+G:HitMerc(nil, { phys = 10, level = 1 })
+assert(mc.life <= life, "blows take its life")
+G:HitMerc(nil, { phys = 1e9, level = 1 })
+assert(mc.dead and not G:MercAlly(), "it can fall")
+assert(G:ReviveMerc() and not mc.dead and G:MercAlly(), "the merchant brings it back")
+local lv = mc.level
+mc.level, mc.xp = 5, 0
+char.level = 60
+G:MercXp(1e7)
+assert(mc.level > 5 and mc.level <= char.level, "it learns from the hero's kills, never past the hero")
+assert(G:Hire("archer") and G:Merc().level == char.level - 2, "a new hand comes at about the hero's level")
+local back = 0
+for _, it in ipairs(char.inv) do if it == blade or it == mail then back = back + 1 end end
+assert(back == 2, "what the last one wore comes back to the bags")
+assert(lv)
 print("item rules ok")

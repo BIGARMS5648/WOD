@@ -147,6 +147,39 @@ function Bot:SpendPoints()
     end
 end
 
+-- Dresses the hireling from the bags: for each of its slots the carried item that raises its power
+-- the most (what it took off goes back to the bags).
+function Bot:MercGear()
+    local char, mc = G.char, G:Merc()
+    if not mc or mc.dead then return end
+    for _ = 1, 6 do
+        local cur = G:MercPower()
+        local bestI, bestPw = nil, cur * 1.03
+        for i, it in ipairs(char.inv) do
+            local slot = G:MercSlotFor(it)
+            if slot and mc.level >= ns.Items.ReqLevel(it) then
+                local eq = {}
+                for k, v in pairs(mc.equip) do eq[k] = v end
+                eq[slot] = it
+                local pw = G:MercPower(G:MercStats(eq))
+                if pw > bestPw then bestI, bestPw = i, pw end
+            end
+        end
+        if not bestI or not G:MercEquip(bestI) then break end
+    end
+end
+
+-- Whether an item would make the hireling stronger than it is.
+function Bot:MercWants(item)
+    local mc = G:Merc()
+    local slot = mc and not mc.dead and G:MercSlotFor(item)
+    if not slot or mc.level < ns.Items.ReqLevel(item) then return false end
+    local eq = {}
+    for k, v in pairs(mc.equip) do eq[k] = v end
+    eq[slot] = item
+    return G:MercPower(G:MercStats(eq)) > G:MercPower() * 1.03
+end
+
 function Bot:EquipUpgrades()
     local char = G.char
     for _ = 1, 12 do
@@ -755,11 +788,16 @@ function Bot:Town()
     local wantSpend = (o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil)
         or (o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2)
     local wantRepair = o.equip and G:RepairAllCost() > 0 and char.gold >= G:RepairAllCost()
-    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend or wantRepair) then
+    local mc = G:Merc()
+    local wantRevive = o.enhance and mc and mc.dead and char.gold >= G:ReviveCost()
+    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend or wantRepair or wantRevive) then
         local npc = G:FindObject("npc_vendor")
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
             if o.equip then self:EquipUpgrades() end
+            -- A fallen hireling first, then its gear, before anything is sold.
+            if o.enhance and mc and mc.dead then G:ReviveMerc() end
+            if o.equip then self:MercGear() end
             if o.sell then self:SellJunk() end
             -- Mend what is worn first: gear that breaks in the field does nothing.
             if o.equip then G:RepairAll() end

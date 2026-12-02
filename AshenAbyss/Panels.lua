@@ -5,7 +5,7 @@ local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local tr = ns.tr
 
-local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true, forge = true }
+local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true, forge = true, merc = true }
 local RIGHT = { inv = true, auto = true }
 UI.LEFT_PANELS, UI.RIGHT_PANELS = LEFT, RIGHT
 local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash", talk = "npc_quest" }
@@ -206,8 +206,15 @@ local function itemCell(parent, size)
             -- Broken gear, and gear the hero cannot use (class, level, might or agility), shows red,
             -- as in Diablo II.
             local char = G.char
-            local unusable = char and (not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item)
-                or not G:MeetsReq(item))
+            local unusable
+            if self.forMerc then
+                -- The hireling's own cells: only its level counts.
+                local mc = G:Merc()
+                unusable = mc and mc.level < Items.ReqLevel(item)
+            else
+                unusable = char and (not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item)
+                    or not G:MeetsReq(item))
+            end
             if Items.Broken(item) or unusable then self.icon:SetVertexColor(1, 0.3, 0.25) else self.icon:SetVertexColor(1, 1, 1) end
             ea = 1
             if item.rarity ~= 1 then r, g, bl = Items.Color(item) else r, g, bl = 0.45, 0.45, 0.45 end
@@ -572,6 +579,9 @@ local function buildInv()
             local forge = UI.panels.forge
             if forge:IsShown() and not (IsShiftKeyDown and IsShiftKeyDown()) then
                 forge:TakeItem(self.index)
+            elseif UI.panels.merc:IsShown() and G:MercSlotFor(self.item) and not (IsShiftKeyDown and IsShiftKeyDown()) then
+                G:MercEquip(self.index)
+                UI.panels.merc:Refresh()
             elseif IsShiftKeyDown and IsShiftKeyDown() then
                 G:DropItem(self.index)
             elseif button == "RightButton" and UI.panels.vault:IsShown() then
@@ -592,6 +602,8 @@ local function buildInv()
                 if forge:IsShown() then
                     hints[1] = forge.stonePick and tr("클릭: 고른 각인석을 소켓에 끼우기", "Click: set the picked stone into a socket")
                         or tr("클릭: 도가니에 넣기 / 빼기", "Click: put into / take out of the crucible")
+                elseif UI.panels.merc:IsShown() and G:MercSlotFor(self.item) then
+                    hints[1] = tr("클릭: 용병에게 입히기", "Click: put it on the hireling")
                 elseif UI.panels.vault:IsShown() then
                     hints[#hints + 1] = tr("우클릭: 보관함에 넣기", "Right-click: put in the stash")
                 elseif UI.panels.vendor:IsShown() then
@@ -649,6 +661,97 @@ local function buildInv()
         end
         self.figName:SetText(T(cls.name) .. "  " .. tr("레벨 ", "Lv ") .. char.level)
         self.figPower:SetText(tr("전투력 ", "Power ") .. ns.comma(floor(cur)))
+    end
+end
+
+---------------------------------------------------------------------------
+-- The hireling (O): its figure, the three things it wears, and its numbers, each in a field.
+---------------------------------------------------------------------------
+local MERC_DOLL = { weapon = { 0, 1 }, helm = { 0, 0 }, chest = { 1, 1 } }
+local function shown(region, on) if on then region:Show() else region:Hide() end end
+local function buildMerc()
+    local p = makePanel("merc", 336, 420, tr("용병", "Hireling"))
+    p.dollBox = CreateFrame("Frame", nil, p)
+    p.dollBox:SetSize(312, 170)
+    p.dollBox:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -36)
+    UI.Inset(p.dollBox)
+    p.figure = p.dollBox:CreateTexture(nil, "ARTWORK")
+    p.equip = {}
+    for _, slot in ipairs(ns.MERC_SLOTS) do
+        local c = itemCell(p, 46)
+        local at = MERC_DOLL[slot]
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 26 + at[1] * 51, -50 - at[2] * 51)
+        c:SetDoll(slot)
+        c.slot = slot
+        c.forMerc = true
+        c:SetScript("OnClick", function(self)
+            if self.item then G:MercUnequip(self.slot); p:Refresh(); if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end end
+        end)
+        c:SetScript("OnEnter", function(self)
+            if self.item then
+                itemTip(self, self.item, { tr("클릭: 벗겨서 가방으로", "Click: take it off into the bags") })
+            else
+                UI.ShowTip(self, { { T(ns.SLOT_NAMES[self.slot]), 0.8, 0.8, 0.8 },
+                    { tr("가방의 장비를 클릭하면 입힙니다.", "Click gear in the bags to put it on."), 0.6, 0.6, 0.6 } })
+            end
+        end)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.equip[slot] = c
+    end
+    p.name = UI.TitleFont(p.dollBox, 15)
+    p.name:SetPoint("TOP", p.dollBox, "BOTTOMLEFT", 238, 30)
+    p.name:SetTextColor(0.95, 0.8, 0.45)
+    -- Numbers, each in its own sunk field: caption left, value right.
+    p.rows = {}
+    local labels = { { "level", tr("레벨", "Level") }, { "xp", tr("경험치", "Experience") }, { "life", tr("생명력", "Life") },
+        { "dmg", tr("피해", "Damage") }, { "armor", tr("방어도", "Armor") }, { "res", tr("저항 (화·냉·번·독)", "Resist (F/C/L/P)") } }
+    for i, l in ipairs(labels) do
+        local f = CreateFrame("Frame", nil, p)
+        f:SetSize(312, 26)
+        f:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -212 - (i - 1) * 29)
+        UI.NineSlice(f, "ui_inset", 6, "BACKGROUND", 0.125)
+        local cap = UI.Font(f, 11)
+        cap:SetPoint("LEFT", f, "LEFT", 10, 0)
+        cap:SetWidth(180)
+        cap:SetJustifyH("LEFT")
+        cap:SetTextColor(0.93, 0.8, 0.5)
+        cap:SetText(l[2])
+        local val = UI.Font(f, 12)
+        val:SetPoint("RIGHT", f, "RIGHT", -10, 0)
+        p.rows[l[1]] = val
+    end
+    p.none = UI.Font(p.dollBox, 12)
+    p.none:SetPoint("CENTER", p.dollBox, "CENTER", 0, 0)
+    p.none:SetText(tr("상인에게서 용병을 고용할 수 있습니다.", "A hireling can be hired at the merchant."))
+
+    function p:Refresh()
+        local char, mc = G.char, G:Merc()
+        local def = char.hire and ns.HIRE_BY_ID[char.hire]
+        for _, slot in ipairs(ns.MERC_SLOTS) do
+            self.equip[slot]:SetItem(mc and mc.equip[slot] or nil, nil, T(ns.SLOT_NAMES[slot]))
+            shown(self.equip[slot], mc ~= nil)
+        end
+        shown(self.none, mc == nil)
+        shown(self.figure, mc ~= nil)
+        if not mc then
+            self.name:SetText("")
+            for _, v in pairs(self.rows) do v:SetText("") end
+            return
+        end
+        if self.figKey ~= def.sprite then
+            self.figKey = def.sprite
+            UI.PlaceFigure(self.figure, self.dollBox, def.sprite, 6, 0, 238, 58, 104)
+        end
+        self.figure:SetVertexColor(def.tint[1], def.tint[2], def.tint[3], mc.dead and 0.35 or 1)
+        local st = G:MercStats()
+        self.name:SetText(T(def.name) .. (mc.dead and tr("  (쓰러짐)", "  (fallen)") or ""))
+        self.rows.level:SetText(mc.level)
+        self.rows.xp:SetText(ns.comma(mc.xp or 0) .. " / " .. ns.comma(G:MercXpNeed(mc.level)))
+        self.rows.life:SetText(floor(mc.dead and 0 or (mc.life or st.maxLife)) .. " / " .. st.maxLife)
+        self.rows.dmg:SetText(floor(st.dmgMin * def.power * (1 + st.dmgPct / 100)) .. " - "
+            .. floor(st.dmgMax * def.power * (1 + st.dmgPct / 100)))
+        self.rows.armor:SetText(ns.comma(st.armor))
+        self.rows.res:SetText(st.res.fire .. "  " .. st.res.cold .. "  " .. st.res.light .. "  " .. st.res.poison)
     end
 end
 
@@ -1234,17 +1337,29 @@ local function buildVendor()
     p.hire = {}
     for i, h in ipairs(ns.HIRELINGS) do
         local b = UI.Button(p, 92, 24, T(h.name), function()
-            G:Hire(h.id)
+            local mc = G:Merc()
+            if G.char.hire == h.id and mc and mc.dead then G:ReviveMerc() else G:Hire(h.id) end
             p:Refresh()
+            if UI.panels.merc:IsShown() then UI.panels.merc:Refresh() end
         end, function()
             local on = (G.char.hire == h.id)
+            local mc = G:Merc()
+            local state
+            if on and mc and mc.dead then
+                state = { tr("쓰러짐 · 되살리기: ", "Fallen · Revive: ") .. ns.comma(G:ReviveCost()) .. tr(" 금화", " gold"), 1, 0.45, 0.35 }
+            elseif on then
+                state = { tr("고용 중 · 레벨 ", "In your pay · level ") .. (mc and mc.level or 1), 0.4, 1, 0.4 }
+            else
+                state = { tr("고용: ", "Hire: ") .. ns.comma(G:HireCost()) .. tr(" 금화", " gold"), 1, 0.85, 0.3 }
+            end
             return {
                 { T(h.name), 1, 0.82, 0.4 },
                 { T(h.desc), 0.9, 0.9, 0.9 },
-                { tr("곁에서 함께 싸웁니다. 피해는 영웅의 무기를 따릅니다. 다른 용병을 고용하면 떠납니다.",
-                    "Fights at your side. Damage follows your weapon. Leaves when another is hired."), 0.6, 0.6, 0.6 },
-                on and { tr("고용 중", "In your pay"), 0.4, 1, 0.4 }
-                    or { tr("고용: ", "Hire: ") .. ns.comma(G:HireCost()) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
+                { tr("곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입힙니다(O). 쓰러지면 여기서 되살립니다. "
+                    .. "다른 용병을 고용하면 떠나고, 입던 장비는 가방으로 돌아옵니다.",
+                    "Fights at your side, gains levels, and wears a weapon, helm and armor of its own (O). If it falls, "
+                    .. "bring it back here. Hiring another sends it away; what it wore comes back to the bags."), 0.6, 0.6, 0.6 },
+                state,
             }
         end)
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 54 + (i - 1) * 95, -248)
@@ -1329,7 +1444,8 @@ local function buildVendor()
         self.repair.label:SetText((cost > 0) and (tr("수리 ", "Repair ") .. ns.comma(cost) .. " G") or tr("수리", "Repair"))
         for i, h in ipairs(ns.HIRELINGS) do
             local on = (char.hire == h.id)
-            self.hire[i].label:SetText((on and "|cff66ff66" or "") .. T(h.name) .. (on and "|r" or ""))
+            local dead = on and G:Merc() and G:Merc().dead
+            self.hire[i].label:SetText((dead and "|cffff6050" or on and "|cff66ff66" or "") .. T(h.name) .. ((on or dead) and "|r" or ""))
         end
         for i, slot in ipairs(ns.EQUIP_SLOTS) do
             self.enh[i]:SetItem(char.equip[slot], nil, nil)
@@ -2292,7 +2408,7 @@ local function buildHelp()
         .. "|cffffd060도가니|r(U)는 어디서나 열 수 있습니다. |cffffd060각인석|r을 소켓에 끼우고, 장비와 각인석을 넣어 응축·재련·벼림·분해 같은 "
         .. "조합을 합니다. 일반 장비의 소켓을 정해진 순서로 채우면 |cffffd060각인|r이 새겨지며, 각인 목록은 도가니의 도감에 있습니다. "
         .. "사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
-        .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다.\n\n"
+        .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다. 용병은 레벨이 오르고 장비를 따로 입히며(O), 쓰러지면 상인이 되살립니다.\n\n"
         .. "|cffffd060아이템|r\n"
         .. "등급은 |cff9d9d9d저급|r, 일반, 고급, |cff6969ff마법|r, |cffffff64희귀|r, |cff00ff00세트|r, |cffc7b377고유|r, |cffffa800제작|r(도가니)입니다. "
         .. "장비마다 일반·특급·정예 세 가지 품질이 있고, 강한 몬스터도 낡은 일반 품질을 떨어뜨립니다. "
@@ -2317,7 +2433,7 @@ local function buildHelp()
         .. "The |cffffd060crucible|r (U) opens anywhere. Set |cffffd060inscription stones|r into sockets there, and put items and stones in to fuse, "
         .. "reforge, forge or salvage them. Filling a plain item's sockets in the right order makes an |cffffd060inscription|r; its book lists them all. "
         .. "|cffffd060Shrines|r in the wilds bless you for a while. "
-        .. "A |cffffd060hireling|r from the merchant fights at your side.\n\n"
+        .. "A |cffffd060hireling|r from the merchant fights at your side; it gains levels, wears gear of its own (O) and, if it falls, the merchant brings it back.\n\n"
         .. "|cffffd060Items|r\n"
         .. "Rarities: |cff9d9d9dlow quality|r, normal, superior, |cff6969ffmagic|r, |cffffff64rare|r, |cff00ff00set|r, |cffc7b377unique|r and "
         .. "|cffffa800crafted|r (the crucible). Every kind of gear has a normal, exceptional and elite make, and strong monsters still drop old "
@@ -2553,7 +2669,7 @@ function UI:HideTitle()
 end
 
 function UI:CreatePanels()
-    buildChar(); buildInv(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildForge(); buildVault()
+    buildChar(); buildInv(); buildMerc(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildForge(); buildVault()
     buildWaygate(); buildAuto(); buildStart(); buildHelp(); buildCredits(); buildTitle()
     G.onStory = function(title, pages) UI:ShowStory(title, pages) end
     G.onService = function(kind)
