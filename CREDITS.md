@@ -23,7 +23,8 @@ project.
 | HUD orbs: liquid and glass (`hud_orb_back`, `hud_orb_fill*`, `hud_orb_glass`) | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0) | CC-BY 4.0 |
 | Orb ring (`hud_orb_ring`) | [Health Orb 1.1](https://opengameart.org/content/health-orb-11) | itsmars | CC0 |
 | Stash lintel (`ui_banner`) | [RPG BankStash](https://opengameart.org/content/rpg-bankstash) | itsmars | CC0 |
-| Panels and everything on them: leather, bronze trim, recessed fields, title bands, cells, buttons, jewelled close and plus buttons, check boxes, tabs, portrait frame, the HUD band with its filigree, the enemy life bar (`ui_wall`, `ui_slab`, `ui_panel`, `ui_inset`, `ui_header`, `ui_slot*`, `ui_button*`, `ui_close`, `ui_plus`, `ui_tick`, `ui_tab_*`, `ui_portrait`, `hud_socket`, `hud_end`, `hud_run`, `hud_knot`, `hud_xp`, `ui_foe*`) | [Flare](https://github.com/flareteam/flare-game) menu art | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| The remaining Flare interface pieces: jewelled close and plus buttons, check boxes, tabs, the experience line, the enemy life bar (`ui_close`, `ui_plus`, `ui_tick`, `ui_tab_*`, `hud_xp`, `ui_foe*`) | [Flare](https://github.com/flareteam/flare-game) menu art | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| The interface skin: panel frames, panel and field leather, title bands, buttons, slots, sockets, portrait frame and the bar along the bottom (`ui_panel`, `ui_wall`, `ui_slab`, `ui_header`, `ui_button*`, `ui_slot*`, `ui_inset`, `ui_portrait`, `hud_socket`, `hud_run`, `hud_end`, `hud_knot`), rendered by `tools/render_ui.py` and cut by `tools/build_ui_skin.py` | [Poly Haven](https://polyhaven.com): model fancy_picture_frame_02, textures brown_leather and fabric_leather_02 | Poly Haven | CC0 |
 | Skill, class and menu glyphs (carved into the icons in `ui_icons` and `ui_icons2`) | [700+ RPG Icons](https://opengameart.org/content/700-rpg-icons) | Lorc (pack posted by manwesulimo2004) | CC-BY 3.0 |
 | Key and mouse prompts (in `ui_icons2`) | [FREE Keyboard and controllers prompts pack](https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack) | xelu | CC0 |
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
@@ -56,7 +57,7 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_doll`) stay under CC-BY-SA 3.0.
+`spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures still taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_doll`) stay under CC-BY-SA 3.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.

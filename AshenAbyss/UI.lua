@@ -142,8 +142,16 @@ function UI.Skin(frame, w, h, margin, seed)
     local v0 = (1 - v) * (((seed or 0) * 0.61) % 1)
     wall:SetTexCoord(u0, u0 + u, v0, v0 + v)
     frame.wall = wall
-    local parts = UI.NineSlice(frame, "ui_panel", margin or 16, "BORDER", ART.ui.frameMargin)
+    -- The gilded frame stands a little outside the panel (ART.ui.frameOut), so that its heavy
+    -- moulding and corner ornaments do not eat into what the panel holds.
+    local out = ART.ui.frameOut or 0
+    local holder = CreateFrame("Frame", nil, frame)
+    holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -out, out)
+    holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", out, -out)
+    holder:SetFrameLevel(frame:GetFrameLevel() + 6)
+    local parts = UI.NineSlice(holder, "ui_panel", ART.ui.frameWidth or margin or 16, "OVERLAY", ART.ui.frameMargin)
     parts.mid:Hide()
+    frame.frameHolder = holder
     return parts
 end
 
@@ -166,10 +174,10 @@ function UI.Inset(frame)
         e:SetPoint(a, frame, a, 0, 0); e:SetPoint(b2, frame, b2, 0, 0)
         if horiz then e:SetHeight(1) else e:SetWidth(1) end
     end
-    edge("TOPLEFT", "TOPRIGHT", true, 0.42, 0.34, 0.2, 0.9)
-    edge("TOPLEFT", "BOTTOMLEFT", false, 0.42, 0.34, 0.2, 0.9)
-    edge("BOTTOMLEFT", "BOTTOMRIGHT", true, 0.62, 0.52, 0.32, 0.9)
-    edge("TOPRIGHT", "BOTTOMRIGHT", false, 0.62, 0.52, 0.32, 0.9)
+    edge("TOPLEFT", "TOPRIGHT", true, 0, 0, 0, 0.7)
+    edge("TOPLEFT", "BOTTOMLEFT", false, 0, 0, 0, 0.7)
+    edge("BOTTOMLEFT", "BOTTOMRIGHT", true, 0.5, 0.4, 0.24, 0.45)
+    edge("TOPRIGHT", "BOTTOMRIGHT", false, 0.5, 0.4, 0.24, 0.45)
     frame.slab = t
     return t
 end
@@ -436,7 +444,7 @@ function UI:Create()
     f.bg = UI.Solid(f, "BACKGROUND", 0, 0, 0, 1)
     f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
     f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
-    f.skin = UI.NineSlice(f, "ui_panel", 16, "BORDER", ART.ui.frameMargin)
+    f.skin = UI.NineSlice(f, "ui_panel", 24, "BORDER", ART.ui.frameMargin)
     f.skin.mid:Hide()
 
     -- Title bar (drag to move).
