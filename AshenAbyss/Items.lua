@@ -22,10 +22,26 @@ function Items.Usable(item, classId)
     return (not b.class) or b.class == ns.Gear(classId)
 end
 
--- The level a hero must have reached to wear it. Plain and crude gear can be worn by anyone.
+-- Level of the base itself (the make of sword or helm), which sets its damage or armor and its
+-- grade. Items from before bases had levels use their item level.
+function Items.BaseLevel(item)
+    return item.ql or item.ilvl
+end
+
+-- Grade of the base: 1 normal, 2 exceptional, 3 elite. Rings and amulets have none.
+function Items.Grade(item)
+    local slot = ns.BASES[item.base].slot
+    if slot == "ring" or slot == "amulet" then return 1 end
+    return item.g or ns.Grade(Items.BaseLevel(item))
+end
+
+-- The level a hero must have reached to wear it: an exceptional or elite make asks for some,
+-- and magic asks for more the higher its own level. Normal-make plain gear can be worn by anyone.
 function Items.ReqLevel(item)
-    if item.rarity <= 1 then return 1 end
-    return max(1, min(90, floor(item.ilvl * 0.85) - 1))
+    local need = 1
+    if Items.Grade(item) > 1 then need = floor(Items.BaseLevel(item) * 0.85) - 1 end
+    if item.rarity >= 2 then need = max(need, floor(item.ilvl * 0.85) - 1) end
+    return max(1, min(90, need))
 end
 
 function Items.SlotOf(item)
@@ -59,16 +75,22 @@ function Items.Stats(item)
     local cached = statCache[item]
     if cached then return cached end
     local b = ns.BASES[item.base]
-    local q = (item.q or 1) * plusMul(item) * ns.GRADE_MUL[ns.Grade(item.ilvl)]
+    local bl = Items.BaseLevel(item)
+    -- Ethereal gear: half again the base damage or armor (Diablo II's +50%).
+    local q = (item.q or 1) * plusMul(item) * ns.GRADE_MUL[Items.Grade(item)] * (item.eth and 1.5 or 1)
+    local sup = item.sup
     local st = {}
     if b.slot == "weapon" then
-        local avg = ns.WeaponDamage(item.ilvl) * b.dmg * q
+        local avg = ns.WeaponDamage(bl) * b.dmg * q * (1 + (sup and sup.pct or 0) / 100)
         st.wMin, st.wMax, st.wSpeed = avg * 0.75, avg * 1.25, b.speed
+        if sup and sup.acc then st.acc = sup.acc end
     end
-    if b.armor then st.armor = floor(ns.ArmorValue(item.ilvl) * b.armor * q + 0.5) end
+    if b.armor then
+        st.armor = floor(ns.ArmorValue(bl) * b.armor * q * (1 + (sup and sup.pct or 0) / 100) + 0.5)
+    end
     if b.block then st.block = b.block end
     if b.implicit then
-        st[b.implicit[1]] = floor(b.implicit[2] + b.implicit[3] * item.ilvl + 0.5)
+        st[b.implicit[1]] = floor(b.implicit[2] + b.implicit[3] * bl + 0.5)
     end
     if item.affixes then
         for _, a in ipairs(item.affixes) do
@@ -148,16 +170,34 @@ function Items.Invalidate(item)
     statCache[item] = nil
 end
 
-local function tierName(ilvl)
+local function tierName(level)
     local name = ns.ITEM_TIERS[1][2]
     for _, t in ipairs(ns.ITEM_TIERS) do
-        if ilvl >= t[1] then name = t[2] end
+        if level >= t[1] then name = t[2] end
     end
     return name
 end
 
+local function isJewel(item)
+    local slot = ns.BASES[item.base].slot
+    return slot == "ring" or slot == "amulet"
+end
+Items.IsJewel = isJewel
+
+-- The make's own name: the grade's name of the base, after a word for its level. Rings and
+-- amulets are simply what they are.
+local function makeName(item)
+    local b = ns.BASES[item.base]
+    if isJewel(item) then return T(b.name) end
+    local grades = ns.BASE_GRADES[item.base]
+    return T(tierName(Items.BaseLevel(item))) .. " " .. T(grades and grades[Items.Grade(item)] or b.name)
+end
+Items.MakeName = makeName
+
 local function plainName(item)
     local b = ns.BASES[item.base]
+    -- Unidentified: only the make shows, in the colour of its rarity.
+    if item.unid then return makeName(item) end
     if item.set then
         local piece = ns.SETS[item.set] and ns.SETS[item.set].pieces[item.piece]
         if piece then return T(piece.name) end
@@ -173,14 +213,17 @@ local function plainName(item)
         return a .. " " .. c
     end
     local grades = ns.BASE_GRADES[item.base]
-    local baseName = T(tierName(item.ilvl)) .. " " .. T(grades and grades[ns.Grade(item.ilvl)] or b.name)
+    local baseName = makeName(item)
     local ins = Items.Inscription(item)
     if ins then
-        return (ns.lang == 1) and (T(ins.name) .. "의 " .. T(grades and grades[ns.Grade(item.ilvl)] or b.name))
-            or (T(grades and grades[ns.Grade(item.ilvl)] or b.name) .. " of " .. T(ins.name))
+        return (ns.lang == 1) and (T(ins.name) .. "의 " .. T(grades and grades[Items.Grade(item)] or b.name))
+            or (T(grades and grades[Items.Grade(item)] or b.name) .. " of " .. T(ins.name))
     end
     if item.rarity == 0 then
-        return T(ns.RARITY[0].name) .. " " .. baseName
+        return T(ns.LOW_QUALITY_NAMES[item.lq or 1]) .. " " .. baseName
+    end
+    if item.rarity == 1 and item.sup then
+        return ns.tr("고급 ", "Superior ") .. baseName
     end
     if item.rarity == 2 and item.affixes then
         local pre, suf
@@ -200,44 +243,65 @@ end
 
 function Items.Name(item)
     local name = plainName(item)
+    if item.unid then return name end
     if item.abyssal then name = ns.tr("심연의 ", "Abyssal ") .. name end
     if item.plus and item.plus > 0 then name = name .. " +" .. item.plus end
     return name
 end
 
 -- Key of the item's picture in the icon atlas. Each base type has a few, from plain to grand:
--- gear looks better as its level rises, legendaries and set pieces use the grandest,
+-- gear looks better as the level of its make rises, uniques and set pieces use the grandest,
 -- and jewellery simply varies from piece to piece.
 function Items.Icon(item)
     local list = ns.ART and ns.ART.itemIcons and ns.ART.itemIcons[item.base]
     if not list then return nil end
     local n = #list
-    local slot = ns.BASES[item.base].slot
     local i
-    if slot == "ring" or slot == "amulet" then
+    if isJewel(item) then
         i = (item.ilvl * 7 + (item.na or 0) * 3 + (item.nb or 0) + item.rarity * 5 + (item.piece or 0)) % n + 1
     elseif item.rarity >= 5 then
         i = n
     else
-        i = min(n, 1 + floor((min(item.ilvl, 80) - 1) / 80 * n))
+        i = min(n, 1 + floor((min(Items.BaseLevel(item), 80) - 1) / 80 * n))
     end
     return list[i]
+end
+
+-- A white item that is ethereal or socketed shows grey, as in Diablo II.
+local function greyed(item)
+    return item.rarity == 1 and (item.eth or (item.sockets or 0) > 0) and not Items.Inscription(item)
 end
 
 -- Display colour: set pieces have their own.
 function Items.Color(item)
     if item.set then return ns.SET_COLOR[1], ns.SET_COLOR[2], ns.SET_COLOR[3] end
+    if greyed(item) then return ns.GREY[1], ns.GREY[2], ns.GREY[3] end
     local c = ns.RARITY[item.rarity].color
     return c[1], c[2], c[3]
 end
 
+function Items.Hex(item)
+    if item.set then return ns.SET_HEX end
+    if greyed(item) then return ns.GREY_HEX end
+    return ns.RARITY[item.rarity].hex
+end
+
 function Items.ColoredName(item)
-    return "|cff" .. (item.set and ns.SET_HEX or ns.RARITY[item.rarity].hex) .. Items.Name(item) .. "|r"
+    return "|cff" .. Items.Hex(item) .. Items.Name(item) .. "|r"
+end
+
+-- Kind of item for counting and filters: low, normal, sup, magic, rare, crafted, unique, set.
+function Items.QualityKey(item)
+    if item.set then return "set" end
+    if item.rarity == 5 then return "unique" end
+    if item.rarity == 1 then return item.sup and "sup" or "normal" end
+    return ({ [0] = "low", [2] = "magic", [3] = "rare", [4] = "crafted" })[item.rarity]
 end
 
 -- Worth of the item as it dropped (no enhancement).
 function Items.BaseValue(item)
-    local l = item.ilvl
+    -- Plain gear is worth its make; magic is worth its own level.
+    local l = (item.rarity <= 1) and Items.BaseLevel(item) or item.ilvl
     local v = (6 + l * 4 + l * l * 0.12) * ns.RARITY[item.rarity].value
     if ns.BASES[item.base].slot == "weapon" then v = v * 1.4 end
     if item.abyssal then v = v * 1.5 end
@@ -262,32 +326,50 @@ function Items.GamblePrice(base, ilvl)
     return floor(v)
 end
 
+-- Ethereal gear fetches less (it cannot be mended or bettered).
 function Items.SellPrice(item)
-    return max(1, floor(Items.Value(item) * 0.2))
+    return max(1, floor(Items.Value(item) * 0.2 * (item.eth and 0.5 or 1)))
 end
 
--- Rarity roll. mf = magic find %, bonus = multiplier from the source (elite, boss, chest).
-function Items.RollRarity(rng, mf, bonus, ilvl)
-    local eff = 1 + (mf * 250 / (mf + 250)) / 100
-    bonus = bonus or 1
-    local wLeg = 0.05 * eff * bonus
-    local wEpic = 0.7 * eff * bonus
-    local wRare = 6 * eff * min(bonus, 3)
-    local wUnc = 24 * eff
-    local wCommon, wCrude = 45, 23.6 / bonus
-    if ilvl < 5 then wLeg = 0 end
-    local total = wLeg + wEpic + wRare + wUnc + wCommon + wCrude
-    local r = rng:next() * total
-    if r < wLeg then return 5 end
-    r = r - wLeg
-    if r < wEpic then return 4 end
-    r = r - wEpic
-    if r < wRare then return 3 end
-    r = r - wRare
-    if r < wUnc then return 2 end
-    r = r - wUnc
-    if r < wCommon then return 1 end
-    return 0
+-- One quality test of Diablo II's (see ns.QUALITY_RATIO): true when the item is of it.
+local function qualityTest(rng, row, ilvl, ql, mf, falloff, bonus)
+    local chance = (row[1] - (ilvl - ql) / row[2]) * 128
+    if mf > 0 then
+        local eff = falloff and (mf * falloff / (mf + falloff)) or mf
+        chance = chance * 100 / (100 + eff)
+    end
+    if chance < row[3] then chance = row[3] end
+    if bonus and bonus > 0 then chance = chance - chance * bonus / 1024 end
+    if chance <= 128 then return true end
+    return rng:next() * chance < 128
+end
+
+-- Quality of a dropped item: "unique", "set", "rare", "magic", "sup", "normal" or "low".
+-- ilvl = the item's level (the monster's), ql = its base's level, mf = magic find %,
+-- qb = the source's bonus { unique =, set =, rare =, magic = } out of 1024.
+function Items.RollQuality(rng, base, ilvl, ql, mf, qb)
+    local ratio = ns.BASES[base].class and ns.QUALITY_RATIO.class or ns.QUALITY_RATIO.plain
+    mf = max(0, mf or 0)
+    qb = qb or {}
+    for _, q in ipairs(ns.QUALITY_ORDER) do
+        local magical = q == "unique" or q == "set" or q == "rare" or q == "magic"
+        if qualityTest(rng, ratio[q], ilvl, ql, magical and mf or 0, ns.MF_FALLOFF[q], qb[q]) then return q end
+    end
+    return "low"
+end
+
+-- Which make of the base drops, like Diablo II's treasure classes: most often one of the
+-- newest makes the item level allows (within three levels of it, then a few steps of three
+-- below), now and then any older make at all.
+function Items.RollBaseLevel(rng, ilvl)
+    local ql
+    if ilvl > 3 and rng:chance(0.3) then
+        ql = rng:int(1, ilvl)
+    else
+        ql = ilvl - rng:int(0, 2)
+        while ql > 3 and rng:chance(0.4) do ql = ql - 3 end
+    end
+    return max(1, ql)
 end
 
 local BASE_WEIGHT = {
@@ -306,8 +388,10 @@ function Items.RandomBase(rng, classId, group)
             local w = BASE_WEIGHT[id] or 1
             if group then w = w * (group[ns.BaseGroup(id)] or 1) end
             if smart and b.class == classId then w = w * 1.5 end
-            total = total + w
-            list[#list + 1] = { id, w }
+            if w > 0 then
+                total = total + w
+                list[#list + 1] = { id, w }
+            end
         end
     end
     local r = rng:next() * total
@@ -324,43 +408,57 @@ local function topTier(ilvl)
     return top
 end
 
+-- The highest affix tier a rarity can carry: as in Diablo II, the very best rolls of a property
+-- are found on magic items only, never on rare or crafted ones.
+local function tierCap(rarity)
+    return (rarity == 2) and #ns.AFFIX_TIER_LEVELS or (#ns.AFFIX_TIER_LEVELS - 1)
+end
+
+-- count affixes, at most perSide prefixes and perSide suffixes (1 for magic, 3 for rare).
 -- forced (optional): affix ids that are on the item for certain, at the best tier and a high roll.
-local function rollAffixes(rng, base, ilvl, count, onePerSide, forced)
+local function rollAffixes(rng, base, ilvl, count, perSide, forced, cap)
+    perSide = perSide or 3
+    cap = cap or #ns.AFFIX_TIER_LEVELS
     local pool = {}
     for _, def in ipairs(ns.AFFIXES) do
         if def.slots[base] and ilvl >= (def.minLvl or 1) then pool[#pool + 1] = def end
     end
     local out, used = {}, {}
-    local havePre, haveSuf = false, false
+    local nPre, nSuf = 0, 0
+    local function full(def)
+        if def.pre then return nPre >= perSide end
+        return nSuf >= perSide
+    end
+    local function take(def)
+        used[def.id] = true
+        if def.pre then nPre = nPre + 1 else nSuf = nSuf + 1 end
+    end
     if forced then
         for _, id in ipairs(forced) do
             local def = ns.AFFIX_BY_ID[id]
-            if def and not used[id] then
-                used[id] = true
-                if def.pre then havePre = true else haveSuf = true end
-                out[#out + 1] = { id, affixValue(def, ilvl, rng:range(0.9, 1.0)), def.fixed and nil or topTier(ilvl) }
+            if def and not used[id] and not full(def) then
+                take(def)
+                local tier = min(cap, topTier(ilvl))
+                local ref = (tier < topTier(ilvl)) and (ns.AFFIX_TIER_LEVELS[tier + 1] - 1) or ilvl
+                out[#out + 1] = { id, affixValue(def, ref, rng:range(0.9, 1.0)), def.fixed and nil or tier }
             end
         end
     end
     for _ = #out + 1, count do
         local total = 0
         for _, def in ipairs(pool) do
-            if not used[def.id] and not (onePerSide and ((def.pre and havePre) or (not def.pre and haveSuf))) then
-                total = total + def.w
-            end
+            if not used[def.id] and not full(def) then total = total + def.w end
         end
         if total <= 0 then break end
         local r = rng:next() * total
         for _, def in ipairs(pool) do
-            if not used[def.id] and not (onePerSide and ((def.pre and havePre) or (not def.pre and haveSuf))) then
+            if not used[def.id] and not full(def) then
                 r = r - def.w
                 if r <= 0 then
-                    used[def.id] = true
-                    if def.pre then havePre = true else haveSuf = true end
+                    take(def)
                     -- Which tier of the affix: the highest this item level has reached is likeliest.
                     local levels, weights = ns.AFFIX_TIER_LEVELS, ns.AFFIX_TIER_WEIGHT
-                    local top = 1
-                    for t = 1, #levels do if ilvl >= levels[t] then top = t end end
+                    local top = min(cap, topTier(ilvl))
                     local tw = 0
                     for t = 1, top do tw = tw + weights[top - t + 1] end
                     local pick, tier = rng:next() * tw, top
@@ -368,7 +466,7 @@ local function rollAffixes(rng, base, ilvl, count, onePerSide, forced)
                         pick = pick - weights[top - t + 1]
                         if pick <= 0 then tier = t; break end
                     end
-                    local ref = (tier == top) and ilvl or (levels[tier + 1] - 1)
+                    local ref = (levels[tier + 1] and ilvl >= levels[tier + 1]) and (levels[tier + 1] - 1) or ilvl
                     out[#out + 1] = { def.id, affixValue(def, ref, rng:range(0.8, 1.0)), def.fixed and nil or tier }
                     break
                 end
@@ -379,6 +477,14 @@ local function rollAffixes(rng, base, ilvl, count, onePerSide, forced)
 end
 
 Items.rollAffixes = rollAffixes
+
+-- Affixes for a rarity: magic one or two (a prefix, a suffix or both), rare three to six and
+-- crafted four to six (up to three of each side).
+local function affixesFor(rng, rarity, base, ilvl, forced)
+    if rarity == 2 then return rollAffixes(rng, base, ilvl, rng:int(1, 2), 1, forced, tierCap(2)) end
+    if rarity == 3 then return rollAffixes(rng, base, ilvl, rng:int(3, 6), 3, forced, tierCap(3)) end
+    return rollAffixes(rng, base, ilvl, rng:int(4, 6), 3, forced, tierCap(4))
+end
 
 -- An affix of a stone kind's theme that this base can carry (nil if there is none).
 function Items.ThemeAffixes(rng, base, ilvl, family, want)
@@ -394,28 +500,28 @@ function Items.ThemeAffixes(rng, base, ilvl, family, want)
     return out
 end
 
--- Rolls a magic, rare or epic item's affixes anew; the stone kind guarantees one of its theme.
+-- Rolls a magic, rare or crafted item's affixes anew; the stone kind guarantees one of its theme.
 function Items.Reforge(rng, item, family)
-    local n = (item.rarity == 2) and rng:int(1, 2) or (item.rarity == 3) and rng:int(3, 4) or rng:int(5, 6)
-    item.affixes = rollAffixes(rng, item.base, item.ilvl, n, item.rarity == 2,
-        Items.ThemeAffixes(rng, item.base, item.ilvl, family, 1))
+    item.affixes = affixesFor(rng, item.rarity, item.base, item.ilvl, Items.ThemeAffixes(rng, item.base, item.ilvl, family, 1))
     Items.Invalidate(item)
 end
 
--- Makes a plain item rare (epic with essences or better), with two affixes of the stone's theme.
+-- Crafting: makes a plain item a crafted one, with two affixes of the stone's theme and more at
+-- random (one more for essences or better).
 function Items.Forge(rng, item, family, rank)
-    item.rarity = (rank >= 3) and 4 or 3
-    local n = (item.rarity == 4) and rng:int(5, 6) or rng:int(3, 4)
-    item.affixes = rollAffixes(rng, item.base, item.ilvl, n, false, Items.ThemeAffixes(rng, item.base, item.ilvl, family, 2))
+    item.rarity = 4
+    item.sup, item.lq = nil, nil
+    local n = rng:int(3, 5) + ((rank >= 3) and 1 or 0)
+    item.affixes = rollAffixes(rng, item.base, item.ilvl, n, 3, Items.ThemeAffixes(rng, item.base, item.ilvl, family, 2), tierCap(4))
     item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B)
-    if item.rarity == 4 then item.q = 1.1 end
+    item.q = 1.1
     Items.Invalidate(item)
 end
 
--- A legendary or set piece: fixed stats = affix formula at the item level * multiplier.
+-- A unique or set piece: fixed stats = affix formula at the item level * multiplier.
 local function fixedItem(base, ilvl, stats, flat, abyssal)
     local boost = abyssal and Items.ABYSSAL_MUL or 1
-    local item = { base = base, ilvl = ilvl, rarity = 5, q = 1.1 * boost, affixes = {}, abyssal = abyssal or nil }
+    local item = { base = base, ilvl = ilvl, ql = ilvl, rarity = 5, q = 1.1 * boost, affixes = {}, abyssal = abyssal or nil }
     for key, mul in pairs(stats) do
         local def = ns.AFFIX_BY_ID[key]
         local v = (def.a + def.b * ilvl) * mul
@@ -431,7 +537,7 @@ local function fixedItem(base, ilvl, stats, flat, abyssal)
 end
 Items.fixedItem = fixedItem
 
--- Recomputes a legendary or set piece at another item level, keeping what was done to it.
+-- Recomputes a unique or set piece at another item level, keeping what was done to it.
 function Items.Relevel(item, ilvl)
     local def
     if item.set then
@@ -441,83 +547,146 @@ function Items.Relevel(item, ilvl)
     end
     if not def then return false end
     local fresh = fixedItem(item.base, ilvl, def.stats, def.flat, item.abyssal)
-    item.ilvl, item.affixes, item.q = ilvl, fresh.affixes, fresh.q
+    item.ilvl, item.ql, item.affixes, item.q = ilvl, ilvl, fresh.affixes, fresh.q
     Items.Invalidate(item)
     return true
 end
 
--- Chance for a legendary or set drop to be abyssal at an Abyss tier.
+-- Chance for a unique or set drop to be abyssal at an Abyss tier.
 function Items.AbyssalChance(tier)
     if not tier or tier <= 0 then return 0 end
     return min(0.3, 0.05 + 0.02 * tier)
 end
 
--- opts: rarity, base, class (loot bias), mf, bonus, tier (Abyss tier), set (force a set id)
-function Items.Generate(rng, ilvl, opts)
-    opts = opts or {}
-    ilvl = max(1, floor(ilvl))
-    local rarity = opts.rarity or Items.RollRarity(rng, opts.mf or 0, opts.bonus, ilvl)
-    local item
-    if rarity == 5 then
-        -- Candidates: { kind, def, piece index }. Gear for the player's class is three times as likely.
-        local cands = {}
-        local gear = opts.class and ns.Gear(opts.class)
-        local function weight(class) return (gear and class and class ~= gear) and 1 or 3 end
-        if not opts.set then
-            for _, l in ipairs(ns.LEGENDARIES) do
-                if l.minLvl <= ilvl and (not opts.base or opts.base == l.base) then
-                    for _ = 1, weight(ns.BASES[l.base].class) * 2 do cands[#cands + 1] = { l } end
-                end
+-- A unique ("unique") or set piece ("set"), or either (nil), of the base if one is given, of a
+-- level the item level has reached. Gear for the hero's class is three times as likely.
+-- Returns nil when there is none.
+local function pickNamed(rng, ilvl, opts, kind, base)
+    local cands = {}
+    local gear = opts.class and ns.Gear(opts.class)
+    local function weight(class) return (gear and class and class ~= gear) and 1 or 3 end
+    if kind ~= "set" and not opts.set then
+        for _, l in ipairs(ns.LEGENDARIES) do
+            if l.minLvl <= ilvl and (not base or base == l.base) then
+                for _ = 1, weight(ns.BASES[l.base].class) * 2 do cands[#cands + 1] = { l } end
             end
         end
+    end
+    if kind ~= "unique" then
         for _, id in ipairs(ns.SET_ORDER) do
             local set = ns.SETS[id]
             if set.minLvl <= ilvl and (not opts.set or opts.set == id) then
                 for pi, piece in ipairs(set.pieces) do
-                    if not opts.base or opts.base == piece.base then
+                    if not base or base == piece.base then
                         for _ = 1, weight(set.class or ns.BASES[piece.base].class) do cands[#cands + 1] = { set, id, pi } end
                     end
                 end
             end
         end
-        if #cands == 0 then
-            rarity = 4
-        else
-            local c = rng:pick(cands)
-            local abyssal = rng:chance(Items.AbyssalChance(opts.tier))
-            if c[2] then
-                local piece = c[1].pieces[c[3]]
-                item = fixedItem(piece.base, ilvl, piece.stats, piece.flat, abyssal)
-                item.set, item.piece = c[2], c[3]
-            else
-                item = fixedItem(c[1].base, ilvl, c[1].stats, c[1].flat, abyssal)
-                item.leg = c[1].id
-            end
-            Items.RollSockets(rng, item)
-            return item
-        end
     end
-    local base = opts.base or Items.RandomBase(rng, opts.class, opts.group)
-    item = { base = base, ilvl = ilvl, rarity = rarity, q = round1(rng:range(0.9, 1.1) * 10) / 10 }
-    Items.RollSockets(rng, item)
-    if rarity == 0 then
-        item.q = 0.75
-    elseif rarity == 2 then
-        item.affixes = rollAffixes(rng, base, ilvl, rng:int(1, 2), true)
-    elseif rarity == 3 then
-        item.affixes = rollAffixes(rng, base, ilvl, rng:int(3, 4), false)
-        item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B)
-    elseif rarity == 4 then
-        item.affixes = rollAffixes(rng, base, ilvl, rng:int(5, 6), false)
-        item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B)
-        item.q = 1.1
+    if #cands == 0 then return nil end
+    local c = rng:pick(cands)
+    -- Set pieces are never ethereal, and never abyssal-touched either way round.
+    local abyssal = rng:chance(Items.AbyssalChance(opts.tier))
+    local item
+    if c[2] then
+        local piece = c[1].pieces[c[3]]
+        item = fixedItem(piece.base, ilvl, piece.stats, piece.flat, abyssal)
+        item.set, item.piece = c[2], c[3]
+    else
+        item = fixedItem(c[1].base, ilvl, c[1].stats, c[1].flat, abyssal)
+        item.leg = c[1].id
     end
     return item
 end
 
--- Sockets: plain gear has them most often and can have the most (it is what inscriptions are
--- made in); the better the item, the rarer and fewer.
-local SOCKET_CHANCE = { [1] = 0.4, [2] = 0.25, [3] = 0.15, [4] = 0.1, [5] = 0.2 }
+local function canBeEthereal(base)
+    local b = ns.BASES[base]
+    if b.slot == "weapon" then return b.id ~= "bow" end     -- bows wear no durability in Diablo II
+    return b.armor ~= nil
+end
+
+-- Superior: a normal item with one or two of +5-15% damage or armor and +1-3 accuracy (Diablo
+-- II's third bonus, durability, has no place here). Only weapons and armor can be.
+local function superior(rng, base)
+    local b = ns.BASES[base]
+    if b.slot == "weapon" then
+        local sup = {}
+        local r = rng:int(1, 3)
+        if r ~= 2 then sup.pct = rng:int(5, 15) end
+        if r ~= 1 then sup.acc = rng:int(1, 3) end
+        return sup
+    end
+    if b.armor then return { pct = rng:int(5, 15) } end
+    return nil
+end
+
+-- opts: rarity (force one: 0..5), sup (with rarity 1), base, class (loot bias), mf, qb (source's
+-- quality bonus), tier (Abyss tier), set (force a set id), group (base group weights),
+-- ql (force the base level), drop (true when it falls to the ground: magic and better are then
+-- unidentified until the hero is back in town).
+function Items.Generate(rng, ilvl, opts)
+    opts = opts or {}
+    ilvl = max(1, floor(ilvl))
+    local quality
+    if opts.rarity == 5 then
+        quality = opts.set and "set" or opts.kind or "named"
+    elseif opts.rarity then
+        quality = ({ [0] = "low", "normal", "magic", "rare", "crafted" })[opts.rarity]
+        if opts.rarity == 1 and opts.sup then quality = "sup" end
+    end
+    local item
+    local function finish(it)
+        Items.RollSockets(rng, it)
+        if opts.drop and it.rarity >= 2 then it.unid = true end
+        return it
+    end
+    -- A named item of any base: pick the item first.
+    if quality and not opts.base and (quality == "named" or quality == "unique" or quality == "set") then
+        item = pickNamed(rng, ilvl, opts, (quality ~= "named") and quality or nil, nil)
+        if item then return finish(item) end
+        quality = "rare"
+    end
+    local base = opts.base or Items.RandomBase(rng, opts.class, opts.group)
+    local named = quality == "named" or quality == "unique" or quality == "set"
+    local ql = opts.ql or (named and ilvl) or ((opts.rarity and not opts.drop) and (ilvl - rng:int(0, 2)))
+        or Items.RollBaseLevel(rng, ilvl)
+    ql = max(1, min(ilvl, ql))
+    quality = quality or Items.RollQuality(rng, base, ilvl, ql, opts.mf, opts.qb)
+    local slot = ns.BASES[base].slot
+    -- Rings and amulets are never plain.
+    if (slot == "ring" or slot == "amulet") and (quality == "low" or quality == "normal" or quality == "sup") then
+        quality = "magic"
+    end
+    if quality == "named" or quality == "unique" or quality == "set" then
+        item = pickNamed(rng, ilvl, opts, (quality ~= "named") and quality or nil, base)
+        if item then
+            if not item.set and canBeEthereal(base) and rng:chance(ns.ETHEREAL_CHANCE) then item.eth = true end
+            return finish(item)
+        end
+        -- No unique of this make yet: a rare instead; no set piece: a magic item (Diablo II).
+        quality = (quality == "set") and "magic" or "rare"
+    end
+    local sup = (quality == "sup") and superior(rng, base) or nil
+    if quality == "sup" and not sup then quality = "normal" end
+    local rarity = ns.QUALITY_RARITY[quality]
+    item = { base = base, ilvl = ilvl, ql = ql, rarity = rarity, q = round1(rng:range(0.9, 1.1) * 10) / 10, sup = sup }
+    if canBeEthereal(base) and rng:chance(ns.ETHEREAL_CHANCE) and opts.drop then item.eth = true end
+    if rarity == 0 then
+        item.q = 0.75
+        item.lq = rng:int(1, #ns.LOW_QUALITY_NAMES)
+    elseif rarity >= 2 then
+        item.affixes = affixesFor(rng, rarity, base, ilvl)
+        if rarity >= 3 then item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B) end
+        if rarity == 4 then item.q = 1.1 end
+    end
+    return finish(item)
+end
+
+-- Sockets. Plain gear has them most often and can have the most (it is what inscriptions are
+-- made in); worn-out gear never has any; magic and rare items have fewer, as if from an affix;
+-- uniques and set pieces drop without (the crucible can open them).
+local SOCKET_CHANCE = { [1] = 0.4, [2] = 0.25, [3] = 0.12, [4] = 0.1 }
 function Items.RollSockets(rng, item)
     local chance = SOCKET_CHANCE[item.rarity]
     if not chance or item.ilvl < 8 or not rng:chance(chance) then return end
@@ -527,11 +696,16 @@ function Items.RollSockets(rng, item)
     item.sockets = (item.rarity == 1 and rng:chance(0.3)) and most or rng:int(1, most)
 end
 
--- A gamble: always at least uncommon, with a small chance of the very best.
+-- A gamble: at least magic. Rare one time in ten, set one in a thousand, unique one in two
+-- thousand: the odds usually quoted for Diablo II, not checked against the game itself.
 function Items.Gamble(rng, ilvl, base, classId, tier)
-    local r = rng:next() * 100
-    local rarity = (r < 0.35) and 5 or ((r < 6) and 4 or ((r < 35) and 3 or 2))
-    return Items.Generate(rng, ilvl, { rarity = rarity, base = base, class = classId, tier = tier })
+    local r = rng:next()
+    local opts = { base = base, class = classId, tier = tier }
+    if r < 0.0005 then opts.rarity, opts.kind = 5, "unique"
+    elseif r < 0.0015 then opts.rarity, opts.kind = 5, "set"
+    elseif r < 0.1015 then opts.rarity = 3
+    else opts.rarity = 2 end
+    return Items.Generate(rng, ilvl, opts)
 end
 
 local function fmtValue(v)
@@ -555,9 +729,25 @@ function Items.Tooltip(item, classId, equip)
     local cr, cg, cb = Items.Color(item)
     add(Items.Name(item), cr, cg, cb)
     local slotName = T(ns.SLOT_NAMES[b.slot])
-    local kind = item.set and ns.tr("세트", "Set") or T(rar.name)
-    add(kind .. " " .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
+    local kind = item.set and ns.tr("세트", "Set") or ((item.rarity == 1 and item.sup) and ns.tr("고급", "Superior")) or T(rar.name)
+    local grade = isJewel(item) and "" or (T(ns.GRADE_NAMES[Items.Grade(item)]) .. " ")
+    add(kind .. "  ·  " .. grade .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
         .. ns.tr("아이템 레벨 ", "Item Level ") .. item.ilvl, 0.7, 0.7, 0.7)
+    if item.eth then
+        add(ns.tr("무형 (강화할 수 없음)", "Ethereal (Cannot be Enhanced)"), 0.55, 0.65, 0.85)
+    end
+    if item.unid then
+        local st = Items.Stats(item)
+        if st.wMin then
+            local m = 1 / (1 + (item.sup and item.sup.pct or 0) / 100)
+            add(ns.tr("피해 ", "Damage ") .. floor(st.wMin * m + 0.5) .. " - " .. floor(st.wMax * m + 0.5))
+        end
+        if b.armor then add(ns.tr("방어도 ", "Armor ") .. st.armor) end
+        add(ns.tr("감정되지 않음", "Unidentified"), 1, 0.25, 0.25)
+        add(ns.tr("마을로 돌아가면 감정됩니다.", "It will be identified back in town."), 0.6, 0.6, 0.6)
+        add(ns.tr("판매가: ", "Sells for: ") .. ns.comma(Items.SellPrice(item)) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.3)
+        return lines
+    end
     if item.abyssal then
         add(ns.tr("심연의 힘이 깃든 장비 (능력치 +30%)", "Abyss-touched (+30% stats)"), 0.75, 0.55, 1)
     end
@@ -574,7 +764,14 @@ function Items.Tooltip(item, classId, equip)
     if b.armor then add(ns.tr("방어도 ", "Armor ") .. st.armor) end
     if b.block then add(ns.tr("방어 확률 ", "Block Chance ") .. b.block .. "%") end
     if b.implicit then
-        add(Items.AffixText(b.implicit[1], floor(b.implicit[2] + b.implicit[3] * item.ilvl + 0.5)), 0.8, 0.8, 1)
+        add(Items.AffixText(b.implicit[1], floor(b.implicit[2] + b.implicit[3] * Items.BaseLevel(item) + 0.5)), 0.8, 0.8, 1)
+    end
+    -- What makes a superior item better than a normal one.
+    if item.sup then
+        if item.sup.pct then
+            add((b.slot == "weapon") and Items.AffixText("dmgPct", item.sup.pct) or Items.AffixText("armorPct", item.sup.pct), 0.55, 0.75, 1)
+        end
+        if item.sup.acc then add(Items.AffixText("acc", item.sup.acc), 0.55, 0.75, 1) end
     end
     if item.affixes then
         for _, a in ipairs(item.affixes) do

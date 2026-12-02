@@ -76,10 +76,14 @@ ns.AFFIX_TIER_WEIGHT = { 8, 4, 2, 1, 0.5, 0.5 }        -- from the highest tier 
 ns.TIER_NUMERALS = { "I", "II", "III", "IV", "V", "VI" }
 
 ---------------------------------------------------------------------------
--- Grades of each base: the plain make, the better one found from level 35, the best from 65.
+-- Grades of each base, as in Diablo II: every kind of gear comes in a normal make, an
+-- exceptional one (from base level 35) and an elite one (from 65), better and more demanding.
+-- The grade follows the level of the base itself, not the level of the item: a strong monster can
+-- still drop an old normal make, whose magic is then of its own high level.
 ---------------------------------------------------------------------------
 ns.GRADE_LEVELS = { 1, 35, 65 }
 ns.GRADE_MUL = { 1, 1.05, 1.1 }
+ns.GRADE_NAMES = { { "일반", "Normal" }, { "특급", "Exceptional" }, { "정예", "Elite" } }
 ns.BASE_GRADES = {
     sword    = { { "검", "Sword" }, { "전투검", "War Sword" }, { "용사의 검", "Champion Blade" } },
     axe2h    = { { "대도끼", "Greataxe" }, { "전쟁 도끼", "War Axe" }, { "거인 도끼", "Giant's Axe" } },
@@ -108,6 +112,55 @@ function ns.Grade(ilvl)
     end
     return g
 end
+
+---------------------------------------------------------------------------
+-- Item quality, after Diablo II. An item that drops is tested for each quality in turn, best
+-- first: unique, set, rare, magic, superior, normal; one that fails them all is low quality.
+-- Each test:
+--   chance = (ratio - (item level - base level) / divisor) * 128
+--   magic find lowers it (unique, set and rare take magic find with diminishing returns,
+--   mf * k / (mf + k)), never below the floor; the source's bonus (out of 1024) lowers it again;
+--   the test passes with probability 128 / chance.
+-- So an old base from a strong monster is more often magic and never low quality, and a new
+-- base is often low quality. Class gear has its own row. The figures are Diablo II's item-ratio
+-- table (1.10 and later) as community guides give it; they were not checked against the game's
+-- own data files.
+---------------------------------------------------------------------------
+ns.QUALITY_ORDER = { "unique", "set", "rare", "magic", "sup", "normal" }
+ns.QUALITY_RATIO = {
+    plain = { unique = { 400, 1, 6400 }, set = { 160, 2, 5600 }, rare = { 100, 2, 3200 }, magic = { 34, 3, 192 },
+              sup = { 12, 8, 0 }, normal = { 2, 2, 0 } },
+    class = { unique = { 240, 3, 6400 }, set = { 120, 3, 5600 }, rare = { 80, 3, 3200 }, magic = { 17, 6, 192 },
+              sup = { 12, 8, 0 }, normal = { 2, 2, 0 } },
+}
+ns.MF_FALLOFF = { unique = 250, set = 500, rare = 600 }
+ns.QUALITY_RARITY = { low = 0, normal = 1, sup = 1, magic = 2, rare = 3, crafted = 4, unique = 5, set = 5 }
+-- What worn-out gear is called; one of these, at random.
+ns.LOW_QUALITY_NAMES = { { "질 낮은", "Low Quality" }, { "조잡한", "Crude" }, { "손상된", "Damaged" }, { "금 간", "Cracked" } }
+-- Share of weapons and armor that drop ethereal (stronger, but cannot be enhanced). A guess:
+-- the article gives no figure.
+ns.ETHEREAL_CHANCE = 0.05
+
+---------------------------------------------------------------------------
+-- What a kill drops, after Diablo II's treasure classes: a number of picks, each of which is
+-- nothing, gold, a piece of gear, junk or something good (a ring or amulet, or an inscription
+-- stone). Half of Diablo II's junk is keys, scrolls and arrows, which this game has not: that half
+-- drops nothing, the other half is a potion. qb is the source's quality bonus (out of 1024, see above). Champions and
+-- pack leaders drop as monsters two or three levels above the area (their item level), as in
+-- Diablo II. Figures for one player. The structure is Diablo II's; the weights are
+-- approximations, not the game's own numbers (those could not be read from here).
+---------------------------------------------------------------------------
+ns.DROP_TC = {
+    [0] = { picks = 1, nodrop = 100, gold = 21, equip = 19, junk = 21, good = 3, ilvl = 0 },                -- the rank and file
+    [1] = { picks = 1, nodrop = 0, gold = 21, equip = 19, junk = 21, good = 3, ilvl = 2,                    -- champions
+            qb = { magic = 256, rare = 128, set = 128, unique = 128 } },
+    [2] = { picks = 1, nodrop = 0, gold = 21, equip = 19, junk = 21, good = 3, ilvl = 2,                    -- pack leaders: magic or better
+            qb = { magic = 1024, rare = 640, set = 640, unique = 640 } },
+    [3] = { picks = 5, nodrop = 15, gold = 10, equip = 40, junk = 10, good = 15, ilvl = 0,                  -- act lords: one more pick a difficulty
+            qb = { magic = 1024, rare = 983, set = 983, unique = 983 } },
+}
+ns.CHEST_TC = { picks = 3, nodrop = 40, gold = 21, equip = 19, junk = 21, good = 3, qb = { magic = 256, rare = 128, set = 128, unique = 128 } }
+ns.QUEST_CHEST_QB = { magic = 1024, rare = 512, set = 512, unique = 512 }
 
 ---------------------------------------------------------------------------
 -- Inscription stones. Eight kinds, five ranks. Set into a socket, a stone gives one thing in a
@@ -322,23 +375,23 @@ ns.RECIPES = {
     { id = "shift", name = { "전환", "Shift" },
       desc = { "같은 등급의 서로 다른 각인석 3개 → 그 등급의 다른 종류 2개", "Three different stones of one rank → two of another kind, same rank" } },
     { id = "salvage", name = { "분해", "Salvage" },
-      desc = { "희귀 이상 장비 1개 → 각인석 (희귀: 조각, 영웅: 결정, 전설·세트: 정수)", "One rare or better item → a stone (rare: chip, epic: crystal, legendary or set: essence)" } },
+      desc = { "희귀 이상 장비 1개 → 각인석 (희귀: 조각, 제작: 결정, 고유·세트: 정수)", "One rare or better item → a stone (rare: chip, crafted: crystal, unique or set: essence)" } },
     { id = "pierce", name = { "천공", "Pierce" },
-      desc = { "일반 장비 + 철석 결정 이상 1개 → 소켓을 최대로. 고급 이상 장비 + 철석 정수 이상 3개 → 소켓 1개 추가 (2개까지)",
-               "Plain item + one Ironstone crystal or better → the most sockets it can have. Uncommon or better item + three Ironstone essences → one more socket (up to two)" } },
+      desc = { "일반 장비 + 철석 결정 이상 1개 → 소켓을 최대로. 마법 이상 장비 + 철석 정수 이상 3개 → 소켓 1개 추가 (2개까지)",
+               "Normal item + one Ironstone crystal or better → the most sockets it can have. Magic or better item + three Ironstone essences → one more socket (up to two)" } },
     { id = "scour", name = { "소거", "Scour" },
       desc = { "각인석이 박힌 장비 + 그림자석 1개 → 소켓을 모두 비움 (박힌 각인석은 사라짐)", "Item with stones set + one Shadestone → empties every socket (the stones are lost)" } },
     { id = "reforge", name = { "재련", "Reforge" },
-      desc = { "고급 장비 + 조각 1개 / 희귀 + 결정 2개 / 영웅 + 정수 3개 → 옵션을 새로 굴림. 첫 각인석의 종류에 따른 옵션 하나가 반드시 붙음",
-               "Uncommon item + one chip / rare + two crystals / epic + three essences → rolls its affixes anew. The first stone's kind guarantees one affix" } },
+      desc = { "마법 장비 + 조각 1개 / 희귀 + 결정 2개 / 제작 + 정수 3개 → 옵션을 새로 굴림. 첫 각인석의 종류에 따른 옵션 하나가 반드시 붙음",
+               "Magic item + one chip / rare + two crystals / crafted + three essences → rolls its affixes anew. The first stone's kind guarantees one affix" } },
     { id = "forge", name = { "벼림", "Forge" },
-      desc = { "소켓 없는 일반 장비 + 같은 종류·등급의 각인석 3개 → 그 종류의 옵션 둘이 붙은 희귀 장비 (정수 이상이면 영웅 장비)",
-               "Plain item without sockets + three stones of one kind and rank → a rare item with two affixes of that kind (epic with essences or better)" } },
+      desc = { "소켓 없는 일반·마법 장비 + 같은 종류·등급의 각인석 3개 → 제작 장비: 그 종류의 옵션 둘과 무작위 옵션 하나에서 셋 (정수 이상이면 하나 더)",
+               "Normal or magic item without sockets + three stones of one kind and rank → a crafted item: two affixes of that kind and one to three more (one more with essences or better)" } },
     { id = "temper", name = { "담금질", "Temper" },
-      desc = { "전설·세트 장비 + 서로 다른 정수 이상 2개 → 아이템 레벨 +5 (영웅 레벨까지)", "Legendary or set item + two different essences → item level +5 (up to your level)" } },
+      desc = { "고유·세트 장비 + 서로 다른 정수 이상 2개 → 아이템 레벨 +5 (영웅 레벨까지)", "Unique or set item + two different essences → item level +5 (up to your level)" } },
     { id = "meld", name = { "용융", "Meld" },
-      desc = { "같은 등급의 장비 3개 → 첫 장비와 같은 종류의 새 장비 1개 (가장 높은 아이템 레벨). 전설·세트 3개는 다른 전설 1개",
-               "Three items of one rarity → one new item of the first one's type at the highest item level. Three legendaries make another legendary" } },
+      desc = { "같은 등급의 장비 3개 → 첫 장비와 같은 종류의 새 장비 1개 (가장 높은 아이템 레벨). 고유·세트 3개는 다른 고유·세트 1개",
+               "Three items of one rarity → one new item of the first one's type at the highest item level. Three uniques or set pieces make another of either" } },
 }
 ns.RECIPE_BY_ID = {}
 for _, r in ipairs(ns.RECIPES) do ns.RECIPE_BY_ID[r.id] = r end

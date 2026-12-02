@@ -1633,7 +1633,11 @@ function UI:Render(dt)
                     self:DrawPart(self.pFx, "glint2", d.x, d.y, 0.2, 1.0 + 0.3 * bob, clock, r, g, b, 0.9)
                 end
             end
-            if rar >= 1 or showAll or d.gold or d.potion or d.stone then
+            -- Plain gear is named only when it is worth a look (sockets, superior, ethereal) or with
+            -- Alt held, as in Diablo II; worn-out gear only with Alt.
+            local it = d.item
+            local plainWorth = it and rar == 1 and ((it.sockets or 0) > 0 or it.sup or it.eth)
+            if (it and rar >= 2) or plainWorth or showAll or d.gold or d.potion or d.stone then
                 local fs = self:DrawText(d.x, d.y, 0.55 + ((d.uid % 3) * 0.28), text, 11, r, g, b)
                 local bg = pget(self.pLabelBg)
                 setFile(bg, WHITE)

@@ -421,11 +421,26 @@ function G:RestockVendor()
     local stock = {}
     for i = 1, 10 do
         local roll = rng:next()
-        local rarity = (roll < 0.08) and 3 or ((roll < 0.5) and 2 or 1)
-        stock[i] = Items.Generate(rng, max(1, self:ShopLevel() + rng:int(-1, 2)), { rarity = rarity, class = char.class })
+        local rarity = (roll < 0.45) and 2 or 1
+        stock[i] = Items.Generate(rng, max(1, self:ShopLevel() + rng:int(-1, 2)),
+            { rarity = rarity, sup = rarity == 1 and rng:chance(0.3), class = char.class })
     end
     self.vendor = { items = stock }
     self.dirty.vendor = true
+end
+
+-- Magic and better gear drops unidentified; the town's sage reads it all, free, as soon as the
+-- hero is back (Diablo II's Cain after his rescue). Returns how many were identified.
+function G:IdentifyAll()
+    local n = 0
+    for _, it in ipairs(self.char.inv) do
+        if it.unid then it.unid = nil; Items.Invalidate(it); n = n + 1 end
+    end
+    if n > 0 then
+        self:Log(ns.tr("마을 현자가 아이템 ", "The town sage identified ") .. n .. ns.tr("개를 감정했습니다.", " items."), 0.8, 0.8, 0.6)
+        self.dirty.inv = true
+    end
+    return n
 end
 
 function G:EnterTown(actIndex, viaRecall)
@@ -454,6 +469,7 @@ function G:EnterTown(actIndex, viaRecall)
     end
     for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
     char.act = actIndex
+    self:IdentifyAll()
     -- Story: the prologue on a hero's first step, then each act's opening on first arrival.
     local story = ns.STORY
     if story and not char.seen["act" .. actIndex] then
@@ -653,10 +669,13 @@ function G:Interact(o)
         if o.quest then
             self:QuestEvent("fetch")
         end
-        local n = o.quest and 2 or rng:int(2, 4)
-        for _ = 1, n do
-            self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, {
-                class = self.char.class, mf = p.st.mf + self:Diff().mf, bonus = 2, tier = self:Tier() }) })
+        if o.quest then
+            for _ = 1, 2 do
+                self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, { class = self.char.class,
+                    mf = p.st.mf + self:Diff().mf, qb = ns.QUEST_CHEST_QB, tier = self:Tier(), drop = true }) })
+            end
+        else
+            self:RollTreasure(o.x, o.y, ns.CHEST_TC, self.zone.level, nil)
         end
         self:SpawnDrop(o.x, o.y, { gold = floor((8 + self.zone.level * 5) * rng:range(0.7, 1.5)) })
     elseif o.kind == "shrine" then
@@ -688,7 +707,7 @@ function G:Interact(o)
             self:SpawnDrop(o.x, o.y, { potion = rng:chance(0.6) and "life" or "mana" })
         elseif roll < 0.7 then
             self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, {
-                class = self.char.class, mf = p.st.mf + self:Diff().mf, tier = self:Tier() }) })
+                class = self.char.class, mf = p.st.mf + self:Diff().mf, tier = self:Tier(), drop = true }) })
         elseif roll < 0.715 then
             self:SpawnDrop(o.x, o.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 1 } })
         end
@@ -729,7 +748,7 @@ function G:SealKill(m)
         char.sealsBroken = (char.sealsBroken or 0) + 1
         local tier = self:Tier()
         for _ = 1, 2 do
-            self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, zone.level, { rarity = 5, class = char.class, tier = tier }) })
+            self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, zone.level, { rarity = 5, class = char.class, tier = tier, drop = true }) })
         end
         for _ = 1, 3 do
             self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 3 } })
@@ -1454,52 +1473,61 @@ function G:SpawnDrop(x, y, drop)
     return drop
 end
 
-function G:DropLoot(m)
+-- Rolls a treasure class (Loot.lua) at x, y: tc.picks picks, each nothing, gold, potions, gear
+-- or something good. fam: what this kind of creature carries; rar: the source's rank (for gold).
+function G:RollTreasure(x, y, tc, ilvl, fam, picks, rar)
     local p, char = self.player, self.char
-    local rar = m.rarity or 0
-    local l = m.level
-    -- What this kind of creature carries (see Loot.lua).
-    local fam = ns.LOOT[ns.LOOT_FAMILY[m.sprite] or ""] or ns.LOOT_DEFAULT
-    local items, bonus = 0, 1
-    -- All but bosses are many more on the larger maps: each drops that much less (DENSITY_SHARE).
-    local share = (rar < 3) and ns.DENSITY_SHARE or 1
-    if rar == 0 then
-        if rng:chance(0.16 * fam.item * share) then items = 1 end
-    elseif rar == 1 then
-        items = rng:chance(min(1, 0.7 * fam.item) * share) and 1 or 0; bonus = 2
-    elseif rar == 2 then
-        for _ = 1, rng:int(2, 3) do
-            if rng:chance(share) then items = items + 1 end
-        end
-        bonus = 3.5
-    else
-        items = rng:int(4, 6); bonus = 6
-    end
+    fam = fam or ns.LOOT_DEFAULT
+    rar = rar or 0
     local mf, tier = p.st.mf + self:Diff().mf, self:Tier()
-    if self.zone.blight then bonus = bonus * ns.BLIGHT_LOOT end
-    for _ = 1, items do
-        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l,
-            { class = char.class, mf = mf, bonus = bonus, tier = tier, group = fam.group }) })
+    local nodrop = tc.nodrop
+    if self.zone.blight then
+        nodrop = nodrop / ns.BLIGHT_LOOT
+        mf = mf + (ns.BLIGHT_LOOT - 1) * 100
     end
-    if rng:chance((rar > 0 and 1 or min(1, 0.35 * fam.gold)) * share) then
-        local amt = (3 + l * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
-        self:SpawnDrop(m.x, m.y, { gold = max(1, floor(amt)) })
-    end
-    if rng:chance((0.06 + rar * 0.1) * fam.potion * share) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
-    if rng:chance((0.045 + rar * 0.08) * fam.potion * share) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
-    -- Inscription stones: rare from the rank and file, likely from champions, certain from bosses.
-    local sc = ((rar == 0) and 0.007 or (rar == 1) and 0.09 or (rar == 2) and 0.28 or 1) * fam.stone * share
-    if self.zone.blight then sc = sc * ns.BLIGHT_LOOT end
-    for _ = 1, (rar == 3) and 2 or 1 do
-        if rng:chance(min(1, sc)) then
+    local wGold, wEquip, wJunk, wGood = tc.gold * fam.gold, tc.equip * fam.item, tc.junk * fam.potion, tc.good * fam.stone
+    local total = nodrop + wGold + wEquip + wJunk + wGood
+    -- Gear: weapons and armor (rings and amulets come with the good things), by what it carries.
+    local g = fam.group
+    local equipGroup = { arms = g.arms or 1, armor = g.armor or 1, trinket = 0 }
+    -- Of the good things, rings and amulets more often from those that carry trinkets.
+    local jewelShare = 0.25 * max(0.5, min(1.5, (g.trinket or 1) / 3))
+    for _ = 1, picks or tc.picks do
+        local r = rng:next() * total - nodrop      -- below zero: nothing
+        if r < 0 then
+            r = nil
+        elseif r < wGold then
+            local amt = (3 + ilvl * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
+            self:SpawnDrop(x, y, { gold = max(1, floor(amt)) })
+        elseif r < wGold + wEquip then
+            self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
+                tier = tier, group = equipGroup, drop = true }) })
+        elseif r < wGold + wEquip + wJunk then
+            if rng:chance(0.5) then self:SpawnDrop(x, y, { potion = rng:chance(0.6) and "life" or "mana" }) end
+        elseif rng:chance(jewelShare) then
+            self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
+                tier = tier, base = rng:chance(0.65) and "ring" or "amulet", drop = true }) })
+        else
+            -- An inscription stone; better ranks from stronger foes.
             local rank = 1
             local roll = rng:next()
             if tier >= 5 and rar == 3 and roll < 0.02 + tier * 0.002 then rank = 4
-            elseif l >= 60 and roll < 0.03 + tier * 0.005 then rank = 3
-            elseif l >= 30 and roll < 0.15 + tier * 0.01 then rank = 2 end
-            self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], rank } })
+            elseif ilvl >= 60 and roll < 0.03 + tier * 0.005 then rank = 3
+            elseif ilvl >= 30 and roll < 0.15 + tier * 0.01 then rank = 2 end
+            self:SpawnDrop(x, y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], rank } })
         end
     end
+end
+
+-- What a kill leaves, after Diablo II's treasure classes (see ns.DROP_TC). Act lords pick once
+-- more on each harder difficulty.
+function G:DropLoot(m)
+    local rar = m.rarity or 0
+    local tc = ns.DROP_TC[rar] or ns.DROP_TC[0]
+    local fam = ns.LOOT[ns.LOOT_FAMILY[m.sprite] or ""] or ns.LOOT_DEFAULT
+    local picks = tc.picks
+    if rar == 3 then picks = picks + min(2, self.char.diff - 1) end
+    self:RollTreasure(m.x, m.y, tc, m.level + (tc.ilvl or 0), fam, picks, rar)
 end
 
 function G:Pickup(drop)
@@ -1528,10 +1556,10 @@ function G:Pickup(drop)
             return false
         end
         char.inv[#char.inv + 1] = drop.item
-        if drop.item.rarity >= 4 then
+        if drop.item.rarity >= 3 then
             self:Log(ns.tr("획득: ", "Looted: ") .. Items.ColoredName(drop.item))
         end
-        self:Sound((drop.item.rarity >= 4) and "gem" or "pick")
+        self:Sound((drop.item.rarity >= 3) and "gem" or "pick")
         self.dirty.inv = true
     end
     drop.taken = true
@@ -1774,6 +1802,10 @@ function G:Equip(index, ringSlot)
     local item = char.inv[index]
     if not item then return false end
     local b = ns.BASES[item.base]
+    if item.unid then
+        self:Log(ns.tr("감정하지 않은 장비는 착용할 수 없습니다.", "Unidentified gear cannot be worn."), 1, 0.4, 0.4)
+        return false
+    end
     if not Items.Usable(item, char.class) then
         self:Log(ns.tr("이 직업은 사용할 수 없는 장비입니다.", "Your class cannot use that."), 1, 0.4, 0.4)
         return false
@@ -1899,6 +1931,10 @@ function G:Enhance(where, key)
     local char, p = self.char, self.player
     local item = self:EnhanceItem(where, key)
     if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    if item.eth then
+        self:Log(ns.tr("무형 장비는 강화할 수 없습니다.", "Ethereal gear cannot be enhanced."), 1, 0.4, 0.4)
+        return false
+    end
     local cost = Items.EnhanceCost(item)
     if char.gold < cost then
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
@@ -2037,6 +2073,8 @@ function G:CrucibleRecipe(items, stones)
             if nS == 3 and sameKind and sameRank and sockets == 0 then return "forge" end
             return nil
         end
+        -- Crafting takes magic gear too, as Diablo II's recipes do (iron is for piercing).
+        if it.rarity == 2 and nS == 3 and sameKind and sameRank and sockets == 0 and stones[1][1] ~= "iron" then return "forge" end
         if it.rarity >= 2 and nS == 3 and sameKind and stones[1][1] == "iron" and lowRank >= 3
             and sockets < min(most, 2) then
             return "pierce"
@@ -2151,8 +2189,8 @@ function G:Gamble(base)
     char.goldSpent = (char.goldSpent or 0) + price
     local item = Items.Gamble(rng, ilvl, base, char.class, self:Tier())
     char.inv[#char.inv + 1] = item
-    if item.rarity >= 4 then self:Log(ns.tr("도박 성공: ", "Gamble paid off: ") .. Items.ColoredName(item)) end
-    self:Sound((item.rarity >= 4) and "prize" or "trade")
+    if item.rarity >= 3 then self:Log(ns.tr("도박 성공: ", "Gamble paid off: ") .. Items.ColoredName(item)) end
+    self:Sound((item.rarity >= 3) and "prize" or "trade")
     self.dirty.inv, self.dirty.hud = true, true
     return item
 end
@@ -2181,6 +2219,7 @@ function G:VaultTake(index)
         return false
     end
     table.remove(v, index)
+    item.unid = nil
     char.inv[#char.inv + 1] = item
     self.dirty.inv, self.dirty.vault = true, true
     return true
@@ -2190,7 +2229,7 @@ end
 function G:PowerWith(item)
     local char = self.char
     local b = ns.BASES[item.base]
-    if not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
+    if item.unid or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
     local best, bestSlot = 0, nil
     local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }
     for _, slot in ipairs(slots) do

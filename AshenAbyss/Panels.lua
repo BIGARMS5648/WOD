@@ -1291,8 +1291,8 @@ local function buildVendor()
                 { T(ns.BASES[self.base].name), 1, 0.82, 0.4 },
                 { tr("아이템 레벨 ", "Item level ") .. G:ShopLevel(), 0.7, 0.7, 0.7 },
                 { tr("가격: ", "Price: ") .. ns.comma(Items.GamblePrice(self.base, G:ShopLevel())) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
-                { tr("고급 이상이 나오며, 드물게 영웅·전설·세트 장비가 나옵니다.",
-                    "Always uncommon or better; rarely epic, legendary or set gear."), 0.5, 0.8, 1 },
+                { tr("마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.",
+                    "Always magic or better; rare one time in ten, set or unique very rarely."), 0.5, 0.8, 1 },
             })
         end)
         c:SetScript("OnLeave", UI.HideTip)
@@ -1866,8 +1866,8 @@ local function buildWaygate()
     end, function()
         local lines = {
             { tr("봉인의 방", "The Sealed Chamber"), 0.85, 0.7, 1 },
-            { tr("막의 군주 셋이 함께 기다리는 방입니다. 영웅 레벨 +2의 강화된 군주들을 모두 쓰러뜨리면 전설·세트 장비 2개와 정수·핵 각인석이 나옵니다.",
-                "Three lords of the acts wait here together, hardier and two levels above you. Felling all three yields two legendary or set items and essence and core stones."), 0.9, 0.9, 0.9 },
+            { tr("막의 군주 셋이 함께 기다리는 방입니다. 영웅 레벨 +2의 강화된 군주들을 모두 쓰러뜨리면 고유·세트 장비 2개와 정수·핵 각인석이 나옵니다.",
+                "Three lords of the acts wait here together, hardier and two levels above you. Felling all three yields two unique or set items and essence and core stones."), 0.9, 0.9, 0.9 },
             { tr("여는 데 인장이 종류별로 하나씩 듭니다. 인장은 고난과 심연에서 막의 군주가 떨어뜨립니다.",
                 "Opening it takes one seal of each kind. The lords of the acts drop seals on Torment and in the Abyss."), 0.5, 0.8, 1 },
         }
@@ -1982,9 +1982,9 @@ local function buildAuto()
             "Keeps a potion reserve and enhances whatever gains the most power first."))
     addCheck("gamble", tr("남는 금화로 도박", "Gamble with spare gold"),
         tr("가장 약한 부위의 장비를 도박으로 노립니다.", "Gambles for the weakest slot."))
-    addCheck("vault", tr("전설/세트 보관함 수집", "Collect legendaries and sets"),
-        tr("쓰지 않는 전설과 세트는 종류별로 가장 좋은 것 하나씩 보관함에 모으고 나머지는 팝니다. 세트가 모이면 자동으로 입습니다.",
-            "Keeps the best copy of every unused legendary and set piece in the stash and sells the rest. Wears a set once it comes together."))
+    addCheck("vault", tr("고유/세트 보관함 수집", "Collect uniques and sets"),
+        tr("쓰지 않는 고유와 세트는 종류별로 가장 좋은 것 하나씩 보관함에 모으고 나머지는 팝니다. 세트가 모이면 자동으로 입습니다.",
+            "Keeps the best copy of every unused unique and set piece in the stash and sells the rest. Wears a set once it comes together."))
     local bg = checkBox(p, tr("창을 닫아도 계속 사냥", "Keep playing while closed"),
         function() return AshenAbyssDB.background ~= false end, function(v) AshenAbyssDB.background = v end)
     bg:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 22
@@ -2273,12 +2273,17 @@ local function buildHelp()
         .. "기술은 직업마다 세 갈래이고, 윗단 기술은 레벨과 선행 기술이 필요합니다. 시너지로 연결된 기술은 서로를 강하게 합니다.\n\n"
         .. "|cffffd060끝없는 파밍|r\n"
         .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다. "
-        .. "심연의 전설·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
+        .. "심연의 고유·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
         .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n"
         .. "|cffffd060도가니|r(U)는 어디서나 열 수 있습니다. |cffffd060각인석|r을 소켓에 끼우고, 장비와 각인석을 넣어 응축·재련·벼림·분해 같은 "
         .. "조합을 합니다. 일반 장비의 소켓을 정해진 순서로 채우면 |cffffd060각인|r이 새겨지며, 각인 목록은 도가니의 도감에 있습니다. "
         .. "사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
         .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다.\n\n"
+        .. "|cffffd060아이템|r\n"
+        .. "등급은 |cff9d9d9d저급|r, 일반, 고급, |cff6969ff마법|r, |cffffff64희귀|r, |cff00ff00세트|r, |cffc7b377고유|r, |cffffa800제작|r(도가니)입니다. "
+        .. "장비마다 일반·특급·정예 세 가지 품질이 있고, 강한 몬스터도 낡은 일반 품질을 떨어뜨립니다. "
+        .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 강화할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
+        .. "마법 이상은 감정되지 않은 채 떨어지고, 마을에 돌아오면 현자가 모두 감정해 줍니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
         .. "직접 클릭하면 4초 동안 양보합니다. 세부 항목은 위쪽 메뉴의 스패너 버튼에서 고릅니다.",
@@ -2289,13 +2294,18 @@ local function buildHelp()
         .. "Each class has three skill trees. Higher skills need a level and earlier skills, and linked skills strengthen each other.\n\n"
         .. "|cffffd060Endless farming|r\n"
         .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels "
-        .. "and better finds. Legendaries and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
+        .. "and better finds. Uniques and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
         .. "becomes |cffc0a0ffAscension ranks|r.\n"
         .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n"
         .. "The |cffffd060crucible|r (U) opens anywhere. Set |cffffd060inscription stones|r into sockets there, and put items and stones in to fuse, "
         .. "reforge, forge or salvage them. Filling a plain item's sockets in the right order makes an |cffffd060inscription|r; its book lists them all. "
         .. "|cffffd060Shrines|r in the wilds bless you for a while. "
         .. "A |cffffd060hireling|r from the merchant fights at your side.\n\n"
+        .. "|cffffd060Items|r\n"
+        .. "Rarities: |cff9d9d9dlow quality|r, normal, superior, |cff6969ffmagic|r, |cffffff64rare|r, |cff00ff00set|r, |cffc7b377unique|r and "
+        .. "|cffffa800crafted|r (the crucible). Every kind of gear has a normal, exceptional and elite make, and strong monsters still drop old "
+        .. "normal makes. |cff9d9d9dEthereal|r gear has half again the base damage or armor but cannot be enhanced. Rings and amulets are always "
+        .. "magic or better. Magic and better gear drops unidentified; the sage identifies it all when you are back in town.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
         .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))

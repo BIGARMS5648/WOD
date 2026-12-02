@@ -11,15 +11,21 @@ ns.RANK_POINTS = 3                  -- attribute points per Ascension rank (afte
 ns.QUEST_XP = 0.25                  -- quest experience as a share of one level
 ns.QUEST_GOLD_MUL = { 1, 2.5, 5 }   -- quest gold per difficulty
 
--- Item quality tiers (index 0..5).
+-- Item rarity (index 0..5), after Diablo II as the user's copy of the Namuwiki article lays it out:
+-- low quality (grey, worn out and weaker), normal (white; superior is a normal item with a small
+-- bonus, see Items.lua), magic (blue, one prefix and one suffix at most), rare (yellow, up to three
+-- of each and a random name), crafted (orange: made at the crucible, never dropped), and at 5 the
+-- named items, unique (gold) or set (green). Ethereal and socketed are properties of any of them,
+-- and a white item that has either is shown grey.
 ns.RARITY = {
-    [0] = { name = { "조잡한", "Crude" },     hex = "9d9d9d", color = { 0.62, 0.62, 0.62 }, value = 0.5 },
-    [1] = { name = { "일반", "Common" },      hex = "ffffff", color = { 1, 1, 1 },          value = 1 },
-    [2] = { name = { "고급", "Uncommon" },    hex = "1eff00", color = { 0.12, 1, 0 },       value = 2.2 },
-    [3] = { name = { "희귀", "Rare" },        hex = "3d9bff", color = { 0.24, 0.61, 1 },    value = 4.5 },
-    [4] = { name = { "영웅", "Epic" },        hex = "b455ff", color = { 0.71, 0.33, 1 },    value = 9 },
-    [5] = { name = { "전설", "Legendary" },   hex = "ff8000", color = { 1, 0.5, 0 },        value = 25 },
+    [0] = { name = { "저급", "Low Quality" }, hex = "9d9d9d", color = { 0.62, 0.62, 0.62 }, value = 0.4 },
+    [1] = { name = { "일반", "Normal" },      hex = "ffffff", color = { 1, 1, 1 },          value = 1 },
+    [2] = { name = { "마법", "Magic" },       hex = "6969ff", color = { 0.41, 0.41, 1 },    value = 2.2 },
+    [3] = { name = { "희귀", "Rare" },        hex = "ffff64", color = { 1, 1, 0.39 },       value = 4.5 },
+    [4] = { name = { "제작", "Crafted" },     hex = "ffa800", color = { 1, 0.66, 0 },       value = 6 },
+    [5] = { name = { "고유", "Unique" },      hex = "c7b377", color = { 0.78, 0.70, 0.47 }, value = 25 },
 }
+ns.GREY_HEX, ns.GREY = "9d9d9d", { 0.62, 0.62, 0.62 }
 
 ns.STAT_KEYS = { "might", "agility", "vigor", "spirit" }
 ns.STAT_NAMES = {
@@ -705,7 +711,7 @@ ns.EXTRA_STAT_FMT = {
     elemPct       = { "원소 피해 +%s%%", "+%s%% Elemental Damage" },
 }
 
--- Random names for rare and epic items.
+-- Random names for rare and crafted items: one word from each list.
 ns.RARE_NAME_A = {
     { "황혼", "Dusk" }, { "폭풍", "Storm" }, { "서리", "Frost" }, { "핏빛", "Blood" }, { "망령", "Wraith" },
     { "새벽", "Dawn" }, { "심연", "Abyss" }, { "강철", "Iron" }, { "잿빛", "Ash" }, { "별", "Star" },
@@ -1043,8 +1049,8 @@ addSet("moondark", { name = { "그믐", "Moondark" }, minLvl = 50, class = "nigh
               [5] = { skills = 3, dmgPct = 50, killHaste = 20 } } })
 ns.SET_ORDER = { "dawnwatch", "corsair", "cindersage", "shadehunter", "wanderer", "oathsworn", "marrowking", "stormherald",
                  "quiethand", "covenant", "ebbflow", "abyssbreaker", "constellation", "longhunt", "moondark" }
-ns.SET_HEX = "00e69a"
-ns.SET_COLOR = { 0, 0.9, 0.6 }
+ns.SET_HEX = "00ff00"
+ns.SET_COLOR = { 0, 1, 0 }
 
 ---------------------------------------------------------------------------
 -- World: acts, zones, quests
@@ -1189,7 +1195,7 @@ ns.ACTS = {
             Q("a4q5", "kill", "a4z7", "계단의 수호자들", "Guardians of the Stair",
                 "일식의 계단에서 괴물 55마리를 처치하세요.", "Slay 55 monsters on the Eclipse Stair.", { skill = 1 }, { count = 55 }),
             Q("a4q6", "boss", "a4z8", "꺼진 태양", "The Dead Sun",
-                "일식의 제단에서 움브라엘을 처치하세요.", "Slay Umbrael at the Altar of the Eclipse.", { item = 4, gold = 15000 }, { boss = "umbrael" }),
+                "일식의 제단에서 움브라엘을 처치하세요.", "Slay Umbrael at the Altar of the Eclipse.", { item = 3, gold = 15000 }, { boss = "umbrael" }),
         },
     },
     {
@@ -1216,7 +1222,7 @@ ns.ACTS = {
                 "무너진 관측소의 천문학자 벨란을 처치하세요.", "Slay Velan the Astronomer in the Ruined Observatory.", { stat = 5 },
                 { base = "hierophant", mods = { "shocking", "swift" }, target = { "천문학자 벨란", "Velan the Astronomer" } }),
             Q("a5q4", "kill", "a5z5", "공허 설원 횡단", "Crossing the Voidsnow",
-                "공허 설원에서 괴물 60마리를 처치하세요.", "Slay 60 monsters in the Voidsnow Fields.", { gold = 30000, item = 4 }, { count = 60 }),
+                "공허 설원에서 괴물 60마리를 처치하세요.", "Slay 60 monsters in the Voidsnow Fields.", { gold = 30000, item = 3 }, { count = 60 }),
             Q("a5q5", "named", "a5z7", "빛을 지키던 자", "The Last Lightwarden",
                 "빛 없는 회랑의 타락한 수호자 세렌을 처치하세요.", "Slay Seren the Fallen Warden in the Lightless Halls.", { skill = 1 },
                 { base = "titan", mods = { "stoneskin", "vampiric" }, target = { "타락한 수호자 세렌", "Seren the Fallen Warden" } }),

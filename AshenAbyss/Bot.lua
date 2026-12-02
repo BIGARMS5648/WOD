@@ -290,7 +290,7 @@ function Bot:BestEnhance(budget)
     local bestSlot, bestCost, bestScore
     for _, slot in ipairs(ns.EQUIP_SLOTS) do
         local it = char.equip[slot]
-        if it then
+        if it and not it.eth then
             local cost = Items.EnhanceCost(it)
             if cost <= budget then
                 local was = it.plus

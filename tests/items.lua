@@ -1,0 +1,111 @@
+-- Checks the item rules taken from Diablo II: quality odds, base grades, jewellery, ethereal and
+-- set pieces, superior bonuses, unidentified drops and the sage in town.
+-- Usage: lua5.1 tests/items.lua
+local ns = {}
+for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+    assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
+end
+local G, Items, rng = ns.Game, ns.Items, ns.rng
+rng.s = 12345
+
+-- Quality odds of a helm at its own level, no magic find: Diablo II's 1/34 magic, 1/100 rare,
+-- 1/400 unique (set pieces need level 20 or so here).
+local n, c = 100000, {}
+for _ = 1, n do
+    local it = Items.Generate(rng, 40, { base = "helm", ql = 40, drop = true })
+    local k = Items.QualityKey(it)
+    c[k] = (c[k] or 0) + 1
+    if it.rarity >= 2 then assert(it.unid, "dropped magic gear is unidentified") end
+    if it.set then assert(not it.eth, "set pieces are never ethereal") end
+    if it.rarity == 0 then assert(not it.sockets and it.lq, "low quality: named, never socketed") end
+    if it.rarity == 2 then
+        local pre, suf = 0, 0
+        for _, a in ipairs(it.affixes) do if ns.AFFIX_BY_ID[a[1]].pre then pre = pre + 1 else suf = suf + 1 end end
+        assert(pre <= 1 and suf <= 1 and pre + suf >= 1, "magic: one prefix and one suffix at most")
+    elseif it.rarity == 3 then
+        local pre, suf = 0, 0
+        for _, a in ipairs(it.affixes) do if ns.AFFIX_BY_ID[a[1]].pre then pre = pre + 1 else suf = suf + 1 end end
+        assert(pre <= 3 and suf <= 3 and #it.affixes >= 3, "rare: three to six affixes, three of a side at most")
+    end
+end
+local function pct(k) return (c[k] or 0) * 100 / n end
+print(string.format("helm 40/40: low %.1f%%  normal %.1f%%  sup %.1f%%  magic %.2f%%  rare %.2f%%  set %.2f%%  unique %.2f%%",
+    pct("low"), pct("normal"), pct("sup"), pct("magic"), pct("rare"), pct("set"), pct("unique")))
+assert(math.abs(pct("magic") - 2.8) < 0.6, "magic about 1 in 34 (of what is left after the better tests)")
+assert(math.abs(pct("rare") - 1.0) < 0.25, "rare about 1 in 100")
+assert(math.abs(pct("unique") - 0.25) < 0.1, "unique about 1 in 400")
+assert(pct("low") > 30, "a base of the item's own level is often low quality")
+
+-- An old base from a strong monster: never low quality, more often magic.
+c = {}
+for _ = 1, 20000 do
+    local it = Items.Generate(rng, 80, { base = "helm", ql = 20 })
+    local k = Items.QualityKey(it)
+    c[k] = (c[k] or 0) + 1
+    -- (Uniques and set pieces are made at the item level, so they are of its grade.)
+    assert(it.rarity == 5 or Items.Grade(it) == 1, "a base of level 20 is of the normal grade")
+end
+assert(not c.low, "no low quality when the base is far below the item level")
+-- magic: (34 - 60 / 3) = 14, about 1 in 14 instead of 1 in 34
+assert((c.magic or 0) > 20000 * 0.055, "old bases are magic more often")
+
+-- Grades follow the base level; requirements follow the grade and the magic.
+local ex = Items.Generate(rng, 50, { rarity = 1, base = "chest", ql = 50 })
+assert(Items.Grade(ex) == 2 and Items.ReqLevel(ex) > 1, "an exceptional base asks for a level")
+local el = Items.Generate(rng, 70, { rarity = 1, base = "chest", ql = 70 })
+assert(Items.Grade(el) == 3, "an elite base from 65")
+assert(Items.Stats(el).armor > Items.Stats(Items.Generate(rng, 70, { rarity = 1, base = "chest", ql = 20 })).armor * 1.5,
+    "the make, not the item level, sets the armor")
+
+-- Rings and amulets are never plain; superior only on weapons and armor.
+for _ = 1, 200 do
+    assert(Items.Generate(rng, 30, { base = "ring", ql = 30 }).rarity >= 2, "rings are magic or better")
+    local s = Items.Generate(rng, 30, { rarity = 1, sup = true, base = "sword" })
+    assert(s.sup and (s.sup.pct or s.sup.acc), "a superior weapon has a bonus")
+end
+local sw = Items.Generate(rng, 30, { rarity = 1, base = "sword", ql = 30 })
+local sup = { base = "sword", ilvl = 30, ql = 30, rarity = 1, q = sw.q, sup = { pct = 15 } }
+assert(Items.Stats(sup).wMax > Items.Stats(sw).wMax * 1.14, "superior damage +15%")
+
+-- Ethereal: half again the base armor, cannot be enhanced, sells for less.
+local plain = Items.Generate(rng, 40, { rarity = 1, base = "chest", ql = 40 })
+local eth = { base = "chest", ilvl = 40, ql = 40, rarity = 1, q = plain.q, eth = true }
+assert(math.abs(Items.Stats(eth).armor / Items.Stats(plain).armor - 1.5) < 0.02, "ethereal armor x1.5")
+assert(Items.SellPrice(eth) < Items.SellPrice(plain), "ethereal sells for less")
+
+-- Unidentified gear: shows only its make, cannot be worn, is identified in town.
+G:Start(G:NewChar("vanguard"))
+local char = G.char
+char.level = 60
+local unid = Items.Generate(rng, 30, { rarity = 3, base = "helm", drop = true })
+assert(unid.unid and Items.Name(unid) == Items.MakeName(unid), "an unidentified item shows only its make")
+local tip = Items.Tooltip(unid, char.class)
+local said = false
+for _, l in ipairs(tip) do if l[1] == ns.tr("감정되지 않음", "Unidentified") then said = true end end
+assert(said, "the tooltip says it is unidentified")
+char.inv = { unid }
+assert(not G:Equip(1), "unidentified gear cannot be worn")
+assert(G:PowerWith(unid) == 0, "and is never an upgrade")
+G:EnterTown(1)
+assert(not unid.unid, "the sage identifies everything on the way into town")
+assert(Items.Name(unid) ~= Items.MakeName(unid), "a rare has its own name once identified")
+G:Equip(1)
+assert(char.equip.helm == unid, "and can then be worn")
+
+-- Ethereal gear cannot be enhanced at the merchant.
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x, o.y end end
+char.gold = 10 ^ 7
+char.equip.helm.eth = true
+assert(not G:Enhance("equip", "helm"), "ethereal gear cannot be enhanced")
+char.equip.helm.eth = nil
+assert(G:Enhance("equip", "helm"), "other gear can")
+
+-- A boss at forty: the bonus makes uniques common (Diablo II's act lords: about 1 in 15 checks).
+c = {}
+for _ = 1, 20000 do
+    local it = Items.Generate(rng, 40, { base = "helm", ql = 40, qb = ns.DROP_TC[3].qb })
+    local k = Items.QualityKey(it)
+    c[k] = (c[k] or 0) + 1
+end
+assert(not c.low and not c.normal and (c.unique or 0) > 20000 * 0.04, "a lord's gear is magic or better, often unique")
+print("item rules ok")

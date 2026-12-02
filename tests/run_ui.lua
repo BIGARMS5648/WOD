@@ -464,18 +464,20 @@ do
     fp.stonePick = nil
     assert(chest.stones and #chest.stones == 1, "a picked stone goes into a carried item's socket")
     assert(G:Combine({ 1 }, { { "shade", 1 } }) == "scour" and not chest.stones and chest.sockets == 4, "scour empties sockets")
-    -- Forge: a plain item without sockets and three stones of a kind make a rare with that kind's affixes.
+    -- Forge: a normal or magic item without sockets and three stones of a kind make a crafted item
+    -- with that kind's affixes. Rings are never normal: this one is magic.
     local ring = gen(1, "ring")
+    assert(ring.rarity == 2, "rings and amulets are always magic or better")
     local id = G:Combine({ 2 }, { { "frost", 1 }, { "frost", 1 }, { "frost", 1 } })
-    assert(id == "forge" and ring.rarity == 3 and #ring.affixes >= 3, "forge should make a rare item")
+    assert(id == "forge" and ring.rarity == 4 and #ring.affixes >= 3, "forge should make a crafted item")
     local themed = 0
     for _, a in ipairs(ring.affixes) do
         for _, t in ipairs(ns.STONE_THEME.frost) do if a[1] == t then themed = themed + 1 end end
     end
     assert(themed >= 2, "a forged item carries two affixes of the stone's kind")
-    -- Reforge: the same rare, new affixes, one of the stone's kind for certain.
-    char.stones.ember2 = 2
-    assert(G:Combine({ 2 }, { { "ember", 2 }, { "ember", 2 } }) == "reforge" and ring.rarity == 3, "reforge keeps the rarity")
+    -- Reforge: the same crafted item, new affixes, one of the stone's kind for certain.
+    char.stones.ember3 = char.stones.ember3 + 3
+    assert(G:Combine({ 2 }, { { "ember", 3 }, { "ember", 3 }, { "ember", 3 } }) == "reforge" and ring.rarity == 4, "reforge keeps the rarity")
     -- Temper: a legendary grows towards the hero's level.
     local leg = gen(5, nil, 30)
     local was = Items.Stats(leg)

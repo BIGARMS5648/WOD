@@ -11,8 +11,9 @@ local DMG_MUL = { [0] = 1, 1.25, 1.4, 1 }
 local XP_MUL = { [0] = 1, 2.5, 5, 1 }
 -- The larger maps (Map.SCALE) hold about two and a half times the monsters of the first ones; each
 -- of the rank and file, champions and elites is worth that much less, so that an area as a whole
--- gives what it gave before and the hero arrives at each area at the level it was made for. The
--- same share thins what they drop (Game.lua, DropLoot). Bosses are as many as ever.
+-- gives what it gave before and the hero arrives at each area at the level it was made for.
+-- Bosses are as many as ever. Drops are not thinned: they follow Diablo II's per-kill treasure
+-- classes (Loot.lua, ns.DROP_TC), which are meant for maps this full.
 ns.DENSITY_SHARE = 0.41
 local SCALE_MUL = { [0] = 1, 1.1, 1.22, 1 }
 
