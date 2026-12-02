@@ -1,0 +1,146 @@
+/* Ashen Abyss (web): page and interface styles. Blackened iron and dark leather; gold only for
+   accents. The skin textures are the addon's (Poly Haven renders, see CREDITS.md). */
+@font-face { font-family: "Myeongjo"; src: url("../assets/fonts/NanumMyeongjoBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothicBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --ink: #e8dfcc;
+  --ink-dim: #a39a88;
+  --ink-faint: #6f685c;
+  --gold: #e8c070;
+  --gold-dim: #b08a48;
+  --iron: #15130f;
+  --leather: #1d1713;
+  --red: #ff5a48;
+  --green: #66ff66;
+  --magic: #6969ff;
+  --rare: #ffff64;
+  --unique: #c7b377;
+  --set: #00ff00;
+  --craft: #ffa800;
+  --grey: #9d9d9d;
+  --panel-bg: rgba(18, 14, 11, 0.96);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; }
+body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
+#game { position: fixed; inset: 0; }
+#view { position: absolute; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M2 2 L20 9 L12 12 L9 20 Z' fill='%23d8b878' stroke='%23140f0a' stroke-width='1.5'/></svg>") 2 2, default; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hidden { display: none !important; }
+
+/* Text over the world */
+.lbl { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 100%; font-weight: 700;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); will-change: transform; }
+.lbl.name { font-size: 12px; }
+.lbl.boss { font-size: 15px; font-family: "Myeongjo", serif; }
+.lbl.drop { font-size: 12px; padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: pointer; text-shadow: none; }
+.lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
+.lbl.dmg { font-size: 15px; font-family: "Myeongjo", serif; }
+.lbl.dmg.crit { font-size: 22px; color: #ffcf40; }
+.lbl.speech { white-space: normal; max-width: 230px; font-size: 13px; font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
+  border: 1px solid rgba(232,192,112,.25); border-radius: 3px; text-shadow: none; line-height: 1.45; text-align: center; }
+.bar { position: absolute; left: 0; top: 0; height: 5px; background: rgba(0,0,0,.75); border: 1px solid rgba(0,0,0,.9); }
+.bar > i { display: block; height: 100%; }
+
+/* Loading */
+#loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #050403; z-index: 50; }
+#loading .logo { font-family: "Myeongjo", serif; font-size: 54px; color: var(--gold); letter-spacing: 6px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
+#loading .bar { position: relative; width: 320px; height: 6px; border: 1px solid #4a3a26; background: #0c0a08; }
+#loading .bar > i { width: 0; background: linear-gradient(90deg, #8a5a20, #e8c070); transition: width .2s; }
+#loading .msg { color: var(--ink-dim); font-size: 13px; }
+
+/* Panels: carved frame (nine-slice of the addon's ui_panel) over dark leather */
+.panel { position: absolute; z-index: 20; background: url("../assets/img/ui_slab.webp") center/512px repeat, var(--panel-bg);
+  border: 30px solid transparent; border-image: url("../assets/img/ui_panel.webp") 64 / 34px / 10px round; padding: 4px 6px 8px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.8); color: var(--ink); }
+.panel .head { display: flex; align-items: center; justify-content: space-between; height: 28px; margin: -8px -6px 8px;
+  padding: 0 6px 0 10px; background: url("../assets/img/ui_header.webp") center/100% 100%; }
+.panel .head h2 { margin: 0; font-family: "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
+.panel .x { width: 22px; height: 22px; border: 0; cursor: pointer; background: url("../assets/img/ui_close.webp") 0 0/22px 88px; }
+.panel .x:hover { background-position: 0 -22px; }
+.panel.left { left: 14px; top: 14px; }
+.panel.right { right: 14px; top: 14px; }
+.panel.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.slab { background: rgba(0,0,0,.35); border: 1px solid rgba(0,0,0,.6); box-shadow: inset 0 0 8px rgba(0,0,0,.8); padding: 8px; border-radius: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px; border: 0; cursor: pointer;
+  color: #ffe0a0; font: 700 13px "Barun", sans-serif; background: url("../assets/img/ui_button.webp") center/100% 100%; text-shadow: 0 1px 2px #000; }
+.btn:hover { background-image: url("../assets/img/ui_button_hi.webp"); }
+.btn:active { background-image: url("../assets/img/ui_button_down.webp"); }
+.btn.off { background-image: url("../assets/img/ui_button_off.webp"); color: #777064; cursor: default; }
+
+.cell { position: relative; width: 48px; height: 48px; background: url("../assets/img/ui_slot.webp") center/100% 100%; cursor: pointer; }
+.cell:hover { background-image: url("../assets/img/ui_slot_on.webp"); }
+.cell > .ic { position: absolute; inset: 4px; background-repeat: no-repeat; }
+.cell > .q { position: absolute; inset: 2px; border: 1px solid transparent; pointer-events: none; }
+.cell > .n { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: 700; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+
+/* Tooltip */
+#tooltip { position: absolute; z-index: 60; pointer-events: none; max-width: 340px; padding: 9px 12px; background: rgba(8,6,5,.95);
+  border: 1px solid #5a4630; box-shadow: 0 6px 18px rgba(0,0,0,.85), inset 0 0 0 1px rgba(0,0,0,.8); font-size: 13px; line-height: 1.5; }
+#tooltip .t1 { font-size: 15px; font-weight: 700; }
+#tooltip .dim { color: var(--ink-faint); }
+
+/* HUD */
+#hud { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; z-index: 10; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+.orb { position: absolute; bottom: 4px; width: 128px; height: 128px; }
+.orb.life { left: 10px; }
+.orb.mana { right: 10px; }
+.orb > div { position: absolute; inset: 0; background-size: 100% 100%; }
+.orb .back { background-image: url("../assets/img/hud_orb_back.webp"); }
+/* The fill pictures are grey: tinted here as the addon tinted them. */
+.orb .fill { clip-path: inset(var(--empty, 0%) 0 0 0); background-image: url("../assets/img/hud_orb_fill0.webp"), linear-gradient(#e0241a, #6a0806);
+  background-blend-mode: multiply; -webkit-mask: url("../assets/img/hud_orb_fill0.webp") center/100% 100%; mask: url("../assets/img/hud_orb_fill0.webp") center/100% 100%; }
+.orb.mana .fill { background-image: url("../assets/img/hud_orb_fill1.webp"), linear-gradient(#3050ff, #0a1060);
+  -webkit-mask-image: url("../assets/img/hud_orb_fill1.webp"); mask-image: url("../assets/img/hud_orb_fill1.webp"); }
+.orb .glass { background-image: url("../assets/img/hud_orb_glass.webp"); }
+.orb .ring { background-image: url("../assets/img/hud_orb_ring.webp"); }
+.orb .num { position: absolute; inset: auto 0 44px 0; text-align: center; font-weight: 700; font-size: 14px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.belt { position: absolute; left: 150px; right: 150px; bottom: 8px; height: 64px; display: flex; gap: 6px; align-items: center; justify-content: center;
+  background: linear-gradient(#17120e, #0b0907); border: 1px solid #3a2c1c; box-shadow: inset 0 0 0 1px #000, 0 -4px 14px rgba(0,0,0,.6); }
+.belt .cell { width: 52px; height: 52px; }
+.belt .key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: var(--gold); text-shadow: 0 0 2px #000; }
+.belt .cd { position: absolute; inset: 4px; background: rgba(0,0,0,.65); transform-origin: bottom; }
+.xp { position: absolute; left: 150px; right: 150px; bottom: 76px; height: 6px; background: #0a0806; border: 1px solid #2c2216; }
+.xp > i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a20, #e8c070); }
+.stam { position: absolute; left: 150px; right: 150px; bottom: 84px; height: 3px; }
+.stam > i { display: block; height: 100%; background: #c8b048; }
+
+#log { position: absolute; left: 160px; bottom: 96px; width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+#log div { transition: opacity 1s; }
+#zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none; }
+#banner { position: absolute; left: 0; right: 0; top: 17%; text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
+#banner .b1 { font-family: "Myeongjo", serif; font-size: 34px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
+#banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
+#target { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 320px; z-index: 9; text-align: center; pointer-events: none; }
+#target .nm { font-family: "Myeongjo", serif; font-size: 15px; text-shadow: 0 0 3px #000; }
+#target .tb { height: 10px; margin: 4px 0; background: #140b08; border: 1px solid #000; box-shadow: 0 0 0 1px #4a3020; }
+#target .tb > i { display: block; height: 100%; background: linear-gradient(#c02a1a, #6a120a); }
+#target .info { font-size: 12px; color: var(--ink-dim); text-shadow: 0 0 2px #000; }
+#minimap { position: absolute; right: 16px; top: 12px; width: 200px; height: 200px; z-index: 9; pointer-events: none; opacity: .85; }
+#topmenu { position: absolute; right: 230px; top: 10px; z-index: 11; display: flex; gap: 4px; }
+#topmenu button { width: 34px; height: 34px; border: 0; cursor: pointer; background: url("../assets/img/hud_socket.webp") center/100% 100%; position: relative; }
+#topmenu button > i { position: absolute; inset: 4px; }
+#vignette { position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
+#hurt { position: absolute; inset: 0; pointer-events: none; z-index: 6; box-shadow: inset 0 0 220px rgba(180,0,0,.9); opacity: 0; }
+
+/* Title and hero select */
+#title { position: absolute; inset: 0; z-index: 40; background: #000 url("../assets/img/title_bg.webp") center/cover; display: flex; flex-direction: column; align-items: center; }
+#title .logo { margin-top: 6vh; width: min(620px, 80vw); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
+#title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
+#title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Myeongjo", serif; }
+.heroes { display: grid; grid-template-columns: repeat(7, 128px); gap: 10px; }
+.hero-card { height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 6px;
+  background: rgba(0,0,0,.45); border: 1px solid #3a2c1c; cursor: pointer; }
+.hero-card:hover, .hero-card.on { border-color: var(--gold-dim); background: rgba(40,28,14,.6); }
+.hero-card .nm { font-family: "Myeongjo", serif; color: var(--gold); }
+.roll { display: flex; flex-direction: column; gap: 4px; min-width: 520px; }
+.roll .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(0,0,0,.4); border: 1px solid #2a2016; cursor: pointer; }
+.roll .row:hover { border-color: var(--gold-dim); }
+.roll .row .del { margin-left: auto; color: var(--ink-faint); }
+.roll .row .del:hover { color: var(--red); }

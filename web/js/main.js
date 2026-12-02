@@ -1,0 +1,220 @@
+// Ashen Abyss (web): boot, the game loop and input.
+import { startLua } from './engine/lua.js';
+import { World } from './render/world.js';
+import { Hud } from './ui/hud.js';
+import { Title } from './ui/title.js';
+import { initIcons } from './ui/icons.js';
+import { Audio } from './audio.js';
+
+const STEP = 1 / 30;
+const SAVE_KEY = 'ashen-abyss-save';
+const KEY_SLOT = { q: 3, w: 4, e: 5, r: 6 };
+
+class Game {
+  constructor() {
+    this.lang = 0;
+    this.acc = 0;
+    this.last = performance.now();
+    this.snap = null;
+    this.zoneSerial = -1;
+    this.playing = false;
+    this.mouse = { x: 0, y: 0, down: null, heldT: 0 };
+    this.hover = null;
+  }
+
+  progress(f, msg) {
+    const l = document.getElementById('loading');
+    if (!l) return;
+    l.querySelector('.bar > i').style.width = (f * 100).toFixed(0) + '%';
+    if (msg) l.querySelector('.msg').textContent = msg;
+  }
+
+  async boot() {
+    // Korean unless asked otherwise (?lang=en).
+    const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
+    this.lang = lang === 'ko' ? 0 : 1;
+    this.progress(0.1, '규칙을 불러오는 중…');
+    const { lua, Web } = await startLua(lang);
+    this.lua = lua;
+    this.web = Web;
+    let saved = '';
+    try { saved = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { saved = ''; }
+    Web.Boot(saved, lang);
+    this.progress(0.4, '세계를 짓는 중…');
+    this.data = JSON.parse(Web.Static());
+    initIcons(this.data.art);
+    this.audio = new Audio(this.data.sounds, this.data.music);
+    this.world = new World(document.getElementById('view'), this.data);
+    this.world.onBanner = (e) => this.hud.setBanner(e.text, e.sub);
+    this.hud = new Hud(this);
+    this.hud.show(false);
+    this.title = new Title(this);
+    this.bindInput();
+    this.progress(1, '');
+    document.getElementById('loading').remove();
+    this.title.show();
+    setInterval(() => this.save(), 30000);
+    window.addEventListener('beforeunload', () => this.save());
+    requestAnimationFrame((t) => this.tick(t));
+  }
+
+  save() {
+    if (!this.web) return;
+    try { localStorage.setItem(SAVE_KEY, this.web.Save()); } catch (e) { /* storage unavailable */ }
+  }
+
+  newHero(classId, name, oneLife) {
+    if (!this.web.NewHero(classId, name || '', !!oneLife)) return;
+    this.begin();
+  }
+
+  startHero(index) {
+    if (!this.web.StartHero(index)) { this.title.show(); return; }
+    this.begin();
+  }
+
+  begin() {
+    this.playing = true;
+    this.zoneSerial = -1;
+    this.hud.show(true);
+    this.save();
+  }
+
+  // ------------------------------------------------------------ loop
+  tick(now) {
+    requestAnimationFrame((t) => this.tick(t));
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (dt > 0.25) dt = 0.25;
+    if (!this.playing || this.loadingArea) return;
+    this.acc += dt;
+    let steps = 0;
+    while (this.acc >= STEP && steps < 8) {
+      this.held(STEP);
+      this.web.Step(STEP);
+      this.acc -= STEP;
+      steps++;
+      this.stepped = true;
+    }
+    if (this.stepped || !this.snap) {
+      this.stepped = false;
+      const s = this.web.Snap();
+      if (s === 'null') return;
+      this.snap = JSON.parse(s);
+      this.consume(this.snap);
+    }
+    const snap = this.snap;
+    if (snap.zone !== this.zoneSerial) { this.enterArea(snap.zone); return; }
+    const alpha = Math.min(1, this.acc / STEP);
+    this.world.frame(snap, alpha, dt, this.web);
+    this.updateHover();
+    this.hud.update(snap, dt, this.hover && this.hover.monster);
+  }
+
+  consume(snap) {
+    if (snap.log) this.hud.addLog(snap.log);
+    if (snap.snd) {
+      const p = snap.p;
+      for (const key of snap.snd) this.audio.play(key);
+    }
+    if (snap.dirty && snap.dirty.includes('death') && snap.p.dead) {
+      // The hero has fallen: the bot or the player brings them back in town.
+    }
+  }
+
+  async enterArea(serial) {
+    this.loadingArea = true;
+    const map = JSON.parse(this.web.Map());
+    this.zoneInfo = map.info;
+    await this.world.setMap(map);
+    this.world.applyFog(JSON.parse(this.web.Fog()));
+    this.zoneSerial = serial;
+    this.loadingArea = false;
+    const info = map.info;
+    this.audio.music(info.town ? 'town' : (info.boss ? 'boss' : (info.gen === 'cave' ? 'cave' : (info.gen === 'rooms' ? 'dungeon' : 'wild'))));
+  }
+
+  // ------------------------------------------------------------ input
+  bindInput() {
+    const view = document.getElementById('view');
+    view.addEventListener('contextmenu', (e) => e.preventDefault());
+    view.addEventListener('mousemove', (e) => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; });
+    view.addEventListener('mousedown', (e) => {
+      this.audio.unlock();
+      if (!this.playing || !this.snap || this.snap.p.dead) return;
+      this.mouse.down = e.button === 2 ? 'right' : 'left';
+      this.mouse.heldT = 0;
+      this.mouse.target = null;
+      this.web.UserActed();
+      this.act(true);
+    });
+    window.addEventListener('mouseup', () => { this.mouse.down = null; });
+    document.getElementById('labels').addEventListener('mousedown', (e) => {
+      const uid = e.target && e.target.dataset && e.target.dataset.uid;
+      if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
+    });
+    window.addEventListener('keydown', (e) => this.key(e));
+  }
+
+  updateHover() {
+    this.hover = this.world.pick(this.mouse.x, this.mouse.y);
+  }
+
+  // A click (fresh) or a held button: attack what is under the cursor, pick up, use, or walk.
+  act(fresh) {
+    const h = this.world.pick(this.mouse.x, this.mouse.y);
+    this.hover = h;
+    if (!h.ground) return;
+    const shift = this.shiftDown;
+    if (this.mouse.down === 'right') {
+      const id = this.snap.hud.slots[1][0] ? 2 : 1;
+      this.web.Skill(id, h.monster ? h.monster.uid : null, h.ground.x, h.ground.y);
+      return;
+    }
+    if (fresh) this.mouse.target = h.monster ? h.monster.uid : null;
+    const tgt = this.mouse.target;
+    if (tgt) { this.web.Skill(1, tgt, null, null); return; }
+    if (shift) { this.web.Skill(1, null, h.ground.x, h.ground.y); return; }
+    if (fresh && h.object) { this.web.Interact(h.object); return; }
+    this.web.Move(h.ground.x, h.ground.y);
+  }
+
+  held(dt) {
+    if (!this.mouse.down) return;
+    this.mouse.heldT += dt;
+    if (this.mouse.heldT < 0.12) return;
+    this.mouse.heldT = 0;
+    this.act(false);
+  }
+
+  key(e) {
+    this.shiftDown = e.shiftKey;
+    if (!this.playing) return;
+    const k = e.key.toLowerCase();
+    this.audio.unlock();
+    if (KEY_SLOT[k]) {
+      const h = this.world.pick(this.mouse.x, this.mouse.y);
+      this.web.UserActed();
+      this.web.Skill(KEY_SLOT[k], h.monster ? h.monster.uid : null, h.ground ? h.ground.x : null, h.ground ? h.ground.y : null);
+    } else if (k === '1') this.usePotion('life');
+    else if (k === '2') this.usePotion('mana');
+    else if (k === '3') this.usePotion('rejuv');
+    else if (k === 't') { this.web.UserActed(); this.web.Recall(); }
+    else if (k === 'x') this.web.Swap();
+    else if (k === 'f') this.web.Bot();
+    else if (k === ' ') { this.web.UserActed(); this.web.Stop(); }
+    else return;
+    e.preventDefault();
+  }
+
+  usePotion(kind) { if (kind === 'recall') { this.web.UserActed(); this.web.Recall(); } else this.web.Potion(kind); }
+}
+
+window.addEventListener('keyup', (e) => { if (window.game) window.game.shiftDown = e.shiftKey; });
+const game = new Game();
+window.game = game;
+game.boot().catch((err) => {
+  console.error(err);
+  const l = document.getElementById('loading');
+  if (l) l.querySelector('.msg').textContent = '오류: ' + (err && err.message || err);
+});

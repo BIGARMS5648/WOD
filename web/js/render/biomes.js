@@ -1,0 +1,76 @@
+// Ashen Abyss (web): how each area looks in 3D: ground and wall materials (Poly Haven PBR sets,
+// web/assets/tex), the light and the air. Keys are the zone looks named in Data.lua.
+
+const T = (ground, wall, extra = {}) => ({ ground, wall, ...extra });
+
+// Moods: ambient (sky and ground colours, strength), fog, the moon (outdoors), the lantern.
+export const MOODS = {
+  coast:  { sky: 0x3a4a5a, earth: 0x15120e, amb: 0.55, fog: 0x0b0f13, fogD: 0.028, moon: 0x7f98b8, moonI: 0.9, lantern: 0xffb46a },
+  snow:   { sky: 0x5a6a80, earth: 0x1a1c22, amb: 0.6, fog: 0x10141a, fogD: 0.03, moon: 0x9ab4d8, moonI: 1.1, lantern: 0xffbf7a },
+  moss:   { sky: 0x3a5038, earth: 0x10130c, amb: 0.5, fog: 0x0a0f08, fogD: 0.034, moon: 0x7fa070, moonI: 0.6, lantern: 0xffc07a },
+  ash:    { sky: 0x5a3428, earth: 0x140c08, amb: 0.55, fog: 0x160a06, fogD: 0.032, moon: 0xd08050, moonI: 0.7, lantern: 0xffa860 },
+  peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xffbf80 },
+  cave:   { sky: 0x2a2a30, earth: 0x0a0908, amb: 0.35, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
+  crypt:  { sky: 0x2a2c34, earth: 0x0a0908, amb: 0.32, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
+  town:   { sky: 0x4a5060, earth: 0x18140f, amb: 0.75, fog: 0x0c0d10, fogD: 0.02, moon: 0x8aa0c0, moonI: 1.0, lantern: 0xffc080 },
+};
+
+// ground/wall: texture names; tint: multiplies them; mood: key of MOODS; kind: outdoor, cave or
+// dungeon (how walls are built).
+export const LOOKS = {
+  // Act I: the Salt Coast
+  town_coast: T('cobblestone_floor_04', 'cliff_side', { ground2: 'aerial_beach_01', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
+  shore:      T('aerial_beach_01', 'cliff_side', { ground2: 'coast_sand_rocks_02', mood: 'coast', kind: 'outdoor', tint: [1, 0.97, 0.9] }),
+  marsh:      T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'coast', kind: 'outdoor', tint: [0.85, 0.95, 0.85] }),
+  cliffs:     T('aerial_grass_rock', 'cliff_side', { ground2: 'rocks_ground_02', mood: 'coast', kind: 'outdoor', tint: [0.95, 1, 0.95] }),
+  grotto:     T('coast_sand_rocks_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.85, 0.95, 1] }),
+  tidepool:   T('rocks_ground_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.75, 1, 0.95] }),
+  cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 1, 0.95] }),
+  lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 0.95, 1] }),
+  // Act II: the Rime Highlands
+  town_snow:  T('snow_02', 'rock_face_04', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
+  snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [1, 1, 1] }),
+  ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.88, 0.96, 1.05] }),
+  ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.95, 0.93, 0.92] }),
+  crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1] }),
+  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.8, 0.9, 1.05] }),
+  ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.8, 0.9, 1.05] }),
+  keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.85, 1] }),
+  // Act III: the Mycelium Deep
+  town_moss:  T('forest_leaves_02', 'mossy_rock', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [0.85, 1, 0.8] }),
+  fungal:     T('forest_leaves_02', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'moss', kind: 'outdoor', tint: [0.8, 1, 0.8] }),
+  fen:        T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'moss', kind: 'outdoor', tint: [0.8, 0.92, 0.7] }),
+  glow:       T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.7, 1, 0.85] }),
+  burrow:     T('red_laterite_soil_stones', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.9, 0.85, 0.65] }),
+  root:       T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.9, 0.85, 0.65] }),
+  catacomb:   T('granite_tile', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.92, 0.75] }),
+  heart:      T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.95, 0.75, 0.95] }),
+  garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.85, 1, 0.65] }),
+  // Act IV: the Dead Sun
+  town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
+  cinder:     T('burned_ground_01', 'rock_06', { ground2: 'red_laterite_soil_stones', mood: 'ash', kind: 'outdoor', tint: [1, 0.78, 0.68] }),
+  charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
+  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.7, 0.66, 0.85] }),
+  ashpit:     T('red_laterite_soil_stones', 'rock_06', { mood: 'cave', kind: 'cave', tint: [1, 0.78, 0.65] }),
+  rift:       T('volcanic_rock_tiles', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.8, 0.65, 1.05] }),
+  sanctum:    T('granite_tile', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [1, 0.82, 0.7] }),
+  stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.9, 0.72, 0.8] }),
+  altar:      T('volcanic_rock_tiles', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [1, 0.72, 0.62] }),
+  // Act V: the Starless Peak
+  town_peak:  T('snow_02', 'granite_wall', { ground2: 'slate_floor_02', mood: 'town', kind: 'outdoor', tint: [0.88, 0.9, 1.05] }),
+  slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.85, 0.88, 1.05] }),
+  falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.82, 0.9, 1.05] }),
+  windscar:   T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.78, 0.82, 1.05] }),
+  observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.82, 0.82, 1.05] }),
+  voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.85, 0.78, 1.05] }),
+  hollows:    T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.7, 0.7, 1.05] }),
+  lightless:  T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.62, 0.62, 0.88] }),
+  summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.95, 0.95, 1.05] }),
+};
+
+export function lookFor(key, gen) {
+  if (LOOKS[key]) return LOOKS[key];
+  if (gen === 'cave') return LOOKS.grotto;
+  if (gen === 'rooms') return LOOKS.cellar;
+  return LOOKS.shore;
+}

@@ -1,0 +1,491 @@
+-- Ashen Abyss (web): the bridge between the game (the same Lua as the addon's rules) and the
+-- browser. The page calls Web.* each frame and on every input; everything the page draws comes
+-- back as JSON. Nothing here decides how the game plays.
+local ns, Json = ...
+local G, Bot, Items, T = ns.Game, ns.Bot, ns.Items, ns.T
+local floor, min, max, abs = math.floor, math.min, math.max, math.abs
+local enc = Json.encode
+
+local Web = {}
+_G.Web = Web
+
+local VIEW = 30          -- entities further than this from the hero are left out of a frame
+local zoneSerial, lastZone = 0, nil
+local msgIndex = 0
+local fogFull = true
+
+---------------------------------------------------------------------------
+-- Saved data (the addon's SavedVariables, kept by the page in localStorage)
+---------------------------------------------------------------------------
+local function initDB()
+    AshenAbyssDB = AshenAbyssDB or {}
+    local db = AshenAbyssDB
+    db.version = 1
+    db.chars = db.chars or {}
+    db.vault = db.vault or {}
+    db.bot = db.bot or {}
+    for k, v in pairs(Bot.defaults) do
+        if db.bot[k] == nil then db.bot[k] = v end
+    end
+    Bot.opts = db.bot
+    G.hasUI = true
+    G.feel = true
+end
+
+function Web.Boot(saved, lang)
+    if lang == "en" then ns.lang = 2 else ns.lang = 1 end
+    if saved and saved ~= "" then
+        local f = load("return " .. saved, "save", "t", {})
+        local ok, t = pcall(f or function() return nil end)
+        if ok and type(t) == "table" then AshenAbyssDB = t end
+    end
+    initDB()
+    return true
+end
+
+function Web.Save()
+    if G.char and AshenAbyssDB.current then AshenAbyssDB.chars[AshenAbyssDB.current] = G:SaveData() end
+    AshenAbyssDB.botOn = Bot.enabled
+    return Json.literal(AshenAbyssDB)
+end
+
+---------------------------------------------------------------------------
+-- Heroes
+---------------------------------------------------------------------------
+function Web.Heroes()
+    local out = {}
+    for i, c in ipairs(AshenAbyssDB.chars) do
+        out[#out + 1] = { index = i, class = c.class, name = c.name, level = c.level, rank = c.rank or 0,
+            diff = T(ns.Difficulty(c.diff or 1).name), fallen = c.fallen or false, hardcore = c.hardcore or false }
+    end
+    return enc({ heroes = out, current = AshenAbyssDB.current })
+end
+
+function Web.NewHero(classId, name, oneLife)
+    local db = AshenAbyssDB
+    if #db.chars >= 8 then return false end
+    local hero = G:NewChar(classId, (name and name ~= "") and name or T(ns.CLASSES[classId].name))
+    hero.hardcore = oneLife and true or nil
+    db.chars[#db.chars + 1] = hero
+    return Web.StartHero(#db.chars)
+end
+
+function Web.StartHero(index)
+    local db = AshenAbyssDB
+    local char = db.chars[index]
+    if not char or char.fallen then return false end
+    db.current = index
+    Bot:SetEnabled(false)
+    G.vault = db.vault
+    G:Start(G:Sanitize(char))
+    G:Log(ns.tr("잿빛 심연에 오신 것을 환영합니다. 도움말: H", "Welcome to the Ashen Abyss. Press H for help."), 1, 0.85, 0.4)
+    lastZone, fogFull = nil, true
+    return true
+end
+
+function Web.DeleteHero(index)
+    local db = AshenAbyssDB
+    if not db.chars[index] then return false end
+    table.remove(db.chars, index)
+    if db.current == index then db.current = nil
+    elseif db.current and db.current > index then db.current = db.current - 1 end
+    return true
+end
+
+---------------------------------------------------------------------------
+-- A frame
+---------------------------------------------------------------------------
+local function near(e, p)
+    return abs(e.x - p.x) < VIEW and abs(e.y - p.y) < VIEW
+end
+
+local function r3(v) return floor(v * 1000 + 0.5) / 1000 end
+local function r2(v) return floor(v * 100 + 0.5) / 100 end
+
+-- An entity referred to from an effect event: by uid, or "p" for the hero.
+local function ref(v)
+    if type(v) ~= "table" then return v end
+    if v == G.player then return "p" end
+    if v.uid then return { uid = v.uid } end
+    if v[1] ~= nil and type(v[1]) == "number" then return v end
+    return nil
+end
+
+local function cleanEvent(e)
+    local o = {}
+    for k, v in pairs(e) do
+        local tv = type(v)
+        if tv == "table" then
+            o[k] = ref(v)
+        elseif tv ~= "function" then
+            o[k] = v
+        end
+    end
+    return o
+end
+
+local function monsterRow(m)
+    local f = 0
+    if m.dead then f = f + 1 end
+    if m.gibbed then f = f + 2 end
+    if (m.frozenUntil or 0) > G.time then f = f + 4 end
+    if (m.chillUntil or 0) > G.time then f = f + 8 end
+    if (m.hitFlash or 0) > 0 then f = f + 16 end
+    if (m.stunUntil or 0) > G.time then f = f + 32 end
+    if m.poison then f = f + 64 end
+    if m.awake then f = f + 128 end
+    if m.consumed then f = f + 256 end
+    return { m.uid, r3(m.x), r3(m.y), r2(m.fx or 0), r2(m.fy or 1), m.anim or "stance", r2(m.animT or 0),
+        r2(m.deadT or 0), r3(max(0, m.life) / max(1, m.maxLife)), f }
+end
+
+local function allyRow(a)
+    local life = 1
+    if a.hire then
+        local mc, ms = G:Merc(), G:MercStats()
+        if mc and ms then life = (mc.life or ms.maxLife) / max(1, ms.maxLife) end
+    elseif a.maxLife then
+        life = (a.life or a.maxLife) / max(1, a.maxLife)
+    end
+    return { a.uid or 0, a.sprite, r3(a.x), r3(a.y), r2(a.fx or 0), r2(a.fy or 1), a.anim or "stance", r2(a.animT or 0),
+        r2(a.alpha or 1), (a.hitFlash or 0) > 0 and 1 or 0, a.hire and 1 or 0, r3(life), r2(a.scale or 1),
+        a.tint or false, a.dead and 1 or 0 }
+end
+
+local function playerState(p)
+    local act = p.act
+    local a
+    if act then
+        a = { t = r2(act.t or 0), dur = r2(act.dur or 0), hitAt = r2(act.hitAt or 0), recall = act.recall or false,
+            skill = act.skill and act.skill.id or act.id or false }
+    end
+    local buffs = {}
+    for id, bf in pairs(p.buffs or {}) do buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0 } end
+    local st = p.st or {}
+    return {
+        x = r3(p.x), y = r3(p.y), fx = r2(p.fx or 0), fy = r2(p.fy or 1), anim = p.anim or "stance",
+        animT = r2(p.animT or 0), deadT = p.deathT and r2(G.time - p.deathT) or 0, act = a or false, dead = p.dead or false,
+        life = floor(p.life or 0), maxLife = floor(st.maxLife or 1), mana = floor(p.mana or 0), maxMana = floor(st.maxMana or 1),
+        stamina = floor(p.stamina or 0), maxStamina = floor(st.maxStamina or 1), exhausted = p.exhausted or false,
+        hit = (p.hitFlash or 0) > 0, chill = (p.chillUntil or 0) > G.time, poison = p.poison and true or false,
+        buffs = buffs, sprite = p.sprite, aura = G.char.aura or false, speed = r2(st.moveSpeed or 1),
+    }
+end
+
+local function hud()
+    local c, p = G.char, G.player
+    local slots = {}
+    for i = 1, 6 do
+        local id = c.slots[i]
+        local cd = 0
+        if id and p.cds and p.cds[id] then cd = max(0, p.cds[id] - G.time) end
+        slots[i] = { id or false, r2(cd) }
+    end
+    return {
+        level = c.level, xp = c.xp, xpNeed = ns.XpForLevel(c.level), rank = c.rank or 0, gold = c.gold,
+        potions = { c.potions.life or 0, c.potions.mana or 0, c.potions.rejuv or 0, c.potions.full or 0 },
+        scrolls = { c.scrolls and c.scrolls.tp or 0, c.scrolls and c.scrolls.id or 0 },
+        slots = slots, statPts = c.statPts or 0, skillPts = c.skillPts or 0, bot = Bot.enabled or false,
+        botStatus = Bot.enabled and (Bot.status or "") or "", weaponSet = c.weaponSet or 1,
+        diff = T(ns.Difficulty(c.diff).name), class = c.class,
+    }
+end
+
+local function objectRow(o)
+    if not o.uid then o.uid = G:NextUid() end
+    return { o.uid or 0, o.kind, r3(o.x), r3(o.y), o.used and 1 or 0 }
+end
+
+local function zoneInfo(zone)
+    local cp = G.char.corpse
+    return {
+        serial = zoneSerial, id = zone.id, name = T(zone.name), act = zone.act or 1, town = zone.isTown or false,
+        level = zone.level or 0, blight = zone.blight or false, look = zone.tiles or (zone.def and zone.def.tiles) or "",
+        gen = zone.def and zone.def.gen or "town", boss = zone.def and zone.def.boss or false,
+        corpse = (cp and cp.diff == G.char.diff) and T(ns.ZONES[cp.zone].name) or false,
+    }
+end
+
+-- One fixed step of the game (the page runs as many as real time asks for).
+function Web.Step(dt)
+    if G.char then G:Update(dt) end
+end
+
+-- Whoever plays takes over from auto-play for a few seconds.
+function Web.UserActed()
+    if Bot.enabled then Bot.pauseUntil = G.time + 4 end
+end
+
+function Web.Frame(dt)
+    Web.Step(dt)
+    return Web.Snap()
+end
+
+-- What the page draws now.
+function Web.Snap()
+    if not G.char then return "null" end
+    local zone, p = G.zone, G.player
+    if zone ~= lastZone then
+        lastZone = zone
+        zoneSerial = zoneSerial + 1
+        fogFull = true
+    end
+    local out = { t = r3(G.time), zone = zoneSerial }
+    out.p = playerState(p)
+    out.hud = hud()
+    local mons = {}
+    for _, m in ipairs(zone.monsters) do
+        if near(m, p) and not (m.dead and (m.deadT or 0) > 30) then mons[#mons + 1] = monsterRow(m) end
+    end
+    out.m = mons
+    local allies = {}
+    for _, a in ipairs(G.allies or {}) do if near(a, p) then allies[#allies + 1] = allyRow(a) end end
+    out.a = allies
+    local prs = {}
+    for _, pr in ipairs(zone.projs or {}) do
+        if near(pr, p) then
+            prs[#prs + 1] = { pr.uid or 0, r3(pr.x), r3(pr.y), r2(pr.vx or 0), r2(pr.vy or 0), pr.fx or "arrow",
+                pr.element or "phys", pr.side or 1 }
+        end
+    end
+    out.pr = prs
+    local efs = {}
+    for _, e in ipairs(zone.effects or {}) do
+        if near(e, p) then
+            local c = e.color or false
+            efs[#efs + 1] = { e.uid or 0, e.kind, r3(e.x), r3(e.y), r2(e.r or 1), r2(e.t or 0), r2(e.total or 1),
+                r2(e.untilT and (e.untilT - G.time) or 0), c, e.skill and e.skill.fx or false,
+                e.skill and e.skill.element or false, e.meteor and 1 or 0 }
+        end
+    end
+    out.e = efs
+    local drops = {}
+    for _, d in ipairs(zone.drops or {}) do
+        if near(d, p) then drops[#drops + 1] = { d.uid or 0, r3(d.x), r3(d.y) } end
+    end
+    out.d = drops
+    local objs = {}
+    for _, o in ipairs(zone.objects or {}) do
+        if near(o, p) then objs[#objs + 1] = objectRow(o) end
+    end
+    out.o = objs
+    -- Events since the last frame.
+    if #G.fx > 0 then
+        local ev = {}
+        for i, e in ipairs(G.fx) do ev[i] = cleanEvent(e) end
+        out.fx = ev
+        G.fx = {}
+    end
+    if #G.snd > 0 then
+        out.snd = G.snd
+        G.snd = {}
+    end
+    local msgs = G.msgs
+    local last = msgs[#msgs]
+    if last and last ~= Web.lastMsg then
+        local new = {}
+        local from = #msgs
+        while from > 1 and msgs[from - 1] ~= Web.lastMsg do from = from - 1 end
+        if not Web.lastMsg then from = 1 end
+        for i = from, #msgs do new[#new + 1] = { msgs[i][1], msgs[i][2], msgs[i][3], msgs[i][4] } end
+        out.log = new
+        Web.lastMsg = last
+    end
+    local dirty = {}
+    for k, v in pairs(G.dirty) do if v then dirty[#dirty + 1] = k end end
+    if #dirty > 0 then out.dirty = dirty end
+    G.dirty = {}
+    if (G.shake or 0) > 0 then out.shake = r2(G.shake); G.shake = 0 end
+    if (G.hurtFlash or 0) > 0 then out.hurt = r2(G.hurtFlash); G.hurtFlash = 0 end
+    out.fog = Web.FogDelta(fogFull)
+    fogFull = false
+    return enc(out)
+end
+
+---------------------------------------------------------------------------
+-- The ground: the whole map once per area, the fog of war as it changes
+---------------------------------------------------------------------------
+function Web.Map()
+    local zone = G.zone
+    local m = zone.map
+    local tiles = {}
+    for i = 1, m.w * m.h do tiles[i] = tostring(m.tiles[i] or 0) end
+    local belt
+    if m.belt then
+        belt = {}
+        for i = 1, m.w * m.h do
+            local d = m.belt[i]
+            belt[i] = d and tostring(min(9, d)) or "0"
+        end
+        belt = table.concat(belt)
+    end
+    local objs = {}
+    for _, o in ipairs(zone.objects) do
+        if not o.uid then o.uid = G:NextUid() end
+        objs[#objs + 1] = { uid = o.uid, kind = o.kind, x = o.x, y = o.y, name = o.name and T(o.name) or "",
+            style = o.style, to = o.to, sprite = o.sprite, shrine = o.shrine, make = o.make, quest = o.quest,
+            back = o.back, used = o.used }
+    end
+    local fade = false
+    return enc({
+        info = zoneInfo(zone), w = m.w, h = m.h, tiles = table.concat(tiles), belt = belt or false,
+        seed = m.seed or 7, objects = objs, townProps = m.townProps or false,
+        spawn = m.spawn, portal = m.portalSpot or false, outdoor = m.outdoor or (zone.isTown and true) or false,
+        fade = fade, bossSpot = m.bossSpot or false,
+    })
+end
+
+function Web.Fog()
+    return enc(Web.FogDelta(true))
+end
+
+function Web.Zone()
+    return enc(zoneInfo(G.zone))
+end
+
+-- The fog: 0 unseen, 1 seen before, 2 in sight now. The whole map on entering an area, then only
+-- the square around the hero that sight can change.
+function Web.FogDelta(full)
+    local m = G.zone.map
+    local p = G.player
+    local x0, y0, x1, y1
+    if full then
+        x0, y0, x1, y1 = 0, 0, m.w - 1, m.h - 1
+    else
+        if m.visStamp == Web.fogStamp then return false end
+        local r = 14
+        x0, y0 = max(0, floor(p.x) - r), max(0, floor(p.y) - r)
+        x1, y1 = min(m.w - 1, floor(p.x) + r), min(m.h - 1, floor(p.y) + r)
+    end
+    Web.fogStamp = m.visStamp
+    local town = G.zone.isTown
+    local buf = {}
+    local n = 0
+    for y = y0, y1 do
+        for x = x0, x1 do
+            local i = y * m.w + x + 1
+            n = n + 1
+            if town or m.vis[i] == m.visStamp then buf[n] = "2"
+            elseif m.explored[i] then buf[n] = "1"
+            else buf[n] = "0" end
+        end
+    end
+    return { x0, y0, x1 - x0 + 1, y1 - y0 + 1, table.concat(buf) }
+end
+
+---------------------------------------------------------------------------
+-- Things the page asks about
+---------------------------------------------------------------------------
+local function findMonster(uid)
+    for _, m in ipairs(G.zone.monsters) do if m.uid == uid then return m end end
+end
+local function findDrop(uid)
+    for _, d in ipairs(G.zone.drops) do if d.uid == uid then return d end end
+end
+local function findObject(uid)
+    for _, o in ipairs(G.zone.objects) do if o.uid == uid then return o end end
+end
+Web.findMonster, Web.findDrop, Web.findObject = findMonster, findDrop, findObject
+
+function Web.Monster(uid)
+    local m = findMonster(uid)
+    if not m then return "null" end
+    local res = {}
+    for k, v in pairs(m.res or {}) do res[k] = v end
+    return enc({
+        uid = m.uid, sprite = m.sprite, tint = m.tint or false, scale = m.scale or 1, r = m.r or 0.4,
+        rarity = m.rarity or 0, name = T(m.name), level = m.level, maxLife = m.maxLife, atkTime = m.atkTime or 1.4,
+        aura = m.aura or false, auraColor = m.auraColor or false, res = res, physRes = m.physRes or 0,
+        kind = m.kind, type = m.def and m.def.id or false, boss = (m.rarity == 3), ai = m.def and m.def.ai or false,
+        element = m.element or false, named = m.named and true or false,
+    })
+end
+
+function Web.Drop(uid)
+    local d = findDrop(uid)
+    if not d then return "null" end
+    local o = { uid = d.uid, x = d.x, y = d.y }
+    if d.gold then
+        o.kind, o.text, o.color = "gold", ns.comma(d.gold) .. ns.tr(" 금화", " gold"), { 0.9, 0.8, 0.3 }
+    elseif d.potion then
+        o.kind, o.potion = "potion", d.potion
+        local names = { life = ns.tr("생명 물약", "Life Potion"), mana = ns.tr("마나 물약", "Mana Potion"),
+            rejuv = ns.tr("활력 물약", "Rejuvenation Potion"), full = ns.tr("대량의 활력 물약", "Full Rejuvenation") }
+        o.text, o.color = names[d.potion] or d.potion, { 1, 1, 1 }
+    elseif d.stone then
+        o.kind, o.stone = "stone", d.stone
+        local fam = ns.STONES and ns.STONES[d.stone[1]]
+        o.text = fam and T(fam.name) or tostring(d.stone[1])
+        o.color = fam and fam.color or { 0.8, 0.8, 1 }
+    elseif d.item then
+        local it = d.item
+        o.kind, o.base, o.rarity = "item", it.base, it.rarity
+        o.text = Items.Name(it)
+        local c = { Items.Color(it) }
+        o.color = c
+        o.icon = Items.Icon(it) or false
+        o.unid = it.unid or false
+    elseif d.seal then
+        o.kind, o.text, o.color = "seal", tostring(d.seal), { 0.85, 0.7, 1 }
+    else
+        o.kind, o.text, o.color = "other", "?", { 1, 1, 1 }
+    end
+    return enc(o)
+end
+
+---------------------------------------------------------------------------
+-- What the player does
+---------------------------------------------------------------------------
+function Web.Move(x, y) G:CmdMove(x, y) end
+function Web.Stop() G:CmdStop() end
+
+function Web.Attack(uid, x, y, skillId)
+    local c = G.char
+    local id = skillId or c.slots[1] or ns.CLASSES[c.class].basic
+    local m = uid and findMonster(uid)
+    G:CmdSkill(id, m, x or (m and m.x), y or (m and m.y))
+end
+
+function Web.Skill(slot, uid, x, y)
+    local c, p = G.char, G.player
+    local id = c.slots[slot]
+    if not id then return false end
+    local m = uid and findMonster(uid)
+    G:CmdSkill(id, m, x or (m and m.x) or p.x + (p.fx or 0) * 3, y or (m and m.y) or p.y + (p.fy or 1) * 3)
+    return true
+end
+
+function Web.Interact(uid)
+    local o = findObject(uid)
+    if o then G:CmdInteract(o) end
+end
+
+function Web.Pickup(uid)
+    local d = findDrop(uid)
+    if d then G:CmdPickup(d) end
+end
+
+function Web.Potion(kind)
+    if kind == "rejuv" then return G:UseRejuv() end
+    return G:UsePotion(kind)
+end
+
+function Web.Recall() return G:CastRecall() end
+function Web.Swap() return G:SwapWeapons() end
+
+function Web.Bot(on)
+    if on == nil then on = not Bot.enabled end
+    Bot:SetEnabled(on and true or false)
+    return Bot.enabled
+end
+
+-- Any of the game's own actions, by name, for the panels (equip, sell, buy, learn...). Returns its
+-- result as JSON.
+function Web.Call(name, ...)
+    local f = G[name]
+    if type(f) ~= "function" then return "null" end
+    local r = { f(G, ...) }
+    return enc(r)
+end
+
+return Web

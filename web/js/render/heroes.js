@@ -1,0 +1,123 @@
+// Ashen Abyss (web): the hero as a rigged, animated 3D model (assets/models/hero_<class>.glb, made
+// by tools/web_models_blender.py from the Sketchfab models the addon's sprites were rendered from,
+// with stance, run, attack, die and hit clips). A plain stand-in shows until it has loaded.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { patchWorldMaterial } from './shaders.js';
+import { StandIn } from './actors.js';
+
+const loader = new GLTFLoader();
+const cache = new Map();
+
+function loadHero(key) {
+  if (cache.has(key)) return cache.get(key);
+  const pr = new Promise((resolve) => {
+    loader.load(`assets/models/${key}.glb`, (gltf) => resolve(gltf), undefined, () => resolve(null));
+  });
+  cache.set(key, pr);
+  return pr;
+}
+
+// One animated model: a mixer and its clips by the game's animation names.
+export class Rig {
+  constructor(gltf) {
+    this.root = SkeletonUtils.clone(gltf.scene);
+    this.root.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.frustumCulled = false;
+        o.material = o.material.clone();
+        patchWorldMaterial(o.material);
+      }
+    });
+    this.mixer = new THREE.AnimationMixer(this.root);
+    this.clips = {};
+    for (const c of gltf.animations) this.clips[c.name] = c;
+    this.actions = {};
+    this.current = null;
+    this.height = 1.85;
+  }
+
+  action(name) {
+    if (this.actions[name]) return this.actions[name];
+    const clip = this.clips[name];
+    if (!clip) return null;
+    const a = this.mixer.clipAction(clip);
+    if (name === 'attack' || name === 'die' || name === 'hit') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    this.actions[name] = a;
+    return a;
+  }
+
+  // Plays a clip; one-shots (attack, die) run at a time of the game's choosing (k from 0 to 1).
+  play(name, k, speed = 1) {
+    const a = this.action(name) || this.action('stance');
+    if (!a) return;
+    if (this.current !== a) {
+      const prev = this.current;
+      a.reset();
+      a.enabled = true;
+      a.setEffectiveWeight(1);
+      a.play();
+      if (prev) a.crossFadeFrom(prev, name === 'attack' ? 0.08 : 0.18, false);
+      this.current = a;
+      this.currentName = name;
+    }
+    a.timeScale = speed;
+    if (k !== undefined) {
+      a.paused = true;
+      a.time = Math.min(0.999, Math.max(0, k)) * a.getClip().duration;
+    } else {
+      a.paused = false;
+    }
+  }
+
+  update(dt) { this.mixer.update(dt); }
+}
+
+export class Heroes {
+  constructor(scene) {
+    this.scene = scene;
+    this.key = null;
+    this.avatar = null;
+    this.rig = null;
+  }
+
+  async setClass(sprite) {
+    if (this.key === sprite) return;
+    this.key = sprite;
+    if (this.avatar) this.scene.remove(this.avatar.pivot || this.avatar.root);
+    this.avatar = new StandIn();
+    this.scene.add(this.avatar.pivot);
+    this.rig = null;
+    const gltf = await loadHero(sprite);
+    if (!gltf || this.key !== sprite) return;
+    this.scene.remove(this.avatar.pivot);
+    this.rig = new Rig(gltf);
+    this.avatar = this.rig;
+    this.scene.add(this.rig.root);
+  }
+
+  update(p, pos, dt) {
+    if (this.key !== p.sprite) this.setClass(p.sprite);
+    const obj = this.rig ? this.rig.root : this.avatar && this.avatar.pivot;
+    if (!obj) return;
+    obj.position.set(pos.x, 0, pos.y);
+    // The model faces +z in its own space; the game's facing is (fx, fy) on the ground.
+    const want = Math.atan2(p.fx, p.fy);
+    let cur = obj.rotation.y;
+    let d = want - cur;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    obj.rotation.y = cur + d * Math.min(1, dt * 14);
+    if (this.rig) {
+      const act = p.act;
+      if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
+      else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', act.t / act.dur);
+      else if (p.anim === 'run') this.rig.play('run', undefined, p.speed / 5.6);
+      else this.rig.play('stance');
+      this.rig.update(dt);
+    }
+  }
+}
