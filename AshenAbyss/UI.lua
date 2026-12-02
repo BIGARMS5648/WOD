@@ -926,6 +926,7 @@ local function putTile(tex, ts, id, world, cxs, cys, k, r, g, b, a, grow)
     setBlend(tex, "BLEND")
     setRot(tex, 0)
     tex:SetTexCoord(t[2] / at[2], (t[2] + t[4]) / at[2], t[3] / at[3], (t[3] + t[5]) / at[3])
+    if t[8] then k = k / t[8] end      -- a tile drawn at a finer density than its tileset
     grow = grow or 0
     tex:SetSize(t[4] * k + grow, t[5] * k + grow * 0.5)
     tex:SetPoint("TOPLEFT", world, "TOPLEFT", cxs - t[6] * k - grow * 0.5, -(cys - t[7] * k - grow * 0.25))

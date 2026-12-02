@@ -94,3 +94,11 @@ Each pack's page says it may be used in commercial and non-commercial projects a
 | `c_ichtian` | [Free Animated Isometric Ichtian](https://engvee.itch.io/animated-isometric-ichtian) | Engvee |
 | `c_halberd` | [Free Isometric Halberd Warrior](https://engvee.itch.io/animated-isometric-halberd-warrior) | Engvee |
 | `c_reptile` | [Free Animated Isometric Reptile](https://engvee.itch.io/animated-isometric-reptile) | Engvee |
+
+## Rendered ground
+
+`AshenAbyss/Art/fl_*.tga` are rendered with Blender by `tools/render_floors.py` and cut by `tools/build_floors.py`
+from these [Poly Haven](https://polyhaven.com) textures (CC0, no attribution required; credited with thanks):
+coast_sand_rocks_02, brown_mud_leaves_01, forrest_ground_01, snow_02, snow_field_aerial, rocks_ground_02, gray_rocks,
+monastery_stone_floor, medieval_blocks_05, cobblestone_floor_04, forest_leaves_02, dry_ground_rocks, rock_boulder_dry,
+grassy_cobblestone, lichen_rock, aerial_rocks_02.

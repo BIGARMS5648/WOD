@@ -17,6 +17,7 @@ Art.lua
 Creatures.lua
 UIArt.lua
 Tiles.lua
+Floors.lua
 Map.lua
 TileMap.lua
 Items.lua

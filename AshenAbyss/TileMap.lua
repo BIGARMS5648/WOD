@@ -223,6 +223,9 @@ function TM.Build(map, lookKey, seed)
     local L1, L3 = L[1], L[3]
     local floors, decor = ts.floors, ts.decor
     local base = floors[1]
+    -- A rendered floor set for this look: the 4 x 4 block repeats, so neighbours always match.
+    local fset = ns.LOOK_FLOOR and ns.FLOOR_SETS and ns.FLOOR_SETS[ns.LOOK_FLOOR[lookKey] or ""]
+    local fbase = fset and fset.base
     local decorChance = outdoor and 0.05 or 0.025
     local function from(list)
         if list and #list > 0 then return list[rng:int(1, #list)] end
@@ -232,7 +235,11 @@ function TM.Build(map, lookKey, seed)
         for x = 0, w - 1 do
             local i = y * w + x + 1
             if set[i] == FLOOR_T then
-                if L1[i] == base or not L1[i] then L1[i] = floors[rng:int(1, #floors)] end
+                if fbase then
+                    L1[i] = fbase + (y % 4) * 4 + (x % 4)
+                elseif L1[i] == base or not L1[i] then
+                    L1[i] = floors[rng:int(1, #floors)]
+                end
                 local kind = propAt[i]
                 if kind == "belt" then
                     -- The tree line: solid where it meets open ground, thinning out behind.
