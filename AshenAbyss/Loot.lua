@@ -25,6 +25,15 @@ ns.LOOT = {
     vermin = { item = 0.6, gold = 0.5, potion = 1.5, stone = 1.4, group = { arms = 1, armor = 2, trinket = 4 } },
     fiend  = { item = 1.2, gold = 1.2, potion = 0.6, stone = 1.5, group = { arms = 4, armor = 3, trinket = 3 } },
 }
+-- Seals: the lords of the acts carry them on Torment and in the Abyss. One of each opens the
+-- Sealed Chamber from any waygate, where three of those lords wait together.
+ns.SEALS = {
+    { id = "tide", name = { "조수의 인장", "Seal of the Tide" }, from = { brine = true, jorn = true } },
+    { id = "eclipse", name = { "일식의 인장", "Seal of the Eclipse" }, from = { mykarr = true, umbrael = true } },
+    { id = "night", name = { "밤의 인장", "Seal of Night" }, from = { nocturne = true } },
+}
+ns.SEAL_LORDS = { "brine", "umbrael", "nocturne" }
+
 -- The four kinds of foe, for gear that is made to kill one of them.
 ns.MONSTER_KIND = { undead = "dead", fiend = "fiend", beast = "beast", vermin = "beast", raider = "folk", brute = "folk", cult = "folk" }
 ns.MONSTER_KINDS = {

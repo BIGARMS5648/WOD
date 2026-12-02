@@ -573,6 +573,10 @@ function Bot:Destination()
             return nil
         end
     end
+    -- Three seals in hand and things going well: the Sealed Chamber.
+    if char.diff >= 3 and o.progress and G:CanOpenSeal() and (self.clean or 0) >= 1 and not self:Farming() then
+        return ns.SEAL_ZONE
+    end
     if char.diff > 3 then return self:AbyssZone() end
     -- Farming: a discovered zone close to the character's level (no boss lairs while recovering).
     local farming = self:Farming()

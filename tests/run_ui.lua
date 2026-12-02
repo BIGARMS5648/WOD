@@ -708,6 +708,45 @@ do
     end
     assert(moved, "the blight should move on with time")
     assert(not G.player.dead, "the hero died during: blight")
+    -- Seals drop from the lords on Torment; three open the Sealed Chamber, where three lords wait.
+    char.diff, char.maxDiff = 3, 3
+    char.seals = {}
+    assert(not G:CanOpenSeal(), "no seals, no chamber")
+    G:EnterZone("a5z8", nil)
+    local lord
+    for _, x in ipairs(G.zone.monsters) do if x.rarity == 3 then lord = x end end
+    local got = 0
+    for _ = 1, 40 do
+        G:SealKill(lord)
+        got = char.seals.night or 0
+        if got > 0 then break end
+    end
+    assert(got > 0, "the last lord should leave a seal on Torment now and then")
+    char.seals = { tide = 1, eclipse = 1, night = 2 }
+    G:EnterTown(5)
+    frames(3)
+    walkTo("waygate")
+    local wp = UI.panels.waygate
+    assert(wp:IsShown() and not wp.seal.disabled, "with three seals the chamber can be opened at the waygate")
+    wp.seal:GetScript("OnEnter")(wp.seal)
+    frames(2)
+    shot("19_seal_waygate")
+    wp.seal:Click()
+    assert(G.zone.id == ns.SEAL_ZONE and char.seals.night == 1 and char.seals.tide == 0, "opening it spends one seal of each kind")
+    local lords = {}
+    for _, x in ipairs(G.zone.monsters) do if x.rarity == 3 then lords[#lords + 1] = x end end
+    assert(#lords == 3 and G.zone.level >= char.level + 2, "three lords wait in the chamber, above the hero's level")
+    assert(not char.ways[3][ns.SEAL_ZONE], "the chamber is no waygate destination")
+    local dropsBefore, top = #G.zone.drops, char.maxDiff
+    for _, x in ipairs(lords) do G:KillMonster(x, {}) end
+    local legs = 0
+    for i = dropsBefore + 1, #G.zone.drops do
+        local d = G.zone.drops[i]
+        if d.item and d.item.rarity == 5 then legs = legs + 1 end
+    end
+    assert(legs >= 2 and char.sealsBroken == 1 and char.maxDiff == top, "the chamber's hoard: two legendaries, and no tier opened")
+    frames(4)
+    char.diff, char.maxDiff = 1, math.max(char.maxDiff, 1)
     -- The stash has four tabs.
     G:EnterTown(1)
     frames(3)
@@ -733,7 +772,7 @@ do
     UI.frame:Show()
     frames(3)
     assert(MUSIC_NOW and (MUSIC_PLAYS or 0) >= 3, "and start again when it opens")
-    print("  unlearning, level requirements, monster kinds, blight, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
+    print("  unlearning, level requirements, monster kinds, blight, sealed chamber, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
 end
 
 -- Sounds were asked for along the way, each an existing file, of several different kinds.

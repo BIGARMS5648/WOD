@@ -1815,7 +1815,7 @@ end
 -- Waygate
 ---------------------------------------------------------------------------
 local function buildWaygate()
-    local p = makePanel("waygate", 350, 338, tr("차원문", "Waygate"))
+    local p = makePanel("waygate", 350, 370, tr("차원문", "Waygate"))
     slab(p, 10, 34, 330, 76)
     slab(p, 10, 142, 330, 150)
     p.actIndex, p.tier = 1, 1
@@ -1862,6 +1862,24 @@ local function buildWaygate()
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((z - 1) % 2) * 164, -174 - floor((z - 1) / 2) * 28)
         p.zones[z] = b
     end
+    -- The Sealed Chamber: one of each seal opens it.
+    p.seal = UI.Button(p, 322, 26, "", function()
+        if G:OpenSeal() then UI:HidePanel("waygate") else ns.Sound.Play("deny") end
+    end, function()
+        local lines = {
+            { tr("봉인의 방", "The Sealed Chamber"), 0.85, 0.7, 1 },
+            { tr("막의 군주 셋이 함께 기다리는 방입니다. 영웅 레벨 +2의 강화된 군주들을 모두 쓰러뜨리면 전설·세트 장비 2개와 정수·핵 각인석이 나옵니다.",
+                "Three lords of the acts wait here together, hardier and two levels above you. Felling all three yields two legendary or set items and essence and core stones."), 0.9, 0.9, 0.9 },
+            { tr("여는 데 인장이 종류별로 하나씩 듭니다. 인장은 고난과 심연에서 막의 군주가 떨어뜨립니다.",
+                "Opening it takes one seal of each kind. The lords of the acts drop seals on Torment and in the Abyss."), 0.5, 0.8, 1 },
+        }
+        for _, sl in ipairs(ns.SEALS) do
+            local n = G.char.seals[sl.id] or 0
+            lines[#lines + 1] = { T(sl.name) .. "  x" .. n, (n > 0) and 0.4 or 0.6, (n > 0) and 1 or 0.6, (n > 0) and 0.4 or 0.6 }
+        end
+        return lines
+    end)
+    p.seal:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -298)
     p.hint = UI.Font(p, 10, "OVERLAY", "")
     p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 12)
     p.hint:SetTextColor(0.65, 0.65, 0.65)
@@ -1872,6 +1890,13 @@ local function buildWaygate()
     function p:Refresh()
         local char = G.char
         local top = maxTier()
+        do
+            local parts = {}
+            for _, sl in ipairs(ns.SEALS) do parts[#parts + 1] = tostring(char.seals[sl.id] or 0) end
+            self.seal.label:SetText(tr("봉인의 방", "The Sealed Chamber") .. "   |cffb0a0c8" .. tr("인장 ", "seals ")
+                .. table.concat(parts, " · ") .. "|r")
+            UI.SetDisabled(self.seal, not G:CanOpenSeal())
+        end
         if self.fresh then
             self.fresh = false
             self.actIndex = G.zone.act or 1

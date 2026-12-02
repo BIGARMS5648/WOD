@@ -1205,6 +1205,7 @@ ns.ACTS = {
 ns.FINAL_BOSS = "nocturne"
 
 ns.ZONES, ns.QUESTS, ns.QUEST_ORDER, ns.ZONE_ORDER = {}, {}, {}, {}
+ns.SEAL_ZONE = "seal"
 ns.ALL_WAYS, ns.ALL_DONE = {}, {}
 for ai, act in ipairs(ns.ACTS) do
     act.index = ai
@@ -1221,6 +1222,16 @@ for ai, act in ipairs(ns.ACTS) do
         ns.QUEST_ORDER[#ns.QUEST_ORDER + 1] = q.id
         ns.ALL_DONE[q.id] = 3
     end
+end
+
+-- The Sealed Chamber: the last lair once more, outside the campaign, reached only with seals.
+do
+    local last = ns.ACTS[#ns.ACTS].zones[#ns.ACTS[#ns.ACTS].zones]
+    local z = {}
+    for k, v in pairs(last) do z[k] = v end
+    z.id, z.special = ns.SEAL_ZONE, true       -- (it keeps the last lair's place in the level curve)
+    z.name = { "봉인의 방", "The Sealed Chamber" }
+    ns.ZONES[z.id] = z
 end
 
 ---------------------------------------------------------------------------

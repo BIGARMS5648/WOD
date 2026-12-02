@@ -131,6 +131,7 @@ function G:NewChar(classId, name)
         seen = {},      -- story moments already shown
         stones = {},    -- inscription stones held: "ember1" = count
     }
+    c.seals = {}    -- seals held, by id
     c.respec = 1    -- free relearnings left (one more with each difficulty opened)
     for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
     c.skills[cls.first] = 1
@@ -479,6 +480,7 @@ function G:EnterZone(zoneId, fromId)
     local level = ns.ZoneLevel(def, char.diff)
     local blight = (self:Blight() == zoneId)
     if blight then level = self:BlightLevel(def) end
+    if def.special then level = max(level, min(ns.MAX_LEVEL + 3, char.level + 2)) end
     local D = self:Diff()
     local quests = self:Quests()
     local wantChest, named = false, nil
@@ -512,13 +514,37 @@ function G:EnterZone(zoneId, fromId)
         end
         self:SpawnMonster(s)
     end
+    -- In the Sealed Chamber the lord of the place is joined by two others, all of them hardier.
+    if def.special then
+        local lord
+        for _, m in ipairs(zone.monsters) do if m.rarity == 3 then lord = m end end
+        if lord then
+            local at = { { -3.5, 1.5 }, { 3.5, 1.5 }, { 0, -3.5 }, { -2, -2 }, { 2, -2 } }
+            local n = 0
+            for _, id in ipairs(ns.SEAL_LORDS) do
+                if id ~= lord.def.id then
+                    for k = n + 1, #at do
+                        local x, y = lord.x + at[k][1], lord.y + at[k][2]
+                        n = k
+                        if map:canFit(x, y, 0.9) then
+                            self:SpawnMonster({ type = id, x = x, y = y, pack = 0, rarity = 3 })
+                            break
+                        end
+                    end
+                end
+            end
+            for _, m in ipairs(zone.monsters) do
+                if m.rarity == 3 then m.maxLife = floor(m.maxLife * 1.5); m.life = m.maxLife end
+            end
+        end
+    end
     p.x, p.y = map.spawn.x, map.spawn.y
     if fromId and fromId ~= prev then
         for _, o in ipairs(zone.objects) do
             if o.kind == "exit" and o.to == fromId then p.x, p.y = o.x, o.y end
         end
     end
-    if char.diff <= 3 then char.ways[char.diff][zoneId] = true end
+    if char.diff <= 3 and not def.special then char.ways[char.diff][zoneId] = true end
     char.act = def.act
     resetTransient(self)
     self:UpdateVision(true)
@@ -642,8 +668,63 @@ function G:Interact(o)
     return true
 end
 
+-- Seals: whether one of each is held, and the way into the Sealed Chamber they open.
+function G:CanOpenSeal()
+    local seals = self.char.seals
+    for _, s in ipairs(ns.SEALS) do
+        if (seals[s.id] or 0) < 1 then return false end
+    end
+    return true
+end
+
+function G:OpenSeal()
+    local char = self.char
+    if not self.zone.isTown or not self:Near("waygate", 4) or not self:CanOpenSeal() then return false end
+    for _, s in ipairs(ns.SEALS) do char.seals[s.id] = char.seals[s.id] - 1 end
+    self:EnterZone(ns.SEAL_ZONE, nil)
+    self:Sound("portal")
+    self:Log(ns.tr("인장 셋이 부서지며 봉인의 방이 열렸습니다.", "Three seals break and the Sealed Chamber opens."), 0.85, 0.7, 1)
+    return true
+end
+
+-- A lord has fallen: on Torment and in the Abyss it may leave its seal; in the Sealed Chamber the
+-- last of the three leaves the chamber's hoard.
+function G:SealKill(m)
+    local char, zone = self.char, self.zone
+    if m.noReward then return end
+    if zone.def.special then
+        for _, x in ipairs(zone.monsters) do
+            if x.rarity == 3 and not x.dead then return end
+        end
+        char.sealsBroken = (char.sealsBroken or 0) + 1
+        local tier = self:Tier()
+        for _ = 1, 2 do
+            self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, zone.level, { rarity = 5, class = char.class, tier = tier }) })
+        end
+        for _ = 1, 3 do
+            self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 3 } })
+        end
+        self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 4 } })
+        self:SpawnDrop(m.x, m.y, { gold = floor((300 + zone.level * 60) * rng:range(0.8, 1.2)) })
+        self:Fx({ type = "banner", text = ns.tr("봉인이 풀렸습니다", "The seal is broken"),
+            sub = ns.tr("봉인의 방 ", "Sealed Chamber ") .. char.sealsBroken .. ns.tr("번째 정복", " cleared") })
+        self:Sound("quest")
+        return
+    end
+    if char.diff < 3 then return end
+    for _, s in ipairs(ns.SEALS) do
+        if s.from[m.def.id] and rng:chance(min(0.6, 0.3 + self:Tier() * 0.02)) then
+            char.seals[s.id] = (char.seals[s.id] or 0) + 1
+            self:Log(ns.tr("획득: ", "Looted: ") .. "|cffd9b3ff" .. T(s.name) .. "|r", 0.85, 0.7, 1)
+            self:Sound("prize")
+            self.dirty.inv = true
+        end
+    end
+end
+
 function G:WaygateTravel(target)
     local char = self.char
+    if target == ns.SEAL_ZONE then return self:OpenSeal() end
     if not self.zone.isTown or not self:Near("waygate", 4) then return false end
     if type(target) == "number" then
         if target < 1 or target > self:MaxAct() then return false end
@@ -1459,7 +1540,8 @@ function G:KillMonster(m, pkt)
         end
         char.bossKills = (char.bossKills or 0) + 1
         -- Beating the last boss on the highest Abyss tier reached opens the next one. There is no last tier.
-        if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward then
+        self:SealKill(m)
+        if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward and not zone.def.special then
             char.maxDiff = char.maxDiff + 1
             if char.maxDiff <= 3 then char.respec = (char.respec or 0) + 1 end
             self:Log(ns.tr("더 깊은 심연이 열렸습니다: ", "A deeper Abyss opens: ") .. T(ns.Difficulty(char.maxDiff).name), 0.75, 0.6, 1)
@@ -2198,6 +2280,7 @@ function G:Sanitize(c)
     if c.hire and not ns.HIRE_BY_ID[c.hire] then c.hire = nil end
     c.stones = c.stones or {}
     c.respec = c.respec or 1
+    c.seals = c.seals or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
     c.potions = c.potions or { life = 0, mana = 0 }
     c.slots = c.slots or {}
