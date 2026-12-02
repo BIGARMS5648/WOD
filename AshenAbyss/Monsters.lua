@@ -376,6 +376,17 @@ function G:UpdateMonster(m, dt)
             end
         end
     end
+    if m.bleed then
+        if m.bleed.untilT <= t then
+            m.bleed = nil
+        else
+            m.life = m.life - m.bleed.dps * dt
+            if m.life <= 0 then
+                self:KillMonster(m)
+                return
+            end
+        end
+    end
     local p = self.player
     local dx, dy = p.x - m.x, p.y - m.y
     if not m.awake then

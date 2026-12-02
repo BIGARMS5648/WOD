@@ -266,13 +266,30 @@ def build_doll():
 # Icons
 # ---------------------------------------------------------------------------
 SKILL_ICONS = {  # key -> painterly icon (motif-colour)
-    "v_strike": "slice-orange", "v_whirl": "wind-red", "v_charge": "haste-fire", "v_roar": "horror-red",
-    "v_slam": "rock-orange", "v_hide": "protect-orange",
-    "e_bolt": "fireball-red", "e_ring": "ice-sky", "e_arc": "lightning-blue", "e_step": "air-burst-magenta",
-    "e_star": "fire-arrows", "e_attune": "runes-orange",
-    "s_shot": "needles-royal", "s_fan": "fire-arrows-jade", "s_venom": "needles-acid", "s_snare": "vines-jade",
-    "s_veil": "fog-sky", "s_keen": "evil-eye-eerie",
-    "basic_melee": "slice-spirit", "basic_ranged": "needles-sky", "basic_magic": "beam-sky",
+    # Vanguard
+    "v_strike": "slice-orange", "v_mastery": "enchant-orange", "v_twin": "rip-sky", "v_whirl": "wind-red",
+    "v_bleed": "rip-magenta", "v_execute": "enchant-red", "v_frenzy": "wild-orange", "v_storm": "wind-magenta",
+    "v_bash": "protect-orange", "v_charge": "haste-fire", "v_heavy": "rock-plain", "v_slam": "rock-orange",
+    "v_leap": "air-burst-air", "v_quake": "rock-royal", "v_avalanche": "rock-sky",
+    "v_hide": "protect-royal", "v_roar": "horror-red", "v_taunt": "horror-eerie", "v_thorn": "vines-plain",
+    "v_guard": "shielding-spirit", "v_break": "horror-acid", "v_undying": "heal-royal", "v_last": "protect-sky",
+    # Emberweaver
+    "e_bolt": "fireball-red", "e_attune": "runes-orange", "e_wave": "fire-arrows", "e_ground": "fog-orange",
+    "e_star": "explosion-red", "e_pyre": "beam-orange", "e_rain": "fire-arrows-royal", "e_sun": "light-royal",
+    "e_shard": "ice-sky", "e_ring": "air-burst-sky", "e_ward": "protect-blue", "e_lance": "ice-blue",
+    "e_blizzard": "fire-arrows-sky", "e_rime": "beam-blue", "e_orb": "light-blue", "e_zero": "explosion-sky",
+    "e_dart": "lighting-sky", "e_arc": "lightning-blue", "e_step": "air-burst-magenta", "e_overload": "link-blue",
+    "e_cell": "fog-blue", "e_tempest": "lightning-magenta", "e_thunder": "lighting-royal", "e_maelstrom": "wind-blue",
+    # Stalker
+    "s_shot": "needles-royal", "s_keen": "evil-eye-eerie", "s_fan": "fire-arrows-jade", "s_pierce": "beam-jade",
+    "s_rain": "needles-blue", "s_rapid": "haste-sky", "s_snipe": "beam-red", "s_storm": "wind-sky",
+    "s_caltrop": "shielding-acid", "s_venom": "needles-acid", "s_snare": "vines-jade", "s_cloud": "fog-acid",
+    "s_toxin": "leaf-acid", "s_turret": "enchant-jade", "s_blast": "explosion-royal", "s_plague": "fireball-acid",
+    "s_step": "wind-grasp-eerie", "s_light": "haste-royal", "s_mark": "link-eerie", "s_veil": "fog-sky",
+    "s_smoke": "fog-air", "s_blades": "slice-acid", "s_predator": "wild-eerie", "s_focus": "enchant-eerie",
+    "s_doom": "evil-eye-red",
+    # Shared
+    "basic_melee": "slice-spirit", "basic_ranged": "needles-sky", "basic_magic": "fireball-sky",
     "class_vanguard": "protect-red", "class_ember": "explosion-orange", "class_stalker": "wild-jade",
     "recall": "runes-blue",
 }
@@ -299,7 +316,7 @@ def find_painterly(name):
 
 
 def build_icons():
-    atlas = Image.new("RGBA", (1024, 512), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
     lines = []
     x = y = 0
     for key in sorted(SKILL_ICONS):
@@ -355,7 +372,7 @@ def main():
             "A.ui = { frameMargin = %.4f, cupU = %.4f }" % (margin, cup_u),
             "", "-- Empty equipment slots: x, y of a 64 px cell in ui_doll (512 x 128).",
             "A.doll = {"] + doll + ["}",
-            "", "-- Icons: x, y, size inside ui_icons (1024 x 512).",
+            "", "-- Icons: x, y, size inside ui_icons (1024 x 1024).",
             "A.icons = {"] + icons + ["}",
             "", "-- Item icons per base type, from plain to grand.",
             "A.itemIcons = {"] + items + ["}", ""]

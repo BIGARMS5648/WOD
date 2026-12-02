@@ -1,34 +1,45 @@
 -- Ashen Abyss: player skill execution, projectiles and area effects.
 local ADDON, ns = ...
 local G = ns.Game
-local floor, min, sqrt, abs, cos, sin = math.floor, math.min, math.sqrt, math.abs, math.cos, math.sin
+local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
 local rng = ns.rng
 
 -- Rolls a damage packet for the player's skill.
 function G:SkillPacket(s, rank, mult)
     local st = self.player.st
-    mult = mult or s.mult(rank)
+    mult = (mult or s.mult(rank)) * self:SkillSynergy(s)
     local base = rng:range(st.dmgMin, st.dmgMax) * mult * (1 + st.dmgPct / 100)
-    local pkt = { crit = st.crit, critMult = st.critMult, acc = st.acc }
+    local pkt = { crit = st.crit + (s.critBonus or 0), critMult = st.critMult, acc = st.acc }
     local el = s.element or "phys"
     if el == "phys" then
         pkt.phys = base
         pkt.attack = true
     else
-        pkt[el] = base * (1 + st.elemPct / 100)
+        pkt[el] = base * (1 + (st.elemPct + st[el .. "Pct"]) / 100)
     end
-    local k = min(1, mult) * (1 + st.elemPct / 100)
-    if st.addFire > 0 then pkt.fire = (pkt.fire or 0) + st.addFire * k end
-    if st.addCold > 0 then pkt.cold = (pkt.cold or 0) + st.addCold * k; pkt.chill = 1 end
-    if st.addLight > 0 then pkt.light = (pkt.light or 0) + st.addLight * k end
-    if st.addPoison > 0 then pkt.poison = (pkt.poison or 0) + st.addPoison * k end
+    local k = min(1, mult)
+    if st.addFire > 0 then pkt.fire = (pkt.fire or 0) + st.addFire * k * (1 + (st.elemPct + st.firePct) / 100) end
+    if st.addCold > 0 then
+        pkt.cold = (pkt.cold or 0) + st.addCold * k * (1 + (st.elemPct + st.coldPct) / 100)
+        pkt.chill = 1
+    end
+    if st.addLight > 0 then pkt.light = (pkt.light or 0) + st.addLight * k * (1 + (st.elemPct + st.lightPct) / 100) end
+    if st.addPoison > 0 then pkt.poison = (pkt.poison or 0) + st.addPoison * k * (1 + (st.elemPct + st.poisonPct) / 100) end
+    local avg = (st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100)
+    if s.poison then
+        pkt.poison = (pkt.poison or 0) + avg * s.poison(rank) * (1 + (st.elemPct + st.poisonPct) / 100)
+        pkt.poisonDur = 4
+    end
+    if s.bleed then pkt.bleed = avg * s.bleed(rank) end
+    if s.chill then pkt.chill = max(pkt.chill or 0, s.chill) end
+    if s.stun then pkt.stun = (type(s.stun) == "function") and s.stun(rank) or s.stun end
     return pkt
 end
 
 local function scaled(pkt, f)
     local out = {}
     for k, v in pairs(pkt) do out[k] = v end
-    for _, k in ipairs({ "phys", "fire", "cold", "light", "poison" }) do
+    for _, k in ipairs({ "phys", "fire", "cold", "light", "poison", "bleed" }) do
         if out[k] then out[k] = out[k] * f end
     end
     return out
@@ -50,10 +61,23 @@ function G:NearestMonster(x, y, radius, pred)
     return best, bd and sqrt(bd)
 end
 
+-- The point a skill is aimed at, no farther than `range` from the player.
+local function aim(self, act, range)
+    local p = self.player
+    local tx, ty = act.tx, act.ty
+    if act.target and not act.target.dead then tx, ty = act.target.x, act.target.y end
+    local dx, dy = tx - p.x, ty - p.y
+    local d = sqrt(dx * dx + dy * dy)
+    if range and d > range then dx, dy = dx / d * range, dy / d * range end
+    return p.x + dx, p.y + dy
+end
+
 function G:FireSkill(act)
     local s, rank, p = act.skill, act.rank, self.player
     local map = self.zone.map
     local kind = s.kind
+    local el = s.element or "phys"
+    local color = ns.ELEMENT_COLORS[el]
 
     if kind == "melee" then
         local reach = (s.reach or 1.7)
@@ -69,9 +93,12 @@ function G:FireSkill(act)
             tgt = self:NearestMonster(p.x + p.fx * 0.8, p.y + p.fy * 0.8, reach + 0.3)
         end
         self:Fx({ type = "slash", x = p.x + p.fx * 0.9, y = p.y + p.fy * 0.9, lift = 0.5, dx = p.fx, dy = p.fy, size = 2.4 })
-        if tgt then
+        for _ = 1, s.hits or 1 do
+            if not tgt or tgt.dead then break end
             local pkt = self:SkillPacket(s, rank)
             pkt.melee = true
+            -- Finishers hit wounded enemies twice as hard.
+            if s.execute and tgt.life < tgt.maxLife * s.execute then pkt = scaled(pkt, 2) end
             self:Hit(p, tgt, pkt)
             self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.6 })
             if s.arc and s.arc > 0 then
@@ -93,22 +120,46 @@ function G:FireSkill(act)
 
     elseif kind == "spin" then
         self:Fx({ type = "spin", follow = p, size = s.radius * 2.2, dur = 0.45 })
-        self:AreaHit(p.x, p.y, s.radius, nil, function()
-            local pkt = self:SkillPacket(s, rank)
-            pkt.melee = true
-            return pkt
-        end)
+        for _ = 1, s.hits or 1 do
+            self:AreaHit(p.x, p.y, s.radius, nil, function()
+                local pkt = self:SkillPacket(s, rank)
+                pkt.melee = true
+                return pkt
+            end)
+        end
 
-    elseif kind == "charge" or kind == "slam" then
+    elseif kind == "charge" or kind == "slam" or kind == "leap" then
+        if kind == "leap" then
+            -- Vault to the chosen spot (or the nearest footing), then strike around it.
+            local gx, gy = aim(self, act, s.range or 8)
+            local wx, wy = map:nearestWalkable(floor(gx), floor(gy), 3)
+            if wx then
+                if map:canFit(gx, gy, 0.3) then p.x, p.y = gx, gy else p.x, p.y = wx + 0.5, wy + 0.5 end
+                p.path = nil
+                self:UpdateVision(true)
+            end
+        end
         local r = s.radius
         self:Fx({ type = "burst", key = "explosion", x = p.x, y = p.y, size = r * 2.4, color = { 1, 0.85, 0.6 } })
         self:Fx({ type = "shock", x = p.x, y = p.y, size = r * 2.2, color = { 1, 0.8, 0.5 } })
         self:AreaHit(p.x, p.y, r, nil, function()
             local pkt = self:SkillPacket(s, rank)
             pkt.melee = true
-            pkt.stun = s.stun
             return pkt
         end)
+
+    elseif kind == "wave" then
+        -- A row of delayed blasts marching away from the player.
+        local tx, ty = aim(self, act)
+        local dx, dy = tx - p.x, ty - p.y
+        local d = sqrt(dx * dx + dy * dy)
+        if d < 0.01 then dx, dy, d = p.fx, p.fy, 1 end
+        dx, dy = dx / d, dy / d
+        for i = 1, s.count(rank) do
+            local x, y = p.x + dx * s.step * i, p.y + dy * s.step * i
+            if map:opaque(floor(x), floor(y)) then break end
+            self:AddBlast(x, y, s.radius, 0.1 + 0.12 * i, self:SkillPacket(s, rank), p, "explosion")
+        end
 
     elseif kind == "buff" then
         p.buffs[s.id] = { untilT = self.time + s.dur, mods = s.buff(rank) }
@@ -116,34 +167,52 @@ function G:FireSkill(act)
         self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 3.5 })
         self:Fx({ type = "loop", key = "ring", follow = p, dur = 1.2, size = 2.6, color = { 1, 0.8, 0.3 } })
 
+    elseif kind == "curse" then
+        -- Marks enemies in an area: they take more damage, deal less, or both.
+        local x, y = p.x, p.y
+        if not s.self then x, y = aim(self, act, s.range or 9) end
+        local untilT = self.time + s.dur
+        local vuln = s.vuln and s.vuln(rank) / 100
+        local weak = s.weak and math.min(0.75, s.weak(rank) / 100)
+        local list = self.zone.monsters
+        for i = 1, #list do
+            local m = list[i]
+            if not m.dead then
+                local dx, dy = m.x - x, m.y - y
+                local rr = s.radius + m.r
+                if dx * dx + dy * dy <= rr * rr then
+                    if vuln and (vuln >= (m.vuln or 0) or (m.vulnUntil or 0) < self.time) then
+                        m.vuln, m.vulnUntil = vuln, untilT
+                    end
+                    if weak and (weak >= (m.weak or 0) or (m.weakUntil or 0) < self.time) then
+                        m.weak, m.weakUntil = weak, untilT
+                    end
+                    if s.slow then m.slowUntil = math.max(m.slowUntil or 0, untilT) end
+                end
+            end
+        end
+        local c = vuln and { 0.85, 0.4, 1 } or { 0.6, 0.6, 0.65 }
+        self:Fx({ type = "shock", x = x, y = y, size = s.radius * 2.2, color = c })
+        self:Fx({ type = "burst", key = "void_burst", x = x, y = y, lift = 0.3, size = s.radius * 1.6, color = c })
+
     elseif kind == "nova" then
-        self:Fx({ type = "burst", key = "cold_burst", x = p.x, y = p.y, lift = 0.3, size = s.radius * 2.6 })
-        self:Fx({ type = "shock", x = p.x, y = p.y, size = s.radius * 2.2, color = { 0.5, 0.85, 1 } })
+        self:Fx({ type = "burst", key = BURST[el] or "hit", x = p.x, y = p.y, lift = 0.3, size = s.radius * 2.6 })
+        self:Fx({ type = "shock", x = p.x, y = p.y, size = s.radius * 2.2, color = color })
         self:AreaHit(p.x, p.y, s.radius, nil, function()
-            local pkt = self:SkillPacket(s, rank)
-            pkt.chill = s.chill
-            return pkt
+            return self:SkillPacket(s, rank)
         end)
 
     elseif kind == "proj" then
-        local count = (s.count and s.count(rank) or 1) + p.st.extraProj
-        local tx, ty = act.tx, act.ty
-        if act.target and not act.target.dead then tx, ty = act.target.x, act.target.y end
+        local count = (s.count and s.count(rank) or 1) + ((s.ring and 0) or p.st.extraProj)
+        local tx, ty = aim(self, act)
         local base = math.atan2(ty - p.y, tx - p.x)
-        local spread = s.spread or 0.12
+        local spread = s.ring and (6.2832 / count) or (s.spread or 0.12)
         for k = 1, count do
             local a = base + (k - (count + 1) / 2) * spread
-            local pkt = self:SkillPacket(s, rank)
-            if s.poison then
-                local st = p.st
-                pkt.poison = (pkt.poison or 0) + (st.dmgMin + st.dmgMax) / 2 * s.poison(rank) * (1 + st.dmgPct / 100)
-                    * (1 + st.elemPct / 100)
-                pkt.poisonDur = 4
-            end
             self:SpawnProjectile({
                 x = p.x, y = p.y, vx = cos(a) * s.speed, vy = sin(a) * s.speed, r = 0.25,
-                life = (s.range or 9) / s.speed + 0.15, side = 1, pkt = pkt, fx = s.fx or "arrow",
-                element = s.element or "phys", splash = s.splash, pierce = p.st.pierce,
+                life = (s.range or 9) / s.speed + 0.15, side = 1, pkt = self:SkillPacket(s, rank), fx = s.fx or "arrow",
+                element = el, splash = s.splash, pierce = s.pierceAll and 100 or p.st.pierce,
             })
         end
 
@@ -168,11 +237,7 @@ function G:FireSkill(act)
         end
 
     elseif kind == "blink" then
-        local dx, dy = act.tx - p.x, act.ty - p.y
-        local d = sqrt(dx * dx + dy * dy)
-        local range = s.range or 8
-        if d > range then dx, dy = dx / d * range, dy / d * range end
-        local gx, gy = p.x + dx, p.y + dy
+        local gx, gy = aim(self, { tx = act.tx, ty = act.ty }, s.range or 8)
         local wx, wy = map:nearestWalkable(floor(gx), floor(gy), 3)
         if wx then
             self:Fx({ type = "burst", key = "fire_burst", x = p.x, y = p.y, lift = 0.4, size = 2.6 })
@@ -183,23 +248,44 @@ function G:FireSkill(act)
         end
 
     elseif kind == "meteor" then
-        local dx, dy = act.tx - p.x, act.ty - p.y
-        if act.target and not act.target.dead then dx, dy = act.target.x - p.x, act.target.y - p.y end
-        local d = sqrt(dx * dx + dy * dy)
-        local range = s.range or 10
-        if d > range then dx, dy = dx / d * range, dy / d * range end
-        local e = self:AddBlast(p.x + dx, p.y + dy, s.radius, s.delay, self:SkillPacket(s, rank), p, "explosion")
-        e.meteor = true
+        local x, y = aim(self, act, s.range or 10)
+        local e = self:AddBlast(x, y, s.radius, s.delay, self:SkillPacket(s, rank), p, (el == "phys") and "explosion" or nil)
+        e.meteor = (el == "fire" or el == "phys")
+
+    elseif kind == "barrage" then
+        -- Many small blasts scattered over an area, one after another.
+        local x, y = aim(self, act, s.range or 9)
+        local n = s.count(rank)
+        for i = 1, n do
+            local a, d = rng:next() * 6.2832, sqrt(rng:next()) * s.area
+            local bx, by = x + cos(a) * d, y + sin(a) * d
+            if not map:opaque(floor(bx), floor(by)) then
+                local e = self:AddBlast(bx, by, s.radius, 0.25 + s.over * (i - 1) / n, self:SkillPacket(s, rank), p,
+                    (el == "phys") and "hit" or nil)
+                e.meteor = (el == "fire")
+                e.quiet = true
+            end
+        end
+
+    elseif kind == "sentry" then
+        -- A stationary helper that keeps firing at whatever comes near. One per skill.
+        local x, y = aim(self, act, s.range or 8)
+        local list = self.zone.effects
+        for i = 1, #list do
+            if list[i].kind == "sentry" and list[i].skill == s then list[i].untilT = 0 end
+        end
+        list[#list + 1] = {
+            kind = "sentry", uid = self:NextUid(), x = x, y = y, untilT = self.time + s.dur, total = s.dur,
+            next = 0.3, side = 1, skill = s, rank = rank, color = color, r = 0.6,
+        }
+        self:Fx({ type = "burst", key = BURST[el] or "hit", x = x, y = y, lift = 0.5, size = 2.4 })
 
     elseif kind == "zone" then
-        local dx, dy = act.tx - p.x, act.ty - p.y
-        local d = sqrt(dx * dx + dy * dy)
-        local range = s.range or 8
-        if d > range then dx, dy = dx / d * range, dy / d * range end
+        local x, y = aim(self, { tx = act.tx, ty = act.ty, target = act.target }, s.range or 8)
         self.zone.effects[#self.zone.effects + 1] = {
-            kind = "zone", uid = self:NextUid(), x = p.x + dx, y = p.y + dy, r = s.radius,
+            kind = "zone", uid = self:NextUid(), x = x, y = y, r = s.radius,
             untilT = self.time + s.dur, total = s.dur, tick = 0.5, next = 0.1, slow = s.slow, side = 1,
-            skill = s, rank = rank, color = { 0.6, 0.9, 0.4 },
+            skill = s, rank = rank, color = (el == "phys") and { 0.6, 0.9, 0.4 } or color,
         }
     end
     self.dirty.hud = true
@@ -312,7 +398,7 @@ function G:UpdateEffects(dt)
             if e.t <= 0 then
                 done = true
                 self:Fx({ type = "burst", key = e.fxKey, x = e.x, y = e.y, lift = 0.2, size = e.r * 2.7 })
-                self:Fx({ type = "shock", x = e.x, y = e.y, size = e.r * 2.1, color = e.color })
+                if not e.quiet then self:Fx({ type = "shock", x = e.x, y = e.y, size = e.r * 2.1, color = e.color }) end
                 if e.side == 1 then
                     self:AreaHit(e.x, e.y, e.r, e.pkt)
                 elseif not p.dead then
@@ -330,12 +416,40 @@ function G:UpdateEffects(dt)
                     e.next = e.tick
                     local s, rank, t = e.skill, e.rank, self.time
                     self:AreaHit(e.x, e.y, e.r, nil, function(m)
-                        m.slowUntil = t + 0.7
+                        if e.slow then m.slowUntil = max(m.slowUntil or 0, t + 0.7) end
                         local pkt = self:SkillPacket(s, rank)
                         pkt.attack = nil
                         pkt.proc = true
                         return pkt
                     end)
+                end
+            end
+        elseif e.kind == "sentry" then
+            if self.time >= e.untilT then
+                done = true
+            else
+                e.next = e.next - dt
+                if e.next <= 0 then
+                    local s, map = e.skill, self.zone.map
+                    e.next = s.rate
+                    local tgt = self:NearestMonster(e.x, e.y, s.reach, function(m) return map:los(e.x, e.y, m.x, m.y) end)
+                    if tgt then
+                        local pkt = self:SkillPacket(s, e.rank)
+                        pkt.proc = true
+                        if s.bolt then
+                            self:Fx({ type = "beam", x0 = e.x, y0 = e.y, x1 = tgt.x, y1 = tgt.y, lift = 1.4, color = { 0.75, 0.85, 1 } })
+                            self:Fx({ type = "burst", key = "void_burst", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.8, color = { 0.7, 0.85, 1 } })
+                            self:Hit(p, tgt, pkt)
+                        else
+                            local dx, dy = tgt.x - e.x, tgt.y - e.y
+                            local d = max(0.01, sqrt(dx * dx + dy * dy))
+                            self:SpawnProjectile({
+                                x = e.x, y = e.y, vx = dx / d * s.speed, vy = dy / d * s.speed, r = 0.25,
+                                life = s.reach / s.speed + 0.3, side = 1, pkt = pkt, fx = s.fx or "arrow",
+                                element = s.element or "phys",
+                            })
+                        end
+                    end
                 end
             end
         end

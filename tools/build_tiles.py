@@ -39,6 +39,7 @@ TILESETS = {
         small=[144, 145, 146, 150, 151, 152, 132, 133, 134, 135],
         chest=(160, 176), boss=(266, 267), gate=(264, 265),
         town=dict(tent=[162, 163], fire=[150], crate=[163], logs=[162]),
+        themes={}, belt=[],
     ),
     "dungeon": dict(
         floors=[16, 17, 18, 19], decor=r(176, 183),
@@ -46,20 +47,28 @@ TILESETS = {
         small=[110, 111, 128, 129, 130, 131, 146, 147, 151],
         chest=(144, 160), boss=(288, 289), gate=(264, 265),
         town=dict(tent=[134, 135], fire=[151], crate=[147], logs=[146]),
+        themes={}, belt=[],
     ),
     "grassland": dict(
         floors=r(16, 31), decor=r(112, 127),
         props=r(240, 255) + r(128, 137) + [140, 141, 142],
         small=r(240, 255) + r(128, 131) + [136, 137],
         chest=(76, 97), boss=(297, 298), gate=(264, 265),
-        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103]),
+        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103], rock=r(128, 131)),
+        # A cluster of scenery uses one theme, so a grove is a grove and a graveyard a graveyard.
+        themes=dict(leaf=r(240, 243), pine=r(248, 251), oak=r(252, 255), dead=r(244, 247),
+                    rocks=r(132, 135) + r(128, 131), graves=[140, 141, 142, 142, 244], stumps=[136, 137, 128, 129]),
+        belt=r(248, 255),
     ),
     "snowplains": dict(
         floors=r(16, 31), decor=r(112, 127),
         props=r(244, 247) + r(128, 137) + [140, 141, 142, 143],
         small=r(244, 247) + r(128, 131) + [136, 137],
         chest=(96, 97), boss=(96, 97), gate=(264, 265),
-        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103]),
+        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103], rock=r(128, 131)),
+        themes=dict(dead=r(244, 247), rocks=r(132, 135) + r(128, 131), graves=[140, 141, 142, 143, 245],
+                    stumps=[136, 137, 128, 129]),
+        belt=r(244, 247) + r(244, 247) + r(132, 135),
     ),
 }
 
@@ -92,6 +101,11 @@ def build(name, spec):
     town = {k: [t for t in v if t in tiles] for k, v in spec["town"].items()}
     for v in town.values():
         used.update(v)
+    themes = {k: [t for t in v if t in tiles] for k, v in spec["themes"].items()}
+    for v in themes.values():
+        used.update(v)
+    belt = [t for t in spec["belt"] if t in tiles]
+    used.update(belt)
     missing = sorted(t for t in used if t not in tiles)
     used = sorted(t for t in used if t in tiles)
 
@@ -151,6 +165,9 @@ def build(name, spec):
            "    small = %s," % lua_list(lists["small"]),
            "    chest = %s, boss = %s, gate = %s," % (lua_list(lists["chest"]), lua_list(lists["boss"]), lua_list(lists["gate"])),
            "    town = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(town.items())),
+           "    themes = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(themes.items())),
+           "    themeList = { %s }," % ", ".join('"%s"' % k for k in sorted(themes)),
+           "    belt = %s," % lua_list(belt),
            "    -- id = { atlas, x, y, w, h, offset x, offset y } in atlas pixels",
            "    tiles = {"]
     for tid in used:

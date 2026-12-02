@@ -1,7 +1,7 @@
 -- Ashen Abyss: panels (character, bags, skills, quests, vendor, waygate, auto-play, start, help).
 local ADDON, ns = ...
 local G, Bot, Items, T, UI = ns.Game, ns.Bot, ns.Items, ns.T, ns.UI
-local floor, min, max = math.floor, math.min, math.max
+local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local tr = ns.tr
 
@@ -593,64 +593,143 @@ end
 ---------------------------------------------------------------------------
 -- Skills
 ---------------------------------------------------------------------------
+-- Three trees per class, one tab each. A tree is a grid of three columns and six tiers;
+-- lines run from a skill to the ones that need it.
 local function buildSkills()
-    local p = makePanel("skills", 340, 440, tr("기술", "Skills"))
-    p.rows = {}
-    for i = 1, 6 do
-        local row = CreateFrame("Frame", nil, p)
-        row:SetSize(316, 56)
-        row:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -38 - (i - 1) * 60)
-        UI.Inset(row)
-        row.socket = row:CreateTexture(nil, "BORDER")
-        row.socket:SetTexture(UI.File("hud_socket"))
-        row.socket:SetSize(50, 50)
-        row.socket:SetPoint("LEFT", row, "LEFT", 4, 0)
-        row.icon = UI.Icon(row, 36, "ARTWORK")
-        row.icon:SetPoint("CENTER", row.socket, "CENTER", 0, 0)
-        row.nameText = UI.Font(row, 13)
-        row.nameText:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -8)
-        row.info = UI.Font(row, 11, "OVERLAY", "")
-        row.info:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -28)
-        row.info:SetTextColor(0.8, 0.8, 0.8)
-        row.plus = UI.Button(row, 30, 30, "+", function()
-            if row.id then G:AddSkill(row.id); p:Refresh() end
-        end, tr("기술 점수 사용", "Spend a skill point"))
-        row.plus:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-        row:EnableMouse(true)
-        row:SetScript("OnEnter", function(self)
-            if self.id then UI.ShowTip(self, UI.SkillTip(self.id)) end
-        end)
-        row:SetScript("OnLeave", UI.HideTip)
-        p.rows[i] = row
+    local p = makePanel("skills", 356, 560, tr("기술", "Skills"))
+    p.tab = 1
+    p.tabs = {}
+    for t = 1, 3 do
+        local b = UI.Button(p, 110, 24, "", function() p.tab = t; p:Refresh() end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 10 + (t - 1) * 113, -36)
+        p.tabs[t] = b
     end
-    p.pts = UI.Font(p, 12)
-    p.pts:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 30)
+    local GX, GY, COLW, ROWH, NODE = 10, 66, 112, 71, 52
+    p.grid = CreateFrame("Frame", nil, p)
+    p.grid:SetSize(336, 6 * ROWH + 12)
+    p.grid:SetPoint("TOPLEFT", p, "TOPLEFT", GX, -GY)
+    UI.Inset(p.grid)
+    -- Tier labels down the left edge.
+    for row = 1, 6 do
+        local fs = UI.Font(p.grid, 9)
+        fs:SetPoint("TOPLEFT", p.grid, "TOPLEFT", 4, -(8 + (row - 1) * ROWH))
+        fs:SetTextColor(0.55, 0.5, 0.4)
+        fs:SetText(ns.SKILL_TIER_LEVEL[row])
+    end
+    local function nodeXY(s)
+        return 30 + (s.col - 1) * COLW, 10 + (s.row - 1) * ROWH
+    end
+    p.lines = {}
+    local function line(i)
+        local t = p.lines[i]
+        if not t then
+            t = UI.Solid(p.grid, "BORDER", 1, 1, 1, 1)
+            p.lines[i] = t
+        end
+        return t
+    end
+    p.nodes = {}
+    for i = 1, 9 do
+        local b = UI.Socket(p.grid, NODE)
+        b:SetFrameLevel(p.grid:GetFrameLevel() + 2)
+        b.rank = UI.Font(b, 11)
+        b.rank:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 4)
+        b.nameText = UI.Font(b, 10)
+        b.nameText:SetPoint("TOP", b, "BOTTOM", 0, 1)
+        b.nameText:SetWidth(COLW - 4)
+        b.glow = UI.Solid(b, "OVERLAY", 0.4, 1, 0.4, 0.22)
+        b.glow:SetPoint("TOPLEFT", b, "TOPLEFT", 7, -7)
+        b.glow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -7, 7)
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnClick", function(self)
+            if not self.id then return end
+            local n = (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1
+            for _ = 1, n do
+                if not G:AddSkill(self.id) then break end
+            end
+            p:Refresh()
+            if self.id then UI.ShowTip(self, self:Tip()) end
+        end)
+        function b:Tip()
+            local lines = UI.SkillTip(self.id)
+            if G:CanLearn(self.id) then
+                lines[#lines + 1] = { tr("클릭: 기술 점수 사용 (Shift: 5점)", "Click: spend a point (Shift: 5)"), 0.4, 1, 0.4 }
+            end
+            return lines
+        end
+        b:SetScript("OnEnter", function(self) if self.id then UI.ShowTip(self, self:Tip()) end end)
+        b:SetScript("OnLeave", UI.HideTip)
+        p.nodes[i] = b
+    end
+    p.pts = UI.Font(p, 13)
+    p.pts:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 28)
     p.pts:SetTextColor(0.4, 1, 0.4)
     p.hint = UI.Font(p, 10, "OVERLAY", "")
-    p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 12)
+    p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 11)
     p.hint:SetTextColor(0.65, 0.65, 0.65)
     p.hint:SetText(tr("하단 기술 칸을 우클릭하면 사용할 기술을 바꿀 수 있습니다.", "Right-click a skill slot on the bar to change it."))
 
     function p:Refresh()
         local char = G.char
         local cls = CLASSES[char.class]
-        for i, id in ipairs(cls.skills) do
-            local row, s = self.rows[i], SKILLS[id]
-            row.id = id
-            UI.SetIcon(row.icon, id)
-            local rank = char.skills[id] or 0
-            local locked = char.level < s.req
-            row.icon:SetVertexColor(locked and 0.3 or 1, locked and 0.3 or 1, locked and 0.3 or 1)
-            row.nameText:SetText(T(s.name) .. ((s.kind == "passive") and tr("  (지속)", "  (passive)") or ""))
-            row.nameText:SetTextColor(rank > 0 and 1 or 0.6, rank > 0 and 0.85 or 0.6, rank > 0 and 0.4 or 0.6)
-            if locked then
-                row.info:SetText(tr("필요 레벨 ", "Requires level ") .. s.req)
-            else
-                local plus = (rank > 0) and G.player.st.plusSkills or 0
-                row.info:SetText(tr("단계 ", "Rank ") .. rank .. ((plus > 0) and (" |cff40ff40+" .. plus .. "|r") or "") .. " / " .. s.maxRank)
-            end
-            if G:CanLearn(id) then row.plus:Show() else row.plus:Hide() end
+        for t = 1, 3 do
+            local spent = 0
+            for _, id in ipairs(cls.trees[t].skills) do spent = spent + (char.skills[id] or 0) end
+            self.tabs[t].label:SetText(T(cls.trees[t].name) .. ((spent > 0) and ("  " .. spent) or ""))
+            if t == self.tab then UI.TintButton(self.tabs[t], 1, 0.8, 0.45) else UI.TintButton(self.tabs[t], 1, 1, 1) end
         end
+        local ids = cls.trees[self.tab].skills
+        local nl = 0
+        for i, b in ipairs(self.nodes) do
+            local id = ids[i]
+            if id then
+                local s = SKILLS[id]
+                local x, y = nodeXY(s)
+                b.id = id
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", self.grid, "TOPLEFT", x, -y)
+                UI.SetIcon(b.icon, id)
+                local rank = char.skills[id] or 0
+                local can = G:CanLearn(id)
+                local dark = (rank == 0) and not can
+                b.icon:SetVertexColor(dark and 0.32 or 1, dark and 0.32 or 1, dark and 0.34 or 1)
+                b.rank:SetText((rank > 0) and rank or "")
+                b.nameText:SetText(T(s.name))
+                b.nameText:SetTextColor((rank > 0) and 1 or 0.6, (rank > 0) and 0.85 or 0.6, (rank > 0) and 0.45 or 0.6)
+                if can then b.glow:Show() else b.glow:Hide() end
+                b:Show()
+                -- Connectors from each prerequisite: across at its height, then down.
+                for _, pre in ipairs(s.pre or {}) do
+                    local ps = SKILLS[pre]
+                    local px, py = nodeXY(ps)
+                    local on = (char.skills[pre] or 0) > 0
+                    local r, g, bl = on and 0.85 or 0.3, on and 0.68 or 0.28, on and 0.3 or 0.26
+                    local cx, pcx = x + NODE / 2, px + NODE / 2
+                    if s.col ~= ps.col then
+                        nl = nl + 1
+                        local h = line(nl)
+                        h:ClearAllPoints()
+                        h:SetVertexColor(r, g, bl, 1)
+                        local x0, x1 = min(pcx, cx), max(pcx, cx)
+                        h:SetPoint("TOPLEFT", self.grid, "TOPLEFT", x0 - 1, -(py + NODE / 2 - 1))
+                        h:SetSize(x1 - x0 + 3, 3)
+                        h:Show()
+                    end
+                    nl = nl + 1
+                    local v = line(nl)
+                    v:ClearAllPoints()
+                    v:SetVertexColor(r, g, bl, 1)
+                    local top = (s.col ~= ps.col) and (py + NODE / 2) or (py + NODE)
+                    v:SetPoint("TOPLEFT", self.grid, "TOPLEFT", cx - 1, -top)
+                    v:SetSize(3, max(1, y - top))
+                    v:Show()
+                end
+            else
+                b.id = nil
+                b:Hide()
+            end
+        end
+        for i = nl + 1, #self.lines do self.lines[i]:Hide() end
         self.pts:SetText(tr("남은 기술 점수: ", "Skill points left: ") .. char.skillPts)
     end
 end
@@ -668,12 +747,16 @@ function UI:OpenSlotPicker(index, anchor)
         self.picker = pk
         pk:SetFrameLevel(self.overlay:GetFrameLevel() + 50)
         pk:EnableMouse(true)
-        pk.skin = UI.Skin(pk, 320, 52, 9, 3)
+        pk.bg = UI.Solid(pk, "BACKGROUND", 0.07, 0.07, 0.08, 0.97)
+        pk.bg:SetPoint("TOPLEFT", pk, "TOPLEFT", 3, -3)
+        pk.bg:SetPoint("BOTTOMRIGHT", pk, "BOTTOMRIGHT", -3, 3)
+        pk.skin = UI.NineSlice(pk, "ui_panel", 9, "BORDER", ns.ART.ui.frameMargin)
+        pk.skin.mid:Hide()
         pk.btns = {}
-        for i = 1, 8 do
+        for i = 1, 24 do
             local b = CreateFrame("Button", nil, pk)
             b:SetSize(40, 40)
-            b:SetPoint("LEFT", pk, "LEFT", 6 + (i - 1) * 44, 0)
+            b:SetPoint("TOPLEFT", pk, "TOPLEFT", 8 + ((i - 1) % 8) * 44, -8 - floor((i - 1) / 8) * 44)
             b.icon = UI.Icon(b, 38, "ARTWORK")
             b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
             b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.25)
@@ -711,7 +794,7 @@ function UI:OpenSlotPicker(index, anchor)
             b:Hide()
         end
     end
-    pk:SetSize(12 + #ids * 44 - 4, 52)
+    pk:SetSize(16 + min(8, #ids) * 44 - 4, 16 + ceil(#ids / 8) * 44 - 4)
     pk:ClearAllPoints()
     pk:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", -6, 6)
     pk:Show()
@@ -1318,11 +1401,11 @@ end
 -- Help
 ---------------------------------------------------------------------------
 local function buildHelp()
-    local p = makePanel("help", 540, 470, tr("도움말", "Help"))
-    slab(p, 10, 34, 520, 426)
+    local p = makePanel("help", 560, 500, tr("도움말", "Help"))
+    slab(p, 10, 34, 540, 456)
     p.text = UI.Font(p, 12, "OVERLAY", "")
     p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
-    p.text:SetWidth(508)
+    p.text:SetWidth(528)
     p.text:SetJustifyH("LEFT")
     if p.text.SetSpacing then p.text:SetSpacing(4) end
     p.text:SetText(tr(
@@ -1335,7 +1418,8 @@ local function buildHelp()
         .. "|cffffd060진행|r\n"
         .. "마을의 퀘스트 주는 이(!)에게 말을 걸어 퀘스트를 받고, 차원문으로 사냥터에 갑니다.\n"
         .. "막은 다섯 개, 막마다 지역 여덟 곳과 퀘스트 여섯 개가 있습니다. 우두머리를 처치하고 보고하면 다음 막이 열립니다.\n"
-        .. "다섯 번째 막을 끝내면 숙련, 고난 난이도가 차례로 열립니다. 최고 레벨은 99입니다.\n\n"
+        .. "다섯 번째 막을 끝내면 숙련, 고난 난이도가 차례로 열립니다. 최고 레벨은 99입니다.\n"
+        .. "기술(K): 직업마다 세 갈래의 기술 나무가 있습니다. 윗단 기술은 레벨과 선행 기술이 필요하고, 시너지가 걸린 기술에 점수를 주면 서로 강해집니다.\n\n"
         .. "|cffffd060끝없는 파밍|r\n"
         .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다.\n"
         .. "심연에서는 전설과 세트가 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 세트는 여러 부위를 모으면 추가 효과가 붙습니다.\n"
@@ -1354,7 +1438,8 @@ local function buildHelp()
         .. "|cffffd060Progress|r\n"
         .. "Talk to the quest giver (!) in town, then use the Waygate to reach the wilds.\n"
         .. "There are five acts of eight areas and six quests each. Slay an act's boss and report back to open the next.\n"
-        .. "Finishing the fifth act unlocks Veteran, then Torment. The level cap is 99.\n\n"
+        .. "Finishing the fifth act unlocks Veteran, then Torment. The level cap is 99.\n"
+        .. "Skills (K): each class has three skill trees. Higher skills need a level and earlier skills, and points in linked skills strengthen each other.\n\n"
         .. "|cffffd060Endless farming|r\n"
         .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels and better finds.\n"
         .. "In the Abyss legendaries and set pieces can drop as |cffc0a0ffAbyssal|r gear (+30% stats). Sets grant bonuses for wearing several pieces.\n"

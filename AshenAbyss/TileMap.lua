@@ -146,11 +146,46 @@ function TM.Build(map, lookKey, seed)
     local rng = ns.NewRNG(seed or 7)
     local w, h, tiles = map.w, map.h, map.tiles
     local outdoor = (look[1] == "grassland" or look[1] == "snowplains")
+    local belt = map.belt or {}
 
-    -- Prop tiles (marked by the map generator) stand on ordinary floor.
+    -- Scenery (marked by the map generator) stands on ordinary floor. Each connected cluster
+    -- takes one theme from the tileset, so trees stand with trees and graves with graves.
     local propAt = {}
-    for i = 1, w * h do
-        if tiles[i] == 3 then propAt[i] = "props" end
+    local themes = ts.themeList or {}
+    local sx, sy = {}, {}
+    for y = 0, h - 1 do
+        for x = 0, w - 1 do
+            local i = y * w + x + 1
+            if tiles[i] == 3 and not propAt[i] then
+                if belt[i] then
+                    propAt[i] = "belt"
+                elseif #themes == 0 then
+                    propAt[i] = "props"
+                else
+                    local theme = themes[rng:int(1, #themes)]
+                    local top = 1
+                    sx[1], sy[1] = x, y
+                    propAt[i] = theme
+                    while top > 0 do
+                        local cx, cy = sx[top], sy[top]
+                        top = top - 1
+                        for dy = -1, 1 do
+                            for dx = -1, 1 do
+                                local nx, ny = cx + dx, cy + dy
+                                if nx >= 0 and ny >= 0 and nx < w and ny < h then
+                                    local ni = ny * w + nx + 1
+                                    if tiles[ni] == 3 and not propAt[ni] and not belt[ni] then
+                                        propAt[ni] = theme
+                                        top = top + 1
+                                        sx[top], sy[top] = nx, ny
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
     end
     if map.townProps then
         for _, tp in ipairs(map.townProps) do propAt[tp[2] * w + tp[1] + 1] = tp[3] end
@@ -187,20 +222,43 @@ function TM.Build(map, lookKey, seed)
     local floors, decor = ts.floors, ts.decor
     local base = floors[1]
     local decorChance = outdoor and 0.05 or 0.025
+    local function from(list)
+        if list and #list > 0 then return list[rng:int(1, #list)] end
+        return nil
+    end
     for y = 0, h - 1 do
         for x = 0, w - 1 do
             local i = y * w + x + 1
             if set[i] == FLOOR_T then
                 if L1[i] == base or not L1[i] then L1[i] = floors[rng:int(1, #floors)] end
                 local kind = propAt[i]
-                if kind then
-                    local list = (ts.town and ts.town[kind]) or ts.props
-                    if list and #list > 0 then L3[i] = list[rng:int(1, #list)] end
+                if kind == "belt" then
+                    -- The tree line: solid where it meets open ground, thinning out behind.
+                    if belt[i] <= 2 or rng:chance(0.6) then
+                        L3[i] = from(ts.belt) or from(ts.props)
+                    elseif #decor > 0 and rng:chance(0.3) then
+                        L3[i] = decor[rng:int(1, #decor)]
+                    end
+                elseif kind == "tree" then
+                    L3[i] = from(ts.belt) or from(ts.props)
+                elseif kind then
+                    L3[i] = from(ts.town and ts.town[kind]) or from(ts.themes and ts.themes[kind]) or from(ts.props)
                 elseif not L3[i] and #decor > 0 and rng:chance(decorChance) then
                     L3[i] = decor[rng:int(1, #decor)]
                 end
             end
         end
+    end
+    -- The two near edges fade into the dark instead of ending in a hard line.
+    if map.belt then
+        local fade = {}
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                local e = math.min(w - 1 - x, h - 1 - y)
+                if e < 5 then fade[y * w + x + 1] = max(0.06, (e + 0.3) / 5.3) end
+            end
+        end
+        map.fade = fade
     end
     map.L1, map.L2, map.L3, map.L4 = L[1], L[2], L[3], L[4]
     map.set = set

@@ -56,6 +56,48 @@ UI:ShowPanel("char"); UI:ShowPanel("inv"); frames(12)
 shot("03_panels")
 UI:CloseAllPanels()
 
+-- 3b. The skill trees: three tabs, prerequisites, synergies.
+do
+    local char = G.char
+    local cls = ns.CLASSES[char.class]
+    local sp = UI.panels.skills
+    UI:ShowPanel("skills"); frames(6)
+    for t = 1, 3 do
+        sp.tabs[t]:Click(); frames(3)
+        assert(sp.tab == t and sp.nodes[1].id == cls.trees[t].skills[1], "tab should show its tree")
+        for _, node in ipairs(sp.nodes) do
+            if node.id then node:GetScript("OnEnter")(node) end
+        end
+    end
+    -- A skill behind a prerequisite cannot be taken until the prerequisite has a point.
+    local child, parent
+    for _, id in ipairs(cls.skills) do
+        local s = ns.SKILLS[id]
+        if s.pre and s.row == 2 and (char.skills[s.pre[1]] or 0) == 0 then child, parent = id, s.pre[1]; break end
+    end
+    assert(child, "expected a second-tier skill with an unlearned prerequisite")
+    char.level, char.skillPts = 12, 6
+    assert(not G:CanLearn(child) and G:CanLearn(parent), "prerequisite should gate the skill")
+    sp.tabs[ns.SKILLS[parent].tree]:Click(); frames(2)
+    for _, node in ipairs(sp.nodes) do if node.id == parent then node:Click() end end
+    assert((char.skills[parent] or 0) == 1 and G:CanLearn(child), "clicking a node should spend a point and open the next skill")
+    for _, node in ipairs(sp.nodes) do if node.id == child then node:Click() end end
+    assert((char.skills[child] or 0) == 1)
+    -- Synergy: points in one skill raise another's damage.
+    local withSyn
+    for _, id in ipairs(cls.skills) do if ns.SKILLS[id].syn then withSyn = ns.SKILLS[id]; break end end
+    local before = G:SkillSynergy(withSyn)
+    local sid = next(withSyn.syn)
+    char.skills[sid] = (char.skills[sid] or 0) + 5
+    assert(G:SkillSynergy(withSyn) > before, "synergy should grow with points in the linked skill")
+    char.skills[sid] = char.skills[sid] - 5
+    if char.skills[sid] == 0 then char.skills[sid] = nil end
+    frames(6)
+    shot("03b_skills")
+    char.level = 1
+    UI:CloseAllPanels()
+end
+
 -- 4. Walk to the services by clicking and use them through their panels.
 local function walkTo(kind)
     local o = G:FindObject(kind)

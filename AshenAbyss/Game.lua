@@ -99,8 +99,8 @@ function G:NewChar(classId, name)
         kills = 0, deaths = 0, played = 0,
     }
     for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
-    c.skills[cls.skills[1]] = 1
-    c.slots[1] = cls.skills[1]
+    c.skills[cls.first] = 1
+    c.slots[1] = cls.first
     c.equip.weapon = Items.Generate(rng, 1, { rarity = 1, base = cls.startWeapon })
     c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff })
     for d = 1, 3 do c.ways[d][ns.ACTS[1].zones[1].id] = true end
@@ -186,7 +186,7 @@ function G:ComputeStats(char, equip, buffs)
     local plus = min(12, a.skills or 0)
     for id, rank in pairs(char.skills) do
         local s = SKILLS[id]
-        if s and s.kind == "passive" and rank > 0 then addStats(a, s.passive(rank + plus)) end
+        if s and s.kind == "passive" and rank > 0 then addStats(a, s.passive(rank + plus, char.level)) end
     end
     if buffs then
         for _, b in pairs(buffs) do addStats(a, b.mods) end
@@ -215,7 +215,10 @@ function G:ComputeStats(char, equip, buffs)
     local hasShield = equip.offhand and ns.BASES[equip.offhand.base].block
     st.block = hasShield and min(60, a.block or 0) or 0
     st.crit = min(75, 5 + st.agility * 0.04 + (a.crit or 0))
-    st.critMult = 1.75
+    st.critMult = 1.75 * (1 + (a.critMultPct or 0) / 100)
+    st.firePct, st.coldPct = a.firePct or 0, a.coldPct or 0
+    st.lightPct, st.poisonPct = a.lightPct or 0, a.poisonPct or 0
+    st.dr = min(50, a.dr or 0)                  -- all damage taken reduced by this percentage
     st.haste = min(150, a.haste or 0)
     local pen = ns.Difficulty(char.diff).res
     local all2 = (a.resAll or 0) + pen
@@ -569,11 +572,11 @@ end
 function G:ActionTime(s)
     local st, p = self.player.st, self.player
     local base
-    if s.kind == "buff" then base = 0.4
+    if s.kind == "buff" or s.kind == "curse" then base = 0.4
     elseif s.kind == "blink" then base = 0.15
-    elseif s.kind == "meteor" then base = 0.65
-    elseif s.kind == "nova" or s.kind == "zone" then base = 0.5
-    elseif s.kind == "charge" then base = 0.4
+    elseif s.kind == "meteor" or s.kind == "barrage" then base = 0.65
+    elseif s.kind == "nova" or s.kind == "zone" or s.kind == "sentry" or s.kind == "wave" then base = 0.5
+    elseif s.kind == "charge" or s.kind == "leap" then base = 0.4
     else base = st.weaponSpeed end
     local t = base / (1 + st.haste / 100)
     if p.chillUntil > self.time then t = t * 1.3 end
@@ -861,6 +864,19 @@ function G:Hit(src, tgt, pkt)
             tgt.poison = { dps = dps, untilT = self.time + (pkt.poisonDur or 3) }
         end
         if total <= 0 then topEl = "poison" end
+    end
+    if toPlayer then
+        -- A weakened attacker hits softer; some buffs cut everything taken.
+        if src and (src.weakUntil or 0) > self.time then total = total * (1 - src.weak) end
+        if p.st.dr > 0 then total = total * (1 - p.st.dr / 100) end
+    elseif (tgt.vulnUntil or 0) > self.time then
+        total = total * (1 + tgt.vuln)
+    end
+    if pkt.bleed and not toPlayer then
+        local dps = pkt.bleed / 4
+        if not tgt.bleed or tgt.bleed.dps <= dps or tgt.bleed.untilT < self.time then
+            tgt.bleed = { dps = dps, untilT = self.time + 4 }
+        end
     end
     total = floor(total + 0.5)
     tgt.life = tgt.life - total
@@ -1501,9 +1517,23 @@ end
 
 function G:CanLearn(id)
     local char, s = self.char, SKILLS[id]
+    if not s or s.basic or s.class ~= char.class then return false end
     if char.skillPts <= 0 or char.level < s.req then return false end
     if (char.skills[id] or 0) >= s.maxRank then return false end
+    if s.pre then
+        for _, pre in ipairs(s.pre) do
+            if (char.skills[pre] or 0) <= 0 then return false end
+        end
+    end
     return true
+end
+
+-- Damage multiplier a skill gets from points in the skills it has synergy with.
+function G:SkillSynergy(s)
+    if not s.syn then return 1 end
+    local skills, pct = self.char.skills, 0
+    for id, per in pairs(s.syn) do pct = pct + (skills[id] or 0) * per end
+    return 1 + pct / 100
 end
 
 function G:AddSkill(id)

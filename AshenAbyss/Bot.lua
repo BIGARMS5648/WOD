@@ -3,7 +3,7 @@ local ADDON, ns = ...
 local G = ns.Game
 local floor, max, sqrt, abs, cos, sin = math.floor, math.max, math.sqrt, math.abs, math.cos, math.sin
 local rng, T, Items = ns.rng, ns.T, ns.Items
-local CLASSES = ns.CLASSES
+local CLASSES, SKILLS = ns.CLASSES, ns.SKILLS
 
 local Bot = {
     enabled = false, status = "", t = 0, blacklist = {}, kiteCd = 0, resume = false,
@@ -75,15 +75,31 @@ function Bot:SpendPoints()
         end
         if not best or not G:AddStat(best, 1) then break end
     end
+    -- Skills: follow the class's build. A skill whose prerequisite is missing gets that first.
+    local function step(id)
+        for _, pre in ipairs(SKILLS[id].pre or {}) do
+            if (char.skills[pre] or 0) <= 0 then return step(pre) end
+        end
+        return id
+    end
+    local skip = {}
     while char.skillPts > 0 do
         local best, bv
-        for _, id in ipairs(cls.skills) do
-            if G:CanLearn(id) then
-                local v = (char.skills[id] or 0) / (cls.skillPlan[id] or 1)
-                if not bv or v < bv then best, bv = id, v end
+        for id, w in pairs(cls.skillPlan) do
+            local sk = SKILLS[id]
+            if not skip[id] and char.level >= sk.req and (char.skills[id] or 0) < sk.maxRank then
+                local v = (char.skills[id] or 0) / w
+                if not bv or v < bv or (v == bv and id < best) then best, bv = id, v end
             end
         end
-        if not best or not G:AddSkill(best) then break end
+        if not best then
+            -- The build is complete: anything else that can still be raised.
+            for _, id in ipairs(cls.skills) do
+                if G:CanLearn(id) then best = id; break end
+            end
+            if not best then break end
+        end
+        if not G:AddSkill(step(best)) then skip[best] = true end
     end
 end
 
@@ -659,6 +675,31 @@ function Bot:Kite(threats)
     return false
 end
 
+-- The ready skill of a role with the most points in it. skipActive leaves out buffs still running.
+function Bot:Pick(role, skipActive)
+    local char, p = G.char, G.player
+    local best, br
+    for _, id in ipairs(CLASSES[char.class].skills) do
+        local s = SKILLS[id]
+        if s.ai == role then
+            local r = char.skills[id] or 0
+            if r > 0 and (not br or r > br) and not (skipActive and p.buffs[id]) and G:SkillReady(id) then
+                best, br = id, r
+            end
+        end
+    end
+    return best
+end
+
+local function hasSentry(id)
+    local list = G.zone.effects
+    for i = 1, #list do
+        if list[i].kind == "sentry" and list[i].skill.id == id and list[i].untilT - G.time > 1 then return true end
+    end
+    return false
+end
+
+-- Skill use follows each skill's role (its `ai` field in Data.lua), so it works for any build.
 function Bot:Fight(threats)
     local p, char, map = G.player, G.char, G.zone.map
     local cls = char.class
@@ -686,54 +727,100 @@ function Bot:Fight(threats)
     self.target = tgt
     self.status = ns.tr("전투: ", "Fighting: ") .. T(tgt.name)
     if p.act then return end
+
+    local melee = cls == "vanguard"
     local d = dist(p, tgt)
     local n = #threats
+    local strong = tgt.rarity >= 1
     local elite = tgt.rarity >= 2
+    local close = countWithin(threats, p.x, p.y, 3.0)
+    local around = countWithin(threats, tgt.x, tgt.y, 2.8)
+    local sight = d <= 10 and map:los(p.x, p.y, tgt.x, tgt.y)
+    local lifeFrac = p.life / p.st.maxLife
+    local id
 
-    if cls == "vanguard" then
-        if usable("v_roar") and not p.buffs.v_roar and (n >= 2 or tgt.rarity >= 1) then
-            return self:Use("v_roar", nil, p.x, p.y)
-        end
-        if usable("v_slam") and (countWithin(threats, p.x, p.y, 3.0) >= 3 or (elite and d < 2.6)) then
-            return self:Use("v_slam", nil, p.x, p.y)
-        end
-        if usable("v_whirl") and countWithin(threats, p.x, p.y, 2.4) >= 3 then
-            return self:Use("v_whirl", nil, p.x, p.y)
-        end
-        if usable("v_charge") and d > 4 and d < 8 and map:walkLine(p.x, p.y, tgt.x, tgt.y, 0.3) then
-            return self:Use("v_charge", tgt, tgt.x, tgt.y)
-        end
-        return self:Use("v_strike", tgt, tgt.x, tgt.y)
+    -- Staying alive.
+    if lifeFrac < 0.35 then
+        id = self:Pick("panic", true)
+        if id then return self:Use(id, nil, p.x, p.y) end
     end
-
-    if cls == "ember" then
-        if usable("e_ring") and countWithin(threats, p.x, p.y, 3.2) >= 2 then
-            return self:Use("e_ring", nil, p.x, p.y)
+    if lifeFrac < 0.6 and close >= 2 then
+        id = self:Pick("guard", true)
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    -- Buffs.
+    id = self:Pick("longbuff", true)
+    if id then return self:Use(id, nil, p.x, p.y) end
+    if n >= 2 or strong then
+        id = self:Pick("buff", true)
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    if elite then
+        id = self:Pick("burst", true)
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    -- Curses: weaken a crowd, expose what will take a while to kill.
+    if close >= 3 or (elite and d < 4.5) then
+        id = self:Pick("weaken")
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    if (elite and d < 4.5) or close >= 4 then
+        id = self:Pick("expose")
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    if elite and sight and (tgt.vulnUntil or 0) < G.time + 1 then
+        id = self:Pick("mark")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+    end
+    -- Helpers that fight alongside.
+    if (elite or n >= 3) and sight and d <= 8 then
+        id = self:Pick("sentry")
+        if id and not hasSentry(id) then return self:Use(id, tgt, tgt.x, tgt.y) end
+    end
+    -- Everything around the hero.
+    if close >= (melee and 3 or 2) or (melee and elite and d < 2.6) then
+        id = self:Pick("aoeSelf")
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    if melee then
+        if d > 4 and d < 8 and map:walkLine(p.x, p.y, tgt.x, tgt.y, 0.3) then
+            id = self:Pick("gap")
+            if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+        end
+        if strong and d < 2.6 then
+            id = self:Pick("stun")
+            if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+        end
+    else
+        if close >= 2 then
+            id = self:Pick("zoneSelf")
+            if id then return self:Use(id, nil, p.x, p.y) end
         end
         if self:Kite(threats) then return end
-        local los = d <= 10 and map:los(p.x, p.y, tgt.x, tgt.y)
-        if los and usable("e_star") and (elite or countWithin(threats, tgt.x, tgt.y, 2.6) >= 3) then
-            return self:Use("e_star", tgt, tgt.x, tgt.y)
-        end
-        if usable("e_arc") and n >= 2 then return self:Use("e_arc", tgt, tgt.x, tgt.y) end
-        return self:Use("e_bolt", tgt, tgt.x, tgt.y)
     end
-
-    -- Stalker
-    if usable("s_veil") and not p.buffs.s_veil and (elite or n >= 5) then
-        return self:Use("s_veil", nil, p.x, p.y)
+    -- Area skills where the enemies are.
+    if sight and (elite or around >= 3) then
+        id = self:Pick("aoeTarget")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
     end
-    if usable("s_snare") and countWithin(threats, tgt.x, tgt.y, 2.8) >= 3 and d <= 8 then
-        return self:Use("s_snare", nil, tgt.x, tgt.y)
+    if (sight or melee) and (strong or tgt.life > tgt.maxLife * 0.5) and (not melee or d < 7) then
+        id = self:Pick("nuke")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
     end
-    if self:Kite(threats) then return end
-    if usable("s_fan") and countWithin(threats, tgt.x, tgt.y, 3.5) >= 2 then
-        return self:Use("s_fan", tgt, tgt.x, tgt.y)
+    if tgt.life < tgt.maxLife * 0.35 and strong then
+        id = self:Pick("finisher")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
     end
-    if usable("s_venom") and tgt.rarity >= 1 and not tgt.poison then
-        return self:Use("s_venom", tgt, tgt.x, tgt.y)
+    if sight and (n >= 2 or elite) then
+        id = self:Pick("line") or self:Pick("multi")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
     end
-    return self:Use("s_shot", tgt, tgt.x, tgt.y)
+    if strong and not tgt.poison and not tgt.bleed and (sight or melee) then
+        id = self:Pick("dot")
+        if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+    end
+    id = self:Pick("single") or CLASSES[cls].basic
+    return self:Use(id, tgt, tgt.x, tgt.y)
 end
 
 -- A hostile blast the player is standing in, if any.

@@ -507,9 +507,13 @@ local function genRooms(m, rng)
     end
     -- A few pillars to break up the larger rooms.
     for _, r in ipairs(rooms) do
-        if r.w >= 10 and r.h >= 9 and rng:chance(0.6) then
-            m:set(r.x + 2, r.y + 2, WALL); m:set(r.x + r.w - 3, r.y + 2, WALL)
-            m:set(r.x + 2, r.y + r.h - 3, WALL); m:set(r.x + r.w - 3, r.y + r.h - 3, WALL)
+        if r.w >= 11 and r.h >= 10 and rng:chance(0.6) then
+            -- Two tiles square: the wall art has no piece for a wall one tile thin.
+            for _, c in ipairs({ { r.x + 2, r.y + 2 }, { r.x + r.w - 4, r.y + 2 }, { r.x + 2, r.y + r.h - 4 }, { r.x + r.w - 4, r.y + r.h - 4 } }) do
+                for dy = 0, 1 do
+                    for dx = 0, 1 do m:set(c[1] + dx, c[2] + dy, WALL) end
+                end
+            end
         end
     end
 end
@@ -561,41 +565,158 @@ local function genCave(m, rng)
     m.tiles = nt
 end
 
+local BELT = 6   -- depth of the tree line along the two near edges of an outdoor map
+
+-- Outdoor ground. The two far edges are cliffs; the two near edges, where a cliff would only show
+-- its back, are a belt of trees that thins out into the dark. Inside there are ponds, groves and
+-- outcrops, and cliff spurs reaching in from the far edges.
 local function genField(m, rng, pits)
     local w, h = m.w, m.h
+    local t = m.tiles
+    local xb, yb = w - 1 - BELT, h - 1 - BELT      -- last column / row of open ground
+    m.belt = {}
     for y = 0, h - 1 do
         for x = 0, w - 1 do
-            local border = x < 2 or y < 2 or x >= w - 2 or y >= h - 2
-            m.tiles[y * w + x + 1] = border and WALL or FLOOR
-        end
-    end
-    local function blob(kind, size, edge)
-        local x, y
-        if edge then
-            if rng:chance(0.5) then
-                x = rng:int(2, w - 3); y = rng:chance(0.5) and 2 or h - 3
+            local i = y * w + x + 1
+            if x < 2 or y < 2 then
+                t[i] = WALL
             else
-                y = rng:int(2, h - 3); x = rng:chance(0.5) and 2 or w - 3
+                local depth = max(x - xb, y - yb)
+                if depth >= 1 then
+                    t[i] = PROP
+                    m.belt[i] = depth
+                else
+                    t[i] = FLOOR
+                end
             end
-        else
-            x, y = rng:int(5, w - 6), rng:int(5, h - 6)
-        end
-        for _ = 1, size do
-            m:set(x, y, kind)
-            if rng:chance(0.5) then m:set(x + 1, y, kind) end
-            if rng:chance(0.5) then m:set(x, y + 1, kind) end
-            local d = DIRS[rng:int(1, 4)]
-            x = max(2, min(w - 3, x + d[1]))
-            y = max(2, min(h - 3, y + d[2]))
         end
     end
-    for _ = 1, floor(w * h / 70) do blob(WALL, rng:int(3, 12), false) end
-    for _ = 1, floor((w + h) / 4.5) do blob(WALL, rng:int(8, 22), true) end
-    for _ = 1, floor(w * h / 460) * (pits or 1) do blob(PIT, rng:int(10, 30), false) end
+    -- Everything is laid down in 2 x 2 stamps: the cliff and bank art has no piece for a
+    -- feature one tile thin.
+    local function stamp(x, y, kind)
+        for dy = 0, 1 do
+            for dx = 0, 1 do
+                local xx, yy = x + dx, y + dy
+                if xx >= 2 and yy >= 2 and xx <= xb and yy <= yb then t[yy * w + xx + 1] = kind end
+            end
+        end
+    end
+    local function blob(kind, size, x, y)
+        for _ = 1, size do
+            stamp(x, y, kind)
+            local d = DIRS[rng:int(1, 4)]
+            x = max(2, min(xb - 1, x + d[1]))
+            y = max(2, min(yb - 1, y + d[2]))
+        end
+    end
+    for _ = 1, floor((w + h) / 7) do
+        if rng:chance(0.5) then
+            blob(WALL, rng:int(6, 18), rng:int(2, xb - 2), 2)
+        else
+            blob(WALL, rng:int(6, 18), 2, rng:int(2, yb - 2))
+        end
+    end
+    for _ = 1, floor(w * h / 520) * (pits or 1) do
+        blob(PIT, rng:int(5, 14), rng:int(7, xb - 8), rng:int(7, yb - 8))
+    end
+    -- Water keeps a tile of open ground between itself and any cliff.
+    for y = 2, yb do
+        for x = 2, xb do
+            local i = y * w + x + 1
+            if t[i] == PIT then
+                for dy = -1, 1 do
+                    for dx = -1, 1 do
+                        if t[i + dy * w + dx] == WALL then t[i] = FLOOR end
+                    end
+                end
+            end
+        end
+    end
+    -- Groves, outcrops and graveyards: scenery on ordinary ground.
+    for _ = 1, floor(w * h / 75) do
+        local x, y = rng:int(4, xb - 3), rng:int(4, yb - 3)
+        for _ = 1, rng:int(2, 7) do
+            local i = y * w + x + 1
+            if t[i] == FLOOR then t[i] = PROP end
+            local d = DIRS[rng:int(1, 4)]
+            x = max(3, min(xb - 2, x + d[1]))
+            y = max(3, min(yb - 2, y + d[2]))
+        end
+    end
+    -- The tree line pushes into the field here and there.
+    for _ = 1, floor((w + h) / 8) do
+        local x, y
+        if rng:chance(0.5) then x, y = rng:int(4, xb), yb else x, y = xb, rng:int(4, yb) end
+        for _ = 1, rng:int(3, 9) do
+            local i = y * w + x + 1
+            if t[i] == FLOOR then
+                t[i] = PROP
+                m.belt[i] = 1
+            end
+            local d = DIRS[rng:int(1, 4)]
+            x = max(3, min(xb, x + d[1]))
+            y = max(3, min(yb, y + d[2]))
+        end
+    end
+end
+
+-- Joins regions of a kind that come within a tile of each other or touch only at a corner:
+-- the bank art has no piece for a strip of ground one tile wide between two ponds.
+local function closeGaps(m, kind)
+    local w, h, t = m.w, m.h, m.tiles
+    for _ = 1, 4 do
+        local changed = false
+        for y = 3, h - 4 do
+            for x = 3, w - 4 do
+                local i = y * w + x + 1
+                if t[i] == FLOOR and ((t[i - 1] == kind and t[i + 1] == kind) or (t[i - w] == kind and t[i + w] == kind)) then
+                    t[i] = kind
+                    changed = true
+                end
+                -- Corner contact inside the 2 x 2 block whose top-left cell this is.
+                local a, b, c, d = t[i], t[i + 1], t[i + w], t[i + w + 1]
+                if a == kind and d == kind and b ~= kind and c ~= kind then
+                    if b == FLOOR then t[i + 1] = kind; changed = true end
+                    if c == FLOOR then t[i + w] = kind; changed = true end
+                elseif b == kind and c == kind and a ~= kind and d ~= kind then
+                    if a == FLOOR then t[i] = kind; changed = true end
+                    if d == FLOOR then t[i + w + 1] = kind; changed = true end
+                end
+            end
+        end
+        if not changed then break end
+    end
+end
+
+-- Removes cells of a kind that are not part of any 2 x 2 block of that kind.
+local function pruneThin(m, kind)
+    local w, h, t = m.w, m.h, m.tiles
+    for _ = 1, 4 do
+        local changed = false
+        for y = 2, h - 3 do
+            for x = 2, w - 3 do
+                local i = y * w + x + 1
+                if t[i] == kind then
+                    local ok = false
+                    for oy = -1, 0 do
+                        for ox = -1, 0 do
+                            local j = i + oy * w + ox
+                            if t[j] == kind and t[j + 1] == kind and t[j + w] == kind and t[j + w + 1] == kind then ok = true end
+                        end
+                    end
+                    if not ok then
+                        t[i] = FLOOR
+                        changed = true
+                    end
+                end
+            end
+        end
+        if not changed then break end
+    end
 end
 
 -- Keeps the largest connected floor region; everything else becomes wall.
-local function keepLargest(m)
+local function keepLargest(m, fill)
     local w, h = m.w, m.h
     local label, sizes, n = {}, {}, 0
     local sx, sy = {}, {}
@@ -630,7 +751,7 @@ local function keepLargest(m)
     local best, bs = 0, 0
     for i = 1, n do if sizes[i] > bs then best, bs = i, sizes[i] end end
     for i = 1, w * h do
-        if m.tiles[i] == FLOOR and label[i] ~= best then m.tiles[i] = WALL end
+        if m.tiles[i] == FLOOR and label[i] ~= best then m.tiles[i] = fill or WALL end
     end
     return bs
 end
@@ -704,26 +825,44 @@ local function markProps(m, limit)
     end
 end
 
+-- The town: open ground between cliffs at the back and the tree line at the front.
 local function buildTown(act, rng)
-    local m = Map.New(28, 20)
+    local w, h = 34, 30
+    local m = Map.New(w, h)
     m.isTown = true
-    carveRect(m, 5, 4, 18, 12)
-    m.spawn = { x = 14.0, y = 11.5 }
+    m.belt = {}
+    local xb, yb = w - 1 - BELT, h - 1 - BELT
+    for y = 2, h - 1 do
+        for x = 2, w - 1 do
+            local i = y * w + x + 1
+            local depth = max(x - xb, y - yb)
+            if depth >= 1 then
+                m.tiles[i] = PROP
+                m.belt[i] = depth
+            else
+                m.tiles[i] = FLOOR
+            end
+        end
+    end
+    m.spawn = { x = 15.0, y = 15.5 }
     m.objects = {
-        { kind = "npc_quest", x = 10.5, y = 8.5, name = act.questNpc, sprite = "npc_quest" },
-        { kind = "npc_vendor", x = 17.5, y = 8.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 14.0, y = 6.5, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "exit", x = 14.0, y = 14.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
-        { kind = "stash", x = 17.5, y = 11.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
+        { kind = "npc_quest", x = 9.5, y = 10.5, name = act.questNpc, sprite = "npc_quest" },
+        { kind = "npc_vendor", x = 20.5, y = 10.5, name = act.vendorNpc, sprite = "npc_vendor" },
+        { kind = "waygate", x = 15.0, y = 7.5, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+        { kind = "exit", x = 15.0, y = 20.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        { kind = "stash", x = 21.5, y = 14.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
     }
-    -- Camp furniture: blocks movement, drawn from the tileset's town props.
+    -- Camp furniture and trees: block movement, drawn from the tileset's town props.
     m.townProps = {
-        { 7, 5, "tent" }, { 20, 5, "tent" }, { 6, 13, "tent" }, { 21, 13, "tent" },
-        { 14, 9, "fire" }, { 19, 8, "crate" }, { 19, 9, "crate" }, { 8, 8, "logs" }, { 9, 12, "logs" },
-        { 18, 12, "crate" },
+        { 5, 4, "tent" }, { 24, 4, "tent" }, { 4, 17, "tent" }, { 25, 18, "tent" }, { 10, 4, "tent" },
+        { 15, 12, "fire" }, { 22, 9, "crate" }, { 22, 10, "crate" }, { 23, 14, "crate" }, { 23, 15, "crate" },
+        { 8, 9, "logs" }, { 7, 12, "logs" }, { 13, 13, "logs" }, { 17, 13, "logs" },
+        { 3, 3, "tree" }, { 14, 3, "tree" }, { 19, 3, "tree" }, { 26, 8, "tree" }, { 3, 10, "tree" },
+        { 3, 22, "tree" }, { 9, 22, "tree" }, { 21, 22, "tree" }, { 26, 13, "tree" }, { 7, 20, "tree" },
+        { 23, 21, "tree" }, { 12, 17, "rock" }, { 19, 18, "rock" }, { 6, 7, "rock" },
     }
     for _, tp in ipairs(m.townProps) do m:set(tp[1], tp[2], PROP) end
-    m.portalSpot = { x = 11.0, y = 11.8 }
+    m.portalSpot = { x = 11.0, y = 15.8 }
     m:revealAll()
     return m
 end
@@ -747,15 +886,21 @@ function Map.Generate(opts, seed)
             genField(m, rng, zone.pits)
             openThinWalls(m)
         end
-        floors = keepLargest(m)
+        closeGaps(m, PIT)
+        if zone.gen == "field" then closeGaps(m, WALL) end
+        pruneThin(m, WALL)
+        pruneThin(m, PIT)
+        -- Ground that cannot be reached is filled in: with rock underground, with scenery outdoors.
+        floors = keepLargest(m, (zone.gen == "field") and PROP or nil)
         if floors > size * size * 0.3 or (zone.gen == "rooms" and floors > 800) then break end
         if attempt == 8 then
             m = Map.New(size, size)
             genRooms(m, rng)
+            pruneThin(m, WALL)
             floors = keepLargest(m)
         end
     end
-    markProps(m, (zone.gen == "field") and 28 or ((zone.gen == "cave") and 5 or 2))
+    if zone.gen ~= "field" then markProps(m, (zone.gen == "cave") and 5 or 2) end
     m.zone = zone
     m.seed = seed
 

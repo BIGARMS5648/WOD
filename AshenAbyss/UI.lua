@@ -236,7 +236,7 @@ function UI.SetIcon(tex, key)
     ICON_FILE = ICON_FILE or File("ui_icons")
     tex:SetTexture(ICON_FILE)
     local x, y, sz = ic[1], ic[2], ic[3]
-    tex:SetTexCoord((x + 1) / 1024, (x + sz - 1) / 1024, (y + 1) / 512, (y + sz - 1) / 512)
+    tex:SetTexCoord((x + 1) / 1024, (x + sz - 1) / 1024, (y + 1) / 1024, (y + sz - 1) / 1024)
     tex:Show()
     return true
 end
@@ -800,6 +800,7 @@ function UI:RefreshTiles()
     local tr, tg, tb = look[2], look[3], look[4]
     local w, h, explored, vis, stamp = map.w, map.h, map.explored, map.vis, map.visStamp
     local L1, L2, L3, L4 = map.L1, map.L2, map.L3, map.L4
+    local fade = map.fade
     local world = self.world
     local HW, HH, TW, TH = self.HW, self.HH, self.TW, self.TH
     local k = TW / (192 * ts.scale)
@@ -833,6 +834,7 @@ function UI:RefreshTiles()
                 local sx, sy = (x - y) * HW, (x + y + 1) * HH
                 if sx + TW >= L and sx - TW <= R and sy + TH >= Tp and sy - TH <= B then
                     local lit = (town or vis[idx] == stamp) and 1 or 0.62
+                    if fade and fade[idx] then lit = lit * fade[idx] end
                     local r, g, b = tr * lit, tg * lit, tb * lit
                     local id = L1[idx]
                     if id then putTile(pget(self.pFloor), ts, id, world, sx, sy, k, r, g, b, 1, 1.2) end
@@ -935,6 +937,14 @@ function UI:Render(dt)
                     self:DrawFlip(self.pFx, "fire_big", floor(clock * 20) % 16, e.x, e.y, hgt + 0.6, 2.6, 1, 1, 1, 1)
                     self:DrawPart(self.pFx, "glow", e.x, e.y, hgt + 0.6, 4, 0, 1, 0.6, 0.2, 0.7)
                 end
+            elseif e.kind == "sentry" then
+                -- A hovering orb with a rune under it.
+                local left = e.untilT - G.time
+                local a = min(1, left * 2)
+                local bob = 1.1 + 0.15 * sin(clock * 3 + e.uid)
+                self:DrawPart(self.pDecal, "rune2", e.x, e.y, 0, 1.6, clock * 0.9, c[1], c[2], c[3], 0.6 * a, "ADD", true)
+                self:DrawPart(self.pFx, "glow", e.x, e.y, bob, 1.5, 0, c[1], c[2], c[3], 0.85 * a)
+                self:DrawPart(self.pFx, "glint2", e.x, e.y, bob, 0.9 + 0.2 * sin(clock * 7), clock * 2, 1, 1, 1, 0.9 * a)
             elseif e.kind == "zone" then
                 local left = e.untilT - G.time
                 local a = min(1, left * 2) * 0.7
@@ -1466,16 +1476,31 @@ local SLOT_KEYS = { "LMB", "RMB", "Q", "W", "E", "R" }
 local function skillTip(id)
     local s = SKILLS[id]
     if not s then return nil end
+    local char = G.char
     local rank = G:SkillRank(id)
     local lines = { { T(s.name), 1, 0.85, 0.4 } }
     if not s.basic then
-        lines[#lines + 1] = { ns.tr("단계 ", "Rank ") .. (G.char.skills[id] or 0) .. " / " .. s.maxRank, 0.8, 0.8, 0.8 }
+        local plus = ((char.skills[id] or 0) > 0) and G.player.st.plusSkills or 0
+        lines[#lines + 1] = { ns.tr("단계 ", "Rank ") .. (char.skills[id] or 0)
+            .. ((plus > 0) and (" |cff60b0ff+" .. plus .. "|r") or "") .. " / " .. s.maxRank, 0.8, 0.8, 0.8 }
     end
     lines[#lines + 1] = { T(s.desc), 1, 1, 1 }
     local r = max(1, rank)
+    local syn = G:SkillSynergy(s)
     if s.mult then
-        lines[#lines + 1] = { ns.tr("무기 피해의 ", "Weapon damage: ") .. floor(s.mult(r) * 100 + 0.5) .. "%", 0.6, 1, 0.6 }
+        lines[#lines + 1] = { ns.tr("무기 피해의 ", "Weapon damage: ") .. floor(s.mult(r) * syn * 100 + 0.5) .. "%"
+            .. ((s.hits and s.hits > 1) and (" x " .. s.hits) or ""), 0.6, 1, 0.6 }
     end
+    if s.count then
+        lines[#lines + 1] = { ns.tr("개수 ", "Count ") .. s.count(r), 0.6, 1, 0.6 }
+    end
+    if s.vuln then lines[#lines + 1] = { ns.tr("적이 받는 피해 +", "Enemies take +") .. floor(s.vuln(r)) .. "%", 0.6, 1, 0.6 } end
+    if s.weak then lines[#lines + 1] = { ns.tr("적이 주는 피해 -", "Enemies deal -") .. floor(min(75, s.weak(r))) .. "%", 0.6, 1, 0.6 } end
+    if s.stun then
+        local v = (type(s.stun) == "function") and s.stun(r) or s.stun
+        lines[#lines + 1] = { ns.tr("기절 ", "Stun ") .. string.format("%.1f", v) .. ns.tr("초", "s"), 0.6, 1, 0.6 }
+    end
+    if s.dur then lines[#lines + 1] = { ns.tr("지속 ", "Lasts ") .. s.dur .. ns.tr("초", "s"), 0.8, 0.8, 0.8 } end
     if s.mana and s.mana(r) > 0 then
         lines[#lines + 1] = { ns.tr("마나 ", "Mana ") .. string.format("%.1f", s.mana(r)), 0.5, 0.7, 1 }
     end
@@ -1483,8 +1508,24 @@ local function skillTip(id)
     if cd > 0 then
         lines[#lines + 1] = { ns.tr("재사용 대기시간 ", "Cooldown ") .. string.format("%.1f", cd) .. ns.tr("초", "s"), 0.8, 0.8, 0.8 }
     end
-    if s.req > 1 then
-        lines[#lines + 1] = { ns.tr("필요 레벨 ", "Requires level ") .. s.req, 0.8, 0.6, 0.6 }
+    if s.req and s.req > 1 then
+        local ok = char.level >= s.req
+        lines[#lines + 1] = { ns.tr("필요 레벨 ", "Requires level ") .. s.req, ok and 0.7 or 1, ok and 0.7 or 0.35, ok and 0.7 or 0.3 }
+    end
+    if s.pre then
+        for _, pre in ipairs(s.pre) do
+            local ok = (char.skills[pre] or 0) > 0
+            lines[#lines + 1] = { ns.tr("선행 기술: ", "Requires: ") .. T(SKILLS[pre].name), ok and 0.7 or 1, ok and 0.7 or 0.35, ok and 0.7 or 0.3 }
+        end
+    end
+    if s.syn then
+        lines[#lines + 1] = { ns.tr("시너지 (찍은 단계마다 피해 증가)", "Synergies (more damage per point)"), 0.95, 0.8, 0.45 }
+        local ids = {}
+        for sid in pairs(s.syn) do ids[#ids + 1] = sid end
+        table.sort(ids)
+        for _, sid in ipairs(ids) do
+            lines[#lines + 1] = { "  " .. T(SKILLS[sid].name) .. "  +" .. s.syn[sid] .. "%  (" .. (char.skills[sid] or 0) .. ")", 0.75, 0.85, 1 }
+        end
     end
     return lines
 end
