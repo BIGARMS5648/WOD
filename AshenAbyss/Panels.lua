@@ -7,6 +7,7 @@ local tr = ns.tr
 
 local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true, forge = true }
 local RIGHT = { inv = true, auto = true }
+UI.LEFT_PANELS, UI.RIGHT_PANELS = LEFT, RIGHT
 local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash", talk = "npc_quest" }
 
 ---------------------------------------------------------------------------

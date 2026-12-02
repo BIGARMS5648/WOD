@@ -1550,7 +1550,10 @@ function UI:Render(dt)
                     local c = (m.rarity > 0) and RARITY_AURA[m.rarity] or { 0.85, 0.15, 0.1 }
                     self:DrawBar(m.x, m.y, top, (m.rarity == 3) and 90 or 40, (m.rarity == 3) and 6 or 4, m.life / m.maxLife, c[1], c[2], c[3])
                 end
-                if m.rarity > 0 then
+                -- Names over heads only for pack leaders and act lords, and for whatever is under the
+                -- cursor: a pack of champions side by side would stack its names into a blur (their
+                -- name is on the target bar at the top, as in Diablo II).
+                if m.rarity >= 2 or (m == self.hover and m.rarity > 0) then
                     local c = RARITY_AURA[m.rarity]
                     self:DrawText(m.x, m.y, top + 0.28, T(m.name), (m.rarity == 3) and 13 or 11, c[1], c[2], c[3])
                 end
@@ -2073,6 +2076,31 @@ function UI:UpdateOverlay(dt)
         o.status:SetText("")
     end
 
+    -- The messages keep clear of open side panels: they start right of a left panel and stop short
+    -- of a right one (cut with an ellipsis rather than run under it).
+    do
+        local l, r = 0, 0
+        for name, pn in pairs(self.panels or {}) do
+            if pn:IsShown() then
+                -- The iron frame stands out past the panel's edge by frameOut.
+                local sc = pn:GetScale() or 1
+                local w = (pn:GetWidth() + (ART.ui and ART.ui.frameOut or 0)) * sc
+                if self.LEFT_PANELS and self.LEFT_PANELS[name] then l = max(l, w + 8)
+                elseif self.RIGHT_PANELS and self.RIGHT_PANELS[name] then r = max(r, w + 8) end
+            end
+        end
+        local x = max(112, l + 12)
+        local w = max(80, (self.vw or 760) - x - max(112, r + 12))
+        if o.logX ~= x or o.logW ~= w then
+            o.logX, o.logW = x, w
+            for i, fs in ipairs(o.log) do
+                fs:ClearAllPoints()
+                fs:SetPoint("BOTTOMLEFT", o, "BOTTOMLEFT", x, 8 + (i - 1) * 15)
+                fs:SetWidth(w)
+                fs:SetWordWrap(false)
+            end
+        end
+    end
     if G.dirty.log or self.logT ~= floor(G.time) then
         G.dirty.log = nil
         self.logT = floor(G.time)
