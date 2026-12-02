@@ -12,12 +12,13 @@ import { Models } from './models.js';
 import { lookFor, MOODS } from './biomes.js';
 import { worldUniforms, patchWorldMaterial } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
-import { Heroes } from './heroes.js';
+import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
 import { Fx } from './fx.js';
 import { Labels } from './labels.js';
 
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
-const CAM_DIST = 21;
+// ?cam=2 looks from twice as far (for checking a whole area).
+const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
 const RARITY_COLOR = ['#ffffff', '#6f9cff', '#e8c070', '#ff8a30'];
 const RARITY_RGB = [[1, 1, 1], [0.44, 0.61, 1], [0.91, 0.75, 0.44], [1, 0.54, 0.19]];
 
@@ -64,7 +65,7 @@ export class World {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x000000);
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 160);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 160 * (Number(new URLSearchParams(location.search).get('cam')) || 1));
     this.camTarget = new THREE.Vector3();
     this.camForward = new THREE.Vector3();
 
@@ -145,8 +146,31 @@ export class World {
     const look = lookFor(info.look, info.gen);
     this.look = look;
     await Models.ensure(look);
+    // The townsfolk of this town and the guards stand as rigged models: load them first.
+    if (info.town) {
+      const story = this.data.story.acts[(info.act || 1) - 1] || {};
+      const want = new Set(['npc_priestess']);
+      for (const role of ['quest', 'vendor', 'smith', 'captain']) { const l = NPC_MODEL[story[role]]; if (l) want.add(l[0]); }
+      await Promise.all([...want].map((k) => loadHero(k).then((g) => { allyModel(k); return g; })));
+    }
     this.terrain = new Terrain(map, look, this.renderer);
     this.scene.add(this.terrain.group);
+    // Real flames on everything that burns: a looping flame picture over a hot glow.
+    this.flames = [];
+    const flameDef = this.data.art.fx.fire_big || this.data.art.fx.flame;
+    for (const l of this.terrain.lights) {
+      if (!l.flame || !flameDef) continue;
+      const t = cloneSheet(flameDef.file);
+      t.repeat.set(1 / (flameDef.cols || 4), 1 / (flameDef.rows || 4));
+      const mat = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      const size = 0.5 + l.flame * 1.1;
+      sp.scale.set(size, size * 1.25, 1);
+      sp.center.set(0.5, 0.12);
+      sp.position.set(l.x, l.h, l.y);
+      this.scene.add(sp);
+      this.flames.push({ sp, mat, def: flameDef, phase: Math.random() * 16 });
+    }
     this.map = map;
     // Air and light for this place.
     const mood = MOODS[info.town ? 'town' : look.mood] || MOODS.cave;
@@ -170,11 +194,30 @@ export class World {
     this.fogW = map.w;
     // Static objects come from the map; their state from each frame.
     for (const o of map.objects) this.objectInfo.set(o.uid, o);
+    // Guards at the camp gate.
+    this.guards = [];
+    for (const tp of map.townProps || []) {
+      if (tp[2] !== 'guard') continue;
+      const g = allyModel('npc_priestess');
+      if (!g) continue;
+      const rig = new Rig(g);
+      rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(0.85, 0.62, 0.55)); });
+      rig.root.position.set(tp[0] + 0.5, 0, tp[1] + 0.5);
+      rig.root.rotation.y = Math.PI / 2;     // looking out along the road
+      rig.play('stance');
+      rig.mixer.setTime(Math.random() * 3);
+      this.scene.add(rig.root);
+      this.guards.push(rig);
+    }
     this.camSnap = true;
   }
 
   clearArea() {
+    for (const f of this.flames || []) { this.scene.remove(f.sp); f.mat.map.dispose(); f.mat.dispose(); }
+    this.flames = [];
     if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
+    for (const g of this.guards || []) this.scene.remove(g.root);
+    this.guards = [];
     for (const m of [this.monsters, this.allies, this.objects, this.drops, this.projs, this.effects]) {
       for (const v of m.values()) this.removeVisual(v);
       m.clear();
@@ -242,6 +285,7 @@ export class World {
   // steps (for smooth motion), dt: real seconds since the last drawn frame.
   frame(snap, alpha, dt, web) {
     this.clock += dt;
+    this.lastDt = dt;
     if (snap !== this.cur) { this.prev = this.cur; this.cur = snap; this.prevPos = this.curPos; this.curPos = this.indexPositions(snap); }
     const p = snap.p;
     const hp = this.lerpPos(this.prevPos, 'p', p.x, p.y, alpha);
@@ -279,6 +323,12 @@ export class World {
             2.2, 0.6, 0.12, 0.1, 0.09, 0.35, -0.1, 2.5);
         }
       }
+    }
+    for (const g of this.guards || []) g.update(dt);
+    for (const f of this.flames || []) {
+      const fr = Math.floor(this.clock * 18 + f.phase) % (f.def.frames || 16), cols = f.def.cols || 4, rows = f.def.rows || 4;
+      f.mat.map.offset.set((fr % cols) / cols, 1 - (Math.floor(fr / cols) + 1) / rows);
+      f.sp.visible = this.fogAt(f.sp.position.x, f.sp.position.z) > 0;
     }
     this.fx.camForward.copy(this.camForward);
     this.fx.update(dt, this.heroPos);
@@ -419,24 +469,54 @@ export class World {
     const camQ = this.camera.quaternion;
     for (const r of snap.a) {
       const [uid, sprite, x, y, fx, fy, anim, animT, a, hit, hire, life, scale, tint] = r;
-      const key = uid + ':' + sprite;
+      const gltf = allyModel(sprite);
+      const key = uid + ':' + sprite + (gltf ? ':3d' : '');
       let v = this.allies.get(key);
       if (!v) {
-        const sheet = this.data.art.sprites[sprite];
-        if (!sheet) continue;
-        const card = new SheetCard(sheet, this.data.art.creatureSeq);
-        this.scene.add(card.pivot);
-        v = { root: card.pivot, card, pos: { x: 0, y: 0 } };
+        if (gltf) {
+          // A rigged model; the hireling wears its tint on its armour.
+          const rig = new Rig(gltf);
+          if (tint) rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(tint[0], tint[1], tint[2])); });
+          rig.root.scale.setScalar(scale || 1);
+          this.scene.add(rig.root);
+          v = { root: rig.root, rig, pos: { x: 0, y: 0 } };
+          const old = this.allies.get(uid + ':' + sprite);
+          if (old) { this.removeVisual(old); this.allies.delete(uid + ':' + sprite); }
+        } else {
+          const sheet = this.data.art.sprites[sprite];
+          if (!sheet) continue;
+          const card = new SheetCard(sheet, this.data.art.creatureSeq);
+          this.scene.add(card.pivot);
+          v = { root: card.pivot, card, pos: { x: 0, y: 0 } };
+        }
         this.allies.set(key, v);
       }
       seen.add(key);
       const [ix, iy] = this.lerpPos(this.prevPos, 'a' + uid, x, y, alpha);
       v.pos.x = ix; v.pos.y = iy;
-      v.card.show(faceRow(fx, fy), animFrame(v.card.A, this.data.art.creatureSeq, { anim, animT }), scale, camQ);
-      v.root.position.set(ix, 0, iy).addScaledVector(this.camForward, -0.35);
-      const c = tint || [1, 1, 1];
-      v.card.setColor(c[0] * (hit ? 1.3 : 1), c[1], c[2], a);
-      if (hire && life < 0.999) this.labels.bar(ix, iy, (v.card.height || 1.6) + 0.25, 40, life, '#3fd84c');
+      let top = 1.8;
+      if (v.rig) {
+        v.root.position.set(ix, 0, iy);
+        const want = Math.atan2(fx, fy);
+        let d = want - v.root.rotation.y;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        v.root.rotation.y += d * Math.min(1, this.lastDt * 12);
+        if (anim === 'attack') v.rig.play('attack', Math.min(0.999, animT / 0.6));
+        else if (anim === 'run') v.rig.play('run');
+        else if (anim === 'die' || r[14]) v.rig.play('die', Math.min(1, animT));
+        else v.rig.play('stance');
+        v.rig.update(this.lastDt);
+        v.root.visible = a > 0.05;
+        top = 1.9 * (scale || 1);
+      } else {
+        v.card.show(faceRow(fx, fy), animFrame(v.card.A, this.data.art.creatureSeq, { anim, animT }), scale, camQ);
+        v.root.position.set(ix, 0, iy).addScaledVector(this.camForward, -0.35);
+        const c = tint || [1, 1, 1];
+        v.card.setColor(c[0] * (hit ? 1.3 : 1), c[1], c[2], a);
+        top = (v.card.height || 1.6) + 0.25;
+      }
+      if (hire && life < 0.999) this.labels.bar(ix, iy, top, 40, life, '#3fd84c');
     }
     for (const [k, v] of this.allies) if (!seen.has(k)) { this.removeVisual(v); this.allies.delete(k); }
   }
@@ -521,10 +601,24 @@ export class World {
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05;
       root.add(glow);
     } else if (this.data.townsfolk[kind]) {
-      const card = new SheetCard(this.data.art.npcs, null);
-      v.card = card;
+      const story = this.data.story && this.data.story.acts[(this.info && this.info.act || 1) - 1];
+      const person = (story && story[this.data.townsfolk[kind].key]) || 'maren';
+      const look = NPC_MODEL[person];
+      const g = look && allyModel(look[0]);
+      if (g) {
+        const rig = new Rig(g);
+        if (look[1] !== undefined) rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(look[1], look[2], look[3])); });
+        rig.play('stance');
+        rig.mixer.setTime(Math.random() * 3);
+        rig.root.rotation.y = Math.random() * Math.PI * 2;
+        root.add(rig.root);
+        v.rig = rig;
+      } else {
+        const card = new SheetCard(this.data.art.npcs, null);
+        v.card = card;
+        this.scene.add(card.pivot);
+      }
       v.npc = true;
-      this.scene.add(card.pivot);
     } else if (kind === 'herocorpse') {
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.9, 4, 8), std(0x3a2a22));
       body.rotation.z = Math.PI / 2; body.position.y = 0.25;
@@ -558,6 +652,19 @@ export class World {
         v.card.pivot.position.set(x, 0, y).addScaledVector(this.camForward, -0.35);
         v.card.pivot.visible = vis > 0;
         if (vis > 0) this.labels.text('name', x, y, 2.0, v.info.name || '', '#ffe680');
+      }
+      if (v.rig) {
+        // Townsfolk turn to face a hero who comes near, else look to the fire.
+        const hx = this.heroPos.x - x, hy = this.heroPos.y - y;
+        const near = hx * hx + hy * hy < 49;
+        const tx = near ? hx : 24 - x, ty = near ? hy : 20 - y;
+        const want = Math.atan2(tx, ty);
+        let d = want - v.rig.root.rotation.y;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        v.rig.root.rotation.y += d * Math.min(1, this.lastDt * 3);
+        v.rig.update(this.lastDt);
+        if (vis > 0) this.labels.text('name', x, y, 2.15, v.info.name || '', '#ffe680');
       }
       if (v.glow) v.glow.material.opacity = 0.4 + 0.15 * Math.sin(this.clock * 3 + x);
       if (v.light && vis > 0) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
@@ -708,6 +815,14 @@ export class World {
 
 const ELEMENT_COLOR = { fire: [1, 0.5, 0.15], cold: [0.5, 0.8, 1], light: [0.7, 0.8, 1], poison: [0.45, 1, 0.3], phys: [0.85, 0.75, 0.6] };
 
+// The townsfolk as 3D: person -> model (assets/models) and tint.
+const NPC_MODEL = {
+  maren: ['npc_hilda'], tobin: ['npc_settler'], bram: ['npc_celt'], sera: ['npc_priestess'],
+  ivar: ['npc_oldwizard'], helga: ['npc_hilda', 0.9, 0.85, 0.8], ulf: ['npc_celt', 1, 0.9, 0.85], bryn: ['npc_priestess', 0.9, 1, 0.85],
+  nell: ['npc_elf'], gurum: ['npc_plague'], mor: ['npc_celt', 0.85, 1, 0.85], luka: ['npc_settler', 0.85, 0.95, 0.85],
+  oren: ['npc_oldwizard', 1, 0.85, 0.8], tess: ['npc_hilda', 1, 0.9, 0.85], kara: ['npc_priestess', 1, 0.85, 0.75], hagen: ['npc_templar'],
+  ilsa: ['npc_elf', 0.85, 0.9, 1], doran: ['npc_settler', 0.9, 0.9, 1], vail: ['npc_celt', 0.85, 0.9, 1], jorn: ['npc_templar', 0.85, 0.85, 1],
+};
 // Who the townsfolk are: person -> sheet model and tint (as UI.lua's NPC_LOOK).
 const NPC_LOOK = {
   maren: ['woman1'], tobin: ['man2'], ivar: ['man1'], helga: ['woman2'],

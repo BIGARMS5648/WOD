@@ -19,7 +19,7 @@ export class Panels {
       inv: () => this.inv(), char: () => this.char(), skills: () => this.skills(), quests: () => this.quests(),
       talk: () => this.talk(), vendor: () => this.vendor(), smith: () => this.smith(), captain: () => this.captain(),
       vault: () => this.vault(), waygate: () => this.waygate(), merc: () => this.merc(), help: () => this.help(),
-      auto: () => this.auto(), story: () => this.storyPanel(),
+      auto: () => this.auto(), story: () => this.storyPanel(), forge: () => this.forge(),
     };
   }
 
@@ -159,6 +159,7 @@ export class Panels {
         onClick: (e) => {
           if (!v) return;
           if (e.shiftKey) this.call('DropItem', idx);
+          else if (this.open.has('forge')) { this.forgeTake(idx); return; }
           else if (mercOpen) this.call('MercEquip', idx);
           else this.call('Equip', idx);
           this.refresh(['inv', 'char', 'merc']);
@@ -469,6 +470,97 @@ export class Panels {
     el.appendChild(row);
     el.appendChild(h('div', { class: 'dim note' }, '이 창이 열려 있는 동안 가방의 장비를 클릭하면 용병에게 입힙니다.'));
     return { title: '용병', el };
+  }
+
+  // ------------------------------------------------------------ the crucible
+  forge() {
+    const d = this.J(this.web.Forge());
+    this.pot = this.pot || { items: [], stones: [] };
+    const pot = this.pot;
+    const el = h('div', { style: { width: '420px' } });
+    this.forgeTab = this.forgeTab || 0;
+    el.appendChild(h('div', { class: 'tabs' }, ...['도가니', '조합법', '각인 도감'].map((n, i) => button(n, () => { this.forgeTab = i; this.render('forge'); }, { off: this.forgeTab === i }))));
+    if (this.forgeTab === 1) {
+      const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
+      for (const r of d.recipes) list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, r.name), h('div', { class: 'qd', html: rich(r.desc) })));
+      el.appendChild(list);
+      return { title: '도가니', el };
+    }
+    if (this.forgeTab === 2) {
+      const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
+      for (const i of d.inscriptions) {
+        const gems = h('span', { class: 'gems' }, ...i.seq.map(([f, c]) => h('i', { style: { background: c } })));
+        list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st' }, `${i.where} · 소켓 ${i.seq.length} · 레벨 ${i.level}`)),
+          h('div', { class: 'qd' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
+      }
+      el.appendChild(list);
+      return { title: '도가니', el };
+    }
+    // The pot: what is in it, what it will make.
+    el.appendChild(h('div', { class: 'sub' }, '재료  ', h('span', { class: 'dim' }, '가방의 장비와 아래 각인석을 클릭해 넣습니다')));
+    const inv = this.J(this.web.Inv());
+    const row = h('div', { class: 'enh slab' });
+    for (let i = 0; i < d.maxItems; i++) {
+      const idx = pot.items[i];
+      const v = idx ? inv.inv[idx - 1] : null;
+      row.appendChild(itemCell(v, { size: 44, onClick: () => { if (idx) { pot.items.splice(i, 1); this.render('forge'); } } }));
+    }
+    for (let i = 0; i < d.maxStones; i++) {
+      const st = pot.stones[i];
+      const c = h('div', { class: 'cell stone', style: { width: '30px', height: '30px' } });
+      if (st) {
+        const info = d.stones.find((x) => x.fam === st[0] && x.rank === st[1]);
+        c.appendChild(h('div', { class: 'gem', style: { background: info.color } }, info.numeral));
+        c.addEventListener('click', () => { pot.stones.splice(i, 1); this.render('forge'); });
+      }
+      row.appendChild(c);
+    }
+    el.appendChild(row);
+    const itemsArg = pot.items.join(','), stonesArg = pot.stones.map((s) => s[0] + ':' + s[1]).join(',');
+    const prev = this.J(this.web.ForgePreview(itemsArg, stonesArg));
+    el.appendChild(h('div', { class: 'recipe' }, prev ? h('div', {}, h('b', { style: { color: '#ffd060' } }, prev.name), h('div', { class: 'dim', html: rich(prev.desc) }))
+      : h('div', { class: 'dim' }, this.forgeResult ? '' : '맞는 조합이 없습니다.'), this.forgeResult ? h('div', { html: rich(this.forgeResult), style: { color: '#66ff66' } }) : null));
+    el.appendChild(h('div', { class: 'btnrow' }, button('조합하기', () => {
+      const r = this.J(this.web.ForgeWork(itemsArg, stonesArg));
+      if (r) { this.forgeResult = r.text; this.pot = { items: [], stones: [] }; } else this.game.audio.play('deny');
+      this.refresh(['forge', 'inv']);
+    }, { off: !prev }), button('비우기', () => { this.pot = { items: [], stones: [] }; this.forgeResult = null; this.render('forge'); })));
+    // The pouch.
+    el.appendChild(h('div', { class: 'sub' }, '각인석 주머니  ', h('span', { class: 'dim' }, this.pick ? '장착한 장비를 클릭하면 소켓에 끼웁니다' : '우클릭: 소켓에 끼울 돌로 고르기')));
+    const pouch = h('div', { class: 'pouch slab' });
+    for (const st of d.stones) {
+      const c = h('div', { class: 'cell stone' + (this.pick && this.pick[0] === st.fam && this.pick[1] === st.rank ? ' on' : ''), style: { width: '34px', height: '34px', opacity: st.n ? 1 : 0.3 } });
+      c.appendChild(h('div', { class: 'gem', style: { background: st.color } }, st.numeral));
+      if (st.n) c.appendChild(h('div', { class: 'n' }, String(st.n)));
+      c.addEventListener('click', () => {
+        const used = pot.stones.filter((s) => s[0] === st.fam && s[1] === st.rank).length;
+        if (st.n - used > 0 && pot.stones.length < d.maxStones) { pot.stones.push([st.fam, st.rank]); this.forgeResult = null; this.render('forge'); }
+        else this.game.audio.play('deny');
+      });
+      c.addEventListener('contextmenu', (e) => { e.preventDefault(); if (st.n) { this.pick = [st.fam, st.rank]; this.render('forge'); } });
+      withTip(c, () => st.tip.concat([['클릭: 도가니에 넣기', '#66ff66'], ['우클릭: 소켓에 끼울 돌로 고르기', '#66ff66']]));
+      pouch.appendChild(c);
+    }
+    el.appendChild(pouch);
+    el.appendChild(h('div', { class: 'sub' }, '착용 장비  ', h('span', { class: 'dim' }, '고른 돌을 빈 소켓에 끼웁니다')));
+    const worn = h('div', { class: 'enh slab' });
+    for (const w of d.worn) {
+      worn.appendChild(itemCell(w.item, { size: 34, onClick: () => {
+        if (!w.item || !this.pick) return;
+        if (!this.call('SocketStone', 'equip', w.slot, this.pick[0], this.pick[1])) this.game.audio.play('deny');
+        this.pick = null;
+        this.refresh(['forge', 'inv', 'char']);
+      }, tipFn: () => w.item && this.J(this.web.ItemTip('equip', w.slot, false)) }));
+    }
+    el.appendChild(worn);
+    return { title: '도가니', el };
+  }
+
+  // Bag clicks while the crucible is open put items into the pot.
+  forgeTake(idx) {
+    this.pot = this.pot || { items: [], stones: [] };
+    if (this.pot.items.includes(idx)) return;
+    if (this.pot.items.length < 4) { this.pot.items.push(idx); this.forgeResult = null; this.render('forge'); }
   }
 
   auto() {

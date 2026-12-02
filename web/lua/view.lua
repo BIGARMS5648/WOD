@@ -412,3 +412,70 @@ function G:SellJunkNow()
     end
     return true
 end
+
+---------------------------------------------------------------------------
+-- The crucible: stones, recipes, the book of inscriptions
+---------------------------------------------------------------------------
+local function parseList(s, num)
+    local out = {}
+    for part in tostring(s or ""):gmatch("[^,]+") do
+        if num then out[#out + 1] = tonumber(part)
+        else
+            local fam, rank = part:match("([%w_]+):(%d+)")
+            if fam then out[#out + 1] = { fam, tonumber(rank) } end
+        end
+    end
+    return out
+end
+
+function Web.Forge()
+    local char = G.char
+    local stones = {}
+    for rank = 1, #ns.STONE_RANKS do
+        for _, fam in ipairs(ns.STONE_ORDER) do
+            local def = ns.STONES[fam]
+            local lines = { { ns.StoneName(fam, rank) .. "  x" .. G:StoneCount(fam, rank), hex(def.color[1], def.color[2], def.color[3]) } }
+            for _, cat in ipairs({ "weapon", "armor", "trinket" }) do
+                local eff = def[cat]
+                local where = (cat == "weapon") and tr("무기: ", "Weapon: ") or (cat == "armor") and tr("방어구: ", "Armor: ") or tr("장신구: ", "Trinket: ")
+                lines[#lines + 1] = { where .. Items.AffixText(eff[1], eff[2][rank]), "#8cbfff" }
+            end
+            stones[#stones + 1] = { fam = fam, rank = rank, n = G:StoneCount(fam, rank), name = ns.StoneName(fam, rank),
+                color = hex(def.color[1], def.color[2], def.color[3]), numeral = ns.TIER_NUMERALS[rank], tip = lines }
+        end
+    end
+    local recipes = {}
+    for _, r in ipairs(ns.RECIPES) do recipes[#recipes + 1] = { name = T(r.name), desc = T(r.desc) } end
+    local ins = {}
+    for _, i in ipairs(ns.INSCRIPTIONS) do
+        local where = T(ns.SLOT_NAMES[i.slot])
+        if i.two then where = tr("양손 무기", "Two-handed weapon") elseif i.shield then where = tr("방패", "Shield") end
+        local parts = {}
+        for key, v in pairs(Items.InscriptionStats({ ilvl = char.level }, i, 0.8)) do parts[#parts + 1] = Items.AffixText(key, v) end
+        table.sort(parts)
+        local seq = {}
+        for k, fam in ipairs(i.seq) do seq[k] = { fam, hex(ns.STONES[fam].color[1], ns.STONES[fam].color[2], ns.STONES[fam].color[3]) } end
+        ins[#ins + 1] = { name = T(i.name), where = where, level = ns.INSCRIPTION_LEVEL[#i.seq] or 1, seq = seq, stats = table.concat(parts, ", ") }
+    end
+    local worn = {}
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do worn[#worn + 1] = { slot = slot, item = itemView(char.equip[slot]) } end
+    return enc({ stones = stones, recipes = recipes, inscriptions = ins, worn = worn, maxItems = ns.CRUCIBLE_ITEMS,
+        maxStones = ns.CRUCIBLE_STONES })
+end
+
+-- What the pot would make of these bag items ("1,4") and stones ("ember:1,storm:2").
+function Web.ForgePreview(items, stones)
+    local id = G:CrucibleRecipe(parseList(items, true), parseList(stones))
+    if not id then return "null" end
+    local r = ns.RECIPE_BY_ID[id]
+    return enc({ id = id, name = T(r.name), desc = T(r.desc) })
+end
+
+function Web.ForgeWork(items, stones)
+    local id, out = G:Combine(parseList(items, true), parseList(stones))
+    if not id then return "null" end
+    local what = (type(out) == "table") and Items.ColoredName(out) or tostring(out)
+    local text = T(ns.RECIPE_BY_ID[id].name) .. ": " .. what
+    G:Log(tr("도가니 - ", "Crucible - ") .. text)
+    return enc({ text = text })
+end

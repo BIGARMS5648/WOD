@@ -85,8 +85,43 @@ SCENERY = {
     "wicker_basket_01": ("wicker_basket_01", 0.5, 1500, 512),
     "wooden_bucket_02": ("wooden_bucket_02", 0.5, 1500, 512),
     "large_iron_gate": ("large_iron_gate", 3.2, 3000, 1024),
+    # The camp (Sketchfab, CC-BY; see CREDITS.md).
+    "tent_big": (("sketchfab", "acb06bbe35f44700800638b2ff657c24", None), 4.2, 9000, 1024),
+    "tent_arched": (("sketchfab", "eaa80cf29ceb4c0099698a5f5c7aea8d", {"parents": ["ClothArched_4", "PolesArched_5"]}), 2.6, 3000, 1024),
+    "tent_closed": (("sketchfab", "eaa80cf29ceb4c0099698a5f5c7aea8d", {"parents": ["ClothClosed_7", "PolesClosed_6"]}), 2.4, 3000, 1024),
+    "canopy": (("sketchfab", "eaa80cf29ceb4c0099698a5f5c7aea8d", {"parents": ["ClothFlat_1", "PolesFlat_2"]}), 2.6, 2000, 1024),
+    "palisade_a": (("sketchfab", "a3b7b68a79c143d39568def5f74bfa6a", {"parent": "SM_Palisade_lv1"}), 2.9, 3000, 1024),
+    "palisade_b": (("sketchfab", "a3b7b68a79c143d39568def5f74bfa6a", {"parent": "SM_Palisade_lv3"}), 3.2, 3000, 1024),
+    "palisade_c": (("sketchfab", "a3b7b68a79c143d39568def5f74bfa6a", {"parent": "SM_Palisade_lv4"}), 3.4, 3000, 1024),
+    "wagon": (("sketchfab", "8e92e18ae53d484ab334eede6421f0d5", None), 2.2, 3200, 1024),
+    "cart": (("sketchfab", "5dedd347d77943729475486f0d1d05e8", None), 1.6, 4000, 1024),
+    "market_stall": (("sketchfab", "b5d87398b87a4e7ab8959da2c6a47056", None), 2.9, 9000, 1024),
+    "merchant_cart": (("sketchfab", "841287177d964568b360109e70ed7a4b", None), 3.0, 9000, 1024),
+    "brazier": (("sketchfab", "cff29e533e3a4298a5d112cf7bb2558c", None), 1.15, 1200, 1024),
+    "brazier_iron": (("sketchfab", "2666e5fcd7a34fc78fa5faea0e0ba78c", None), 1.3, 1500, 1024),
+    "torch_stand": (("sketchfab", "627ec2c0a6724bb8b875aba6863512d2", None), 2.0, 1000, 512),
+    "weapon_rack": (("sketchfab", "391b1373d3bd4480810cc311ad1d870c", None), 1.7, 3500, 1024),
+    "well": (("sketchfab", "d8442bc92f224f0ebfa8446a1bca836d", None), 2.6, 6000, 1024),
+    "banner": (("sketchfab", "0a87672db9ef4059ae559d25f199baf2", None), 3.4, 2500, 1024),
+    "hay_bales": (("sketchfab", "6b775049e57e4d9da87977905493ebfb", None), 1.1, 3300, 1024),
+    "anvil": (("sketchfab", "e63f1154ee0b41f8a797db683526142a", None), 0.8, 4500, 1024),
+    "smith_set": (("sketchfab", "fddb4946ae574427a2d4ccc1fb17e33a", None), 1.0, 2100, 1024),
 }
-ACTORS = ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
+# Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
+LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
+SOLUS = "566d1224b48e4765acad9593bd9637b8"
+ARCHER = "a7556957754d428ea59f23f01c086e1f"
+NPC_JOBS = {
+    "npc_hilda": dict(model="2ddcfe9520574fe9a130eda2bb8a20a5", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.65),
+    "npc_settler": dict(model="31cf474b98ee45629a3fa19cd47a80d2", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.8),
+    "npc_celt": dict(model="f727e3ecfe5642fdb85a2def36d57539", clips=dict(stance=(SOLUS, "anim_idle")), height=1.85),
+    "npc_priestess": dict(model=ARCHER, clips=dict(stance=("Draw Idle",)), height=1.75),
+    "npc_oldwizard": dict(model="0561d94ddd46405aaea85043dbebbdaa", clips=dict(stance=("idle",)), height=1.8),
+    "npc_elf": dict(model="ca5564a738174feca82c9d89610c017d", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.75),
+    "npc_plague": dict(model="41f7a1dfd6984135b876f334908e3ca4", clips=dict(stance=("Take 001",)), height=1.8),
+    "npc_templar": dict(model="e57edad1bb8e4dbd8573f85695ceecde", clips=dict(stance=(SOLUS, "anim_idle_shield")), height=1.9),
+}
+ACTORS = list(NPC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
           "pet_wolf", "pet_bear", "pet_boar", "pet_tiger", "pet_eagle", "pet_gorilla"]
 
 
@@ -213,6 +248,8 @@ def scenery(name, spec):
         # One piece of a pack: by its parent's name, or by object names.
         if "parent" in sel:
             keep = [o for o in meshes if o.parent is not None and o.parent.name == sel["parent"]]
+        elif "parents" in sel:
+            keep = [o for o in meshes if o.parent is not None and o.parent.name in sel["parents"]]
         else:
             keep = [o for o in meshes if o.name in sel["objects"]]
         for o in meshes:
@@ -286,7 +323,7 @@ CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
 
 def actor(key):
     import render_actors as RA
-    job = RA.JOBS[key]
+    job = RA.JOBS.get(key) or NPC_JOBS[key]
     ctx = RA.prepare_job(key, job)
     sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
@@ -296,7 +333,7 @@ def actor(key):
     seq = dict((p, n) for p, n, _ in job.get("seq", RA.SEQ))
     actions = []
     sc.render.fps = 30
-    for part in ("stance", "run", "attack", "die", "hit"):
+    for part in (("stance",) if key in NPC_JOBS else ("stance", "run", "attack", "die", "hit")):
         loop = part in ("stance", "run")
         n = CLIP_FRAMES[part]
         if seq.get(part, 0) <= 1 and part in ("die", "hit"):

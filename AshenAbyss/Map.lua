@@ -832,66 +832,123 @@ end
 
 -- The town: open ground between cliffs at the back and the tree line at the front.
 local function buildTown(act, rng)
-    local w, h = 34, 30
+    -- A camp in the manner of Diablo II's: a palisade of sharpened stakes round a clearing in the
+    -- forest, one gate at the front with the road out, a great fire in the middle, and each of the
+    -- townsfolk at their own place: the quest giver's pavilion, the merchant's stall and wagon, the
+    -- smith's forge, the captain and the guards by the gate, a caravan, tents, a well, torches.
+    local w, h = 50, 46
     local m = Map.New(w, h)
     m.isTown = true
     m.belt = {}
-    local xb, yb = w - 1 - BELT, h - 1 - BELT
-    for y = 2, h - 1 do
-        for x = 2, w - 1 do
+    -- Inside the palisade: a rectangle with its corners cut.
+    local X0, Y0, X1, Y1, CUT = 6, 6, 42, 38, 5
+    local function inside(x, y)
+        if x < X0 or y < Y0 or x > X1 or y > Y1 then return false end
+        local dx = math.min(x - X0, X1 - x)
+        local dy = math.min(y - Y0, Y1 - y)
+        return dx + dy >= CUT
+    end
+    local GATE_Y0, GATE_Y1 = 27, 31          -- the gate: a gap in the east wall (x = X1)
+    for y = 1, h - 2 do
+        for x = 1, w - 2 do
             local i = y * w + x + 1
-            local depth = max(x - xb, y - yb)
-            if depth >= 1 then
-                m.tiles[i] = PROP
-                m.belt[i] = depth
+            if inside(x, y) then
+                m.tiles[i] = FLOOR
             else
-                m.tiles[i] = FLOOR
+                -- The forest round the camp: deep trees, thinning towards the palisade.
+                local d = 99
+                for r = 1, 8 do
+                    if inside(x - r, y) or inside(x + r, y) or inside(x, y - r) or inside(x, y + r) then d = r; break end
+                end
+                m.tiles[i] = PROP
+                m.belt[i] = (d <= 2) and 10 or d       -- (10: open ground just outside the stakes)
             end
         end
     end
-    -- The camp is laid out around the line that runs straight down the screen (x - y = 2): the gate at
-    -- the back, the fire in the middle, and the trail out through a gap in the tree line at the front.
-    for y = 2, h - 1 do
-        for x = 2, w - 1 do
+    -- The road from the gate east through the forest to the edge of the map.
+    for x = X1 - 1, w - 2 do
+        for y = GATE_Y0, GATE_Y1 do
             local i = y * w + x + 1
-            if m.belt[i] and abs((x - y) - 2) <= 2 then
-                m.tiles[i] = FLOOR
-                m.belt[i] = nil
+            m.tiles[i] = FLOOR
+            m.belt[i] = nil
+        end
+    end
+    -- Ground just outside the stakes stays open (no tree pressed against the wall).
+    for i, d in pairs(m.belt) do
+        if d == 10 then m.tiles[i] = FLOOR; m.belt[i] = nil end
+    end
+    m.townProps = {}
+    local function place(kind, x, y, fw, fh, rot)
+        fw, fh = fw or 1, fh or 1
+        for yy = y, y + fh - 1 do
+            for xx = x, x + fw - 1 do
+                m:set(xx, yy, PROP)
+                m.belt[yy * w + xx + 1] = nil
+            end
+        end
+        m.townProps[#m.townProps + 1] = { x, y, kind, fw, fh, rot or 0 }
+        for yy = y, y + fh - 1 do
+            for xx = x, x + fw - 1 do
+                if xx ~= x or yy ~= y then m.townProps[#m.townProps + 1] = { xx, yy, "_" } end
             end
         end
     end
-    m.spawn = { x = 16.0, y = 15.0 }
+    -- The palisade: every tile on the edge of the inside, but for the gate.
+    for y = 0, h - 1 do
+        for x = 0, w - 1 do
+            if inside(x, y) then
+                local edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
+                local gate = x >= X1 - 1 and y >= GATE_Y0 and y <= GATE_Y1
+                if edge and not gate then place("palisade", x, y) end
+            end
+        end
+    end
+    -- Gate posts: braziers either side, and banners.
+    place("brazier", X1 - 1, GATE_Y0 - 1); place("brazier", X1 - 1, GATE_Y1 + 1)
+    place("banner", X1 - 2, GATE_Y0 - 2, 1, 1, 90); place("banner", X1 - 2, GATE_Y1 + 2, 1, 1, 90)
+    -- The fire in the middle, with logs to sit on.
+    place("fire", 21, 19, 2, 2)
+    place("logs", 18, 21, 1, 1, 30); place("logs", 24, 17, 1, 1, 120); place("logs", 20, 24, 1, 1, 80)
+    -- The quest giver's pavilion (left), torches before it.
+    place("pavilion", 8, 12, 5, 5, 45)
+    place("torch", 14, 12); place("torch", 13, 18)
+    place("banner", 10, 18, 1, 1, 45)
+    -- The merchant: a stall and a covered wagon at the back, stores beside them.
+    place("stall", 26, 7, 5, 3, 0)
+    place("wagon_covered", 33, 8, 3, 5, 90)
+    place("crate", 31, 7); place("crate", 32, 8); place("barrel", 25, 10); place("hay", 37, 9)
+    place("torch", 29, 12)
+    -- The smith's forge (right): anvil, the forge's brazier, a trough, hay.
+    place("anvil", 37, 18, 1, 1, 30)
+    place("forge", 39, 17, 1, 1)
+    place("trough", 38, 20, 2, 1, 0)
+    place("hay", 40, 21); place("barrel", 36, 15); place("crate", 40, 15)
+    -- The captain's post by the gate, guards at the gate.
+    place("banner", 34, 34, 1, 1, 0)
+    place("guard", X1 - 3, GATE_Y0 - 1); place("guard", X1 - 3, GATE_Y1 + 1)
+    place("tent", 30, 34, 3, 3, 20)
+    -- The caravan: a long wagon and a cart near the gate road, hay and barrels.
+    place("wagon", 13, 30, 3, 6, 10)
+    place("cart", 18, 33, 2, 3, 70)
+    place("hay", 17, 31); place("barrel", 12, 28); place("barrel", 11, 29)
+    -- A well, more tents round the edge, torches along the ways.
+    place("well", 25, 27, 2, 2)
+    place("tent", 8, 23, 3, 3, 80); place("tent_arched", 16, 8, 3, 3, 10); place("tent_arched", 20, 8, 3, 3, 0)
+    place("canopy", 8, 29, 3, 3, 60)
+    place("torch", 21, 14); place("torch", 29, 23); place("torch", 33, 27); place("torch", 17, 26); place("torch", 36, 23)
+    m.spawn = { x = 24.5, y = 22.5 }
     m.objects = {
-        { kind = "npc_quest", x = 8.5, y = 14.5, name = act.questNpc, sprite = "npc_quest" },
-        { kind = "npc_vendor", x = 16.5, y = 6.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        -- the smith at the anvil, the captain of hirelings by the fire
-        { kind = "npc_smith", x = 19.5, y = 9.5, name = act.smithNpc, sprite = "npc_vendor" },
-        { kind = "npc_captain", x = 17.5, y = 13.5, name = act.captainNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 10.0, y = 8.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        -- The road out of camp: walked off, not stepped through.
-        { kind = "exit", style = "edge", x = 24.5, y = 22.5, to = act.zones[1].id, name = act.zones[1].name,
-          arriveX = 22.6, arriveY = 20.6 },
-        { kind = "stash", x = 20.5, y = 11.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
+        { kind = "npc_quest", x = 14.5, y = 15.5, name = act.questNpc, sprite = "npc_quest" },
+        { kind = "npc_vendor", x = 29.5, y = 11.5, name = act.vendorNpc, sprite = "npc_vendor" },
+        { kind = "npc_smith", x = 36.5, y = 20.5, name = act.smithNpc, sprite = "npc_vendor" },
+        { kind = "npc_captain", x = 34.5, y = 31.5, name = act.captainNpc, sprite = "npc_vendor" },
+        { kind = "waygate", x = 34.0, y = 25.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+        { kind = "stash", x = 26.5, y = 17.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
+        -- The road out of camp: walked off the edge of the map, not stepped through.
+        { kind = "exit", style = "edge", x = w - 1.5, y = (GATE_Y0 + GATE_Y1) / 2 + 0.5, to = act.zones[1].id,
+          name = act.zones[1].name, arriveX = w - 3.5, arriveY = (GATE_Y0 + GATE_Y1) / 2 + 0.5 },
     }
-    -- Camp furniture and trees: block movement, drawn from the tileset's town props. A tent is two
-    -- tiles (tentA with tentA2 north of it, tentB with tentB2 west of it).
-    m.townProps = {
-        -- the quest giver's tent on the left, the merchant's on the right with wares beside it
-        { 6, 11, "tentA" }, { 6, 10, "tentA2" }, { 16, 3, "tentB" }, { 15, 3, "tentB2" },
-        { 18, 5, "crate" }, { 19, 5, "crate" }, { 20, 7, "cart" }, { 18, 8, "anvil" },
-        -- two more at the back of the camp
-        { 4, 6, "tentA" }, { 4, 5, "tentA2" }, { 10, 3, "tentB" }, { 9, 3, "tentB2" },
-        -- the fire, with seats either side
-        { 15, 13, "fire" }, { 17, 11, "logs" }, { 13, 15, "logs" },
-        -- stores beside the stash
-        { 22, 11, "crate" }, { 22, 12, "crate" },
-        -- the edges of the clearing
-        { 3, 3, "tree" }, { 3, 13, "tree" }, { 3, 20, "tree" }, { 22, 3, "tree" }, { 26, 6, "tree" },
-        { 26, 14, "tree" }, { 9, 21, "tree" }, { 6, 17, "rock" }, { 24, 10, "rock" }, { 10, 18, "stump" },
-        { 21, 22, "sign" },
-    }
-    for _, tp in ipairs(m.townProps) do m:set(tp[1], tp[2], PROP) end
-    m.portalSpot = { x = 12.5, y = 18.5 }
+    m.portalSpot = { x = 28.5, y = 25.5 }
     m:revealAll()
     return m
 end

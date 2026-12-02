@@ -10,7 +10,7 @@ import { StandIn } from './actors.js';
 const loader = new GLTFLoader();
 const cache = new Map();
 
-function loadHero(key) {
+export function loadHero(key) {
   if (cache.has(key)) return cache.get(key);
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${key}.glb`, (gltf) => resolve(gltf), undefined, () => resolve(null));
@@ -120,4 +120,16 @@ export class Heroes {
       this.rig.update(dt);
     }
   }
+}
+
+// Companions with a model of their own (the Wildcaller's beasts, the hireling): rigs keyed by the
+// sprite the game names. Returns null when there is no model for it.
+const allyCache = new Map();
+export function allyModel(key) {
+  if (!/^(pet_|hero_|npc_)/.test(key)) return null;
+  if (!allyCache.has(key)) {
+    allyCache.set(key, null);
+    loadHero(key).then((g) => allyCache.set(key, g || false));
+  }
+  return allyCache.get(key) || null;
 }

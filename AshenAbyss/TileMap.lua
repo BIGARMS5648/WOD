@@ -11,7 +11,10 @@ ns.TileMap = TM
 local FLOOR_T, PIT_T, WALL_T, VOID_T = 1, 2, 3, 4
 TM.FLOOR, TM.PIT, TM.WALL, TM.VOID = FLOOR_T, PIT_T, WALL_T, VOID_T
 
-local TOWN_FALLBACK = { cart = "crate", sign = "stump", anvil = "logs", stump = "rock" }
+local TOWN_FALLBACK = { cart = "crate", sign = "stump", anvil = "logs", stump = "rock",
+    palisade = "logs", pavilion = "tent", tent_arched = "tent", canopy = "tent", stall = "crate", wagon_covered = "cart",
+    wagon = "cart", barrel = "crate", hay = "crate", forge = "fire", trough = "crate", banner = "sign", torch = "sign",
+    brazier = "fire", well = "rock", guard = "stump" }
 
 -- Tileset and tint for each zone look named in Data.lua.
 ns.ZONE_LOOK = {
@@ -249,6 +252,8 @@ function TM.Build(map, lookKey, seed)
                     elseif belt[i] <= 7 and #decor > 0 and rng:chance(0.3) then
                         L3[i] = decor[rng:int(1, #decor)]
                     end
+                elseif kind == "_" then
+                    -- the rest of a large thing's footprint: drawn by its first tile
                 elseif kind then
                     -- Camp furniture: each kind has its own tiles; a set without one uses the nearest thing.
                     local town = ts.town or {}

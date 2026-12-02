@@ -12,7 +12,7 @@ export const MOODS = {
   peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xffbf80 },
   cave:   { sky: 0x2a2a30, earth: 0x0a0908, amb: 0.35, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
   crypt:  { sky: 0x2a2c34, earth: 0x0a0908, amb: 0.32, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
-  town:   { sky: 0x4a5060, earth: 0x18140f, amb: 0.75, fog: 0x0c0d10, fogD: 0.02, moon: 0x8aa0c0, moonI: 1.0, lantern: 0xffc080 },
+  town:   { sky: 0x6a7488, earth: 0x2a2218, amb: 1.25, fog: 0x0c0d10, fogD: 0.014, moon: 0xa8b8d0, moonI: 1.6, lantern: 0xffc080 },
 };
 
 // ground/wall: texture names; tint: multiplies them; mood: key of MOODS; kind: outdoor, cave or

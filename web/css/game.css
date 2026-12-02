@@ -227,3 +227,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* The menu sits in the belt (as Diablo II keeps its buttons on the bottom panel), never over the world. */
 #topmenu { left: auto; right: 160px; top: auto; bottom: 14px; transform: none; z-index: 12; gap: 2px; }
 #topmenu button { width: 30px; height: 30px; }
+
+.cell.stone .gem { position: absolute; inset: 5px; border-radius: 50%; box-shadow: inset -3px -3px 6px rgba(0,0,0,.6), inset 2px 2px 4px rgba(255,255,255,.35);
+  display: flex; align-items: center; justify-content: center; font-size: 10px; color: #000; font-weight: 700; }
+.cell.stone.on { box-shadow: 0 0 0 2px #66ff66; }
+.pouch { display: grid; grid-template-columns: repeat(9, 36px); gap: 3px; justify-content: center; }
+.recipe { min-height: 44px; margin: 8px 2px; font-size: 13px; line-height: 1.5; }
+.gems { display: inline-flex; gap: 3px; margin-right: 8px; vertical-align: middle; } .gems i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }

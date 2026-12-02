@@ -25,11 +25,37 @@ const SETS = {
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
+// The camp's furniture by the kind the town map names: models to choose from, how much of the
+// footprint to fill, and fire (height of the flame, its size).
 const TOWN = {
-  tent: ['wooden_barrels_01'], crate: ['wooden_crate_01', 'wooden_crate_02'], cart: ['wooden_picnic_table'], anvil: ['wine_barrel_01'],
-  fire: ['stone_fire_pit'], logs: ['conifer_log'], tree: ['noble_fir'], rock: ['mossy_boulder_m'], stump: ['tree_stump_02'],
-  sign: ['wooden_lantern_01'],
+  fire: { m: ['stone_fire_pit'], fit: 1.0, flame: [0.35, 1.6] },
+  logs: { m: ['tree_stump_01', 'tree_stump_02'], fit: 1.0 },
+  pavilion: { m: ['tent_big'], fit: 0.95 },
+  tent: { m: ['tent_closed'], fit: 0.95 },
+  tent_arched: { m: ['tent_arched'], fit: 0.95 },
+  canopy: { m: ['canopy'], fit: 0.95 },
+  stall: { m: ['market_stall'], fit: 1.0 },
+  wagon_covered: { m: ['merchant_cart'], fit: 1.0 },
+  wagon: { m: ['wagon'], fit: 1.0 },
+  cart: { m: ['cart'], fit: 1.0 },
+  crate: { m: ['wooden_crate_01', 'wooden_crate_02'], fit: 0.9 },
+  barrel: { m: ['wine_barrel_01', 'barrel_03'], fit: 0.8 },
+  hay: { m: ['hay_bales'], fit: 1.1 },
+  anvil: { m: ['anvil'], fit: 1.0 },
+  forge: { m: ['brazier_iron'], fit: 1.0, flame: [1.05, 0.7] },
+  trough: { m: ['smith_set'], fit: 1.0 },
+  banner: { m: ['banner'], fit: 1.2 },
+  torch: { m: ['torch_stand'], fit: 0.8, flame: [1.95, 0.35] },
+  brazier: { m: ['brazier'], fit: 1.0, flame: [1.0, 0.8] },
+  well: { m: ['well'], fit: 1.0 },
+  tree: { m: ['noble_fir'], fit: 1.0 },
+  rock: { m: ['mossy_boulder_m'], fit: 1.0 },
+  stump: { m: ['tree_stump_02'], fit: 1.0 },
+  sign: { m: ['wooden_lantern_01'], fit: 1.0 },
+  tentA: { m: ['tent_closed'], fit: 1.6 }, tentB: { m: ['tent_arched'], fit: 1.6 },
 };
+const PALISADE = ['palisade_a', 'palisade_b', 'palisade_c'];
+
 // Models the game's objects are drawn with (world.js).
 const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone'];
 
@@ -50,7 +76,7 @@ function capScale(name) {
 }
 
 // Things that burn: a flame and a light where they stand (height of the flame).
-const FLAMES = { stone_fire_pit: 0.35, brass_candleholders: 1.25, wooden_candlestick: 1.0, wooden_lantern_01: 0.5 };
+const FLAMES = { brass_candleholders: 1.25, wooden_candlestick: 1.0 };
 
 function treesFor(look) {
   switch (look.mood) {
@@ -124,7 +150,8 @@ export const Models = {
     if (look.kind === 'outdoor') { add(treesFor(look)); add(SETS.rocks); }
     else if (look.kind === 'cave') { add(SETS.rocks); }
     else { add(SETS.ruins); add(SETS.clutter); }
-    Object.values(TOWN).forEach((l) => l.forEach((n) => names.add(n)));
+    Object.values(TOWN).forEach((t) => t.m.forEach((n) => names.add(n)));
+    PALISADE.forEach((n) => names.add(n));
     if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
     return [...names];
@@ -154,7 +181,10 @@ export const Models = {
     const group = new THREE.Group();
     const town = terrain.map.townProps || [];
     const townAt = new Map();
-    for (const tp of town) townAt.set(tp[1] * terrain.w + tp[0], tp[2]);
+    townAt.entries = {};
+    for (const tp of town) { townAt.set(tp[1] * terrain.w + tp[0], tp[2]); townAt.entries[tp[1] * terrain.w + tp[0]] = tp; }
+    this.townAt = townAt;
+    this.terrainW = terrain.w;
     // Each connected cluster of scenery tiles takes one set (trees with trees, ruins with ruins).
     const clusterSet = new Map();
     const pickSet = (sx, sy) => {
@@ -193,10 +223,7 @@ export const Models = {
       const r = hash(s.x, s.y, 21);
       const townKind = townAt.get(i);
       if (townKind) {
-        const list = TOWN[townKind] || TOWN.crate;
-        const name = list[Math.floor(r * list.length) % list.length];
-        put(name, s.x + 0.5, s.y + 0.5, capScale(name), r * Math.PI * 2);
-        if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5, y: s.y + 0.5, h: FLAMES[name], color: 0xff8a3a, power: name === 'stone_fire_pit' ? 1.6 : 0.6, flame: name === 'stone_fire_pit' ? 1 : 0.3 });
+        if (townKind !== '_' && townKind !== 'guard') this.placeTown(terrain, townAt.entries[i], put, r);
         continue;
       }
       const set = clusterSet.get(i) || SETS.rocks;
@@ -208,6 +235,45 @@ export const Models = {
     }
     instance(group, byModel);
     return group;
+  },
+
+  // One piece of the camp: a model over its footprint (fitted to it), a stake of the palisade
+  // turned along the wall, fire where it burns.
+  placeTown(terrain, tp, put, r) {
+    const [x, y, kind, fw = 1, fh = 1, rot = 0] = tp;
+    if (kind === 'palisade') {
+      // The wall's direction from the stakes beside this one.
+      let tx = 0, tz = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        if (this.townAt.get((y + dy) * this.terrainW + (x + dx)) === 'palisade') {
+          // Neighbours on either side point both ways along the wall: fold them into one half-plane.
+          let ax = dx, az = dy;
+          if (ax < 0 || (ax === 0 && az < 0)) { ax = -ax; az = -az; }
+          tx += ax; tz += az;
+        }
+      }
+      const ang = Math.atan2(tz, tx);
+      const name = PALISADE[Math.floor(hash(x, y, 41) * PALISADE.length) % PALISADE.length];
+      const e = ready.get(name);
+      const len = Math.hypot(tx, tz) > 0 && (Math.abs(Math.cos(ang)) > 0.3 && Math.abs(Math.sin(ang)) > 0.3) ? 1.55 : 1.15;
+      const sx = e ? len / Math.max(0.5, e.width) : 0.45;
+      put(name, x + 0.5, y + 0.5, [sx, 0.95 + hash(x, y, 42) * 0.15, 0.8], -ang);
+      return;
+    }
+    const def = TOWN[kind] || TOWN.crate;
+    const name = def.m[Math.floor(r * def.m.length) % def.m.length];
+    const e = ready.get(name);
+    const cx = x + fw / 2, cz = y + fh / 2;
+    // Fit the model's footprint to the tiles it stands on.
+    let sc = 1;
+    if (e) sc = Math.min(1.6, (Math.max(fw, fh) * def.fit) / Math.max(0.3, e.width));
+    if (fw === 1 && fh === 1 && e) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
+    put(name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0));
+    if (def.flame) {
+      const [hgt, size] = def.flame;
+      terrain.lights.push({ x: cx, y: cz, h: hgt * (kind === 'fire' ? 1 : sc), color: 0xff8a3a, power: size > 1 ? 1.8 : (size > 0.5 ? 1.1 : 0.7), flame: size });
+    }
   },
 
   // Rock walls for caves and the edges of open ground: boulders heaped along every wall tile that
@@ -261,7 +327,7 @@ function instance(group, byModel, tint) {
         list.forEach(([x, z, s, rot, sink], i) => {
           p.set(x, sink || 0, z);
           q.setFromAxisAngle(up, rot);
-          sc.set(s, s, s);
+          if (Array.isArray(s)) sc.set(s[0], s[1], s[2]); else sc.set(s, s, s);
           m4.compose(p, q, sc);
           mesh.setMatrixAt(i, m4);
         });

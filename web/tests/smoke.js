@@ -26,7 +26,7 @@ server.listen(0, async () => {
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}`);
+  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   await page.screenshot({ path: path.join(out, 'web_title.png') });
   const t0 = Date.now();
