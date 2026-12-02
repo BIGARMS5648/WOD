@@ -15,28 +15,128 @@ S.intro = {
       "You are a lantern-bearer. The old telling says the world's First Flame still sleeps atop the Starless Peak. The road begins at Tidehaven, on the Salt Coast." },
 }
 
--- Shown on first arriving in each act's town. face = portrait key of the quest giver and the merchant.
+-- Shown on first arriving in each act's town. quest, vendor, smith, captain: who fills each role there
+-- (keys of their look and of their lines in S.gossip).
 S.acts = {
-    { quest = "maren", vendor = "tobin",
+    { quest = "maren", vendor = "tobin", smith = "bram", captain = "sera",
       intro = { "조류항. 등대가 꺼진 뒤로 바다는 익사한 선원들을 뭍으로 돌려보내고 있다. 등대지기 마렌이 부두에서 당신의 등불을 알아본다.",
                 "Tidehaven. Since the lighthouse went dark, the sea has been sending its drowned sailors back ashore. On the quay, Keeper Maren recognises your lantern." },
       idle = { "등대가 다시 켜질 때까지는 나도 잠들지 않을 걸세.", "I will not sleep until the lighthouse burns again." } },
-    { quest = "ivar", vendor = "helga",
+    { quest = "ivar", vendor = "helga", smith = "ulf", captain = "bryn",
       intro = { "화롯골. 고원의 사람들은 화로 하나에 온 마을이 모여 겨울을 난다. 장로 이바르는 빙하 속에서 무언가 깨어났다고 말한다.",
                 "Hearthhollow. The highlanders winter as one village around a single hearth. Elder Ivar says something has woken inside the glacier." },
       idle = { "화로 곁에 앉으시오. 고원에서는 불을 나누는 것이 인사요.", "Sit by the hearth. On the highlands, sharing fire is how we greet." } },
-    { quest = "nell", vendor = "gurum",
+    { quest = "nell", vendor = "gurum", smith = "mor", captain = "luka",
       intro = { "포자 장터. 햇빛 없이 자라는 것은 버섯뿐이라, 사람들은 땅 밑으로 내려와 균사 사이에 장을 열었다. 그러나 숲은 더 이상 사람을 반기지 않는다.",
                 "Spore Market. Only fungus grows without sunlight, so people came underground and set up market among the mycelium. But the forest no longer welcomes them." },
       idle = { "숨은 얕게 쉬어. 여기 공기에는 늘 뭔가 떠다니니까.", "Breathe shallow. There is always something drifting in the air down here." } },
-    { quest = "oren", vendor = "kara",
+    { quest = "oren", vendor = "tess", smith = "kara", captain = "hagen",
       intro = { "마지막 등불. 태양이 떨어진 땅의 가장자리에 등불지기들이 세운 최후의 야영지다. 재 속에서 군단이 일어나고, 일식의 군주가 태양의 주검 위에 앉아 있다.",
                 "Last Lantern. The final camp the lantern-bearers raised at the edge of the land where the sun fell. A legion rises from the ash, and the Lord of the Eclipse sits upon the sun's corpse." },
       idle = { "등불을 내려놓지 마라, 형제여. 여기서는 꺼진 불이 가장 먼저 죽는다.", "Do not set your lantern down, sibling. Here, the unlit die first." } },
-    { quest = "ilsa", vendor = "doran",
+    { quest = "ilsa", vendor = "doran", smith = "vail", captain = "jorn",
       intro = { "별지기 야영지. 봉우리 위에는 별조차 없다. 별지기 일사는 서른 해 동안 빈 하늘을 지켜보며 누군가 불씨를 들고 오기를 기다렸다.",
                 "Stargazers' Camp. Above the peak there are not even stars. For thirty years Stargazer Ilsa has watched the empty sky, waiting for someone to come carrying an ember." },
       idle = { "빈 하늘도 오래 보면 무늬가 보여요. 별이 있던 자리의 무늬요.", "Watch an empty sky long enough and you see a pattern. The pattern of where the stars were." } },
+}
+
+-- Townsfolk small talk: said over their heads when spoken to, and now and then to a passer-by.
+S.gossip = {
+    maren = {
+        { "바다가 잔잔한 날이 더 무섭네. 그런 날엔 꼭 무언가 올라오거든.", "Calm seas frighten me more. Something always comes up on a calm day." },
+        { "젊을 땐 등대 불빛으로 배를 셌지. 지금은 파도에 밀려오는 모자를 세네.", "When I was young I counted ships by the lighthouse beam. Now I count the hats the tide brings in." },
+    },
+    tobin = {
+        { "양초 하나에 금화 한 닢. 비싸다고? 어둠은 공짜지만 그만한 값을 치르게 될걸.", "One gold a candle. Dear? Dark is free, but you pay for it all the same." },
+        { "물에 젖은 물건은 안 받아. 익사자들 것일 수도 있으니까.", "I don't take anything wet. It might belong to the drowned." },
+        { "두루마리는 넉넉히 사 둬. 바다 동굴에서 길을 잃으면 걸어서는 못 나와.", "Stock up on scrolls. Lose your way in the sea caves and you won't walk out." },
+    },
+    bram = {
+        { "닻을 두드리던 망치로 칼날도 편다네. 쇠는 쇠니까.", "The hammer that beat anchors straightens blades too. Iron is iron." },
+        { "소금기는 쇠를 먹어. 내구도가 바닥나기 전에 가져오게.", "Salt eats iron. Bring it in before it wears through." },
+        { "깨진 날을 들고 싸우는 건 용기가 아니라 고집일세.", "Fighting with a broken edge isn't courage. It's stubbornness." },
+    },
+    sera = {
+        { "내 경비대는 바다를 등지고 서는 법부터 배우지.", "My watch learns first to stand with their backs to the sea." },
+        { "혼자 다니지 마. 한 명만 붙여도 등이 훨씬 든든해.", "Don't go alone. One blade at your back makes all the difference." },
+        { "쓰러진 대원은 데려오기만 하면 다시 세워 주지. 값은 받지만.", "Bring back a fallen hand and I'll get them on their feet. For a price." },
+    },
+    ivar = {
+        { "늙은이 말을 믿으시오. 고원의 눈은 소리 없이 사람을 삼키오.", "Trust an old man. Highland snow swallows people without a sound." },
+        { "화로의 불이 푸르게 타는 밤이면 빙하가 우는 소리가 들리오.", "On nights the hearth burns blue, you can hear the glacier weep." },
+    },
+    helga = {
+        { "늑대 가죽은 따뜻하지만, 늑대가 아직 안에 있을 땐 사지 마.", "Wolf pelts are warm. Just don't buy one with the wolf still in it." },
+        { "털장화를 신어. 발가락은 고원에 두고 오기 쉬운 거야.", "Wear fur boots. Toes are an easy thing to leave behind up here." },
+        { "금화는 얼지 않아. 그래서 난 금화가 좋아.", "Gold doesn't freeze. That's why I like it." },
+    },
+    ulf = {
+        { "도끼는 나무를 패라고 만든 거요. 요즘은 다른 걸 패지만.", "Axes were made for chopping wood. These days they chop other things." },
+        { "추위에 쇠가 잘 부러지오. 강화해 두면 덜하지.", "Cold makes iron brittle. Enhanced steel holds up better." },
+        { "망치질 소리가 들리는 동안은 마을이 살아 있는 거요.", "As long as you hear the hammer, the village is alive." },
+    },
+    bryn = {
+        { "내 사냥꾼들은 눈보라 속에서도 화살을 놓치지 않아.", "My hunters don't miss, not even in a blizzard." },
+        { "늑대는 무리로 온다. 너도 무리를 지어 가.", "Wolves come in packs. Go in one yourself." },
+        { "급료는 선불이다. 고원에선 내일을 장담 못 하니까.", "Pay up front. On the highlands, nobody promises tomorrow." },
+    },
+    nell = {
+        { "버섯이 빛나는 쪽으로는 가지 마. 빛나는 건 대개 배가 고픈 거야.", "Don't walk toward glowing mushrooms. Things that glow are usually hungry." },
+        { "이 장터의 절반은 포자를 팔고, 나머지 절반은 포자를 막는 걸 팔지.", "Half this market sells spores. The other half sells ways to keep them out." },
+    },
+    gurum = {
+        { "두꺼비 기름 사 가. 아니면 두꺼비라도. 아니면... 그냥 물약이라도.", "Buy toad oil. Or a toad. Or... just a potion, then." },
+        { "땅 밑에선 낮도 밤도 없어. 그래서 장사는 늘 열려 있지.", "Underground there's no day or night, so the shop never closes." },
+        { "도박을 해 보겠나? 상자 속에 뭐가 들었는지 나도 몰라. 그게 재미지.", "Care to gamble? Even I don't know what's in the box. That's the fun." },
+    },
+    mor = {
+        { "뿌리가 쇠를 감아 들어. 그래서 난 쇠에 뿌리를 감아 넣지.", "Roots wind into iron. So I wind iron into roots." },
+        { "습기 때문에 날이 금방 무뎌져. 자주 들르게.", "The damp dulls an edge fast. Drop by often." },
+        { "+5 넘게 강화한 칼은 균사도 피해 가더군.", "Past +5, even the mycelium steers clear of a blade." },
+    },
+    luka = {
+        { "우리 용병단은 마스크를 벗지 않아. 너도 그러는 게 좋아.", "My company never takes off their masks. Neither should you." },
+        { "숲에서 돌아온 놈들은 절반이야. 그래서 값이 두 배지.", "Half of them come back from the forest. That's why the price is double." },
+        { "죽은 대원? 데려와. 포자가 먼저 데려가지만 않았다면 살려 낼 수 있어.", "A dead hand? Bring them. If the spores haven't taken them first, I can bring them round." },
+    },
+    oren = {
+        { "등불 기름이 바닥나면 우리는 별을 태워야 할 거다. 별이 남아 있다면 말이지.", "When the lamp oil runs out we'll have to burn stars. If any are left." },
+        { "재가 내리는 소리를 들어 봐라. 군단의 발소리와 똑같다.", "Listen to the ash falling. It sounds just like the legion marching." },
+    },
+    tess = {
+        { "보급은 공평하게. 금화를 낸 사람에게 먼저.", "Supplies are shared fairly. Paying customers first." },
+        { "물약 상자를 하나 열 때마다 누군가 살아 돌아오는 거야.", "Every crate of potions I open is someone coming back alive." },
+        { "차원문 두루마리를 아끼지 마. 여기서 걸어서 돌아오는 사람은 없어.", "Don't skimp on portal scrolls. Nobody walks back from out there." },
+    },
+    kara = {
+        { "태양이 떨어진 자리의 재로 담금질하면 쇠가 검게 변하지. 그리고 절대 부러지지 않아.", "Quench iron in the ash where the sun fell and it turns black. And it never breaks." },
+        { "군단의 갑옷은 녹여서 쓴다. 놈들에게 돌려주는 셈이지.", "I melt down the legion's armor. Call it giving it back." },
+        { "무형 장비는 내 망치로도 못 고쳐. 닳을 때까지 쓰고 버려.", "Ethereal gear is beyond even my hammer. Use it till it's gone." },
+    },
+    hagen = {
+        { "백 명을 이끌고 왔다. 지금 남은 건 열둘이다.", "I came with a hundred. Twelve remain." },
+        { "내 병사들은 오라를 두른 놈들부터 노리게 가르쳤다.", "I taught my soldiers to strike the ones wreathed in auras first." },
+        { "쓰러진 자를 버리지 않는다. 그게 이 야영지의 유일한 규칙이다.", "We leave none of the fallen. It is the only rule of this camp." },
+    },
+    ilsa = {
+        { "봉우리의 공기는 얇아서, 거짓말도 금방 숨이 차요.", "The air on the peak is thin. Even lies run out of breath." },
+        { "별이 사라진 밤을 기억해요. 하나씩, 누가 불을 끄듯이.", "I remember the night the stars went. One by one, as if someone were snuffing them." },
+    },
+    doran = {
+        { "고칠 수 없는 건 없어. 값이 있을 뿐이지. 아, 수리는 베일한테 가.", "Nothing can't be fixed. It just has a price. Oh, repairs are Vail's job." },
+        { "이 톱니는 첫 불꽃이 꺼지기 전의 시계에서 나왔어.", "This cog came from a clock made before the First Flame went out." },
+        { "물건이 좋으면 비싸. 비싸면 좋은 거고. 대체로는.", "Good things cost more. Costly things are good. Mostly." },
+    },
+    vail = {
+        { "별쇠는 하늘에서 떨어진 별의 조각이지. 마지막 남은 별들이야.", "Starsteel is shards of fallen stars. The last of them." },
+        { "정예 장비를 다루려면 그만한 힘이 있어야 해. 쇠가 사람을 고르거든.", "Elite gear needs the might to bear it. The steel chooses its wielder." },
+        { "산꼭대기에선 쇠가 노래해. 강화할 때 귀 기울여 봐.", "On the summit, iron sings. Listen when it's being enhanced." },
+    },
+    jorn = {
+        { "파수꾼은 잠들지 않는다. 그래서 돈을 많이 받지.", "Wardens don't sleep. That's why we cost so much." },
+        { "봉우리에선 한 걸음 헛디디면 끝이다. 옆에 누군가 있어야 해.", "One misstep on the peak and you're done. Have someone beside you." },
+        { "내 파수꾼들도 첫 불꽃을 보고 싶어 한다. 데려가 줘.", "My wardens want to see the First Flame too. Take them with you." },
+    },
 }
 
 -- What the quest giver says when offering a quest and when it is handed in.

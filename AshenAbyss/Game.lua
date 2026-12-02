@@ -740,7 +740,7 @@ function G:Interact(o)
         elseif roll < 0.715 then
             self:SpawnDrop(o.x, o.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 1 } })
         end
-    elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "waygate" or o.kind == "stash" then
+    elseif ns.TOWNSFOLK[o.kind] or o.kind == "waygate" or o.kind == "stash" then
         if self.onService then self.onService(o.kind, o) end
     end
     return true
@@ -1307,8 +1307,8 @@ function G:Wear(slot)
     if not cur or cur <= 0 then return end
     it.dur = cur - 1
     if it.dur <= 0 then
-        self:Log(Items.ColoredName(it) .. ns.tr("|cffff4040: 부서졌습니다. 상인에게 수리를 맡기세요.|r",
-            "|cffff4040 has broken. Have it repaired at the merchant.|r"))
+        self:Log(Items.ColoredName(it) .. ns.tr("|cffff4040: 부서졌습니다. 마을의 대장장이에게 수리를 맡기세요.|r",
+            "|cffff4040 has broken. Have the smith in town repair it.|r"))
         self:Sound("shatter")
         self:Recalc()
     elseif Items.Worn(it) and not it.warned then
@@ -2153,7 +2153,7 @@ end
 -- Mends every worn and carried item at the merchant (not ethereal gear). Returns the gold paid.
 function G:RepairAll()
     local char = self.char
-    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return 0 end
+    if not self.zone.isTown or not self:Near("npc_smith", 4) then return 0 end
     local cost = self:RepairAllCost()
     if cost <= 0 then return 0 end
     if char.gold < cost then
@@ -2227,7 +2227,7 @@ end
 function G:Enhance(where, key)
     local char, p = self.char, self.player
     local item = self:EnhanceItem(where, key)
-    if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    if not item or not self.zone.isTown or not self:Near("npc_smith", 4) then return false end
     local cost = Items.EnhanceCost(item)
     if char.gold < cost then
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
@@ -2380,8 +2380,8 @@ function G:HitMerc(src, pkt)
         end
         self:Fx({ type = "burst", key = "blood", x = a.x, y = a.y, lift = 0.5, size = 2.2 })
         self:Sound("die_beast")
-        self:Log(T(ns.HIRE_BY_ID[self.char.hire].name) .. ns.tr("이(가) 쓰러졌습니다. 상인이 되살려 줍니다.",
-            " has fallen. The merchant can bring them back."), 1, 0.45, 0.35)
+        self:Log(T(ns.HIRE_BY_ID[self.char.hire].name) .. ns.tr("이(가) 쓰러졌습니다. 마을의 용병 대장이 되살려 줍니다.",
+            " has fallen. The captain in town can bring them back."), 1, 0.45, 0.35)
     end
     self.dirty.hud = true
     return total
@@ -2433,14 +2433,14 @@ function G:MercUnequip(slot)
     return true
 end
 
--- Bringing a fallen hireling back, at the merchant.
+-- Bringing a fallen hireling back, at the captain.
 function G:ReviveCost()
     return floor(self:HireCost() * 0.6)
 end
 
 function G:ReviveMerc()
     local char, mc = self.char, self:Merc()
-    if not mc or not mc.dead or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    if not mc or not mc.dead or not self.zone.isTown or not self:Near("npc_captain", 4) then return false end
     local cost = self:ReviveCost()
     if char.gold < cost then
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
@@ -2458,11 +2458,11 @@ function G:ReviveMerc()
     return true
 end
 
--- Hires one of the three at the merchant. Whoever was hired before leaves.
+-- Hires one of the three at the captain. Whoever was hired before leaves.
 function G:Hire(id)
     local char = self.char
     if not ns.HIRE_BY_ID[id] or char.hire == id then return false end
-    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    if not self.zone.isTown or not self:Near("npc_captain", 4) then return false end
     local cost = self:HireCost()
     if char.gold < cost then
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)

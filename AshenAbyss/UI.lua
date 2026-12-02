@@ -22,6 +22,12 @@ local NPC_LOOK = {
     maren = { "woman1" }, tobin = { "man2" }, ivar = { "man1" }, helga = { "woman2" },
     nell = { "woman2", 0.85, 1, 0.85 }, gurum = { "trader" }, oren = { "guild" },
     kara = { "woman1", 1, 0.85, 0.75 }, ilsa = { "woman2", 0.85, 0.9, 1 }, doran = { "man1", 0.9, 0.9, 1 },
+    -- smiths and captains: the same few townsfolk models, tinted apart
+    bram = { "man1", 0.9, 0.85, 0.8 }, sera = { "woman2", 0.85, 0.9, 1 },
+    ulf = { "man2", 1, 0.9, 0.8 }, bryn = { "woman1", 0.9, 1, 0.85 },
+    mor = { "man1", 0.85, 1, 0.85 }, luka = { "guild", 0.85, 0.95, 0.85 },
+    tess = { "woman2", 1, 0.9, 0.85 }, hagen = { "man1", 1, 0.85, 0.8 },
+    vail = { "man2", 0.85, 0.9, 1 }, jorn = { "guild", 0.8, 0.85, 1 },
 }
 local IDLE = { 0, 1, 2, 3, 2, 1 }
 UI.File = File
@@ -569,6 +575,18 @@ function UI:Create()
     self.worldText = worldText
     worldText:SetAllPoints(world)
     worldText:SetFrameLevel(world:GetFrameLevel() + 118)
+    -- Small talk sits above every name, on a layer of its own (one voice at a time).
+    local speech = CreateFrame("Frame", nil, vp)
+    self.speechFrame = speech
+    speech:SetAllPoints(world)
+    speech:SetFrameLevel(world:GetFrameLevel() + 119)
+    speech.bg = UI.Solid(speech, "BACKGROUND", 0, 0, 0, 0.62)
+    speech.text = speech:CreateFontString(nil, "OVERLAY")
+    speech.text:SetFont(FONT, 12, "OUTLINE")
+    speech.bg:SetPoint("TOPLEFT", speech.text, "TOPLEFT", -5, 4)
+    speech.bg:SetPoint("BOTTOMRIGHT", speech.text, "BOTTOMRIGHT", 5, -4)
+    speech.text:Hide()
+    speech.bg:Hide()
 
     local shade = CreateFrame("Frame", nil, vp)
     self.shade = shade
@@ -951,11 +969,87 @@ function UI:DrawText(x, y, lift, text, size, r, g, b, a)
         fs.curSize = size
         fs:SetFont(FONT, size, "OUTLINE")
     end
+    fs:SetWidth(0)
     fs:SetText(text)
     fs:SetTextColor(r or 1, g or 1, b or 1, a or 1)
-    fs:SetPoint("CENTER", self.world, "TOPLEFT", (x - y) * self.HW, -((x + y) * self.HH - (lift or 0) * self.U))
+    fs:ClearAllPoints()
+    -- A name over something standing near the top of the view is kept inside it rather than cut by
+    -- the edge (the title bar sits just above).
+    local oy = (self.vh or 0) / 2 - (self.csy or 0)
+    local gy = oy + (x + y) * self.HH
+    local ly = gy - (lift or 0) * self.U
+    local top = size * 0.75 + 2
+    if ly < top and gy > 0 then ly = top end
+    fs:SetPoint("CENTER", self.world, "TOPLEFT", (x - y) * self.HW, -(ly - oy))
     fs:Show()
     return fs
+end
+
+-- A line of small talk over someone's head: wrapped, on a dark slip, its bottom at the given lift.
+function UI:DrawSpeech(x, y, lift, text, a)
+    local sp = self.speechFrame
+    local fs = sp.text
+    -- Kept to the part of the view no side panel covers; nothing is said from behind a panel.
+    local wx = (x - y) * self.HW
+    local sx = self.vw / 2 - (self.csx or 0) + wx
+    local left, right = (self.freeL or 0) + 4, (self.vw or 760) - (self.freeR or 0) - 4
+    if sx < left or sx > right then return end
+    fs:SetWidth(0)
+    fs:SetText(text)
+    local bw = min(220, fs:GetStringWidth() + 4)
+    fs:SetWidth(bw)
+    local half = bw / 2 + 6
+    if sx - half < left then wx = wx + (left - (sx - half))
+    elseif sx + half > right then wx = wx - ((sx + half) - right) end
+    fs:SetTextColor(0.95, 0.92, 0.82, a)
+    fs:ClearAllPoints()
+    local oy = (self.vh or 0) / 2 - (self.csy or 0)
+    local by = oy + (x + y) * self.HH - lift * self.U
+    local h = fs:GetStringHeight() or 14
+    if by - h < 8 then by = 8 + h end
+    fs:SetPoint("BOTTOM", self.world, "TOPLEFT", wx, -(by - oy))
+    fs:Show()
+    sp.bg:SetVertexColor(0, 0, 0, 0.62 * a)
+    sp.bg:Show()
+    self.speechDrawn = true
+end
+
+-- Townsfolk small talk. Say(o) picks the next of that person's lines; they are said in turn so
+-- nobody repeats themselves straight away.
+local SPEECH_TIME = 6
+function UI:Say(o)
+    local info = ns.TOWNSFOLK[o.kind]
+    local story = G.zone and ns.STORY.acts[G.zone.act or 1]
+    local key = info and story and story[info.key]
+    local lines = key and ns.STORY.gossip[key]
+    if not lines then return end
+    local pool = lines
+    if info.key == "quest" and story.idle then
+        pool = { story.idle }
+        for _, l in ipairs(lines) do pool[#pool + 1] = l end
+    end
+    o.gossipI = (o.gossipI or (floor(o.x * 7 + o.y * 3) % #pool)) % #pool + 1
+    -- One voice at a time: whoever spoke last falls quiet.
+    if self.speaker and self.speaker ~= o then self.speaker.speech = nil end
+    self.speaker = o
+    o.speech, o.speechT = T(pool[o.gossipI]), G.time
+end
+
+-- Now and then, one of the townsfolk near the hero says something.
+function UI:TownChatter(zone)
+    if not zone.isTown then self.nextChat = nil; return end
+    local now = G.time
+    if not self.nextChat then self.nextChat = now + 5 end
+    if now < self.nextChat or (self.speaker and self.speaker.speech) then return end
+    self.nextChat = now + 14 + math.random() * 10
+    local p, best, bd = G.player, nil, 81
+    for _, o in ipairs(zone.objects) do
+        if ns.TOWNSFOLK[o.kind] and not (o.speechT and now - o.speechT < SPEECH_TIME + 8) then
+            local d = (o.x - p.x) ^ 2 + (o.y - p.y) ^ 2
+            if d < bd then best, bd = o, d end
+        end
+    end
+    if best then self:Say(best) end
 end
 
 function UI:DrawBar(x, y, lift, w, h, frac, r, g, b)
@@ -1088,7 +1182,7 @@ function UI:GatherLights()
         if o.kind == "waygate" or o.kind == "portal" then add(o.x, o.y, 5.5, 0.75)
         elseif o.kind == "exit" then add(o.x, o.y, 4, 0.55)
         elseif o.kind == "shrine" and not o.used then add(o.x, o.y, 5, 0.8)
-        elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "stash" then add(o.x, o.y, 4.5, 0.6) end
+        elseif ns.TOWNSFOLK[o.kind] or o.kind == "stash" then add(o.x, o.y, 4.5, 0.6) end
     end
     if map.townProps then
         for _, tp in ipairs(map.townProps) do
@@ -1279,6 +1373,7 @@ function UI:Render(dt)
     local U, HW, HH = self.U, self.HW, self.HH
     self.clock = self.clock + dt
     local clock = self.clock
+    self:TownChatter(zone)
 
     -- Camera eases toward the hero.
     if self.camZone ~= zone then
@@ -1484,10 +1579,10 @@ function UI:Render(dt)
                 elseif o.used then
                     self:DrawPart(self.pDecal, "dirt", o.x, o.y, 0, 0.9, o.uid, 0.5, 0.4, 0.3, 0.6, "BLEND", true)
                 end
-            elseif o.kind == "npc_quest" or o.kind == "npc_vendor" then
+            elseif ns.TOWNSFOLK[o.kind] then
                 -- Townsfolk, idling. Each named character has a look of their own.
                 local story = ns.STORY.acts[zone.act or 1]
-                local look = NPC_LOOK[(o.kind == "npc_quest") and story.quest or story.vendor] or NPC_LOOK.maren
+                local look = NPC_LOOK[story[ns.TOWNSFOLK[o.kind].key]] or NPC_LOOK.maren
                 local _, _, nh = self:DrawNpc(look[1], IDLE[floor(clock * 2.2 + o.x) % 6 + 1], o.x, o.y,
                     (look[2] or 1) * qr, (look[3] or 1) * qg, (look[4] or 1) * qb)
                 local head = (nh or U * 2) * ART.npcs.ay / U
@@ -1501,6 +1596,13 @@ function UI:Render(dt)
                 end
                 if mark then
                     self:DrawText(o.x, o.y, head + 0.75 + 0.1 * sin(clock * 4), mark, 22, 1, 0.85, 0.1)
+                elseif o.speech then
+                    local age = G.time - o.speechT
+                    if age >= 0 and age < SPEECH_TIME then
+                        self:DrawSpeech(o.x, o.y, head + 0.55, o.speech, min(1, (SPEECH_TIME - age) * 1.5, age * 6 + 0.2))
+                    else
+                        o.speech = nil
+                    end
                 end
             end
         end
@@ -1800,6 +1902,8 @@ function UI:Render(dt)
 
     pend(self.pDecal); pend(self.pFx); pend(self.pBar)
     pend(self.pText); pend(self.pLabelBg); pend(self.pLine)
+    if not self.speechDrawn then self.speechFrame.text:Hide(); self.speechFrame.bg:Hide() end
+    self.speechDrawn = false
     for r = 1, #self.rows do pend(self.rows[r].sprites) end
 
     self:UpdateOverlay(dt)
@@ -1863,7 +1967,7 @@ function UI:CreateOverlay()
         if not mc or not def then return end
         local ms = G:MercStats()
         UI.ShowTip(self2, { { T(def.name) .. ns.tr("  레벨 ", "  level ") .. mc.level, 0.6, 0.9, 1 },
-            mc.dead and { ns.tr("쓰러짐: 상인에게서 되살릴 수 있습니다", "Fallen: the merchant can bring them back"), 1, 0.45, 0.35 }
+            mc.dead and { ns.tr("쓰러짐: 용병 대장이 되살릴 수 있습니다", "Fallen: the captain can bring them back"), 1, 0.45, 0.35 }
                 or { ns.tr("생명력 ", "Life ") .. floor(mc.life or ms.maxLife) .. " / " .. ms.maxLife },
             { ns.tr("클릭: 용병 창 (O)", "Click: hireling panel (O)"), 0.6, 0.6, 0.6 } }, "ANCHOR_RIGHT")
     end)
@@ -2128,6 +2232,7 @@ function UI:UpdateOverlay(dt)
                 elseif self.RIGHT_PANELS and self.RIGHT_PANELS[name] then r = max(r, w + 8) end
             end
         end
+        self.freeL, self.freeR = l, r
         local x = max(112, l + 12)
         local w = max(80, (self.vw or 760) - x - max(112, r + 12))
         if o.logX ~= x or o.logW ~= w then
@@ -2230,7 +2335,7 @@ function UI:UpdateOverlay(dt)
                     dot(ob.x, ob.y, 4, 1, 0.8, 0.2)
                 elseif ob.kind == "shrine" then
                     dot(ob.x, ob.y, 5, 1, 1, 0.7)
-                elseif ob.kind == "npc_quest" or ob.kind == "npc_vendor" or ob.kind == "stash" then
+                elseif ns.TOWNSFOLK[ob.kind] or ob.kind == "stash" then
                     dot(ob.x, ob.y, 4, 0.3, 1, 0.3)
                 end
             end
@@ -2246,7 +2351,7 @@ function UI:UpdateOverlay(dt)
         if self:MapMode() == 2 then
             for _, ob in ipairs(zone.objects) do
                 if (ob.kind == "exit" or ob.kind == "waygate" or ob.kind == "portal" or ob.kind == "stash"
-                    or ob.kind == "npc_quest" or ob.kind == "npc_vendor") and zone.map:isExplored(floor(ob.x), floor(ob.y)) then
+                    or ns.TOWNSFOLK[ob.kind]) and zone.map:isExplored(floor(ob.x), floor(ob.y)) then
                     local fs = pget(labels)
                     local mx, my = self:MiniPos(ob.x, ob.y)
                     fs:SetText(T(ob.name))

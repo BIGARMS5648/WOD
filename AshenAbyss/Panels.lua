@@ -5,10 +5,12 @@ local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local tr = ns.tr
 
-local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true, forge = true, merc = true }
+local LEFT = { char = true, skills = true, quests = true, vendor = true, smith = true, captain = true, waygate = true, vault = true, talk = true,
+    forge = true, merc = true }
 local RIGHT = { inv = true, auto = true }
 UI.LEFT_PANELS, UI.RIGHT_PANELS = LEFT, RIGHT
-local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash", talk = "npc_quest" }
+local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", smith = "npc_smith", captain = "npc_captain", waygate = "waygate",
+    vault = "stash", talk = "npc_quest" }
 
 ---------------------------------------------------------------------------
 -- Panel framework
@@ -739,7 +741,7 @@ local function buildMerc()
     end
     p.none = UI.Font(p.dollBox, 12)
     p.none:SetPoint("CENTER", p.dollBox, "CENTER", 0, 0)
-    p.none:SetText(tr("상인에게서 용병을 고용할 수 있습니다.", "A hireling can be hired at the merchant."))
+    p.none:SetText(tr("마을의 용병 대장에게서 용병을 고용할 수 있습니다.", "A hireling can be hired from the captain in town."))
 
     function p:Refresh()
         local char, mc = G.char, G:Merc()
@@ -1294,9 +1296,9 @@ end
 -- Vendor
 ---------------------------------------------------------------------------
 local function buildVendor()
-    local p = makePanel("vendor", 350, 466, tr("상인", "Merchant"))
+    local p = makePanel("vendor", 350, 362, tr("상인", "Merchant"))
     slab(p, 10, 34, 330, 138)
-    slab(p, 10, 316, 330, 138)
+    slab(p, 10, 280, 330, 72)
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -1334,13 +1336,7 @@ local function buildVendor()
         G:BuyScroll("id", (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1); p:Refresh()
     end, tr("가방의 미확인 장비를 우클릭하면 그 자리에서 감정합니다. Shift+클릭: 5개", "Right-click an unidentified item in the bags to identify it on the spot. Shift+click: buy 5"))
     p.buyId:SetPoint("TOPLEFT", p, "TOPLEFT", 178, -208)
-    p.repair = UI.Button(p, 100, 28, "", function()
-        G:RepairAll()
-        p:Refresh()
-        if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
-    end, tr("착용하거나 지닌 장비를 모두 수리합니다. 무형 장비는 수리할 수 없습니다.",
-        "Mends everything worn or carried. Ethereal gear cannot be mended."))
-    p.sellAll = UI.Button(p, 216, 28, "", function()
+    p.sellAll = UI.Button(p, 322, 28, "", function()
         local char = G.char
         local cur = G:CurrentPower()
         for i = #char.inv, 1, -1 do
@@ -1354,87 +1350,19 @@ local function buildVendor()
     end, tr("자동사냥 설정의 '판매 등급' 이하이고 지금 장비보다 좋지 않은 아이템을 모두 팝니다.",
         "Sells everything at or below the auto-play sell tier that is not an upgrade."))
     p.sellAll:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -244)
-    p.repair:SetPoint("TOPLEFT", p.sellAll, "TOPRIGHT", 6, 0)
-    -- Hirelings: one of three fights at the hero's side for good.
-    p.hireLabel = UI.Font(p, 11)
-    p.hireLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -286)
-    p.hireLabel:SetTextColor(1, 0.82, 0.4)
-    p.hireLabel:SetText(tr("용병", "Hire"))
-    p.hire = {}
-    for i, h in ipairs(ns.HIRELINGS) do
-        local b = UI.Button(p, 92, 24, T(h.name), function()
-            local mc = G:Merc()
-            if G.char.hire == h.id and mc and mc.dead then G:ReviveMerc() else G:Hire(h.id) end
-            p:Refresh()
-            if UI.panels.merc:IsShown() then UI.panels.merc:Refresh() end
-        end, function()
-            local on = (G.char.hire == h.id)
-            local mc = G:Merc()
-            local state
-            if on and mc and mc.dead then
-                state = { tr("쓰러짐 · 되살리기: ", "Fallen · Revive: ") .. ns.comma(G:ReviveCost()) .. tr(" 금화", " gold"), 1, 0.45, 0.35 }
-            elseif on then
-                state = { tr("고용 중 · 레벨 ", "In your pay · level ") .. (mc and mc.level or 1), 0.4, 1, 0.4 }
-            else
-                state = { tr("고용: ", "Hire: ") .. ns.comma(G:HireCost()) .. tr(" 금화", " gold"), 1, 0.85, 0.3 }
-            end
-            return {
-                { T(h.name), 1, 0.82, 0.4 },
-                { T(h.desc), 0.9, 0.9, 0.9 },
-                { tr("곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입힙니다(O). 쓰러지면 여기서 되살립니다. "
-                    .. "다른 용병을 고용하면 떠나고, 입던 장비는 가방으로 돌아옵니다.",
-                    "Fights at your side, gains levels, and wears a weapon, helm and armor of its own (O). If it falls, "
-                    .. "bring it back here. Hiring another sends it away; what it wore comes back to the bags."), 0.6, 0.6, 0.6 },
-                state,
-            }
-        end)
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", 54 + (i - 1) * 95, -280)
-        p.hire[i] = b
-    end
-
     local function refreshBags()
         p:Refresh()
         if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
     end
-    -- Enhancement: click a worn item to raise it by one.
-    p.enhTitle = UI.Font(p, 12)
-    p.enhTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -322)
-    p.enhTitle:SetTextColor(1, 0.82, 0.4)
-    p.enhTitle:SetText(tr("장비 강화  |cffa0a0a0착용한 장비를 클릭 (+1마다 능력치 4%)|r",
-        "Enhance  |cffa0a0a0click a worn item (+4% stats per level)|r"))
-    p.enh = {}
-    for i, slot in ipairs(ns.EQUIP_SLOTS) do
-        local c = itemCell(p, 30)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -342)
-        c.slot = slot
-        local function tip(self)
-            if self.item then
-                itemTip(self, self.item, { tr("클릭: +", "Click: enhance to +") .. ((self.item.plus or 0) + 1)
-                    .. tr(" 강화 - ", " - ") .. ns.comma(Items.EnhanceCost(self.item)) .. tr(" 금화", " gold") })
-            else
-                UI.ShowTip(self, { { T(ns.SLOT_NAMES[self.slot]), 0.8, 0.8, 0.8 } })
-            end
-        end
-        c:SetScript("OnClick", function(self)
-            if not self.item then return end
-            if G:Enhance("equip", self.slot) then
-                refreshBags()
-                tip(self)
-            end
-        end)
-        c:SetScript("OnEnter", tip)
-        c:SetScript("OnLeave", UI.HideTip)
-        p.enh[i] = c
-    end
     -- Gambling: pay for an unidentified item of a chosen type.
     p.gamTitle = UI.Font(p, 12)
-    p.gamTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -386)
+    p.gamTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -288)
     p.gamTitle:SetTextColor(1, 0.82, 0.4)
     p.gamTitle:SetText(tr("도박  |cffa0a0a0종류를 골라 미확인 장비 구매|r", "Gamble  |cffa0a0a0buy an unidentified item of a type|r"))
     p.gam = {}
     for i = 1, 10 do
         local c = itemCell(p, 30)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -406)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -310)
         c:SetScript("OnClick", function(self)
             if self.base and G:Gamble(self.base) then refreshBags() end
         end)
@@ -1468,16 +1396,7 @@ local function buildVendor()
         self.buyTp.label:SetText(tr("차원문 두루마리 ", "Portal scroll ") .. G:ScrollPrice("tp") .. " G  (" .. (char.scrolls.tp or 0) .. ")")
         self.buyId.label:SetText(tr("감정 두루마리 ", "Identify scroll ") .. G:ScrollPrice("id") .. " G  (" .. (char.scrolls.id or 0) .. ")")
         self.sellAll.label:SetText(tr("잡템 판매 (", "Sell junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
-        local cost = G:RepairAllCost()
-        self.repair.label:SetText((cost > 0) and (tr("수리 ", "Repair ") .. ns.comma(cost) .. " G") or tr("수리", "Repair"))
-        for i, h in ipairs(ns.HIRELINGS) do
-            local on = (char.hire == h.id)
-            local dead = on and G:Merc() and G:Merc().dead
-            self.hire[i].label:SetText((dead and "|cffff6050" or on and "|cff66ff66" or "") .. T(h.name) .. ((on or dead) and "|r" or ""))
-        end
-        for i, slot in ipairs(ns.EQUIP_SLOTS) do
-            self.enh[i]:SetItem(char.equip[slot], nil, nil)
-        end
+        self.title:SetText(UI.TownsfolkTitle("npc_vendor", tr("상인", "Merchant")))
         local n = 0
         for _, id in ipairs(ns.BASE_LIST) do
             local b = ns.BASES[id]
@@ -1494,6 +1413,169 @@ local function buildVendor()
             end
         end
         for i = n + 1, #self.gam do self.gam[i].base = nil; self.gam[i]:Hide() end
+    end
+end
+
+
+-- The title of a townsman's window: their role and, in town, their name.
+function UI.TownsfolkTitle(kind, role)
+    local zone = G.zone
+    local act = zone and zone.isTown and ns.ACTS[zone.act or 1]
+    local name = act and act[ns.TOWNSFOLK[kind].name]
+    return name and (role .. "  |cffb0a080" .. T(name) .. "|r") or role
+end
+
+---------------------------------------------------------------------------
+-- The smith: repairs and enhancement.
+---------------------------------------------------------------------------
+local function buildSmith()
+    local p = makePanel("smith", 350, 236, tr("대장장이", "Smith"))
+    local function refreshBags()
+        p:Refresh()
+        if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+    end
+    p.repair = UI.Button(p, 322, 28, "", function()
+        G:RepairAll()
+        refreshBags()
+    end, tr("착용하거나 지닌 장비를 모두 수리합니다. 무형 장비는 수리할 수 없습니다.",
+        "Mends everything worn or carried. Ethereal gear cannot be mended."))
+    p.repair:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -40)
+    slab(p, 10, 80, 330, 146)
+    -- Enhancement: click a worn item to raise it by one. Under each, how worn it is.
+    p.enhTitle = UI.Font(p, 12)
+    p.enhTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -88)
+    p.enhTitle:SetTextColor(1, 0.82, 0.4)
+    p.enhTitle:SetText(tr("장비 강화  |cffa0a0a0착용한 장비를 클릭 (+1마다 능력치 4%)|r",
+        "Enhance  |cffa0a0a0click a worn item (+4% stats per level)|r"))
+    p.enh, p.dur = {}, {}
+    for i, slot in ipairs(ns.EQUIP_SLOTS) do
+        local c = itemCell(p, 30)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -110)
+        c.slot = slot
+        local function tip(self)
+            if self.item then
+                itemTip(self, self.item, { tr("클릭: +", "Click: enhance to +") .. ((self.item.plus or 0) + 1)
+                    .. tr(" 강화 - ", " - ") .. ns.comma(Items.EnhanceCost(self.item)) .. tr(" 금화", " gold") })
+            else
+                UI.ShowTip(self, { { T(ns.SLOT_NAMES[self.slot]), 0.8, 0.8, 0.8 } })
+            end
+        end
+        c:SetScript("OnClick", function(self)
+            if not self.item then return end
+            if G:Enhance("equip", self.slot) then
+                refreshBags()
+                tip(self)
+            end
+        end)
+        c:SetScript("OnEnter", tip)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.enh[i] = c
+        local d = UI.Font(p, 9)
+        d:SetPoint("TOP", c, "BOTTOM", 0, -2)
+        p.dur[i] = d
+    end
+    p.note = UI.Font(p, 11)
+    p.note:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -162)
+    p.note:SetWidth(318)
+    p.note:SetJustifyH("LEFT")
+    p.note:SetTextColor(0.62, 0.6, 0.55)
+    p.note:SetText(tr("숫자는 남은 내구도입니다. 다 닳은 장비는 효과가 없으니 빨갛게 되기 전에 고치세요. 활·화살통·장신구는 닳지 않습니다.",
+        "Numbers show durability left. Broken gear does nothing, so mend it before it turns red. Bows, quivers and jewellery never wear."))
+
+    function p:Refresh()
+        local char = G.char
+        self.title:SetText(UI.TownsfolkTitle("npc_smith", tr("대장장이", "Smith")))
+        local cost = G:RepairAllCost()
+        self.repair.label:SetText((cost > 0) and (tr("모두 수리  ", "Repair all  ") .. ns.comma(cost) .. tr(" 금화", " gold"))
+            or tr("고칠 것이 없습니다", "Nothing needs mending"))
+        for i, slot in ipairs(ns.EQUIP_SLOTS) do
+            local it = char.equip[slot]
+            self.enh[i]:SetItem(it, nil, nil)
+            local mx = it and Items.MaxDur(it)
+            if mx and mx > 0 then
+                local f = Items.Dur(it) / mx
+                self.dur[i]:SetText(floor(f * 100 + 0.5) .. "%")
+                if f <= 0 then self.dur[i]:SetTextColor(1, 0.25, 0.2)
+                elseif f < 0.25 then self.dur[i]:SetTextColor(1, 0.75, 0.2)
+                else self.dur[i]:SetTextColor(0.7, 0.7, 0.65) end
+            else
+                self.dur[i]:SetText("")
+            end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- The captain of hirelings: hire one of three, or bring a fallen one back.
+---------------------------------------------------------------------------
+local function buildCaptain()
+    local ROW = 78
+    local p = makePanel("captain", 350, 96 + #ns.HIRELINGS * ROW, tr("용병 대장", "Captain"))
+    p.intro = UI.Font(p, 11)
+    p.intro:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
+    p.intro:SetWidth(318)
+    p.intro:SetJustifyH("LEFT")
+    p.intro:SetTextColor(0.75, 0.72, 0.65)
+    p.intro:SetText(tr("용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 O 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.",
+        "A hireling fights at your side, gains levels and wears a weapon, helm and armor of its own (O). Hiring another sends the "
+        .. "current one away; what it wore comes back to the bags."))
+    p.rows = {}
+    for i, h in ipairs(ns.HIRELINGS) do
+        local y = 84 + (i - 1) * ROW
+        slab(p, 10, y, 330, ROW - 6)
+        local r = {}
+        r.icon = UI.Socket(p, 44)
+        r.icon:SetPoint("TOPLEFT", p, "TOPLEFT", 18, -(y + 9))
+        UI.SetIcon(r.icon.icon, h.icon)
+        r.icon:EnableMouse(false)
+        r.name = UI.Font(p, 13)
+        r.name:SetPoint("TOPLEFT", p, "TOPLEFT", 70, -(y + 8))
+        r.name:SetTextColor(1, 0.82, 0.4)
+        r.desc = UI.Font(p, 11)
+        r.desc:SetPoint("TOPLEFT", p, "TOPLEFT", 70, -(y + 26))
+        r.desc:SetWidth(156)
+        r.desc:SetJustifyH("LEFT")
+        r.desc:SetTextColor(0.8, 0.78, 0.72)
+        local arms = {}
+        for id in pairs(h.weapons) do arms[#arms + 1] = T(ns.BASES[id].name) end
+        table.sort(arms)
+        r.desc:SetText(T(h.desc) .. "\n|cff909090" .. tr("무기: ", "Arms: ") .. table.concat(arms, ", ") .. "|r")
+        r.btn = UI.Button(p, 104, 26, "", function()
+            local mc = G:Merc()
+            if G.char.hire == h.id and mc and mc.dead then G:ReviveMerc() else G:Hire(h.id) end
+            p:Refresh()
+            if UI.panels.merc:IsShown() then UI.panels.merc:Refresh() end
+            if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+        end)
+        r.btn:SetPoint("TOPRIGHT", p, "TOPLEFT", 332, -(y + 18))
+        r.state = UI.Font(p, 10)
+        r.state:SetPoint("TOP", r.btn, "BOTTOM", 0, -3)
+        r.id = h.id
+        p.rows[i] = r
+    end
+
+    function p:Refresh()
+        local char = G.char
+        self.title:SetText(UI.TownsfolkTitle("npc_captain", tr("용병 대장", "Captain")))
+        local mc = G:Merc()
+        for i, h in ipairs(ns.HIRELINGS) do
+            local r = self.rows[i]
+            r.name:SetText(T(h.name))
+            local on = char.hire == h.id
+            if on and mc and mc.dead then
+                r.btn.label:SetText(tr("되살리기 ", "Revive ") .. ns.comma(G:ReviveCost()) .. " G")
+                r.state:SetText(tr("쓰러짐", "Fallen")); r.state:SetTextColor(1, 0.45, 0.35)
+                UI.SetDisabled(r.btn, false)
+            elseif on then
+                r.btn.label:SetText(tr("고용 중", "In your pay"))
+                r.state:SetText(tr("레벨 ", "Level ") .. (mc and mc.level or 1)); r.state:SetTextColor(0.4, 1, 0.4)
+                UI.SetDisabled(r.btn, true)
+            else
+                r.btn.label:SetText(tr("고용 ", "Hire ") .. ns.comma(G:HireCost()) .. " G")
+                r.state:SetText("")
+                UI.SetDisabled(r.btn, false)
+            end
+        end
     end
 end
 
@@ -2432,15 +2514,16 @@ local function buildHelp()
         .. "|cffffd060끝없는 파밍|r\n"
         .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다. "
         .. "심연의 고유·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
-        .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n"
+        .. "마을에는 역할이 나뉜 주민들이 있습니다. |cffffd060상인|r은 장비·물약·두루마리를 사고팔고 |cffffd060도박|r을 받아 주며, "
+        .. "|cffffd060대장장이|r는 수리와 |cffffd060강화|r를, |cffffd060용병 대장|r은 고용과 되살리기를 맡습니다. 보관함은 모든 영웅이 함께 씁니다.\n"
         .. "|cffffd060도가니|r(U)는 어디서나 열 수 있습니다. |cffffd060각인석|r을 소켓에 끼우고, 장비와 각인석을 넣어 응축·재련·벼림·분해 같은 "
         .. "조합을 합니다. 일반 장비의 소켓을 정해진 순서로 채우면 |cffffd060각인|r이 새겨지며, 각인 목록은 도가니의 도감에 있습니다. "
         .. "사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
-        .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다. 용병은 레벨이 오르고 장비를 따로 입히며(O), 쓰러지면 상인이 되살립니다.\n\n"
+        .. "용병 대장에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다. 용병은 레벨이 오르고 장비를 따로 입히며(O), 쓰러지면 용병 대장이 되살립니다.\n\n"
         .. "|cffffd060아이템|r\n"
         .. "등급은 |cff9d9d9d저급|r, 일반, 고급, |cff6969ff마법|r, |cffffff64희귀|r, |cff00ff00세트|r, |cffc7b377고유|r, |cffffa800제작|r(도가니)입니다. "
         .. "장비마다 일반·특급·정예 세 가지 품질이 있고, 강한 몬스터도 낡은 일반 품질을 떨어뜨립니다. "
-        .. "무기와 방어구는 쓸수록 |cffffd040내구도|r가 닳고, 다 닳으면 효과가 없어지니 상인에게 수리를 맡기세요(활·화살통·장신구는 닳지 않습니다). "
+        .. "무기와 방어구는 쓸수록 |cffffd040내구도|r가 닳고, 다 닳으면 효과가 없어지니 대장장이에게 수리를 맡기세요(활·화살통·장신구는 닳지 않습니다). "
         .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 내구도가 절반이고 수리할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
         .. "무거운 장비는 힘을, 단검과 활은 민첩을 요구하며, 모자라면 입을 수 없습니다(빨갛게 보입니다). "
         .. "|cff6969ff부적|r은 입지 않고 가방에 지니고만 있으면 효과가 있습니다. "
@@ -2459,15 +2542,16 @@ local function buildHelp()
         .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels "
         .. "and better finds. Uniques and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
         .. "becomes |cffc0a0ffAscension ranks|r.\n"
-        .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n"
+        .. "Each townsman has a trade: the |cffffd060merchant|r buys and sells gear, potions and scrolls and takes |cffffd060gambles|r, "
+        .. "the |cffffd060smith|r repairs and |cffffd060enhances|r, and the |cffffd060captain|r hires and revives hirelings. The stash is shared by all heroes.\n"
         .. "The |cffffd060crucible|r (U) opens anywhere. Set |cffffd060inscription stones|r into sockets there, and put items and stones in to fuse, "
         .. "reforge, forge or salvage them. Filling a plain item's sockets in the right order makes an |cffffd060inscription|r; its book lists them all. "
         .. "|cffffd060Shrines|r in the wilds bless you for a while. "
-        .. "A |cffffd060hireling|r from the merchant fights at your side; it gains levels, wears gear of its own (O) and, if it falls, the merchant brings it back.\n\n"
+        .. "A |cffffd060hireling|r from the captain fights at your side; it gains levels, wears gear of its own (O) and, if it falls, the captain brings it back.\n\n"
         .. "|cffffd060Items|r\n"
         .. "Rarities: |cff9d9d9dlow quality|r, normal, superior, |cff6969ffmagic|r, |cffffff64rare|r, |cff00ff00set|r, |cffc7b377unique|r and "
         .. "|cffffa800crafted|r (the crucible). Every kind of gear has a normal, exceptional and elite make, and strong monsters still drop old "
-        .. "normal makes. Weapons and armor wear with use and do nothing once broken: have them |cffffd040repaired|r at the merchant (bows, quivers "
+        .. "normal makes. Weapons and armor wear with use and do nothing once broken: have them |cffffd040repaired|r by the smith (bows, quivers "
         .. "and jewellery never wear). |cff9d9d9dEthereal|r gear has half again the base damage or armor but half the durability, and cannot be "
         .. "repaired. Heavy gear asks for might, daggers and bows for agility; without enough it cannot be worn (it shows red). "
         .. "|cff6969ffCharms|r are not worn: they work while carried in the bags. Rings and amulets are always "
@@ -2701,15 +2785,22 @@ function UI:HideTitle()
 end
 
 function UI:CreatePanels()
-    buildChar(); buildInv(); buildMerc(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildForge(); buildVault()
+    buildChar(); buildInv(); buildMerc(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildSmith(); buildCaptain(); buildForge(); buildVault()
     buildWaygate(); buildAuto(); buildStart(); buildHelp(); buildCredits(); buildTitle()
     G.onStory = function(title, pages) UI:ShowStory(title, pages) end
-    G.onService = function(kind)
+    G.onService = function(kind, o)
+        -- The townsfolk greet whoever comes to them with a line of small talk.
+        if o and ns.TOWNSFOLK[kind] and kind ~= "npc_quest" then UI:Say(o) end
         if kind == "npc_quest" then
             UI:ShowPanel("talk")
         elseif kind == "npc_vendor" then
             UI:ShowPanel("vendor")
             UI:ShowPanel("inv")
+        elseif kind == "npc_smith" then
+            UI:ShowPanel("smith")
+            UI:ShowPanel("inv")
+        elseif kind == "npc_captain" then
+            UI:ShowPanel("captain")
         elseif kind == "waygate" then
             UI:ShowPanel("waygate")
         elseif kind == "stash" then

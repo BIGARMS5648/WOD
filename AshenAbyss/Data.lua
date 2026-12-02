@@ -1102,11 +1102,22 @@ local function Q(id, qtype, zone, ko, en, dko, den, reward, extra)
     return q
 end
 
+-- The townsfolk, by role: the quest giver, the merchant (goods, potions, scrolls, gambling), the smith
+-- (repairs and enhancement) and the captain (hirelings). Object kind -> the act field naming them and
+-- the key of their look and lines in ns.STORY.
+ns.TOWNSFOLK = {
+    npc_quest = { name = "questNpc", key = "quest" },
+    npc_vendor = { name = "vendorNpc", key = "vendor" },
+    npc_smith = { name = "smithNpc", key = "smith" },
+    npc_captain = { name = "captainNpc", key = "captain" },
+}
+
 ns.ACTS = {
     {
         name = { "제1막: 소금 해안", "Act I: The Salt Coast" },
         town = { name = { "조류항", "Tidehaven" }, tiles = "town_coast" },
         questNpc = { "등대지기 마렌", "Keeper Maren" }, vendorNpc = { "행상 토빈", "Tobin the Chandler" },
+        smithNpc = { "닻장이 브람", "Bram the Anchorsmith" }, captainNpc = { "부두 경비대장 세라", "Harbour Captain Sera" },
         zones = {
             Z("a1z1", "난파선 해변", "Wreck Shore", "field", "shore", { "drowned", "crab", "reaver" }),
             Z("a1z2", "소금 습지", "Salt Marsh", "field", "marsh", { "drowned", "crab", "hexer", "husk" }, { pits = 2 }),
@@ -1140,6 +1151,7 @@ ns.ACTS = {
         name = { "제2막: 서리 고원", "Act II: The Rime Highlands" },
         town = { name = { "화롯골", "Hearthhollow" }, tiles = "town_snow" },
         questNpc = { "장로 이바르", "Elder Ivar" }, vendorNpc = { "모피상 헬가", "Helga the Furrier" },
+        smithNpc = { "도끼장이 울프", "Ulf Axewright" }, captainNpc = { "사냥대장 브린", "Huntmaster Bryn" },
         zones = {
             Z("a2z1", "눈보라 고개", "Whiteout Pass", "field", "snow", { "wolf", "wight", "hunter" }),
             Z("a2z2", "얼어붙은 호수", "The Frozen Mere", "field", "ice", { "wolf", "hunter", "caller", "wight" }, { pits = 2 }),
@@ -1172,6 +1184,7 @@ ns.ACTS = {
         name = { "제3막: 균사 지하", "Act III: The Mycelium Deep" },
         town = { name = { "포자 장터", "Sporemarket" }, tiles = "town_moss" },
         questNpc = { "약초꾼 넬", "Nell the Herbalist" }, vendorNpc = { "두꺼비 상인 구름", "Gurm the Toadmonger" },
+        smithNpc = { "뿌리 대장장이 모르", "Mor the Rootsmith" }, captainNpc = { "포자 용병단장 루카", "Luka of the Spore Company" },
         zones = {
             Z("a3z1", "버섯 숲", "Toadstool Wood", "field", "fungal", { "shambler", "grub", "spitter" }),
             Z("a3z2", "늪지 균사밭", "Mirefungus Fen", "field", "fen", { "shambler", "grub", "burstcap", "spitter" }, { pits = 2 }),
@@ -1203,7 +1216,8 @@ ns.ACTS = {
     {
         name = { "제4막: 꺼진 태양", "Act IV: The Dead Sun" },
         town = { name = { "마지막 등불", "Last Lantern" }, tiles = "town_ash" },
-        questNpc = { "등불지기 오렌", "Lampwright Oren" }, vendorNpc = { "잿빛 대장장이 카라", "Kara Ashforge" },
+        questNpc = { "등불지기 오렌", "Lampwright Oren" }, vendorNpc = { "보급관 테스", "Quartermaster Tess" },
+        smithNpc = { "잿빛 대장장이 카라", "Kara Ashforge" }, captainNpc = { "백인대장 하겐", "Centurion Hagen" },
         zones = {
             Z("a4z1", "재의 평원", "Cinder Flats", "field", "cinder", { "legion", "cinderbat", "voidarcher" }),
             Z("a4z2", "불탄 숲", "The Charred Wood", "field", "charred", { "cinderbat", "voidarcher", "voidhound" }),
@@ -1236,6 +1250,7 @@ ns.ACTS = {
         name = { "제5막: 별 없는 봉우리", "Act V: The Starless Peak" },
         town = { name = { "별지기 야영지", "Stargazer Camp" }, tiles = "town_peak" },
         questNpc = { "별지기 일사", "Ilsa the Stargazer" }, vendorNpc = { "떠돌이 장인 도란", "Doran the Tinker" },
+        smithNpc = { "별쇠 대장장이 베일", "Vail Starsteel" }, captainNpc = { "봉우리 파수꾼 요른", "Jorn the Peakwarden" },
         zones = {
             Z("a5z1", "별 없는 비탈", "The Starless Slope", "field", "slope", { "starwraith", "swarmling", "marksman" }),
             Z("a5z2", "얼어붙은 폭포", "The Frozen Falls", "field", "falls", { "swarmling", "marksman", "gloomcharger" }, { pits = 2 }),

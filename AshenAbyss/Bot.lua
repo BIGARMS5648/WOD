@@ -542,32 +542,20 @@ function Bot:UseStones()
     self:TryInscribe()
 end
 
-function Bot:SpendGold()
+-- Gambling at the merchant with what spare gold allows.
+function Bot:Gamble()
     local char, o = G.char, self.opts
-    if o.equip then self:UseStones() end
-    -- A sword for hire once it can be afforded: an archer behind those who fight up close, a
-    -- shieldbearer in front of those who do not.
-    if o.enhance and not char.hire and char.gold >= G:HireCost() * 1.5 then
-        G:Hire(CLASSES[char.class].melee and "archer" or "guard")
+    if not o.gamble then return end
+    local n = 0
+    while n < 8 and #char.inv < ns.INV_SIZE - 4 do
+        local base = self:GambleBase()
+        if Items.GamblePrice(base, G:ShopLevel()) > self:SpareGold() * 0.2 then break end
+        if not G:Gamble(base) then break end
+        n = n + 1
     end
-    if o.enhance then
-        for _ = 1, 80 do
-            local slot = self:BestEnhance(self:SpareGold() * 0.6)
-            if not slot or not G:Enhance("equip", slot) then break end
-        end
-    end
-    if o.gamble then
-        local n = 0
-        while n < 8 and #char.inv < ns.INV_SIZE - 4 do
-            local base = self:GambleBase()
-            if Items.GamblePrice(base, G:ShopLevel()) > self:SpareGold() * 0.2 then break end
-            if not G:Gamble(base) then break end
-            n = n + 1
-        end
-        if n > 0 then
-            if o.equip then self:EquipUpgrades() end
-            if o.sell then self:SellJunk() end
-        end
+    if n > 0 then
+        if o.equip then self:EquipUpgrades() end
+        if o.sell then self:SellJunk() end
     end
 end
 
@@ -781,27 +769,19 @@ function Bot:Town()
         end
     end
 
-    -- 3. Vendor: sell junk, restock potions, buy clear upgrades, spend spare gold.
+    -- 3. The merchant: sell junk, restock potions and scrolls, buy clear upgrades, gamble spare gold.
     local price = G:PotionPrice()
     local wantLife = o.potion and char.potions.life < o.stock and char.gold >= price
     local wantMana = o.potion and char.potions.mana < floor(o.stock / 2) and char.gold >= price * 3
     local wantScroll = o.potion and (char.scrolls.tp or 0) < 5 and char.gold >= G:ScrollPrice("tp") * 4
-    local wantSpend = (o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil)
-        or (o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2)
-    local wantRepair = o.equip and G:RepairAllCost() > 0 and char.gold >= G:RepairAllCost()
-    local mc = G:Merc()
-    local wantRevive = o.enhance and mc and mc.dead and char.gold >= G:ReviveCost()
-    if not self.shopped and (junk > 0 or wantLife or wantMana or wantScroll or wantSpend or wantRepair or wantRevive) then
+    local wantGamble = o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2
+    if not self.shopped and (junk > 0 or wantLife or wantMana or wantScroll or wantGamble) then
         local npc = G:FindObject("npc_vendor")
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
             if o.equip then self:EquipUpgrades() end
-            -- A fallen hireling first, then its gear, before anything is sold.
-            if o.enhance and mc and mc.dead then G:ReviveMerc() end
             if o.equip then self:MercGear() end
             if o.sell then self:SellJunk() end
-            -- Mend what is worn first: gear that breaks in the field does nothing.
-            if o.equip then G:RepairAll() end
             if o.potion then
                 G:BuyPotion("life", o.stock - char.potions.life)
                 G:BuyPotion("mana", floor(o.stock / 2) - char.potions.mana)
@@ -817,7 +797,8 @@ function Bot:Town()
                     end
                 end
             end
-            self:SpendGold()
+            if o.equip then self:UseStones() end
+            self:Gamble()
             self.shopped = true
             self.invSig = nil
             self.bagsStuck = #char.inv >= ns.INV_SIZE - 1
@@ -825,13 +806,50 @@ function Bot:Town()
         return
     end
 
-    -- 4. Leave town.
+    -- 4. The captain: bring a fallen hireling back, or hire one once it can be afforded (an archer
+    -- behind those who fight up close, a shieldbearer in front of those who do not).
+    local mc = G:Merc()
+    local wantRevive = o.enhance and mc and mc.dead and char.gold >= G:ReviveCost()
+    local wantHire = o.enhance and not char.hire and char.gold >= G:HireCost() * 1.5
+    if not self.hired and (wantRevive or wantHire) then
+        local npc = G:FindObject("npc_captain")
+        self.status = ns.tr("마을: 용병 대장", "Town: the captain")
+        if self:Reach(npc, "captain") then
+            if wantRevive then G:ReviveMerc() else G:Hire(CLASSES[char.class].melee and "archer" or "guard") end
+            if o.equip then self:MercGear() end
+            self.hired = true
+            self.invSig = nil
+        end
+        return
+    end
+
+    -- 5. The smith: mend what is worn (gear that breaks in the field does nothing), then put spare
+    -- gold into enhancement.
+    local wantRepair = o.equip and G:RepairAllCost() > 0 and char.gold >= G:RepairAllCost()
+    local wantEnhance = o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil
+    if not self.smithed and (wantRepair or wantEnhance) then
+        local npc = G:FindObject("npc_smith")
+        self.status = ns.tr("마을: 대장장이", "Town: the smith")
+        if self:Reach(npc, "smith") then
+            if o.equip then G:RepairAll() end
+            if o.enhance then
+                for _ = 1, 80 do
+                    local slot = self:BestEnhance(self:SpareGold() * 0.6)
+                    if not slot or not G:Enhance("equip", slot) then break end
+                end
+            end
+            self.smithed = true
+        end
+        return
+    end
+
+    -- 6. Leave town.
     if G.away and self.resume then
         local portal = G:FindObject("portal")
         self.status = ns.tr("마을: 사냥터로 복귀", "Town: returning to the field")
         if portal and self:Reach(portal, "portal") then
             self.resume = false
-            self.shopped, self.stashed = false, false
+            self.shopped, self.smithed, self.hired, self.stashed = false, false, false, false
             G:Interact(portal)
         end
         return
@@ -841,7 +859,7 @@ function Bot:Town()
     local gate = G:FindObject("waygate")
     self.status = ns.tr("마을: 차원문으로 이동", "Town: heading to the Waygate")
     if self:Reach(gate, "waygate") then
-        self.shopped, self.stashed = false, false
+        self.shopped, self.smithed, self.hired, self.stashed = false, false, false, false
         self.resume = false
         if G:WaygateTravel(dest) and type(dest) == "string" then self.lastZone = dest end
         self.exploreGoal, self.target = nil, nil
@@ -1202,7 +1220,7 @@ function Bot:Recall(resume)
     if p.act and p.act.recall then return end
     if not p.act then
         self.resume = resume
-        self.shopped = false
+        self.shopped, self.smithed, self.hired = false, false, false
         G:CastRecall()
     end
 end
@@ -1367,6 +1385,7 @@ function Bot:Think()
         self.status = ns.tr("부활 대기", "Waiting to respawn")
         if G.time - (p.deathT or 0) > 2.5 then
             self.resume, self.shopped, self.stashed, self.target, self.exploreGoal = false, false, false, nil, nil
+            self.smithed, self.hired = false, false
             self.deathZone = G.zone.id
             self:NoteDeath()
             G:Respawn()

@@ -864,6 +864,9 @@ local function buildTown(act, rng)
     m.objects = {
         { kind = "npc_quest", x = 8.5, y = 14.5, name = act.questNpc, sprite = "npc_quest" },
         { kind = "npc_vendor", x = 16.5, y = 6.5, name = act.vendorNpc, sprite = "npc_vendor" },
+        -- the smith at the anvil, the captain of hirelings by the fire
+        { kind = "npc_smith", x = 19.5, y = 9.5, name = act.smithNpc, sprite = "npc_vendor" },
+        { kind = "npc_captain", x = 17.5, y = 13.5, name = act.captainNpc, sprite = "npc_vendor" },
         { kind = "waygate", x = 10.0, y = 8.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
         -- The road out of camp: walked off, not stepped through.
         { kind = "exit", style = "edge", x = 24.5, y = 22.5, to = act.zones[1].id, name = act.zones[1].name,

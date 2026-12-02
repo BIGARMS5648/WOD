@@ -151,15 +151,15 @@ tipOver(8, "ethereal")
 tipOver(2, "set")
 tipOver(#char.inv, "charm")
 
--- A broken item's tooltip, then the merchant with the repair button.
+-- A broken item's tooltip, then the smith with the repair button.
 char.inv[1].dur = 0
 tipOver(1, "broken")
 UI:CloseAllPanels()
 G:EnterTown(1)
-for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x + 1, o.y end end
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_smith" then G.player.x, G.player.y = o.x + 1, o.y end end
 char.gold = 250000
 UI.camZone = nil
-UI:ShowPanel("vendor")
+UI:ShowPanel("smith")
 for _ = 1, 20 do M.step(1 / 60) end
 M.dump(out .. "_vendor.json")
 print("wrote " .. out .. "_*.json")

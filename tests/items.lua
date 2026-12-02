@@ -100,8 +100,10 @@ assert(Items.Name(unid) ~= Items.MakeName(unid), "a rare has its own name once i
 G:Equip(1)
 assert(char.equip.helm == unid, "and can then be worn")
 
--- Durability: wear, a broken item stops counting, the merchant mends it; ethereal gear he cannot.
+-- Durability: wear, a broken item stops counting, the smith mends it; ethereal gear he cannot.
 for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x, o.y end end
+assert(G:RepairAllCost() >= 0 and not G:Enhance("equip", "helm"), "the merchant neither mends nor enhances")
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_smith" then G.player.x, G.player.y = o.x, o.y end end
 char.gold = 10 ^ 7
 local helm = char.equip.helm
 G:Recalc()
@@ -114,7 +116,7 @@ G:Wear("helm")
 assert(Items.Broken(helm) and G.player.st.armor < armor, "a broken helm gives no armor")
 assert(Items.RepairCost(helm) > 0 and G:RepairAllCost() >= Items.RepairCost(helm), "mending costs gold")
 local gold = char.gold
-assert(G:RepairAll() > 0 and char.gold < gold and not Items.Broken(helm), "the merchant mends it")
+assert(G:RepairAll() > 0 and char.gold < gold and not Items.Broken(helm), "the smith mends it")
 assert(G.player.st.armor == armor, "and it counts again")
 helm.eth, helm.dur = true, 0
 assert(Items.RepairCost(helm) == 0 and G:RepairAll() == 0 and Items.Broken(helm), "ethereal gear cannot be mended")
@@ -237,11 +239,13 @@ assert(host.stones and host.stones[1][1] == "jewel" and (Items.Stats(host)[key] 
 assert(Items.FreeSockets(host) == 0 and not Items.Inscription(host), "it fills the socket")
 char.inv = { Items.Generate(rng, 50, { base = "jewel" }) }
 assert(not G:Equip(1) and G:PowerWith(char.inv[1]) == 0, "a jewel is never worn")
--- The hireling: hired at the merchant, dressed from the bags, struck down and brought back.
+-- The hireling: hired from the captain, dressed from the bags, struck down and brought back.
 G:EnterTown(1)
 for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x, o.y end end
 char.gold = 10 ^ 7
 char.inv = {}
+assert(not G:Hire("guard"), "the merchant hires nobody out")
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_captain" then G.player.x, G.player.y = o.x, o.y end end
 assert(G:Hire("guard") and G:Merc() and G:MercAlly(), "a guard is hired and stands by")
 local mc = G:Merc()
 mc.level = 30
@@ -260,7 +264,7 @@ G:HitMerc(nil, { phys = 10, level = 1 })
 assert(mc.life <= life, "blows take its life")
 G:HitMerc(nil, { phys = 1e9, level = 1 })
 assert(mc.dead and not G:MercAlly(), "it can fall")
-assert(G:ReviveMerc() and not mc.dead and G:MercAlly(), "the merchant brings it back")
+assert(G:ReviveMerc() and not mc.dead and G:MercAlly(), "the captain brings it back")
 local lv = mc.level
 mc.level, mc.xp = 5, 0
 char.level = 60
@@ -315,4 +319,23 @@ sch.scrolls.id = 1
 assert(G:ReadIdentify(#sch.inv) and not unid.unid and sch.scrolls.id == 0, "an identify scroll reveals the item")
 unid.unid = true
 assert(not G:ReadIdentify(#sch.inv) and unid.unid, "none left: still unknown")
+-- The townsfolk: every town has its four, each standing on open ground, each with a name and lines.
+for act = 1, #ns.ACTS do
+    G:EnterTown(act)
+    local seen = {}
+    for _, o in ipairs(G.zone.objects) do
+        local info = ns.TOWNSFOLK[o.kind]
+        if info then
+            seen[o.kind] = true
+            assert(o.name and o.name[1] ~= "", "act " .. act .. ": " .. o.kind .. " has a name")
+            assert(G.zone.map:canFit(o.x, o.y, 0.25), "act " .. act .. ": " .. o.kind .. " stands on open ground")
+            local key = ns.STORY.acts[act][info.key]
+            assert(key and (ns.STORY.gossip[key] or info.key == "quest"), "act " .. act .. ": " .. o.kind .. " has small talk")
+            local path = G.zone.map:findPath(G.zone.map.spawn.x, G.zone.map.spawn.y, o.x + 1, o.y)
+                or G.zone.map:findPath(G.zone.map.spawn.x, G.zone.map.spawn.y, o.x, o.y + 1)
+            assert(path, "act " .. act .. ": " .. o.kind .. " can be walked to")
+        end
+    end
+    for kind in pairs(ns.TOWNSFOLK) do assert(seen[kind], "act " .. act .. " lacks " .. kind) end
+end
 print("item rules ok")

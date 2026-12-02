@@ -187,17 +187,37 @@ frames(12)
 shot("05_vendor")
 UI.panels.inv.cells[1]:Click("LeftButton")
 UI.panels.vendor.sellAll:Click()
--- Enhancement and gambling at the merchant.
+-- Gambling at the merchant.
 G.char.gold = 50000
-local worn = G.char.equip.weapon
-UI.panels.vendor.enh[1]:GetScript("OnEnter")(UI.panels.vendor.enh[1])
-UI.panels.vendor.enh[1]:Click()
-assert(worn.plus == 1, "clicking a worn item at the merchant should enhance it")
 local before = #G.char.inv
 UI.panels.vendor.gam[1]:GetScript("OnEnter")(UI.panels.vendor.gam[1])
 UI.panels.vendor.gam[1]:Click()
 assert(#G.char.inv == before + 1, "gambling should add an item to the bags")
 frames(6)
+-- The smith: enhancement and repairs. He greets the hero with a line of small talk.
+walkTo("npc_smith")
+local sp = UI.panels.smith
+assert(sp:IsShown() and UI.panels.inv:IsShown() and not UI.panels.vendor:IsShown(), "the smith's window replaces the merchant's")
+assert(G:FindObject("npc_smith").speech, "the smith says something when spoken to")
+local worn = G.char.equip.weapon
+worn.dur = 1
+sp:Refresh()
+sp.enh[1]:GetScript("OnEnter")(sp.enh[1])
+sp.enh[1]:Click()
+assert(worn.plus == 1, "clicking a worn item at the smith should enhance it")
+sp.repair:Click()
+assert(ns.Items.Dur(worn) == ns.Items.MaxDur(worn), "the smith mends worn gear")
+worn.dur = 3
+sp:Refresh()
+frames(12)
+shot("05c_smith")
+worn.dur = nil
+-- The captain of hirelings.
+walkTo("npc_captain")
+local cp = UI.panels.captain
+assert(cp:IsShown(), "the captain's window should open")
+frames(12)
+shot("05d_captain")
 -- The shared stash.
 walkTo("stash")
 assert(UI.panels.vault:IsShown() and UI.panels.inv:IsShown(), "stash and bags should open")
@@ -384,17 +404,17 @@ do
     UI:CloseAllPanels()
     G:EnterTown(1)
     frames(5)
-    walkTo("npc_vendor")
-    local vp = UI.panels.vendor
-    assert(vp:IsShown(), "the merchant should open")
+    walkTo("npc_captain")
+    local vp = UI.panels.captain
+    assert(vp:IsShown(), "the captain should open")
     -- A sword for hire.
     char.gold = 10000000
-    vp.hire[1]:GetScript("OnEnter")(vp.hire[1])
-    vp.hire[1]:Click()
+    vp.rows[1].btn:GetScript("OnEnter")(vp.rows[1].btn)
+    vp.rows[1].btn:Click()
     local hired = 0
     for _, a in ipairs(G.allies) do if a.hire then hired = hired + 1 end end
     assert(char.hire == "archer" and hired == 1, "hiring should put one hireling at the hero's side")
-    vp.hire[2]:Click()
+    vp.rows[2].btn:Click()
     hired = 0
     for _, a in ipairs(G.allies) do if a.hire then hired = hired + 1 end end
     assert(char.hire == "guard" and hired == 1, "hiring another replaces the first")
