@@ -407,6 +407,49 @@ do
     print("  stones: transmuted, socketed, inscribed " .. ns.Items.Name(plain))
 end
 
+-- The map: in the corner, laid over the whole view with the ways out named, or off.
+do
+    UI:CloseAllPanels()
+    G:EnterZone("a1z2", nil)
+    G.zone.map:revealAll()
+    AshenAbyssDB.mapMode = 1
+    frames(40)
+    assert(UI.overlay.mini:IsShown() and UI.overlay.mini:GetWidth() < 200, "the map should start in the corner")
+    UI:CycleMap()
+    frames(40)
+    assert(UI:MapMode() == 2 and UI.overlay.mini:GetWidth() > 400, "the second state lays the map over the view")
+    shot("16_map")
+    UI:CycleMap()
+    frames(5)
+    assert(UI:MapMode() == 0 and not UI.overlay.mini:IsShown(), "the third state hides the map")
+    UI:CycleMap()
+    frames(5)
+    assert(UI:MapMode() == 1, "and then it is back in the corner")
+end
+
+-- Shrines and barrels in the wilds.
+do
+    UI:CloseAllPanels()
+    Bot:SetEnabled(false)
+    G:EnterZone("a1z3", nil)
+    G.zone.monsters, G.zone.alive = {}, 0
+    G.zone.map:revealAll()
+    local shrine = G:FindObject("shrine")
+    local urn = G:FindObject("urn")
+    assert(shrine and urn, "a zone should hold a shrine and some barrels")
+    G.player.x, G.player.y = shrine.x + 1.2, shrine.y + 1.2
+    UI.camZone = nil
+    frames(20)
+    shot("17_shrine")
+    assert(G:Interact(shrine) and shrine.used, "a shrine should be usable once")
+    local sh = ns.SHRINE_BY_ID[shrine.shrine]
+    assert(sh.refill or G.player.buffs["shrine_" .. sh.id], "a shrine's blessing should be on the hero")
+    assert(not G:Interact(shrine), "and only once")
+    G.player.x, G.player.y = urn.x + 0.8, urn.y + 0.8
+    assert(G:Interact(urn) and urn.used, "a barrel should break")
+    frames(10)
+end
+
 -- Sounds were asked for along the way, each an existing file, of several different kinds.
 do
     local kinds = {}

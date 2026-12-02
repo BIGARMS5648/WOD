@@ -534,6 +534,39 @@ function G:Interact(o)
                 class = self.char.class, mf = p.st.mf + self:Diff().mf, bonus = 2, tier = self:Tier() }) })
         end
         self:SpawnDrop(o.x, o.y, { gold = floor((8 + self.zone.level * 5) * rng:range(0.7, 1.5)) })
+    elseif o.kind == "shrine" then
+        o.used = true
+        local sh = ns.SHRINE_BY_ID[o.shrine]
+        if sh.refill then
+            p.life, p.mana = p.st.maxLife, p.st.maxMana
+        else
+            -- One blessing at a time: a new shrine replaces the last.
+            for id in pairs(p.buffs) do
+                if type(id) == "string" and id:sub(1, 7) == "shrine_" then p.buffs[id] = nil end
+            end
+            p.buffs["shrine_" .. sh.id] = { untilT = self.time + sh.dur, mods = sh.mods, xp = sh.xp }
+            self:Recalc()
+        end
+        self:Log(T(sh.name) .. ": " .. T(sh.text), sh.color[1], sh.color[2], sh.color[3])
+        self:Sound("buff")
+        self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, lift = 0.6, size = 4, color = sh.color })
+        self:Fx({ type = "shock", x = o.x, y = o.y, size = 6, color = sh.color })
+        self.dirty.hud = true
+    elseif o.kind == "urn" then
+        o.used = true
+        self:Sound("hit")
+        self:Fx({ type = "burst", key = "hit", x = o.x, y = o.y, lift = 0.4, size = 1.8 })
+        local roll = rng:next()
+        if roll < 0.5 then
+            self:SpawnDrop(o.x, o.y, { gold = max(1, floor((2 + self.zone.level * 1.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100))) })
+        elseif roll < 0.62 then
+            self:SpawnDrop(o.x, o.y, { potion = rng:chance(0.6) and "life" or "mana" })
+        elseif roll < 0.7 then
+            self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, {
+                class = self.char.class, mf = p.st.mf + self:Diff().mf, tier = self:Tier() }) })
+        elseif roll < 0.715 then
+            self:SpawnDrop(o.x, o.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 1 } })
+        end
     elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "waygate" or o.kind == "stash" then
         if self.onService then self.onService(o.kind, o) end
     end
@@ -1233,6 +1266,8 @@ function G:KillMonster(m, pkt)
     if m.parent then m.parent.kids = max(0, (m.parent.kids or 1) - 1) end
     if not m.noReward then
         local xp = m.xp * self:Diff().xp
+        local insight = p.buffs.shrine_insight
+        if insight then xp = xp * (1 + insight.xp) end
         local over = char.level - m.level - 5
         if over > 0 then xp = xp * max(0.1, 1 - over * 0.15) end
         self:GainXp(xp)

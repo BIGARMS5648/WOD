@@ -1780,7 +1780,7 @@ end
 -- Help
 ---------------------------------------------------------------------------
 local function buildHelp()
-    local p = makePanel("help", 600, 520, tr("도움말", "Help"))
+    local p = makePanel("help", 600, 560, tr("도움말", "Help"))
     slab(p, 10, 34, 580, 212)
     -- Controls: key caps with what they do.
     local function row(x, y, keys, text)
@@ -1808,11 +1808,11 @@ local function buildHelp()
     row(R, 70, { "k_i" }, tr("가방과 장비", "Bags and gear"))
     row(R, 98, { "k_k" }, tr("기술", "Skill trees"))
     row(R, 126, { "k_j" }, tr("퀘스트", "Quests"))
-    row(R, 154, { "k_m" }, tr("지도", "Map"))
+    row(R, 154, { "k_m", "k_tab" }, tr("지도: 구석 / 전체 / 끄기", "Map: corner / full / off"))
     row(R, 182, { "k_f" }, tr("자동사냥", "Auto-play"))
     row(R, 210, { "k_alt" }, tr("모든 아이템 이름 표시", "Show all item names"))
 
-    slab(p, 10, 252, 580, 258)
+    slab(p, 10, 252, 580, 298)
     p.text = UI.Font(p, 12, "OVERLAY", "")
     p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 20, -260)
     p.text:SetWidth(560)
@@ -1827,7 +1827,9 @@ local function buildHelp()
         .. "|cffffd060끝없는 파밍|r\n"
         .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다. "
         .. "심연의 전설·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
-        .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n\n"
+        .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n"
+        .. "|cffffd060각인석|r은 상인 창에서 장비 소켓에 끼우고, 같은 것 3개를 윗등급으로 합칩니다. 일반 장비의 소켓을 "
+        .. "정해진 순서로 채우면 |cffffd060각인|r이 새겨집니다. 사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
         .. "직접 클릭하면 4초 동안 양보합니다. 세부 항목은 위쪽 메뉴의 스패너 버튼에서 고릅니다.",
@@ -1840,7 +1842,9 @@ local function buildHelp()
         .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels "
         .. "and better finds. Legendaries and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
         .. "becomes |cffc0a0ffAscension ranks|r.\n"
-        .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n\n"
+        .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n"
+        .. "|cffffd060Inscription stones|r are set into sockets at the merchant, and three of a kind merge into the next rank. "
+        .. "Filling a plain item's sockets in the right order makes an |cffffd060inscription|r. |cffffd060Shrines|r in the wilds bless you for a while.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
         .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))

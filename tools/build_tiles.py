@@ -37,7 +37,7 @@ TILESETS = {
         floors=r(16, 31), decor=r(48, 55),
         props=[144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 132, 133, 134, 135],
         small=[144, 145, 146, 150, 151, 152, 132, 133, 134, 135],
-        chest=(160, 176), boss=(266, 267), gate=(264, 265),
+        chest=(160, 176), boss=(266, 267), gate=(264, 265), urn=(162, 163), urn_open=(),
         town=dict(tent=[162, 163], fire=[150], crate=[163], logs=[162]),
         themes={}, belt=[],
     ),
@@ -45,7 +45,7 @@ TILESETS = {
         floors=[16, 17, 18, 19], decor=r(176, 183),
         props=[110, 111, 128, 129, 130, 131, 118, 120, 146, 147, 151, 194, 197],
         small=[110, 111, 128, 129, 130, 131, 146, 147, 151],
-        chest=(144, 160), boss=(288, 289), gate=(264, 265),
+        chest=(144, 160), boss=(288, 289), gate=(264, 265), urn=(146, 147), urn_open=(),
         town=dict(tent=[134, 135], fire=[151], crate=[147], logs=[146]),
         themes={}, belt=[],
     ),
@@ -53,7 +53,7 @@ TILESETS = {
         floors=r(16, 31), decor=r(112, 127),
         props=r(240, 255) + r(128, 137) + [140, 141, 142],
         small=r(240, 255) + r(128, 131) + [136, 137],
-        chest=(76, 77), boss=(297, 298), gate=(264, 265),
+        chest=(76, 77), boss=(297, 298), gate=(264, 265), urn=(96, 98), urn_open=(97, 99),
         # Tents are two tiles: tentA with tentA2 one cell north of it, tentB with tentB2 one cell west.
         town=dict(tentA=[72], tentA2=[73], tentB=[75], tentB2=[74], fire=[102], crate=[96, 98, 99], logs=[100, 101],
                   anvil=[103], rock=r(128, 131), tree=r(252, 255) + r(248, 251), sign=[138, 139], stump=[136, 137]),
@@ -68,7 +68,7 @@ TILESETS = {
         small=r(244, 247) + r(128, 131) + [136, 137],
         # The snow set has no chests of its own: they come from the grassland set.
         borrow={900: ("grassland", 76), 901: ("grassland", 77), 902: ("grassland", 297), 903: ("grassland", 298)},
-        chest=(900, 901), boss=(902, 903), gate=(264, 265),
+        chest=(900, 901), boss=(902, 903), gate=(264, 265), urn=(96, 98), urn_open=(97, 99),
         town=dict(tentA=[72], tentA2=[73], tentB=[75], tentB2=[74], fire=[102], crate=[96, 98, 99], logs=[100, 101],
                   anvil=[103], rock=r(128, 131), tree=r(244, 247), sign=[536, 537], stump=[136, 137], cart=r(540, 543)),
         themes=dict(dead=r(244, 247), rocks=r(132, 135) + r(128, 131), graves=[140, 141, 142, 143, 245],
@@ -117,7 +117,7 @@ def build(name, spec):
     for key in ("floors", "decor", "props", "small"):
         lists[key] = [t for t in spec[key] if t in tiles]
         used.update(lists[key])
-    for key in ("chest", "boss", "gate"):
+    for key in ("chest", "boss", "gate", "urn", "urn_open"):
         lists[key] = [t for t in spec[key] if t in tiles]
         used.update(lists[key])
     town = {k: [t for t in v if t in tiles] for k, v in spec["town"].items()}
@@ -189,6 +189,7 @@ def build(name, spec):
            "    props = %s," % lua_list(lists["props"]),
            "    small = %s," % lua_list(lists["small"]),
            "    chest = %s, boss = %s, gate = %s," % (lua_list(lists["chest"]), lua_list(lists["boss"]), lua_list(lists["gate"])),
+           "    urn = %s, urnOpen = %s," % (lua_list(lists["urn"]), lua_list(lists["urn_open"])),
            "    town = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(town.items())),
            "    themes = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(themes.items())),
            "    themeList = { %s }," % ", ".join('"%s"' % k for k in sorted(themes)),

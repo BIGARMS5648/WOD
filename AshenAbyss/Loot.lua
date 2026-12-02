@@ -145,3 +145,23 @@ ns.INSCRIPTIONS = {
     { id = "rampart", name = { "방벽", "Rampart" }, slot = "offhand", seq = { "frost", "ember" },
       stats = { armorPct = 1.6, life = 1.4 }, flat = { resAll = 10 } },
 }
+
+---------------------------------------------------------------------------
+-- Shrines: standing stones in the wilds. Touching one grants its blessing for a while.
+---------------------------------------------------------------------------
+ns.SHRINES = {
+    { id = "war", name = { "전투의 성소", "Shrine of War" }, mods = { dmgPct = 40 }, dur = 90, color = { 1, 0.5, 0.3 },
+      text = { "피해 +40%", "+40% damage" } },
+    { id = "ward", name = { "수호의 성소", "Shrine of Warding" }, mods = { dr = 20, armorPct = 50 }, dur = 90, color = { 0.5, 0.7, 1 },
+      text = { "받는 피해 -20%, 방어도 +50%", "-20% damage taken, +50% armor" } },
+    { id = "winds", name = { "질풍의 성소", "Shrine of Winds" }, mods = { haste = 25, moveSpeed = 20 }, dur = 90, color = { 0.7, 1, 0.7 },
+      text = { "공격 속도 +25%, 이동 속도 +20%", "+25% attack speed, +20% movement speed" } },
+    { id = "insight", name = { "깨달음의 성소", "Shrine of Insight" }, mods = {}, xp = 0.5, dur = 120, color = { 1, 1, 0.6 },
+      text = { "경험치 +50%", "+50% experience" } },
+    { id = "fortune", name = { "재물의 성소", "Shrine of Fortune" }, mods = { mf = 100, gf = 100 }, dur = 120, color = { 1, 0.85, 0.3 },
+      text = { "아이템 발견 +100%, 금화 +100%", "+100% magic find, +100% gold" } },
+    { id = "well", name = { "생명의 샘", "Wellspring" }, refill = true, color = { 0.4, 1, 0.6 },
+      text = { "생명력과 마나를 모두 회복", "Life and mana restored" } },
+}
+ns.SHRINE_BY_ID = {}
+for _, sh in ipairs(ns.SHRINES) do ns.SHRINE_BY_ID[sh.id] = sh end

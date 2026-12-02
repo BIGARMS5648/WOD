@@ -348,6 +348,29 @@ def pack_npcs():
     return out
 
 
+def pack_shrine():
+    """Standing stones for shrines: two makes, three frames of their glow each."""
+    cells = []
+    for name in ("return_obelisk1", "return_obelisk2"):
+        img, frames = flare_anim("animations/npcs/%s.txt" % name)
+        for f in (0, 2, 4):
+            cells.append(flare_cell(img, frames[("stance", f, 0)]))
+    alpha = np.max(np.stack([np.array(c)[:, :, 3] for c in cells]), axis=0)
+    ys, xs = np.where(alpha > 6)
+    x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    bw, bh = x1 - x0, y1 - y0
+    cw, ch = 84, 128
+    sc = min(1.0, (cw - 2) / bw, (ch - 2) / bh)
+    w, h = round(bw * sc), round(bh * sc)
+    atlas = Image.new("RGBA", (512, 128), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        atlas.paste(resize(c.crop((x0, y0, x1, y1)), (w, h)), (i * cw + 1, 1))
+    save_tga(bleed(atlas, 3), "obj_shrine")
+    return ["-- Shrines: two makes of standing stone, three frames each.",
+            "ns.ART.shrine = { file = \"obj_shrine\", W = 512, H = 128, cw = %d, sw = %d, sh = %d, tw = %.3f, th = %.3f, "
+            "ax = %.3f, ay = %.3f }" % (cw, w, h, bw / FLARE_PPT, bh / FLARE_PPT, (160 - x0) / bw, (250 - y0) / bh)]
+
+
 # What lies on the ground for each item base, potion and heap of gold: key -> Flare loot animation.
 LOOT = dict(sword="longsword", axe2h="battle_axe", bow="longbow", staff="greatstaff", wand="wand", shield="shield",
             tome="book", quiver="pouch", helm="pouch", chest="steel_armor", gloves="clothes", boots="boots", belt="belt",
@@ -578,7 +601,7 @@ def main():
         out.append(pack_particle(key, name, size))
     out += pack_gui()
     out += ["}", ""]
-    out += pack_npcs() + [""] + pack_loot() + [""] + pack_projectiles() + [""] + pack_ground_fx()
+    out += pack_npcs() + [""] + pack_loot() + [""] + pack_shrine() + [""] + pack_projectiles() + [""] + pack_ground_fx()
     out += ["",
             "function ns.ART.File(name)", '    return PATH .. name .. ".tga"', "end", ""]
     with open(LUA, "w", encoding="utf-8") as f:

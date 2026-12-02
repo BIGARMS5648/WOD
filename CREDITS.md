@@ -30,7 +30,7 @@ project.
 | Key and mouse prompts (in `ui_icons2`) | [FREE Keyboard and controllers prompts pack](https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack) | xelu | CC0 |
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
 | Item, potion and gold icons (in `ui_icons3`), the blank icon plate (under every glyph in `ui_icons`), empty equipment slot outlines (`ui_doll`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
-| Townsfolk (`spr_npcs`) and the items that lie on the ground (`obj_loot`) | [Flare](https://github.com/flareteam/flare-game) NPC and loot renders | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| Townsfolk (`spr_npcs`), shrine stones (`obj_shrine`) and the items that lie on the ground (`obj_loot`) | [Flare](https://github.com/flareteam/flare-game) NPC and loot renders | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Things in flight and effects on the ground (`fx_proj`, `fx_strike`, `fx_quake`, `fx_frost`, `fx_blast`, `fx_mend`, `fx_barrier`, `fx_spikes`, `fx_mist`, `fx_gore`, `fx_sigil`, `fx_caltrops`, `fx_trap`) | [Flare](https://github.com/flareteam/flare-game) power effects | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
@@ -52,7 +52,7 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
+`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.

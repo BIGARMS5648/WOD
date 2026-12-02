@@ -1007,6 +1007,27 @@ function Map.Generate(opts, seed)
         end
     end
 
+    -- A shrine or two, away from everything else.
+    for _ = 1, rng:int(1, 2) do
+        local x, y = pickSpot(anywhere, 10)
+        if x then
+            local sh = ns.SHRINES[rng:int(1, #ns.SHRINES)]
+            objects[#objects + 1] = { kind = "shrine", shrine = sh.id, make = rng:int(0, 1), x = x + 0.5, y = y + 0.5, name = sh.name }
+        end
+    end
+    -- Barrels and crates left lying about, in twos and threes.
+    for _ = 1, rng:int(5, 8) do
+        local x, y = pickSpot(anywhere, 5)
+        if x then
+            for _, off in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 } }) do
+                local ux, uy = x + off[1], y + off[2]
+                if m:isOpen(ux, uy) and (off[1] + off[2] == 0 or rng:chance(0.6)) then
+                    objects[#objects + 1] = { kind = "urn", x = ux + 0.5, y = uy + 0.5, name = { "통", "Barrel" } }
+                end
+            end
+        end
+    end
+
     -- Monster packs.
     local spawns = {}
     m.spawns = spawns

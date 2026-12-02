@@ -1077,8 +1077,11 @@ function Bot:Field()
 
     -- Chests that have been seen.
     for _, obj in ipairs(zone.objects) do
-        if obj.kind == "chest" and not obj.used and not obj.botSkip and map:isExplored(floor(obj.x), floor(obj.y)) then
-            self.status = ns.tr("상자 여는 중", "Opening a chest")
+        local want = (obj.kind == "chest" or obj.kind == "shrine")
+            or (obj.kind == "urn" and dist(p, obj) < 7)
+        if want and not obj.used and not obj.botSkip and map:isExplored(floor(obj.x), floor(obj.y)) then
+            self.status = (obj.kind == "shrine") and ns.tr("성소로 가는 중", "Going to a shrine")
+                or (obj.kind == "urn") and ns.tr("통 부수는 중", "Breaking barrels") or ns.tr("상자 여는 중", "Opening a chest")
             if not (p.intent and p.intent.kind == "interact" and p.intent.obj == obj) then
                 G:CmdInteract(obj)
                 obj.botTries = (obj.botTries or 0) + 1
@@ -1143,7 +1146,9 @@ function Bot:Think()
         -- Whatever it was walking to cannot be reached: leave it.
         local it = p.intent
         if it and it.kind == "pickup" then it.drop.unreachable = true end
-        if it and it.kind == "interact" and it.obj.kind == "chest" then it.obj.botSkip = true end
+        if it and it.kind == "interact" and (it.obj.kind == "chest" or it.obj.kind == "shrine" or it.obj.kind == "urn") then
+            it.obj.botSkip = true
+        end
         G:CmdStop()
         local map = G.zone.map
         for _ = 1, 12 do

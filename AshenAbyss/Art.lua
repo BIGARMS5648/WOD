@@ -130,6 +130,9 @@ ns.ART.loot = { file = "obj_loot", W = 512, H = 512, items = {
     wand = { 321, 193, 42, 15, 0.405, 0.467, 0.389, 0.139 },
 } }
 
+-- Shrines: two makes of standing stone, three frames each.
+ns.ART.shrine = { file = "obj_shrine", W = 512, H = 128, cw = 84, sw = 73, sh = 126, tw = 1.037, th = 1.787, ax = 0.464, ay = 0.865 }
+
 -- Things in flight: three frames for each of eight headings, in 64 px cells. A kind starts at
 -- cell index * 24; w and h are a cell's size in tiles.
 ns.ART.proj = { file = "fx_proj", W = 1024, H = 1024, cell = 64, cols = 16, kinds = {

@@ -408,8 +408,8 @@ function UI:Create()
     local menu = {
         { "m_help", ns.tr("도움말 (H)", "Help (H)"), function() UI:TogglePanel("help") end },
         { "m_setup", ns.tr("자동사냥 설정", "Auto-play settings"), function() UI:TogglePanel("auto") end },
-        { "m_map", ns.tr("지도 켜기/끄기 (M)", "Toggle the map (M)"), function()
-            AshenAbyssDB.hideMap = not AshenAbyssDB.hideMap
+        { "m_map", ns.tr("지도: 구석 / 전체 화면 / 끄기 (M, Tab)", "Map: corner / full view / off (M, Tab)"), function()
+            UI:CycleMap()
         end },
         { "m_quests", ns.tr("퀘스트 (J)", "Quests (J)"), function() UI:TogglePanel("quests") end },
         { "m_skills", ns.tr("기술 (K)", "Skills (K)"), function() UI:TogglePanel("skills") end },
@@ -1175,6 +1175,40 @@ function UI:Render(dt)
                     self:DrawPart(self.pFx, "glint", o.x, o.y, 0.9, 0.9 + 0.3 * sin(clock * 4), clock, c[1], c[2], c[3], 0.9)
                     self:DrawText(o.x, o.y, 1.55, T(o.name), 11, c[1], c[2], c[3])
                 end
+            elseif o.kind == "shrine" then
+                -- A standing stone; its runes glow until its blessing is taken.
+                local A = ART.shrine
+                local sh = ns.SHRINE_BY_ID[o.shrine]
+                local c = sh.color
+                local frame = o.used and 0 or (floor(clock * 4 + o.uid) % 3)
+                local tex = pget(self:Row(o.x + o.y).sprites)
+                setFile(tex, ART.File(A.file))
+                setBlend(tex, "BLEND")
+                local col = o.make * 3 + frame
+                tex:SetTexCoord((col * A.cw + 1) / A.W, (col * A.cw + 1 + A.sw) / A.W, 1 / A.H, (1 + A.sh) / A.H)
+                local w, h = A.tw * self.SPX, A.th * self.SPX
+                tex:SetSize(w, h)
+                tex:SetPoint("TOPLEFT", self.world, "TOPLEFT", (o.x - o.y) * HW - A.ax * w, -((o.x + o.y) * HH - A.ay * h))
+                local k = o.used and 0.55 or 1
+                tex:SetVertexColor(lr * k, lg * k, lb * k, 1)
+                tex:SetDrawLayer("ARTWORK", -7)
+                tex:Show()
+                if not o.used then
+                    self:DrawPart(self.pDecal, "rune", o.x, o.y, 0, 3.2, clock * 0.4, c[1], c[2], c[3], 0.5, "ADD", true)
+                    self:DrawPart(self.pFx, "glow", o.x, o.y, 1.3, 2.4 + 0.3 * sin(clock * 3), 0, c[1], c[2], c[3], 0.55)
+                    self:DrawText(o.x, o.y, 2.5, T(o.name), 11, c[1], c[2], c[3])
+                end
+            elseif o.kind == "urn" then
+                local ts = map.ts
+                local set = ts and (o.used and ts.urnOpen or ts.urn)
+                if set and #set > 0 then
+                    local tex = pget(self:Row(o.x + o.y).sprites)
+                    putTile(tex, ts, set[o.uid % #set + 1], self.world, (o.x - o.y) * HW, (o.x + o.y) * HH,
+                        self.TW / (192 * ts.scale), lr * (o.used and 0.7 or 1), lg * (o.used and 0.7 or 1), lb * (o.used and 0.7 or 1), 1)
+                    tex:SetDrawLayer("ARTWORK", -7)
+                elseif o.used then
+                    self:DrawPart(self.pDecal, "dirt", o.x, o.y, 0, 0.9, o.uid, 0.5, 0.4, 0.3, 0.6, "BLEND", true)
+                end
             elseif o.kind == "npc_quest" or o.kind == "npc_vendor" then
                 -- Townsfolk, idling. Each named character has a look of their own.
                 local story = ns.STORY.acts[zone.act or 1]
@@ -1502,6 +1536,7 @@ function UI:CreateOverlay()
     mini.runs = Pool(function() return mini:CreateTexture(nil, "ARTWORK") end)
     mini:Hide()
     mini.dots = Pool(function() return mini:CreateTexture(nil, "OVERLAY") end)
+    mini.labels = Pool(function() return UI.Font(mini, 11) end)
 
     local dead = CreateFrame("Frame", nil, o)
     o.dead = dead
@@ -1517,6 +1552,22 @@ function UI:CreateOverlay()
     dead:Hide()
 end
 
+-- The map has three states: in the corner (1), laid over the whole view (2), off (0).
+function UI:MapMode()
+    local db = AshenAbyssDB
+    if db.mapMode == nil then db.mapMode = db.hideMap and 0 or 1 end
+    return db.mapMode
+end
+
+function UI:CycleMap()
+    local db = AshenAbyssDB
+    db.mapMode = (self:MapMode() + 1) % 3
+    db.hideMap = (db.mapMode == 0)
+    self.miniDirty = true
+    self.miniT = 0
+    ns.Sound.Play("page")
+end
+
 -- Minimap position of a world point (same quarter-view orientation as the screen).
 function UI:MiniPos(x, y)
     local s = self.miniScale or 1
@@ -1526,20 +1577,38 @@ end
 function UI:RefreshMinimap()
     local mini, zone = self.overlay.mini, G.zone
     local map = zone.map
-    local s = 150 / (map.w + map.h)
+    -- In the corner it is a small framed plate; laid over the view it is as large as fits and
+    -- see-through, so the fight underneath stays visible.
+    local big = (self:MapMode() == 2)
+    local width = big and min(self.vw * 0.86, (self.vh - 30) * 2) or 150
+    mini:ClearAllPoints()
+    if big then
+        mini:SetSize(width, width / 2 + 10)
+        mini:SetPoint("CENTER", self.overlay, "CENTER", 0, 0)
+        mini.bg:SetVertexColor(0, 0, 0, 0.18)
+        for _, part in pairs(mini.frame) do if part.Hide then part:Hide() end end
+    else
+        mini:SetSize(150, 86)
+        mini:SetPoint("TOPRIGHT", self.overlay, "TOPRIGHT", -8, -8)
+        mini.bg:SetVertexColor(0, 0, 0, 0.6)
+        for _, part in pairs(mini.frame) do if part.Show then part:Show() end end
+        mini.frame.mid:Hide()
+    end
+    local s = width / (map.w + map.h)
     self.miniScale = s
     self.miniOX = map.h * s
     local runs = mini.runs
     pbegin(runs)
     local explored, tiles, w = map.explored, map.tiles, map.w
     local dw, dh = s * 2.4, s * 1.4
+    local alpha = big and 0.42 or 0.75
     for y = 0, map.h - 1, 2 do
         for x = 0, w - 1, 2 do
             local idx = y * w + x + 1
             if explored[idx] and tiles[idx] == 1 then
                 local t = pget(runs)
                 if t.curFile ~= WHITE then t.curFile = WHITE; t:SetTexture(WHITE) end
-                t:SetVertexColor(0.75, 0.7, 0.6, 0.75)
+                t:SetVertexColor(0.75, 0.7, 0.6, alpha)
                 t:SetSize(dw, dh)
                 t:SetPoint("TOPLEFT", mini, "TOPLEFT", (x - y) * s + self.miniOX - dw / 2, -((x + y) * s * 0.5 + 4))
                 t:Show()
@@ -1654,7 +1723,7 @@ function UI:UpdateOverlay(dt)
     end
 
     -- Minimap.
-    if AshenAbyssDB.hideMap then
+    if self:MapMode() == 0 then
         o.mini:Hide()
     else
         o.mini:Show()
@@ -1681,6 +1750,8 @@ function UI:UpdateOverlay(dt)
                     dot(ob.x, ob.y, 5, 0.3, 0.7, 1)
                 elseif ob.kind == "chest" then
                     dot(ob.x, ob.y, 4, 1, 0.8, 0.2)
+                elseif ob.kind == "shrine" then
+                    dot(ob.x, ob.y, 5, 1, 1, 0.7)
                 elseif ob.kind == "npc_quest" or ob.kind == "npc_vendor" or ob.kind == "stash" then
                     dot(ob.x, ob.y, 4, 0.3, 1, 0.3)
                 end
@@ -1691,6 +1762,23 @@ function UI:UpdateOverlay(dt)
         end
         dot(p.x, p.y, 5, 1, 1, 1)
         pend(dots)
+        -- Laid over the view, the ways out are named.
+        local labels = o.mini.labels
+        pbegin(labels)
+        if self:MapMode() == 2 then
+            for _, ob in ipairs(zone.objects) do
+                if (ob.kind == "exit" or ob.kind == "waygate" or ob.kind == "portal" or ob.kind == "stash"
+                    or ob.kind == "npc_quest" or ob.kind == "npc_vendor") and zone.map:isExplored(floor(ob.x), floor(ob.y)) then
+                    local fs = pget(labels)
+                    local mx, my = self:MiniPos(ob.x, ob.y)
+                    fs:SetText(T(ob.name))
+                    fs:SetTextColor(0.6, 0.85, 1, 0.9)
+                    fs:SetPoint("CENTER", o.mini, "TOPLEFT", mx, -(my - 10))
+                    fs:Show()
+                end
+            end
+        end
+        pend(labels)
     end
 
     if p.dead then o.dead:Show() else o.dead:Hide() end
@@ -2114,7 +2202,7 @@ function UI:OnKey(key)
         elseif key == "T" then self:UserActed(); G:CastRecall(); handled = true
         elseif key == "F" then self:ToggleBot(); handled = true
         elseif key == "M" or key == "TAB" then
-            AshenAbyssDB.hideMap = not AshenAbyssDB.hideMap
+            self:CycleMap()
             handled = true
         elseif key == "SPACE" then self:UserActed(); G:CmdStop(); handled = true
         elseif KEY_PANEL[key] then self:TogglePanel(KEY_PANEL[key]); handled = true
