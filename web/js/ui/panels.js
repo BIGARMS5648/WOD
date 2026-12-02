@@ -19,7 +19,7 @@ export class Panels {
       inv: () => this.inv(), char: () => this.char(), skills: () => this.skills(), quests: () => this.quests(),
       talk: () => this.talk(), vendor: () => this.vendor(), smith: () => this.smith(), captain: () => this.captain(),
       vault: () => this.vault(), waygate: () => this.waygate(), merc: () => this.merc(), help: () => this.help(),
-      auto: () => this.auto(), story: () => this.storyPanel(), forge: () => this.forge(), menu: () => this.menu(),
+      auto: () => this.auto(), forge: () => this.forge(), menu: () => this.menu(),
     };
     window.addEventListener('resize', () => this.fit());
   }
@@ -135,7 +135,8 @@ export class Panels {
       else if (k === 'stash') { this.show('vault'); this.show('inv'); }
       else if (k === 'waygate') this.show('waygate');
     }
-    if (snap.story) { this.story = snap.story; this.storyIndex = 0; if (!this.game.snap.hud.bot) this.show('story'); }
+    // The story is told on the whole screen (not while the auto-hunt plays on).
+    if (snap.story && !(this.game.snap && this.game.snap.hud.bot)) this.game.cinema.play(snap.story);
     if (snap.dirty) {
       const d = new Set(snap.dirty);
       const want = [];
@@ -424,19 +425,6 @@ export class Panels {
     row.appendChild(button('퀘스트 목록', () => this.show('quests')));
     el.appendChild(row);
     return { title: d.town, el };
-  }
-
-  storyPanel() {
-    const s = this.story;
-    if (!s) return null;
-    const i = this.storyIndex || 0;
-    const el = h('div', { class: 'story', style: { width: '620px' } });
-    el.appendChild(h('div', { class: 'slab storytext', html: rich(s.pages[i]) }));
-    el.appendChild(h('div', { class: 'btnrow' }, h('span', { class: 'dim' }, `${i + 1} / ${s.pages.length}`),
-      button(i < s.pages.length - 1 ? '다음' : '닫기', () => {
-        if (i < s.pages.length - 1) { this.storyIndex = i + 1; this.render('story'); } else this.close('story');
-      })));
-    return { title: s.title, el };
   }
 
   // ------------------------------------------------------------ townsfolk

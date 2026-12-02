@@ -243,8 +243,6 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .talk .who { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }
 .talk .reward { color: #99d9ff; font-size: 12px; margin-top: 4px; }
 .talk .words { margin-top: 12px; min-height: 110px; font-family: "Kodia", "Myeongjo", serif; font-size: 15px; line-height: 1.75; }
-.story .storytext { min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: "Kodia", "Myeongjo", serif;
-  font-size: 17px; line-height: 1.9; padding: 22px 34px; }
 .bag.stock { margin: 2px auto 0; }
 .grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } .grid2b .btn { font-size: 12px; padding: 0 6px; }
 .gamble { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -302,3 +300,24 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; left: 4px
 .gamemenu .slider .v { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 .gamemenu input[type=range] { width: 100%; accent-color: #a8823c; }
 .gamemenu .tabs { margin: 4px 0 6px; }
+
+/* The story, told as an act's opening: letterbox bars close in over the darkened world, the act's
+   name above, a page of narration at a time. */
+#cine { position: absolute; inset: 0; z-index: 35; cursor: pointer; user-select: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,0,0,.62), rgba(0,0,0,.9));
+  opacity: 0; transition: opacity .8s ease; }
+#cine.in { opacity: 1; }
+/* (the world's own words step back while the story is told) */
+#game.cine #labels, #game.cine #banner, #game.cine #log, #game.cine #zoneline, #game.cine #target { opacity: 0; transition: opacity .6s; }
+#cine.out { opacity: 0; }
+#cine .lb { position: absolute; left: 0; right: 0; height: 13vh; background: #000; transition: transform .8s ease; }
+#cine .lb.top { top: 0; transform: translateY(-100%); box-shadow: 0 1px 0 rgba(150,110,60,.25); }
+#cine .lb.bot { bottom: 0; transform: translateY(100%); box-shadow: 0 -1px 0 rgba(150,110,60,.25); }
+#cine.in .lb { transform: none; }
+#cine .title { position: absolute; left: 0; right: 0; top: calc(13vh + 4vh); text-align: center; font-family: "Kodia", "Myeongjo", serif;
+  font-size: clamp(18px, 2.4vw, 30px); letter-spacing: .3em; color: var(--gold); text-shadow: 0 0 16px rgba(255,150,60,.35), 0 2px 3px #000; }
+#cine .page { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%); width: min(780px, 86vw); text-align: center;
+  font-family: "Kodia", "Myeongjo", serif; font-size: clamp(15px, 1.75vw, 22px); line-height: 1.95; color: #ddd0b4;
+  text-shadow: 0 2px 4px #000, 0 0 12px rgba(0,0,0,.9); opacity: 0; transition: opacity 1.1s ease, transform 1.4s ease; word-break: keep-all; }
+#cine .page.show { opacity: 1; transform: translate(-50%, -50%); }
+#cine .hint { position: absolute; right: 3vw; bottom: calc(13vh + 2vh); font-size: 12px; color: var(--ink-faint); letter-spacing: .05em; }

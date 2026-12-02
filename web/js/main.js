@@ -8,6 +8,7 @@ import { iconStyle } from './ui/icons.js';
 import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
+import { Cinema } from './ui/cinema.js';
 
 const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
@@ -53,6 +54,7 @@ class Game {
     this.hud.show(false);
     this.title = new Title(this);
     this.panels = new Panels(this);
+    this.cinema = new Cinema(this);
     this.automap = new Automap(this);
     this.buildMenu();
     this.bindInput();
@@ -97,6 +99,7 @@ class Game {
     document.getElementById('topmenu').classList.add('hidden');
     const dead = document.getElementById('death');
     if (dead) dead.classList.add('hidden');
+    this.cinema.close();
     this.title.show();
   }
 
@@ -253,6 +256,7 @@ class Game {
     const k = e.key.toLowerCase();
     this.audio.unlock();
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (this.cinema.open) { this.cinema.key(k); e.preventDefault(); return; }
     if (k === 'tab' || (k === 'm' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); this.automap.cycle(); return; }
     if (this.panels.key(k)) { e.preventDefault(); return; }
     if (KEY_SLOT[k]) {
