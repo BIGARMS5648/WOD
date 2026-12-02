@@ -82,7 +82,8 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     // a soft oval about it, thins out; things beside the hero stay whole.
     float up = (vFowWorld.y - uHero.y) * 0.743 - ahead * 0.669;
     float d = length(vec2(side, (up - 0.7) * 0.85));
-    float near = smoothstep(2.3, 1.2, d) * smoothstep(0.2, 1.0, ahead);
+    // (a clean hole with a narrow soft rim: a wide thinning band reads as a screen of dots)
+    float near = smoothstep(2.05, 1.7, d) * smoothstep(0.2, 0.6, ahead);
     #ifdef ALPHA_TO_COVERAGE
     cutA = 1.0 - near * uCut;
     if (cutA < 0.04) discard;

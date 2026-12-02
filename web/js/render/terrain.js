@@ -508,6 +508,23 @@ float lqNoise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(lqHash(i), lqHash(i + vec2(1.0, 0.0)), u.x), mix(lqHash(i + vec2(0.0, 1.0)), lqHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+// Gradient noise (about -0.7..0.7): its slope never flattens along the lattice, so light caught on
+// it shows no squares.
+vec2 lqDir(vec2 i) { float a = lqHash(i) * 6.2831853; return vec2(cos(a), sin(a)); }
+float lqGrad(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(lqDir(i), f), b = dot(lqDir(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+  float c = dot(lqDir(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), d = dot(lqDir(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+// Wind ripples: three octaves turned against each other and drifting apart.
+float lqWave(vec2 p, float t) {
+  const mat2 R1 = mat2(0.80, 0.60, -0.60, 0.80), R2 = mat2(0.28, -0.96, 0.96, 0.28);
+  return lqGrad(p * 1.3 + vec2(t * 0.33, t * 0.19)) * 0.6
+       + lqGrad(R1 * p * 2.9 + vec2(-t * 0.29, t * 0.27)) * 0.3
+       + lqGrad(R2 * p * 6.1 + vec2(t * 0.41, -t * 0.23)) * 0.15;
+}
 `;
 const liquidCache = new Map();
 function liquidMaterial(kind) {
@@ -521,11 +538,13 @@ function liquidMaterial(kind) {
     hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     vec2 p = vFowWorld.xz; float t = uTime;
-    vec2 o1 = vec2(t * 0.35, t * 0.21), o2 = vec2(-t * 0.27, t * 0.31);
-    float a = lqNoise(p * 1.4 + o1), ax = lqNoise(p * 1.4 + o1 + vec2(0.15, 0.0)), ay = lqNoise(p * 1.4 + o1 + vec2(0.0, 0.15));
-    float b = lqNoise(p * 3.1 + o2), bx = lqNoise(p * 3.1 + o2 + vec2(0.15, 0.0)), by = lqNoise(p * 3.1 + o2 + vec2(0.0, 0.15));
-    vec3 nW = normalize(vec3((a - ax) * 1.6 + (b - bx) * 0.8, 1.0, (a - ay) * 1.6 + (b - by) * 0.8));
+    const float E = 0.04;
+    float w = lqWave(p, t);
+    float dx = (lqWave(p + vec2(E, 0.0), t) - lqWave(p - vec2(E, 0.0), t)) / (2.0 * E);
+    float dz = (lqWave(p + vec2(0.0, E), t) - lqWave(p - vec2(0.0, E), t)) / (2.0 * E);
+    vec3 nW = normalize(vec3(-dx * ${swamp ? '0.18' : '0.28'}, 1.0, -dz * ${swamp ? '0.18' : '0.28'}));
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+    float a = w * 0.7 + 0.5, b = a;
     ${swamp ? 'diffuseColor.rgb *= 0.75 + 0.6 * smoothstep(0.55, 0.8, lqNoise(p * 0.9 + vec2(t * 0.02, 0.0)));' : ''}
     // The night sky caught on the crests of the ripples.
     totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35);

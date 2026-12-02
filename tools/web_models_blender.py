@@ -118,7 +118,7 @@ SCENERY = {
     "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
-    "menhir_marz": (("sketchfab", "2b663b9f273b4d3087a52916c4957005", None), 2.6, 3000, 1024),
+    "menhir_marz": (("sketchfab", "2b663b9f273b4d3087a52916c4957005", {"objects": ["tmp.o.001_menhir_0"], "drop_grass": True}), 2.6, 3000, 1024),
     "pillar_broken": (("sketchfab", "fa6b7acf284041428b8a0fbe9fd5e762", None), 3.0, 3000, 1024),
     "sarcophagus": (("sketchfab", "72e6ec7290f24ceaa034f4bb79a0bf90", None), 0.95, 2600, 1024),
     "wall_torch": (("sketchfab", "77db436da2844cbfb4dde0bb9b396835", None), 0.75, 1800, 512),
@@ -422,6 +422,61 @@ def scenery(name, spec):
             bm.to_mesh(obj.data)
             bm.free()
             print("dropped sand faces", len(gone), flush=True)
+    if sel and sel.get("drop_grass"):
+        # A scanned stone keeps the patch of turf it was scanned on, and stray specks about it: the
+        # green faces about its foot go, and every loose piece but the largest.
+        import bmesh
+        img = next((n.image for m in obj.data.materials if m and m.use_nodes for n in m.node_tree.nodes
+                    if n.type == "TEX_IMAGE" and n.image), None)
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        zs = [v.co.z for v in bm.verts]
+        z0, z1 = min(zs), max(zs)
+        gone = []
+        if img:
+            W, H = img.size
+            px = img.pixels[:]
+            ch = img.channels
+            uvl = bm.loops.layers.uv.active
+            def green(u, v):
+                x, y = int((u % 1) * (W - 1)), int((v % 1) * (H - 1))
+                k = (y * W + x) * ch
+                r, g, b = px[k], px[k + 1], px[k + 2]
+                # green turf, or dry yellow grass (the stone itself is grey)
+                return (g > r * 1.04 and g > b * 1.15) or (r > b * 1.3 and g > b * 1.3)
+            for f in bm.faces:
+                if f.calc_center_median().z > z0 + (z1 - z0) * 0.15:
+                    continue
+                pts = [(l[uvl].uv.x, l[uvl].uv.y) for l in f.loops]
+                pts.append((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+                if sum(1 for p in pts if green(*p)) * 2 >= len(pts):
+                    gone.append(f)
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        # Pieces of a few faces (specks the scan caught about the stone) go; the stone's own
+        # pieces, however many, stay.
+        bm.faces.ensure_lookup_table()
+        seen, drop = set(), []
+        for f in bm.faces:
+            if f.index in seen:
+                continue
+            part, stack = [], [f]
+            seen.add(f.index)
+            while stack:
+                g = stack.pop()
+                part.append(g)
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h.index not in seen:
+                            seen.add(h.index)
+                            stack.append(h)
+            if len(part) < 60:
+                drop.extend(part)
+        bmesh.ops.delete(bm, geom=drop, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(obj.data)
+        bm.free()
+        print("dropped turf faces", len(gone), "specks", len(drop), flush=True)
     t = tris(obj)
     if t > budget:
         md = obj.modifiers.new("dec", "DECIMATE")
