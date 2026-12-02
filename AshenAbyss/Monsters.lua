@@ -9,6 +9,11 @@ local setAnim, faceTo = G.SetAnim, G.FaceTo
 local HP_MUL = { [0] = 1, 2.6, 4.5, 1 }
 local DMG_MUL = { [0] = 1, 1.25, 1.4, 1 }
 local XP_MUL = { [0] = 1, 2.5, 5, 1 }
+-- The larger maps (Map.SCALE) hold about two and a half times the monsters of the first ones; each
+-- of the rank and file, champions and elites is worth that much less, so that an area as a whole
+-- gives what it gave before and the hero arrives at each area at the level it was made for. The
+-- same share thins what they drop (Game.lua, DropLoot). Bosses are as many as ever.
+ns.DENSITY_SHARE = 0.41
 local SCALE_MUL = { [0] = 1, 1.1, 1.22, 1 }
 
 function G:SpawnMonster(s, extra)
@@ -28,7 +33,7 @@ function G:SpawnMonster(s, extra)
     }
     m.maxLife = floor(ns.MonsterLife(level) * def.hp * diff.hp * HP_MUL[rarity])
     m.dmg = ns.MonsterDamage(level) * def.dmg * diff.dmg * DMG_MUL[rarity]
-    m.xp = ns.MonsterXp(level) * def.xp * XP_MUL[rarity]
+    m.xp = ns.MonsterXp(level) * def.xp * XP_MUL[rarity] * ((rarity < 3) and ns.DENSITY_SHARE or 1)
     m.acc = 40 + 14 * level
     m.eva = 20 + 9 * level
     m.res = {}

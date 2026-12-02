@@ -1461,12 +1461,17 @@ function G:DropLoot(m)
     -- What this kind of creature carries (see Loot.lua).
     local fam = ns.LOOT[ns.LOOT_FAMILY[m.sprite] or ""] or ns.LOOT_DEFAULT
     local items, bonus = 0, 1
+    -- All but bosses are many more on the larger maps: each drops that much less (DENSITY_SHARE).
+    local share = (rar < 3) and ns.DENSITY_SHARE or 1
     if rar == 0 then
-        if rng:chance(0.16 * fam.item) then items = 1 end
+        if rng:chance(0.16 * fam.item * share) then items = 1 end
     elseif rar == 1 then
-        items = rng:chance(min(1, 0.7 * fam.item)) and 1 or 0; bonus = 2
+        items = rng:chance(min(1, 0.7 * fam.item) * share) and 1 or 0; bonus = 2
     elseif rar == 2 then
-        items = rng:int(2, 3); bonus = 3.5
+        for _ = 1, rng:int(2, 3) do
+            if rng:chance(share) then items = items + 1 end
+        end
+        bonus = 3.5
     else
         items = rng:int(4, 6); bonus = 6
     end
@@ -1476,14 +1481,14 @@ function G:DropLoot(m)
         self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l,
             { class = char.class, mf = mf, bonus = bonus, tier = tier, group = fam.group }) })
     end
-    if rng:chance(rar > 0 and 1 or min(1, 0.35 * fam.gold)) then
+    if rng:chance((rar > 0 and 1 or min(1, 0.35 * fam.gold)) * share) then
         local amt = (3 + l * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
         self:SpawnDrop(m.x, m.y, { gold = max(1, floor(amt)) })
     end
-    if rng:chance((0.06 + rar * 0.1) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
-    if rng:chance((0.045 + rar * 0.08) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
+    if rng:chance((0.06 + rar * 0.1) * fam.potion * share) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
+    if rng:chance((0.045 + rar * 0.08) * fam.potion * share) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
     -- Inscription stones: rare from the rank and file, likely from champions, certain from bosses.
-    local sc = ((rar == 0) and 0.007 or (rar == 1) and 0.09 or (rar == 2) and 0.28 or 1) * fam.stone
+    local sc = ((rar == 0) and 0.007 or (rar == 1) and 0.09 or (rar == 2) and 0.28 or 1) * fam.stone * share
     if self.zone.blight then sc = sc * ns.BLIGHT_LOOT end
     for _ = 1, (rar == 3) and 2 or 1 do
         if rng:chance(min(1, sc)) then

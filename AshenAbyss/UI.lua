@@ -2605,6 +2605,7 @@ local function initDB()
 end
 
 function UI:StartChar(index)
+    if self.HideTitle then self:HideTitle() end
     local db = AshenAbyssDB
     local char = db.chars[index]
     if not char or char.fallen then return end
@@ -2620,11 +2621,13 @@ function UI:StartChar(index)
         "Welcome to the Ashen Abyss. Press H or the ? button for help."), 1, 0.85, 0.4)
 end
 
+-- Opening the window before any hero is in play shows the title screen; Continue there picks up
+-- the hero last played.
 function UI:OpenStart()
-    if not G.char then ns.Sound.Music("title") end
-    local db = AshenAbyssDB
-    if db.current and db.chars[db.current] then
-        self:StartChar(db.current)
+    if G.char then return end
+    ns.Sound.Music("title")
+    if self.ShowTitle and self.title then
+        self:ShowTitle()
     elseif self.ShowPanel then
         self:ShowPanel("start")
     end
@@ -2652,7 +2655,11 @@ SlashCmdList["ASHENABYSS"] = function(msg)
     msg = (msg or ""):lower()
     if msg == "auto" then
         UI:Create()
-        if not G.char then UI:OpenStart() end
+        if not G.char then
+            -- Straight back to the hero last played, past the title screen.
+            local d = AshenAbyssDB
+            if d.current and d.chars[d.current] then UI:StartChar(d.current) else UI:OpenStart() end
+        end
         UI:ToggleBot()
     elseif msg == "reset" then
         AshenAbyssDB.window = {}

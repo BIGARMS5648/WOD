@@ -19,6 +19,7 @@ Actors.lua
 UIArt.lua
 BeastIcons.lua
 UISkin.lua
+TitleArt.lua
 Tiles.lua
 Floors.lua
 Props.lua

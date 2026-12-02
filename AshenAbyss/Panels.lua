@@ -59,7 +59,7 @@ end
 function UI:ShowPanel(name)
     local p = self.panels[name]
     if not p then return end
-    if name ~= "start" and not G.char then return end
+    if name ~= "start" and name ~= "help" and name ~= "credits" and not G.char then return end
     for other, op in pairs(self.panels) do
         if other ~= name and op:IsShown() then
             if (LEFT[name] and LEFT[other]) or (RIGHT[name] and RIGHT[other])
@@ -2301,9 +2301,230 @@ local function buildHelp()
         .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))
 end
 
+---------------------------------------------------------------------------
+-- Credits: who made what the game is built from (CREDITS.md has it in full)
+---------------------------------------------------------------------------
+local function buildCredits()
+    local p = makePanel("credits", 560, 520, tr("제작진", "Credits"))
+    slab(p, 10, 34, 540, 474)
+    local t = UI.Font(p, 12, "OVERLAY", "")
+    t:SetPoint("TOPLEFT", p, "TOPLEFT", 22, -46)
+    t:SetWidth(516)
+    t:SetJustifyH("LEFT")
+    t:SetJustifyV("TOP")
+    if t.SetSpacing then t:SetSpacing(4) end
+    t:SetTextColor(0.85, 0.82, 0.75)
+    local y = "|cffd8c090"
+    t:SetText(tr(
+        y .. "잿빛 심연|r - 직접 그린 그림 없이, 자유 라이선스 에셋으로 만든 게임입니다.\n\n"
+        .. y .. "영웅과 야수|r  Sketchfab: Andy Woodhead, Wolf3D, Ferocious Industries, DJMaesen, Half Brain Animations, Ali_Sha, "
+        .. "Arvin-Gao, anru97580, Roo, WildMesh 3D, kenchoo, jimmyho905 (모델) / manoeldarochadeoliveira, MooKorea, ASZ Studio, "
+        .. "tranb95, Jazba (동작) - CC-BY 4.0\n"
+        .. y .. "몬스터|r  Engvee (itch.io), Clint Bellanger, ryan.dansie, johndh, Wciow (OpenGameArt)\n"
+        .. y .. "지형·소품·벽·인터페이스·시작 화면|r  Poly Haven (CC0), Sketchfab: Dari, Yag1z, Sereib, That's Cool Jack, 3dhdscan (CC-BY 4.0)\n"
+        .. y .. "타일·메뉴 일부·음악|r  Flare (Clint Bellanger와 Flare 팀, CC-BY-SA 3.0)\n"
+        .. y .. "아이콘|r  Lorc, xelu, Flare / " .. y .. "이펙트|r  System G6, Kenney (CC0)\n"
+        .. y .. "효과음|r  HaelDB, NoirPhantom89, Chasersgaming, Little Robot Sound Factory, Kenney, Flare\n"
+        .. y .. "글꼴|r  나눔명조 (NAVER, SIL OFL 1.1)\n\n"
+        .. "전체 목록과 라이선스는 애드온 폴더의 CREDITS.md에 있습니다.",
+        y .. "Ashen Abyss|r - built from freely licensed assets, nothing drawn for it.\n\n"
+        .. y .. "Heroes and beasts|r  Sketchfab: Andy Woodhead, Wolf3D, Ferocious Industries, DJMaesen, Half Brain Animations, Ali_Sha, "
+        .. "Arvin-Gao, anru97580, Roo, WildMesh 3D, kenchoo, jimmyho905 (models) / manoeldarochadeoliveira, MooKorea, ASZ Studio, "
+        .. "tranb95, Jazba (motion) - CC-BY 4.0\n"
+        .. y .. "Monsters|r  Engvee (itch.io), Clint Bellanger, ryan.dansie, johndh, Wciow (OpenGameArt)\n"
+        .. y .. "Ground, props, walls, interface, title|r  Poly Haven (CC0), Sketchfab: Dari, Yag1z, Sereib, That's Cool Jack, 3dhdscan (CC-BY 4.0)\n"
+        .. y .. "Tiles, some menus, music|r  Flare (Clint Bellanger and the Flare team, CC-BY-SA 3.0)\n"
+        .. y .. "Icons|r  Lorc, xelu, Flare / " .. y .. "Effects|r  System G6, Kenney (CC0)\n"
+        .. y .. "Sounds|r  HaelDB, NoirPhantom89, Chasersgaming, Little Robot Sound Factory, Kenney, Flare\n"
+        .. y .. "Font|r  Nanum Myeongjo (NAVER, SIL OFL 1.1)\n\n"
+        .. "The full list with licences is in CREDITS.md in the addon's folder."))
+end
+
+---------------------------------------------------------------------------
+-- Title screen: a fortress gate at night with its fires burning, the burning title above, and the
+-- menu in a column of stone slabs; ash drifts down over all of it.
+---------------------------------------------------------------------------
+local function menuButton(parent, w, h, text, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, h)
+    b.art = b:CreateTexture(nil, "BACKGROUND")
+    b.art:SetAllPoints(b)
+    b.art:SetTexCoord(0, 448 / 512, 0, 56 / 64)
+    local function skin(key) b.art:SetTexture(ns.ART.File(key)) end
+    skin("ui_menu")
+    b.label = UI.TitleFont(b, max(12, floor(h * 0.4)))
+    b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.label:SetText(text)
+    b.label:SetTextColor(0.86, 0.84, 0.78)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function(self)
+        if self.off then ns.Sound.Play("deny"); return end
+        ns.Sound.Play("click")
+        onClick(self)
+    end)
+    b:SetScript("OnEnter", function(self) if not self.off then skin("ui_menu_hi") end end)
+    b:SetScript("OnLeave", function(self) skin(self.off and "ui_menu_off" or "ui_menu") end)
+    b:SetScript("OnMouseDown", function(self) if not self.off then skin("ui_menu_down") end end)
+    b:SetScript("OnMouseUp", function(self) if not self.off then skin("ui_menu_hi") end end)
+    function b:SetOff(off)
+        self.off = off
+        skin(off and "ui_menu_off" or "ui_menu")
+        if off then self.label:SetTextColor(0.45, 0.44, 0.42) else self.label:SetTextColor(0.86, 0.84, 0.78) end
+    end
+    return b
+end
+
+local function buildTitle()
+    local TT = ns.TITLE
+    if not TT then return end
+    -- A child of the window, not of the view (which clips what it holds to itself).
+    local t = CreateFrame("Frame", nil, UI.frame)
+    UI.title = t
+    -- From under the title bar to the bottom of the window (over where the bar of orbs sits).
+    t:SetPoint("TOPLEFT", UI.viewport, "TOPLEFT", 0, 0)
+    t:SetPoint("BOTTOMRIGHT", UI.frame, "BOTTOMRIGHT", -9, 9)
+    t:SetFrameLevel(UI.overlay:GetFrameLevel() + 6)       -- above the world, under the panels
+    t:EnableMouse(true)
+    t.bg = t:CreateTexture(nil, "BACKGROUND")
+    t.bg:SetTexture(ns.ART.File(TT.bg))
+    t.bg:SetAllPoints(t)
+    t.logo = t:CreateTexture(nil, "ARTWORK")
+    t.logo:SetTexture(ns.ART.File(TT.logo))
+    t.logo:SetTexCoord(0, 1, 0, TT.logoH / TT.logoTexH)
+    -- Flames: on the fires at the gate, the torches on the wall, and licking up behind the letters.
+    local FX = ns.ART.fx.flame
+    t.flames = {}
+    local function flame(kind, i, layer)
+        local f = t:CreateTexture(nil, layer or "BORDER")
+        f:SetTexture(ns.ART.File(FX.file))
+        f:SetBlendMode("ADD")
+        f.what, f.i, f.phase = kind, i, #t.flames * 5
+        t.flames[#t.flames + 1] = f
+        return f
+    end
+    for i = 1, #TT.fires do flame("fire", i) end
+    for i = 1, #TT.torches do flame("torch", i) end
+    for i = 1, 9 do flame("logo", i, "BORDER") end
+    -- Ash drifting down.
+    t.ash = {}
+    for i = 1, 70 do
+        local a = t:CreateTexture(nil, "OVERLAY")
+        a:SetTexture(ns.ART.File("p_glow"))
+        a:SetBlendMode("ADD")
+        a.seed = i * 7.31
+        t.ash[i] = a
+    end
+    t.version = UI.Font(t, 11, "OVERLAY", "")
+    t.version:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 14, 10)
+    t.version:SetTextColor(0.6, 0.58, 0.55)
+    t.version:SetText("v " .. ns.VERSION)
+    local db = function() return AshenAbyssDB end
+    t.buttons = {
+        menuButton(t, 300, 40, tr("이어하기", "Continue"), function()
+            local d = db()
+            if d.current and d.chars[d.current] then UI:HideTitle(); UI:StartChar(d.current) end
+        end),
+        menuButton(t, 300, 40, tr("영웅 선택", "Choose a Hero"), function() UI:ShowPanel("start") end),
+        menuButton(t, 146, 30, tr("도움말", "Help"), function() UI:ShowPanel("help") end),
+        menuButton(t, 146, 30, tr("제작진", "Credits"), function() UI:ShowPanel("credits") end),
+        menuButton(t, 300, 40, tr("창 닫기", "Close Window"), function() UI.frame:Hide() end),
+    }
+    t.clock = 0
+    function t:Layout()
+        local w, h = self:GetWidth(), self:GetHeight()
+        if not w or w < 10 then return end
+        -- The backdrop covers the view, cropped to keep its shape.
+        local s = max(w / TT.bgW, h / TT.bgH)
+        local uw, vh = w / (TT.bgW * s), h / (TT.bgH * s)
+        local u0, v0 = (1 - uw) / 2, (1 - vh) * 0.55
+        self.bg:SetTexCoord(u0, u0 + uw, v0, v0 + vh)
+        self.map = function(px, py) return (px - u0) / uw * w, (py - v0) / vh * h end
+        local lw = min(w * 0.62, 620)
+        local lh = lw * TT.logoH / TT.logoW
+        self.logo:SetSize(lw, lh)
+        self.logo:ClearAllPoints()
+        self.logo:SetPoint("TOP", self, "TOP", 0, -h * 0.05)
+        self.logoW, self.logoH, self.logoTop = lw, lh, h * 0.05
+        -- The menu: two great slabs, two small ones side by side, then the way out.
+        local bw = min(300, w * 0.34)
+        local B = self.buttons
+        local top = h * 0.48
+        B[1]:SetSize(bw, 40); B[2]:SetSize(bw, 40); B[5]:SetSize(bw, 40)
+        B[3]:SetSize(bw / 2 - 4, 30); B[4]:SetSize(bw / 2 - 4, 30)
+        B[1]:ClearAllPoints(); B[1]:SetPoint("TOP", self, "TOP", 0, -top)
+        B[2]:ClearAllPoints(); B[2]:SetPoint("TOP", B[1], "BOTTOM", 0, -8)
+        B[3]:ClearAllPoints(); B[3]:SetPoint("TOPLEFT", B[2], "BOTTOMLEFT", 0, -h * 0.12)
+        B[4]:ClearAllPoints(); B[4]:SetPoint("TOPRIGHT", B[2], "BOTTOMRIGHT", 0, -h * 0.12)
+        B[5]:ClearAllPoints(); B[5]:SetPoint("TOP", B[3], "BOTTOM", bw / 4 + 2, -8)
+        self.w, self.h = w, h
+    end
+    function t:Animate(dt)
+        self.clock = self.clock + dt
+        if not self.map then self:Layout() end
+        if not self.map then return end
+        local w, h = self.w, self.h
+        local frame = floor(self.clock * 14)
+        for _, f in ipairs(self.flames) do
+            local k = (frame + f.phase) % FX.frames
+            local col, row = k % FX.cols, floor(k / FX.cols)
+            f:SetTexCoord(col / FX.cols, (col + 1) / FX.cols, row / FX.rows, (row + 1) / FX.rows)
+            local x, y, size, a
+            if f.what == "fire" then
+                x, y = self.map(TT.fires[f.i][1], TT.fires[f.i][2])
+                size, a = h * 0.16, 0.95
+                y = y - size * 0.32
+            elseif f.what == "torch" then
+                x, y = self.map(TT.torches[f.i][1], TT.torches[f.i][2])
+                size, a = h * 0.07, 0.85
+                y = y - size * 0.3
+            else
+                -- Tongues of fire licking up from the tops of the letters.
+                x = w / 2 + (f.i - 5) * self.logoW * 0.085
+                y = self.logoTop + self.logoH * (0.12 + 0.05 * ((f.i * 3) % 2))
+                size, a = self.logoH * 0.42, 0.42 + 0.12 * math.sin(self.clock * 3 + f.i)
+                y = y - size * 0.3
+            end
+            f:SetSize(size, size)
+            f:ClearAllPoints()
+            f:SetPoint("CENTER", self, "TOPLEFT", x, -y)
+            f:SetVertexColor(1, 0.62, 0.32, a)
+        end
+        for _, ash in ipairs(self.ash) do
+            local sd = ash.seed
+            local fall = (self.clock * (14 + (sd % 9)) + sd * 53) % (h + 40) - 20
+            local x = (sd * 97.3) % w + math.sin(self.clock * 0.7 + sd) * 18
+            local s = 2 + (sd % 3)
+            ash:SetSize(s, s)
+            ash:ClearAllPoints()
+            ash:SetPoint("CENTER", self, "TOPLEFT", x, -fall)
+            ash:SetVertexColor(0.75, 0.72, 0.7, 0.35 + 0.2 * ((sd * 3) % 1))
+        end
+    end
+    t:SetScript("OnUpdate", function(self, dt) self:Animate(dt) end)
+    t:SetScript("OnSizeChanged", function(self) self:Layout() end)
+    t:Hide()
+end
+
+function UI:ShowTitle()
+    local t = self.title
+    if not t then return end
+    local d = AshenAbyssDB
+    t.buttons[1]:SetOff(not (d.current and d.chars[d.current]))
+    if self.hud then self.hud:Hide() end
+    t:Show()
+    t:Layout()
+    ns.Sound.Music("title")
+end
+
+function UI:HideTitle()
+    local t = self.title
+    if t then t:Hide() end
+    if self.hud then self.hud:Show() end
+end
+
 function UI:CreatePanels()
     buildChar(); buildInv(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildForge(); buildVault()
-    buildWaygate(); buildAuto(); buildStart(); buildHelp()
+    buildWaygate(); buildAuto(); buildStart(); buildHelp(); buildCredits(); buildTitle()
     G.onStory = function(title, pages) UI:ShowStory(title, pages) end
     G.onService = function(kind)
         if kind == "npc_quest" then

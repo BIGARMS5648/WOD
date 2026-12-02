@@ -28,10 +28,18 @@ local function frames(n, dt)
 end
 local function key(k) UI.frame:GetScript("OnKeyDown")(UI.frame, k) end
 
--- 1. Open the window: the start screen appears.
+-- 1. Open the window: the title screen appears; with no hero yet, Continue is off. Choose a Hero
+-- opens the start panel over it; Credits and Help open over it too.
 SlashCmdList.ASHENABYSS("")
 frames(3)
 assert(UI.frame and UI.frame:IsShown(), "window should be open")
+assert(UI.title and UI.title:IsShown(), "the title screen should be showing")
+assert(not UI.hud:IsShown(), "the bar of orbs is hidden behind the title screen")
+assert(UI.title.buttons[1].off, "Continue is off with no hero")
+shot("00_title")
+UI.title.buttons[4]:Click(); frames(2)
+assert(UI.panels.credits:IsShown(), "Credits should open over the title")
+UI.title.buttons[2]:Click(); frames(3)
 assert(UI.panels.start:IsShown(), "start panel should be showing")
 shot("01_start")
 

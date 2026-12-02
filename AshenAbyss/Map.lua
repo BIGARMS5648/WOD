@@ -9,6 +9,11 @@ ns.Map = Map
 -- WALL blocks movement and sight; PIT (water, chasm) and PROP (tree, rock, pillar) block
 -- movement only.
 local WALL, FLOOR, PIT, PROP = 0, 1, 2, 3
+-- How much larger than the first maps every area is, along each side. Areas are meant to take a
+-- minute or two to cross on foot, as in the genre's classics, not a quarter of a minute.
+local SCALE = 2.2
+Map.SCALE = SCALE
+local function scaled(n) return math.max(1, math.floor(n * SCALE + 0.5)) end
 Map.WALL, Map.FLOOR, Map.PIT, Map.PROP = WALL, FLOOR, PIT, PROP
 
 function Map.New(w, h)
@@ -1031,12 +1036,12 @@ local function genOverland(m, rng, entry, exit, opts)
         end
     end
     -- Wide clearings along the way and pockets off to the side.
-    for _ = 1, rng:int(3, 6) do
+    for _ = 1, scaled(rng:int(3, 6)) do
         local c = spine[rng:int(1, #spine)]
         disc(c[1], c[2], rng:range(10, 15))
     end
     m.pockets = {}
-    for _ = 1, rng:int(4, 7) do
+    for _ = 1, scaled(rng:int(4, 7)) do
         local c = spine[rng:int(1, #spine)]
         local ang = rng:range(0, math.pi * 2)
         local x, y = c[1], c[2]
@@ -1193,14 +1198,14 @@ function Map.Generate(opts, seed)
     -- Every area has its own size and shape: outdoor ground is long in the direction it is crossed.
     local w, h
     if outdoor then
-        local long, short = rng:int(96, 140), rng:int(62, 88)
+        local long, short = scaled(rng:int(96, 140)), scaled(rng:int(62, 88))
         local across = (entry == "x0" or entry == "x1" or (not entry and (exit == "x0" or exit == "x1")))
-        if entry and OPP[entry] ~= exit then long, short = rng:int(90, 120), rng:int(84, 112) end
+        if entry and OPP[entry] ~= exit then long, short = scaled(rng:int(90, 120)), scaled(rng:int(84, 112)) end
         if across then w, h = long, short else w, h = short, long end
     elseif zone.gen == "cave" then
-        w, h = rng:int(62, 104), rng:int(62, 104)
+        w, h = scaled(rng:int(62, 104)), scaled(rng:int(62, 104))
     else
-        w, h = rng:int(58, 96), rng:int(58, 96)
+        w, h = scaled(rng:int(58, 96)), scaled(rng:int(58, 96))
     end
     local m, floors, ends
     for attempt = 1, 8 do
@@ -1220,7 +1225,7 @@ function Map.Generate(opts, seed)
         pruneThin(m, PIT)
         -- Ground that cannot be reached is filled in: with rock underground, with scenery outdoors.
         floors = keepLargest(m, outdoor and PROP or nil)
-        if floors > w * h * (outdoor and 0.12 or 0.3) or (zone.gen == "rooms" and floors > 800) then break end
+        if floors > w * h * (outdoor and 0.12 or 0.3) or (zone.gen == "rooms" and floors > 800 * SCALE * SCALE) then break end
         if attempt == 8 then
             m = Map.New(w, h)
             genRooms(m, rng)
@@ -1344,7 +1349,7 @@ function Map.Generate(opts, seed)
                 name = { "오래된 궤짝", "Old Coffer" }, sprite = "obj_chest_quest" }
         end
     end
-    for _ = 1, rng:int(3, 5) do
+    for _ = 1, scaled(rng:int(3, 5)) do
         local x, y = pickSpot(anywhere, 8)
         if x then
             objects[#objects + 1] = { kind = "chest", x = x + 0.5, y = y + 0.5,
@@ -1353,7 +1358,7 @@ function Map.Generate(opts, seed)
     end
 
     -- A shrine or two, away from everything else.
-    for _ = 1, rng:int(1, 2) do
+    for _ = 1, scaled(rng:int(1, 2)) do
         local x, y = pickSpot(anywhere, 10)
         if x then
             local sh = ns.SHRINES[rng:int(1, #ns.SHRINES)]
@@ -1361,7 +1366,7 @@ function Map.Generate(opts, seed)
         end
     end
     -- Barrels and crates left lying about, in twos and threes.
-    for _ = 1, rng:int(5, 8) do
+    for _ = 1, scaled(rng:int(5, 8)) do
         local x, y = pickSpot(anywhere, 5)
         if x then
             for _, off in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 } }) do
@@ -1404,7 +1409,9 @@ function Map.Generate(opts, seed)
                 customName = opts.named.target })
         end
     end
-    local packs = max(14, min(30, floor(floors / 115))) + (opts.packs or 0)
+    -- Packs by the ground there is to cover (an area of the larger maps holds about two and a half
+    -- times the monsters of the first ones; Monsters.lua divides their experience to match).
+    local packs = max(14, min(80, floor(floors / 230))) + (opts.packs or 0)
     local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
         local x, y = pickSpot(anywhere, 6)

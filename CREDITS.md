@@ -163,3 +163,15 @@ From Sketchfab, under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 | Dead firs (`fir*`) | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib |
 | Grave angels (`angel*`) | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack |
 | Tombstone (`tomb`) | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan |
+
+## Title screen
+
+`AshenAbyss/Art/title_bg.tga` and `title_logo.tga` are rendered with Blender by `tools/render_title.py` and
+packed by `tools/build_title.py`; the game burns the effect flipbook `fx_flame` over the fires and the letters.
+
+- The fortress gate at night: [Poly Haven](https://polyhaven.com) (CC0) models modular_fort_01, large_iron_gate,
+  stone_fire_pit, mountainside, namaqualand_boulder_05 and textures forrest_ground_01, cobblestone_floor_04;
+  dead trees, rocks, a grave angel and a tombstone from the Sketchfab packs listed under *Rendered props and walls*
+  (Dari, Sereib, That's Cool Jack, 3dhdscan; CC-BY 4.0).
+- The title letters: Nanum Myeongjo Bold (the addon's font, SIL OFL 1.1) cut from Poly Haven's rusty_metal_04 (CC0).
+- The menu slabs (`ui_menu*`): Poly Haven's granite_tile in the iron moulding of the interface skin (CC0).

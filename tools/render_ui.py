@@ -22,7 +22,7 @@ from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 PACKS, OUT = ARGS[0], ARGS[1]
-SURFACES = ["brown_leather", "fabric_leather_02"]
+SURFACES = ["brown_leather", "fabric_leather_02", "granite_tile"]
 
 
 def reset(samples):
@@ -133,7 +133,8 @@ def frame():
     print("frame", sc.render.resolution_x, sc.render.resolution_y, tuple(round(v, 3) for v in ext))
 
 
-def surface(tex):
+def surface(tex, zoom=1.0):
+    """A lit square of the texture; zoom < 1 shows less of it (larger grain, fewer joints)."""
     sc = reset(24)
     d = os.path.join(PACKS, "polyhaven", tex)
     m = bpy.data.materials.new(tex)
@@ -157,7 +158,7 @@ def surface(tex):
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     sc.collection.objects.link(cam)
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 1
+    cam.data.ortho_scale = zoom
     cam.location = (0, 0, 5)
     sc.camera = cam
     sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
@@ -173,7 +174,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     frame()
     for t in SURFACES:
-        surface(t)
+        surface(t, 0.28 if t == "granite_tile" else 1.0)     # granite: inside a single tile
 
 
 main()
