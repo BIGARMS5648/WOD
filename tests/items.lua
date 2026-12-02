@@ -219,4 +219,22 @@ assert(G:CharmWorth(lifeCharm) > 0, "and it is worth keeping")
 table.remove(char.inv, 1)
 G:Update(0.01)
 assert(G.player.st.maxLife == before, "out of the bags it does nothing")
+-- Jewels: magic or rare, set into a free socket in the crucible; their affixes count.
+local jw
+for _ = 1, 200 do
+    jw = Items.Generate(rng, 50, { base = "jewel", mf = 300 })
+    if jw.rarity == 3 then break end
+end
+assert(jw.rarity == 3 and #jw.affixes >= 3 and not jw.sockets, "a rare jewel has three or four affixes and no sockets")
+local host = Items.Generate(rng, 50, { rarity = 2, base = "helm" })
+host.sockets, host.stones = 1, nil
+char.inv = { host, jw }
+assert(G:CrucibleRecipe({ 1, 2 }, {}) == "embed", "a jewel and a socketed item: the jewel can be set")
+local key = jw.affixes[1][1]
+local before = Items.Stats(host)[key] or 0
+assert(G:Combine({ 1, 2 }, {}) == "embed" and #char.inv == 1, "the jewel leaves the bags")
+assert(host.stones and host.stones[1][1] == "jewel" and (Items.Stats(host)[key] or 0) > before, "its affixes count in the item")
+assert(Items.FreeSockets(host) == 0 and not Items.Inscription(host), "it fills the socket")
+char.inv = { Items.Generate(rng, 50, { base = "jewel" }) }
+assert(not G:Equip(1) and G:PowerWith(char.inv[1]) == 0, "a jewel is never worn")
 print("item rules ok")

@@ -137,7 +137,7 @@ local function slab(p, x, y, w, h)
     return f
 end
 
-local PIP_HUE = { ember = { 1, 0.45, 0.15 }, frost = { 0.35, 0.6, 1 }, storm = { 1, 0.95, 0.4 }, blood = { 0.8, 0.1, 0.2 },
+local PIP_HUE = { jewel = { 0.85, 0.45, 0.9 }, ember = { 1, 0.45, 0.15 }, frost = { 0.35, 0.6, 1 }, storm = { 1, 0.95, 0.4 }, blood = { 0.8, 0.1, 0.2 },
                   shade = { 0.65, 0.4, 1 }, venom = { 0.3, 0.9, 0.3 }, dawn = { 1, 1, 0.9 }, iron = { 0.6, 0.6, 0.6 } }
 
 local function itemCell(parent, size)
@@ -189,7 +189,6 @@ local function itemCell(parent, size)
             local pip = self.pips[i]
             if item and item.sockets and i <= item.sockets then
                 local sn = item.stones and item.stones[i]
-                local c = sn and ns.STONES[sn[1]].color
                 -- The gem art is tinted by these colours; as a flat pip they need their own hue.
                 local hue = sn and PIP_HUE[sn[1]]
                 pip:SetVertexColor(hue and hue[1] or 0.12, hue and hue[2] or 0.12, hue and hue[3] or 0.12, 1)

@@ -8,6 +8,7 @@ Usage: python3 tools/build_misc_art.py <flare-game checkout> <xelu prompts pack 
   potion_full   Flare's glowing blue potion (icon 87) turned purple: the full rejuvenation
   k_3, k_4      xelu's dark keyboard prompts, sized like k_1 and k_2 in ui_icons2
   charm_1..8    Flare's eight paper talismans (icons 72-79), the charms' pictures
+  jewel_1..6    Flare's white gem (icon 71) turned to six colours, the jewels' pictures
   ground: rejuv / rejuvFull  the life potion lying on the ground (cut from obj_loot by tools/build_art.py
                 from Flare's loot art) turned purple; the full one a little larger
 
@@ -42,6 +43,22 @@ def hue_turn(im, target, keep_sat=True):
             if ss > 0.12:
                 hh = target
             out[y, x, :3] = colorsys.hls_to_rgb(hh, ll, ss)
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), "RGBA")
+
+
+def hue_turn_all(im, target, sat=0.75):
+    """Gives a white or grey picture a colour: every pixel takes hue `target` and saturation `sat`,
+    keeping its lightness (the facets stay as they are)."""
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    out = arr.copy()
+    h, w = arr.shape[:2]
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = arr[y, x]
+            if a <= 0:
+                continue
+            _, ll, _ = colorsys.rgb_to_hls(r, g, b)
+            out[y, x, :3] = colorsys.hls_to_rgb(target, ll, sat)
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), "RGBA")
 
 
@@ -109,6 +126,15 @@ def main():
         keys.append('"charm_%d"' % (i + 1))
     for base in ("charm_s", "charm_l", "charm_g"):
         lines.append("A.itemIcons.%s = { %s }" % (base, ", ".join(keys)))
+    # Jewels: the white gem in six hues (Diablo II's jewels come in many colours).
+    gem = cell(71)
+    jkeys = []
+    for i, hue in enumerate((0.58, 0.33, 0.0, 0.08, 0.9, 0.75)):
+        atlas.paste(backed(hue_turn_all(gem, hue)), (256 + i * 64 if i < 4 else (i - 4) * 64, 0 if i < 4 else 192))
+        x, y = (256 + i * 64, 0) if i < 4 else ((i - 4) * 64, 192)
+        lines.append("A.icons.jewel_%d = { %d, %d, 64, 5 }" % (i + 1, x, y))
+        jkeys.append('"jewel_%d"' % (i + 1))
+    lines.append("A.itemIcons.jewel = { %s }" % ", ".join(jkeys))
     loot = Image.open(os.path.join(ART, "obj_loot.tga")).convert("RGBA")
     x, y, w, h = LIFE_CELL
     life = loot.crop((x, y, x + w, y + h))

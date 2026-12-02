@@ -1606,6 +1606,9 @@ function G:RollTreasure(x, y, tc, ilvl, fam, picks, rar)
         elseif rng:chance(jewelShare) then
             self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
                 tier = tier, base = rng:chance(0.65) and "ring" or "amulet", drop = true }) })
+        elseif rng:chance(0.12) then
+            -- A jewel, magic or rare by the usual quality rules.
+            self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { base = "jewel", mf = mf, qb = tc.qb, drop = true }) })
         elseif rng:chance(0.2) then
             -- A charm: small most often, grand least.
             local total, pick = 0, nil
@@ -1921,6 +1924,10 @@ function G:Equip(index, ringSlot)
         self:Log(ns.tr("부적은 입지 않고 가방에 지니고만 있으면 됩니다.", "Charms are not worn: they work from the bags."), 0.9, 0.8, 0.5)
         return false
     end
+    if b.jewel then
+        self:Log(ns.tr("주얼은 도가니에서 장비의 빈 소켓에 끼웁니다.", "Jewels are set into a free socket at the crucible."), 0.9, 0.8, 0.5)
+        return false
+    end
     if item.unid then
         self:Log(ns.tr("감정하지 않은 장비는 착용할 수 없습니다.", "Unidentified gear cannot be worn."), 1, 0.4, 0.4)
         return false
@@ -2173,6 +2180,24 @@ function G:SocketStone(where, key, family, rank)
     return true
 end
 
+-- Sets a carried jewel (inventory index) into a free socket of an item, worn or carried.
+function G:EmbedJewel(where, key, jewelIndex)
+    local char = self.char
+    local item = self:EnhanceItem(where, key)
+    local jw = char.inv[jewelIndex]
+    if not item or not jw or jw == item or not ns.BASES[jw.base].jewel or jw.unid or Items.FreeSockets(item) <= 0 then
+        return false
+    end
+    table.remove(char.inv, jewelIndex)
+    item.stones = item.stones or {}
+    item.stones[#item.stones + 1] = { "jewel", { name = Items.Name(jw), rarity = jw.rarity, affixes = jw.affixes, ilvl = jw.ilvl } }
+    Items.Invalidate(item)
+    self:Recalc()
+    self:Sound("anvil")
+    self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
+    return true
+end
+
 -- Three stones of a kind and rank become one of the next rank.
 function G:Transmute(family, rank)
     return self:Combine({}, { { family, rank }, { family, rank }, { family, rank } })
@@ -2247,6 +2272,16 @@ function G:CrucibleRecipe(items, stones)
         if it.rarity == 5 and nS == 2 and distinct and lowRank >= 3 and it.ilvl < char.level then return "temper" end
         return nil
     end
+    -- A jewel and an item with a free socket: the jewel is set into it.
+    if nI == 2 and nS == 0 then
+        local a, b = char.inv[items[1]], char.inv[items[2]]
+        local jw, it2 = a, b
+        if not ns.BASES[a.base].jewel then jw, it2 = b, a end
+        if ns.BASES[jw.base].jewel and not jw.unid and not ns.BASES[it2.base].jewel and Items.FreeSockets(it2) > 0 then
+            return "embed"
+        end
+        return nil
+    end
     if nI == 3 and nS == 0 then
         local r = char.inv[items[1]].rarity
         if r < 2 then return nil end
@@ -2273,7 +2308,14 @@ function G:Combine(items, stones)
     local it = items[1] and char.inv[items[1]]
     for _, sn in ipairs(stones) do char.stones[sn[1] .. sn[2]] = char.stones[sn[1] .. sn[2]] - 1 end
     local out
-    if id == "brew" then
+    if id == "embed" then
+        local a = char.inv[items[1]]
+        local ji, ti = items[1], items[2]
+        if not ns.BASES[a.base].jewel then ji, ti = items[2], items[1] end
+        local target = char.inv[ti]
+        self:EmbedJewel("inv", ti, ji)
+        out = target
+    elseif id == "brew" then
         char.potions.life, char.potions.mana = char.potions.life - 3, char.potions.mana - 3
         char.potions.rejuv = (char.potions.rejuv or 0) + 1
         out = ns.tr("활력 물약", "Rejuvenation Potion")
@@ -2419,7 +2461,7 @@ end
 function G:PowerWith(item, anyStats)
     local char = self.char
     local b = ns.BASES[item.base]
-    if item.unid or b.charm or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
+    if item.unid or b.charm or b.jewel or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
     if not anyStats and not self:MeetsReq(item) then return 0 end
     local best, bestSlot = 0, nil
     local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }

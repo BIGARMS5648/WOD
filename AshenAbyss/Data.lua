@@ -607,7 +607,7 @@ ns.SLOT_NAMES = {
     weapon = { "무기", "Weapon" }, offhand = { "보조", "Off-hand" }, helm = { "머리", "Head" },
     chest = { "몸통", "Chest" }, gloves = { "손", "Hands" }, boots = { "발", "Feet" },
     belt = { "허리", "Waist" }, amulet = { "목", "Neck" }, ring1 = { "반지", "Ring" }, ring2 = { "반지", "Ring" },
-    ring = { "반지", "Ring" }, charm = { "부적", "Charm" },
+    ring = { "반지", "Ring" }, charm = { "부적", "Charm" }, jewel = { "주얼", "Jewel" },
 }
 
 ns.BASES = {
@@ -637,6 +637,9 @@ ns.BASES.charm_l = { slot = "charm", name = { "큰 부적", "Large Charm" }, cha
 ns.BASES.charm_g = { slot = "charm", name = { "대형 부적", "Grand Charm" }, charm = 0.6 }
 ns.CHARM_BASES = { { "charm_s", 5 }, { "charm_l", 3 }, { "charm_g", 2 } }
 ns.CHARM_KEEP = 10            -- auto-play keeps this many of the best charms in its bags
+-- Jewels (Diablo II's): set into a free socket of any gear, like a stone, they carry random magic
+-- (one or two affixes) or rare (three or four, two of a side at most) affixes at half strength.
+ns.BASES.jewel = { slot = "jewel", name = { "주얼", "Jewel" }, jewel = 0.5 }
 for id, b in pairs(ns.BASES) do b.id = id end
 
 -- Name tiers by item level.
@@ -721,6 +724,10 @@ for _, id in ipairs({ "life", "mana", "resFire", "resCold", "resLight", "resPois
     "addCold", "addLight", "addPoison", "mf", "gf", "moveSpeed", "might", "agility", "vigor", "spirit" }) do
     local slots = ns.AFFIX_BY_ID[id].slots
     slots.charm_s, slots.charm_l, slots.charm_g = 1, 1, 1
+end
+for _, id in ipairs({ "dmgPct", "flatDmg", "addFire", "addCold", "addLight", "addPoison", "life", "mana", "resFire",
+    "resCold", "resLight", "resPoison", "resAll", "might", "agility", "vigor", "spirit", "acc", "haste", "mf" }) do
+    ns.AFFIX_BY_ID[id].slots.jewel = 1
 end
 
 -- Display text for stats that never appear as random affixes.

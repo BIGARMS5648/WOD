@@ -197,6 +197,11 @@ end
 -- What to do with an inventory item in town: "keep", "sell" or "vault".
 function Bot:Verdict(item)
     local o = self.opts
+    -- Jewels: kept while one could go into a worn item's free socket and add something.
+    if ns.BASES[item.base].jewel then
+        if item.unid then return "keep" end
+        return (self:JewelGain(item) > 0 or not o.sell) and "keep" or "sell"
+    end
     -- Charms: the best few that add something are kept in the bags; the rest go.
     if ns.BASES[item.base].charm then
         if item.unid then return "keep" end
@@ -441,8 +446,42 @@ function Bot:SellJunk()
 end
 
 -- Sets held stones into free sockets of what is worn, then turns spare threes into the next rank.
+-- Power gained by setting a carried jewel into a worn item's free socket (best slot), or 0.
+function Bot:JewelGain(jw)
+    local char = G.char
+    if jw.unid then return 0, nil end
+    local cur = G:CurrentPower()
+    local best, bestSlot = 0, nil
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do
+        local item = char.equip[slot]
+        -- (Plain gear keeps its sockets for an inscription.)
+        if item and item.rarity ~= 1 and Items.FreeSockets(item) > 0 then
+            item.stones = item.stones or {}
+            item.stones[#item.stones + 1] = { "jewel", { affixes = jw.affixes, rarity = jw.rarity, name = "" } }
+            Items.Invalidate(item)
+            local pw = G:Power(G:ComputeStats(char, char.equip, nil), char.class)
+            table.remove(item.stones)
+            if #item.stones == 0 then item.stones = nil end
+            Items.Invalidate(item)
+            if pw - cur > best then best, bestSlot = pw - cur, slot end
+        end
+    end
+    return best, bestSlot
+end
+
 function Bot:UseStones()
     local char = G.char
+    -- Jewels first, where they add the most.
+    for _ = 1, 6 do
+        local bestI, bestSlot, bestGain = nil, nil, 0
+        for i, it in ipairs(char.inv) do
+            if ns.BASES[it.base].jewel then
+                local gain, slot = self:JewelGain(it)
+                if gain > bestGain then bestI, bestSlot, bestGain = i, slot, gain end
+            end
+        end
+        if not bestI or not G:EmbedJewel("equip", bestSlot, bestI) then break end
+    end
     local free = 0
     for _, slot in ipairs(ns.EQUIP_SLOTS) do
         local item = char.equip[slot]

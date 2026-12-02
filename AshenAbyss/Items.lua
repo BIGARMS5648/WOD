@@ -31,7 +31,7 @@ end
 -- Grade of the base: 1 normal, 2 exceptional, 3 elite. Rings and amulets have none.
 function Items.Grade(item)
     local slot = ns.BASES[item.base].slot
-    if slot == "ring" or slot == "amulet" or slot == "charm" then return 1 end
+    if slot == "ring" or slot == "amulet" or slot == "charm" or slot == "jewel" then return 1 end
     return item.g or ns.Grade(Items.BaseLevel(item))
 end
 
@@ -151,8 +151,12 @@ function Items.Stats(item)
     if item.stones then
         local cat = ns.SocketCategory(item.base)
         for _, sn in ipairs(item.stones) do
-            local eff = ns.STONES[sn[1]][cat]
-            st[eff[1]] = (st[eff[1]] or 0) + eff[2][sn[2]]
+            if sn[1] == "jewel" then
+                for _, a in ipairs(sn[2].affixes) do st[a[1]] = (st[a[1]] or 0) + a[2] end
+            else
+                local eff = ns.STONES[sn[1]][cat]
+                st[eff[1]] = (st[eff[1]] or 0) + eff[2][sn[2]]
+            end
         end
         local ins, mul = Items.Inscription(item)
         if ins then
@@ -230,7 +234,7 @@ end
 
 local function isJewel(item)
     local slot = ns.BASES[item.base].slot
-    return slot == "ring" or slot == "amulet" or slot == "charm"
+    return slot == "ring" or slot == "amulet" or slot == "charm" or slot == "jewel"
 end
 Items.IsJewel = isJewel
 
@@ -721,6 +725,15 @@ function Items.Generate(rng, ilvl, opts)
         quality = "magic"
     end
     if ns.BASES[base].charm then quality = "magic" end
+    if ns.BASES[base].jewel then
+        local rarity = (quality == "rare" or quality == "unique" or quality == "set" or quality == "crafted") and 3 or 2
+        item = { base = base, ilvl = ilvl, ql = ilvl, rarity = rarity, q = 1 }
+        item.affixes = (rarity == 3) and rollAffixes(rng, base, ilvl, rng:int(3, 4), 2, nil, tierCap(3))
+            or affixesFor(rng, 2, base, ilvl)
+        for _, a in ipairs(item.affixes) do a[2] = max(1, floor(a[2] * ns.BASES[base].jewel + 0.5)) end
+        if rarity == 3 then item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B) end
+        return finish(item)
+    end
     if quality == "named" or quality == "unique" or quality == "set" then
         item = pickNamed(rng, ilvl, opts, (quality ~= "named") and quality or nil, base)
         if item then
@@ -766,6 +779,8 @@ end
 -- uniques and set pieces drop without (the crucible can open them).
 local SOCKET_CHANCE = { [1] = 0.4, [2] = 0.25, [3] = 0.12, [4] = 0.1 }
 function Items.RollSockets(rng, item)
+    local b = ns.BASES[item.base]
+    if b.charm or b.jewel then return end
     local chance = SOCKET_CHANCE[item.rarity]
     if not chance or item.ilvl < 8 or not rng:chance(chance) then return end
     local most = ns.MaxSockets(item.base)
@@ -816,6 +831,9 @@ function Items.Tooltip(item, classId, equip)
     end
     if b.charm then
         add(ns.tr("가방에 지니고 있으면 효과가 있습니다 (보관함에서는 없음)", "Works while carried in the bags (not in the stash)"), 0.75, 0.7, 0.55)
+    end
+    if b.jewel then
+        add(ns.tr("도가니에 장비와 함께 넣으면 빈 소켓에 끼워집니다", "Put it in the crucible with a socketed item to set it"), 0.75, 0.7, 0.55)
     end
     if item.unid then
         local st = Items.Stats(item)
@@ -882,7 +900,12 @@ function Items.Tooltip(item, classId, equip)
         add(ns.tr("소켓 ", "Sockets ") .. (item.stones and #item.stones or 0) .. "/" .. item.sockets, 0.8, 0.8, 0.8)
         for i = 1, item.sockets do
             local sn = item.stones and item.stones[i]
-            if sn then
+            if sn and sn[1] == "jewel" then
+                local parts = {}
+                for _, a in ipairs(sn[2].affixes) do parts[#parts + 1] = Items.AffixText(a[1], a[2]) end
+                local c = ns.RARITY[sn[2].rarity or 2].color
+                add("  " .. sn[2].name .. ": " .. table.concat(parts, ", "), c[1], c[2], c[3])
+            elseif sn then
                 local def = ns.STONES[sn[1]]
                 local eff = def[cat]
                 add("  " .. ns.StoneName(sn[1], sn[2]) .. ": " .. Items.AffixText(eff[1], eff[2][sn[2]]),

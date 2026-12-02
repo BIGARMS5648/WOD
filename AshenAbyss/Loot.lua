@@ -402,6 +402,8 @@ ns.RECIPES = {
     { id = "brew", name = { "물약 조합", "Brew" },
       desc = { "조각 1개 + 생명 물약 3개 + 마나 물약 3개 → 활력 물약 1개. 같은 종류 조각 2개 + 활력 물약 3개 → 대량의 활력 물약 1개",
                "One chip + three life and three mana potions → a rejuvenation potion. Two chips of a kind + three rejuvenations → a full rejuvenation" } },
+    { id = "embed", name = { "주얼 끼우기", "Set a Jewel" },
+      desc = { "주얼 + 빈 소켓이 있는 장비 → 주얼이 소켓에 끼워짐 (소거로 비우면 사라짐)", "A jewel + an item with a free socket → the jewel is set into it (scouring destroys it)" } },
     { id = "fuse", name = { "응축", "Fuse" },
       desc = { "같은 종류·등급의 각인석 3개 → 다음 등급 1개", "Three stones of one kind and rank → one of the next rank" } },
     { id = "split", name = { "쪼개기", "Split" },

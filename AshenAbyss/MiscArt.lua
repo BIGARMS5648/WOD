@@ -18,5 +18,12 @@ A.icons.charm_8 = { 448, 64, 64, 5 }
 A.itemIcons.charm_s = { "charm_1", "charm_2", "charm_3", "charm_4", "charm_5", "charm_6", "charm_7", "charm_8" }
 A.itemIcons.charm_l = { "charm_1", "charm_2", "charm_3", "charm_4", "charm_5", "charm_6", "charm_7", "charm_8" }
 A.itemIcons.charm_g = { "charm_1", "charm_2", "charm_3", "charm_4", "charm_5", "charm_6", "charm_7", "charm_8" }
+A.icons.jewel_1 = { 256, 0, 64, 5 }
+A.icons.jewel_2 = { 320, 0, 64, 5 }
+A.icons.jewel_3 = { 384, 0, 64, 5 }
+A.icons.jewel_4 = { 448, 0, 64, 5 }
+A.icons.jewel_5 = { 0, 192, 64, 5 }
+A.icons.jewel_6 = { 64, 192, 64, 5 }
+A.itemIcons.jewel = { "jewel_1", "jewel_2", "jewel_3", "jewel_4", "jewel_5", "jewel_6" }
 A.loot.items.rejuv = { 1, 129, 28, 30, 0.429, 0.833, 0.259, 0.278, file = "ui_icons5", W = 512, H = 256 }
 A.loot.items.rejuvFull = { 41, 129, 36, 39, 0.429, 0.833, 0.337, 0.361, file = "ui_icons5", W = 512, H = 256 }
