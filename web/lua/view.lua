@@ -290,10 +290,14 @@ function Web.Vendor()
     local char = G.char
     local items = {}
     local cur = G:CurrentPower()
-    for i, it in ipairs(G.vendor and G.vendor.items or {}) do
+    local stock = G.vendor and G.vendor.items or {}
+    -- The stock on the counter as in the bags: each thing its own room in a 10 x 6 grid.
+    local layout = Items.GridLayout(stock, 10, 6, 1, true) or {}
+    for i, it in ipairs(stock) do
         local v = itemView(it)
         v.price = Items.Value(it)
         v.better = Items.Usable(it, char.class) and G:PowerWith(it) > cur * 1.02 or false
+        v.at = layout[i]
         items[i] = v
     end
     local gamble = {}

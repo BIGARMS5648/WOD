@@ -166,24 +166,33 @@ export class Panels {
   inv() {
     const d = this.J(this.web.Inv());
     const el = h('div', { style: { width: '392px' } });
+    // The paper doll as Diablo II's: each place shaped as what goes in it (a weapon long, a ring
+    // small), the hand weapons under the I / II tabs of the two sets.
+    const U = 32, TOP = 24;
     const doll = h('div', { class: 'doll' });
-    const AT = { gloves: [0, 0], helm: [1, 0], amulet: [2, 0], weapon: [0, 1], chest: [1, 1], offhand: [2, 1], ring1: [0, 2], belt: [1, 2], ring2: [2, 2], boots: [1, 3] };
+    const AT = { weapon: [6, TOP, 2, 4], gloves: [6, TOP + 4 * U + 8, 2, 2],
+      helm: [158, 4, 2, 2], amulet: [230, 20, 1, 1], chest: [158, 4 + 2 * U + 6, 2, 3],
+      ring1: [120, 4 + 5 * U + 12, 1, 1], belt: [158, 4 + 5 * U + 12, 2, 1], ring2: [230, 4 + 5 * U + 12, 1, 1],
+      offhand: [310, TOP, 2, 4], boots: [310, TOP + 4 * U + 8, 2, 2] };
+    const NAMES = { weapon: '무기', offhand: '보조', helm: '머리', chest: '몸통', gloves: '손', boots: '발', belt: '허리', amulet: '목', ring1: '반지', ring2: '반지' };
     for (const slot in AT) {
       const v = d.equip[slot];
+      const [x, y, cw, ch] = AT[slot];
       const c = itemCell(v, {
-        size: 54, placeholder: v ? null : '',
+        w: cw * U, h: ch * U, placeholder: v ? null : NAMES[slot],
         onClick: () => { if (v) { this.call('Unequip', slot); this.refresh(['inv', 'char']); } },
         tipFn: () => v && this.J(this.web.ItemTip('equip', slot, false)),
       });
-      c.style.gridColumn = AT[slot][0] + 1;
-      c.style.gridRow = AT[slot][1] + 1;
+      Object.assign(c.style, { position: 'absolute', left: x + 'px', top: y + 'px' });
       doll.appendChild(c);
     }
-    const sets = h('div', { class: 'wset' },
-      button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1 }),
-      button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2 }));
-    const who = h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class + '  레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power)));
-    el.appendChild(h('div', { class: 'invtop' }, doll, h('div', { class: 'side' }, who, sets)));
+    for (const x of [6, 310]) {
+      doll.appendChild(h('div', { class: 'wset', style: { left: x + 'px' } },
+        button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1, tipFn: () => [['무기 1조', '#e6e6e6']] }),
+        button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2, tipFn: () => [['무기 2조', '#e6e6e6']] })));
+    }
+    doll.appendChild(h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class), h('div', { class: 'dim' }, '레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power))));
+    el.appendChild(doll);
     // The bags: a grid of ten by four, each thing taking its own room in it.
     const CELL = 38;
     const grid = h('div', { class: 'bag', style: { width: d.bagW * CELL + 'px', height: d.bagH * CELL + 'px' } });
@@ -243,7 +252,10 @@ export class Panels {
   char() {
     const d = this.J(this.web.Char());
     const el = h('div', { class: 'charsheet', style: { width: '360px' } });
-    el.appendChild(h('div', { class: 'row2' }, h('div', { class: 'fld big' }, d.name), h('div', { class: 'fld' }, d.class)));
+    // (A hero left unnamed goes by the class's name: shown once.)
+    el.appendChild(d.name && d.name !== d.class
+      ? h('div', { class: 'row2' }, h('div', { class: 'fld big' }, d.name), h('div', { class: 'fld' }, d.class))
+      : h('div', { class: 'fld big', style: { marginBottom: '6px' } }, d.class));
     el.appendChild(h('div', { class: 'row3' },
       h('div', { class: 'cap' }, d.maxLevel ? '초월 등급' : '레벨'), h('div', { class: 'cap' }, d.maxLevel ? '초월 경험치' : '경험치'), h('div', { class: 'cap' }, d.maxLevel ? '다음 등급' : '다음 레벨'),
       h('div', { class: 'fld' }, String(d.maxLevel ? d.rank : d.level)), h('div', { class: 'fld' }, comma(d.maxLevel ? d.rankXp : d.xp)),
@@ -429,13 +441,22 @@ export class Panels {
   // ------------------------------------------------------------ townsfolk
   vendor() {
     const d = this.J(this.web.Vendor());
-    const el = h('div', { style: { width: '380px' } });
-    const stock = h('div', { class: 'stock slab' });
-    d.items.forEach((v, i) => stock.appendChild(itemCell(v, {
-      size: 60, mark: v.better ? '+' : null,
-      onClick: () => { this.call('BuyItem', i + 1); this.refresh(['vendor', 'inv']); },
-      tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [`클릭: 구매 - ${comma(t.price)} 금화`, '#80ccff']); return t; },
-    })));
+    const CELL = 36, GW = 10, GH = 6;
+    const el = h('div', { style: { width: GW * CELL + 12 + 'px' } });
+    // The counter: a grid as the bags', each thing in its own room.
+    const stock = h('div', { class: 'bag stock', style: { width: GW * CELL + 'px', height: GH * CELL + 'px' } });
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      stock.appendChild(h('div', { class: 'slotbg', style: { left: x * CELL + 'px', top: y * CELL + 'px', width: CELL + 'px', height: CELL + 'px' } }));
+    }
+    d.items.forEach((v, i) => {
+      if (!v || !v.at) return;
+      const [ax, ay, aw, ah] = v.at;
+      const cell = itemCell(v, { w: aw * CELL, h: ah * CELL, mark: v.better ? '+' : null,
+        onClick: () => { this.call('BuyItem', i + 1); this.refresh(['vendor', 'inv']); },
+        tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [`클릭: 구매 - ${comma(t.price)} 금화`, '#80ccff']); return t; } });
+      Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
+      stock.appendChild(cell);
+    });
     el.appendChild(stock);
     const buy = (label, fn, tip) => button(label, fn, { tipFn: tip ? () => [[tip, '#e6e6e6']] : null });
     el.appendChild(h('div', { class: 'grid2b' },
