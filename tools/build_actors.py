@@ -22,6 +22,7 @@ ATLAS = 1024
 # Sprite units: the game draws a sprite 'tile' 0.79 floor-diamond widths wide, which is very
 # nearly a metre across the screen; BOOST makes people a little larger than life, as in most of
 # the genre, so that they read at a glance.
+TONE_MEAN, KNEE = 82.0, 150.0     # see build(): actors toned to the monsters' brightness
 METRE_TILES = 1 / 1.006
 BOOST = 1.15
 
@@ -70,6 +71,25 @@ def build(src, key):
             # The shadow catcher leaves a faint speckle over the whole frame: not part of the shadow.
             im[:, :, 3][im[:, :, 3] < 16] = 0
             raw.append(Image.fromarray(im))
+    # Tone: an actor no brighter than the creatures it fights. Polished armour under the render's
+    # lights comes out far brighter than the pre-rendered monsters (mean luminance 127 against
+    # 45 to 100); the whole actor is scaled down to at most TONE_MEAN and its highlights pressed
+    # under a knee, so that in the game's dark it is lit like its surroundings, not cut out of them.
+    lums = []
+    for row in range(8):
+        a = np.array(raw[row * nf]).astype(np.float32)
+        body = a[..., 3] > 200
+        lums.append((a[..., :3][body] @ np.array([0.299, 0.587, 0.114], np.float32)).mean())
+    mean = float(np.mean(lums))
+    gain = min(1.0, TONE_MEAN / max(1.0, mean))
+    toned = []
+    for im in raw:
+        a = np.array(im).astype(np.float32)
+        rgb = a[..., :3] * gain
+        rgb = np.where(rgb > KNEE, KNEE + (rgb - KNEE) * 0.45, rgb)
+        a[..., :3] = rgb
+        toned.append(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
+    raw = toned
     # Standing height: from the first stance frame of every facing (the solid body, not the shadow).
     tops = []
     for row in range(8):
@@ -142,7 +162,7 @@ def build(src, key):
     for part, n in seq:
         order.append("%s = { %d, %d }" % (part, at, n))
         at += n
-    print("%-14s stands %d px -> %d px, %d atlas(es)" % (key, stand, stand * sc, pages))
+    print("%-14s stands %d px -> %d px, %d atlas(es), tone %.2f" % (key, stand, stand * sc, pages, gain))
     return ('    %s = { files = { %s }, W = %d, H = %d, packed = true, k = %.5f, tw = %.3f, th = %.3f, ax = 0.5, ay = 0.9, nf = %d,\n'
             '        seq = { %s },\n        frames = { %s } },'
             % (key, ", ".join(files), ATLAS, ATLAS, k, th, th, nf, ", ".join(order), ", ".join(frames)))

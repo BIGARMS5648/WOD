@@ -478,12 +478,6 @@ function UI:Create()
     self.autoBtn.glow:SetPoint("TOPLEFT", self.autoBtn, "TOPLEFT", -7, 7)
     self.autoBtn.glow:SetPoint("BOTTOMRIGHT", self.autoBtn, "BOTTOMRIGHT", 7, -7)
     self.autoBtn.glow:Hide()
-    self.speedBtn = UI.IconButton(title, MB, "m_speed", ns.tr("게임 속도 (클릭해서 변경)", "Game speed (click to change)"),
-        function() UI:CycleSpeed() end)
-    self.speedBtn:SetPoint("RIGHT", self.autoBtn, "LEFT", -4, 0)
-    self.speedBtn.label = UI.Font(self.speedBtn, 10)
-    self.speedBtn.label:SetPoint("BOTTOMRIGHT", self.speedBtn, "BOTTOMRIGHT", 0, 0)
-    self.speedBtn.label:SetTextColor(1, 0.9, 0.4)
     local menu = {
         { "m_help", ns.tr("도움말 (H)", "Help (H)"), function() UI:TogglePanel("help") end },
         { "m_setup", ns.tr("자동사냥 설정", "Auto-play settings"), function() UI:TogglePanel("auto") end },
@@ -499,7 +493,7 @@ function UI:Create()
         { "m_inv", ns.tr("가방과 장비 (I)", "Bags and gear (I)"), function() UI:TogglePanel("inv") end },
         { "m_char", ns.tr("캐릭터 (C)", "Character (C)"), function() UI:TogglePanel("char") end },
     }
-    local prev = self.speedBtn
+    local prev = self.autoBtn
     for i, m in ipairs(menu) do
         local mb = UI.IconButton(title, MB, m[1], m[2], m[3])
         mb:SetPoint("RIGHT", prev, "LEFT", (i == 1) and -10 or -4, 0)
@@ -679,7 +673,6 @@ function UI:UpdateBotButton()
         b.icon:SetVertexColor(1, 1, 1)
         b.glow:Hide()
     end
-    self.speedBtn.label:SetText("x" .. (G.speed or 1))
 end
 
 function UI:ToggleBot()
@@ -689,14 +682,6 @@ function UI:ToggleBot()
     self:UpdateBotButton()
     G:Log(Bot.enabled and ns.tr("자동사냥을 시작합니다.", "Auto-play enabled.")
         or ns.tr("자동사냥을 멈춥니다.", "Auto-play disabled."), 0.5, 1, 0.5)
-end
-
-function UI:CycleSpeed()
-    local s = (G.speed or 1) + 1
-    if s > 4 then s = 1 end
-    G.speed = s
-    AshenAbyssDB.speed = s
-    self:UpdateBotButton()
 end
 
 ---------------------------------------------------------------------------
@@ -802,6 +787,31 @@ function UI.SpriteFrame(key, row, frame)
     local rw = (idx - col) / A.cols
     local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
     return ART.File(A.file), l, l + A.sw / A.W, tp, tp + A.sh / A.H, A.sw, A.sh
+end
+
+-- Puts one frame of a sprite on a texture outside the world (portraits of the hero in panels): the
+-- feet go on the point (x, y) of the parent (x from its left, y up from its bottom), and the figure is
+-- scaled so that the sprite's standing height (not the frame's, which holds shadow and weapons) is
+-- 'stand' pixels. Works for packed and grid sprites alike.
+function UI.PlaceFigure(tex, parent, key, row, frame, x, y, stand)
+    local A = ART.sprites[key]
+    if not A then tex:Hide(); return end
+    local file, l, r, t, b, w, h = UI.SpriteFrame(key, row, frame)
+    local fx, fy, k
+    if A.packed then
+        local f = A.frames[row * (A.nf or 14) + frame + 1]
+        fx, fy = f[5], f[6]
+        k = stand * A.k / A.th            -- screen pixels per atlas pixel
+    else
+        fx, fy = A.ax * w, A.ay * h
+        k = stand / h
+    end
+    tex:SetTexture(file)
+    tex:SetTexCoord(l, r, t, b)
+    tex:SetSize(w * k, h * k)
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", parent, "BOTTOMLEFT", x - fx * k, y + fy * k)
+    tex:Show()
 end
 
 function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a)
@@ -1053,6 +1063,7 @@ end
 ---------------------------------------------------------------------------
 local AMBIENT = { grassland = 0.34, snowplains = 0.42, cave = 0.29, dungeon = 0.27 }
 local COLD_R, COLD_G, COLD_B = 0.70, 0.80, 1.0          -- unlit
+local HERO_LIT = 0.82  -- the hero and companions against the light where they stand (see Render)
 local WARM_R, WARM_G, WARM_B = 1.0, 0.93, 0.80          -- lit by fire
 
 function UI:GatherLights()
@@ -1546,15 +1557,19 @@ function UI:Render(dt)
     for _, a in ipairs(G.allies or {}) do
         if onScreen(a.x, a.y) and map:isExplored(floor(a.x), floor(a.y)) then
             local c = a.tint or { 1, 1, 1 }
+            -- Lit by the same lights as everything else, and no glow underfoot: a beast at the
+            -- hero's side stands in the dark like the rest of the world.
             local qr, qg, qb = self:LightAt(a.x, a.y)
-            self:DrawPart(self.pDecal, "ringsoft", a.x, a.y, 0, 1.0, 0, c[1], c[2], c[3], 0.35, "ADD", true)
+            qr, qg, qb = qr * HERO_LIT, qg * HERO_LIT, qb * HERO_LIT
             self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale, c[1] * qr, c[2] * qg, c[3] * qb, a.alpha)
         end
     end
 
-    -- Hero.
+    -- Hero. Lit like everything else: the lantern lights the ground around the hero more than the
+    -- hero, who is a shade darker than the floor at their feet, never a bright cut-out on the dark.
     do
-        local r, g, b = 1, 1, 1
+        local r, g, b = self:LightAt(p.x, p.y)
+        r, g, b = r * HERO_LIT, g * HERO_LIT, b * HERO_LIT
         -- The oath in force turns slowly under the hero's feet.
         if G.char.aura then
             self:DrawPart(self.pDecal, "rune", p.x, p.y, 0, 3.4, clock * 0.5, 1, 0.8, 0.35, 0.55, "ADD", true)
@@ -1565,7 +1580,7 @@ function UI:Render(dt)
                 self:DrawGround("barrier", floor(clock * 8) % 4, p.x, p.y, 3.0, 0.7, 0.85, 1, 0.8 + 0.2 * sin(clock * 5))
             end
         end
-        if p.hitFlash > 0 then r, g, b = 1, 0.4, 0.35 end
+        if p.hitFlash > 0 then r, g, b = r, g * 0.4, b * 0.35 end
         if p.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
         if p.poison then r, g, b = r * 0.7, g, b * 0.6 end
         self:DrawPart(self.pDecal, "light", p.x, p.y, 0, 7.5, 0, 1, 0.82, 0.55, 0.2 + 0.015 * sin(clock * 9), "ADD", true)
@@ -2556,7 +2571,7 @@ local function onUpdate(_, elapsed)
     if not G.char then return end
     if not visible and not (Bot.enabled and AshenAbyssDB.background ~= false) then return end
     if elapsed > 0.25 then elapsed = 0.25 end
-    acc = acc + elapsed * (G.speed or 1)
+    acc = acc + elapsed          -- the game runs at one speed only, as the genre does
     local steps = 0
     while acc >= STEP and steps < 12 do
         acc = acc - STEP
@@ -2585,7 +2600,7 @@ local function initDB()
         if db.bot[k] == nil then db.bot[k] = v end
     end
     Bot.opts = db.bot
-    G.speed = db.speed or 1
+    db.speed = nil               -- (a game-speed setting existed once; it is gone)
     G.hasUI = true
 end
 

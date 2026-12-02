@@ -229,12 +229,12 @@ for x = 0, 1600, 97 do
 end
 M.cursor.x, M.cursor.y = cx, cy
 
--- 6. Let the bot play through the interface for a while, at 4x speed, with screenshots on the way.
+-- 6. Let the bot play through the interface for a while (16 game minutes), with screenshots on the way.
 key("F")
 assert(Bot.enabled, "F should enable auto-play")
-G.speed = 4
+assert(not UI.speedBtn and not UI.CycleSpeed, "there is no game-speed setting")
 local picked = { combat = false, loot = false }
-for i = 1, 60 * 240 do
+for i = 1, 60 * 960 do
     M.step(1 / 60)
     if not picked.combat and i > 600 and (G.awakeCount or 0) >= 3 and #G.zone.projs + #UI.fxList >= 2 then
         picked.combat = true

@@ -529,8 +529,7 @@ local function buildInv()
     p.dollBox:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -36)
     UI.Inset(p.dollBox)
     -- The hero, standing beside the gear.
-    p.figure = p.dollBox:CreateTexture(nil, "ARTWORK")
-    p.figure:SetPoint("BOTTOM", p.dollBox, "BOTTOMLEFT", 238, 58)
+    p.figure = p.dollBox:CreateTexture(nil, "ARTWORK")      -- placed by its feet (UI.PlaceFigure)
     p.figName = UI.Font(p.dollBox, 13)
     p.figName:SetPoint("TOP", p.dollBox, "BOTTOMLEFT", 238, 54)
     p.figName:SetTextColor(0.95, 0.8, 0.45)
@@ -640,13 +639,8 @@ local function buildInv()
         local cls = CLASSES[char.class]
         if self.figClass ~= char.class then
             self.figClass = char.class
-            local file, l, r, t, b, sw, sh = UI.SpriteFrame(cls.sprite, 6, 0)
-            if file then
-                self.figure:SetTexture(file)
-                self.figure:SetTexCoord(l, r, t, b)
-                local k = 150 / sh
-                self.figure:SetSize(sw * k, sh * k)
-            end
+            -- Standing to the right of the gear, feet just above the name.
+            UI.PlaceFigure(self.figure, self.dollBox, cls.sprite, 6, 0, 238, 80, 124)
         end
         self.figName:SetText(T(cls.name) .. "  " .. tr("레벨 ", "Lv ") .. char.level)
         self.figPower:SetText(tr("전투력 ", "Power ") .. ns.comma(floor(cur)))
@@ -2171,14 +2165,8 @@ local function buildStart()
         card.glow:SetSize(150, 170)
         card.glow:SetPoint("BOTTOM", card, "BOTTOM", 0, 44)
         card.figure = card:CreateTexture(nil, "ARTWORK")
-        local file, l, r, t, b, sw, sh = UI.SpriteFrame(cls.sprite, 6, 0)
-        if file then
-            card.figure:SetTexture(file)
-            card.figure:SetTexCoord(l, r, t, b)
-            local k = 118 / sh
-            card.figure:SetSize(sw * k, sh * k)
-        end
-        card.figure:SetPoint("BOTTOM", card, "BOTTOM", 0, 62)
+        -- Every hero the same height, feet in the middle of the card just above the name.
+        UI.PlaceFigure(card.figure, card, cls.sprite, 6, 0, 51, 74, 108)
         card.title = UI.TitleFont(card, 14)
         card.title:SetPoint("BOTTOM", card, "BOTTOM", 0, 38)
         card.title:SetText(T(cls.name))
