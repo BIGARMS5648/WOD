@@ -14,6 +14,7 @@ Classes.lua
 Loot.lua
 Story.lua
 Art.lua
+Creatures.lua
 UIArt.lua
 Tiles.lua
 Map.lua

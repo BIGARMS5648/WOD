@@ -71,3 +71,26 @@ All icons are shipped with the addon; nothing is taken from the game client's ow
 | --- | --- | --- | --- |
 | `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 | `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,grunt,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
+
+## Pre-rendered creatures
+
+Packed by `tools/build_creatures.py` (frames chosen, cropped and resized; nothing redrawn) into `AshenAbyss/Art/cr_*.tga`.
+Each pack's page says it may be used in commercial and non-commercial projects and modified.
+
+| Sprites | Source (itch.io) | Author |
+| --- | --- | --- |
+| `c_demon` | [Free Animated Isometric Demon](https://engvee.itch.io/free-animated-isometric-demon) | Engvee, with 3D artist Maksim Bugrimov |
+| `c_hellbeast` | [Free Animated Isometric HellBeast](https://engvee.itch.io/free-animated-isometric-hellbeast) | Engvee |
+| `c_zombie`, `c_ghoul` | [Animated Isometric Zombies](https://engvee.itch.io/animated-isometric-zombie) | Engvee, 3D by Panchenko Andrey |
+| `c_icemummy` | [Free Animated Isometric Glacier Mummy](https://engvee.itch.io/free-animated-isometric-glacier-mummy) | Engvee |
+| `c_firemummy` | [Free Animated Isometric Blazing Mummy](https://engvee.itch.io/free-animated-isometric-blazing-mummy) | Engvee |
+| `c_icebeast` | [Free Animated Isometric Ice Beast](https://engvee.itch.io/animated-isometric-ice-beast) | Engvee |
+| `c_medusa` | [Free Isometric Animated Medusa](https://engvee.itch.io/animated-isometric-medusa) | Engvee |
+| `c_palespider` | [Free Animated Isometric Pale Spider](https://engvee.itch.io/animated-isometric-pale-spider) | Engvee |
+| `c_spider2`, `c_spider3` | [Free Animated Isometric Spider](https://engvee.itch.io/animated-isometric-spider2), [another](https://engvee.itch.io/animated-isometric-spider3) | Engvee |
+| `c_firespider` | [Animated Isometric Fiery Spider](https://engvee.itch.io/animated-isometric-yellow-spider) | Engvee |
+| `c_redspider` | [Free Animated Isometric Spider (red skin)](https://engvee.itch.io/free-animated-isometric-spider) | Engvee |
+| `c_beetle` | [Free Animated Isometric Angry Beetle](https://engvee.itch.io/free-animated-isometric-angry-beetle) | Engvee |
+| `c_ichtian` | [Free Animated Isometric Ichtian](https://engvee.itch.io/animated-isometric-ichtian) | Engvee |
+| `c_halberd` | [Free Isometric Halberd Warrior](https://engvee.itch.io/animated-isometric-halberd-warrior) | Engvee |
+| `c_reptile` | [Free Animated Isometric Reptile](https://engvee.itch.io/animated-isometric-reptile) | Engvee |

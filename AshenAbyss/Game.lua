@@ -9,6 +9,11 @@ local DIE_SOUND = {
     zombie = "die_undead", skeleton = "die_undead", cultist = "die_undead", slime = "die_slime", goblin = "die_goblin",
     orc_archer = "die_goblin", orc_heavy = "die_brute", minotaur = "die_brute", bear = "die_brute", demon = "die_brute",
     ant = "die_bug", spider = "die_bug",
+    c_zombie = "die_undead", c_ghoul = "die_undead", c_corpse = "die_undead", c_icemummy = "die_undead",
+    c_firemummy = "die_undead", c_demon = "die_brute", c_hellbeast = "die_brute", c_icebeast = "die_brute",
+    c_reptile = "die_brute", c_medusa = "die_slime", c_spider = "die_bug", c_spider2 = "die_bug", c_spider3 = "die_bug",
+    c_palespider = "die_bug", c_firespider = "die_bug", c_redspider = "die_bug", c_beetle = "die_bug",
+    c_ichtian = "die_goblin", c_halberd = "die_brute", c_khajit = "die_goblin", c_thief = "die_goblin",
 }
 local CAST_SOUND = { fire = "fire", cold = "frost", light = "shock", poison = "curse" }
 
@@ -1250,6 +1255,7 @@ function G:Hit(src, tgt, pkt)
                 end
             end
             tgt.lastBlow = share
+            if share >= 0.04 or crit or pkt.melee then tgt.flinchT = self.time + 0.3 end
         end
         if total > 0 then
             local c = ns.ELEMENT_COLORS[topEl]

@@ -11,6 +11,11 @@ ns.LOOT_FAMILY = {
     zombie = "undead", skeleton = "undead", cultist = "cult", goblin = "raider", orc_archer = "raider",
     orc_heavy = "brute", minotaur = "brute", bear = "beast", ant = "vermin", spider = "vermin", slime = "vermin",
     demon = "fiend",
+    c_zombie = "undead", c_ghoul = "undead", c_corpse = "undead", c_icemummy = "undead", c_firemummy = "undead",
+    c_demon = "fiend", c_hellbeast = "fiend", c_medusa = "cult",
+    c_spider = "vermin", c_spider2 = "vermin", c_spider3 = "vermin", c_palespider = "vermin", c_firespider = "vermin",
+    c_redspider = "vermin", c_beetle = "vermin", c_icebeast = "beast", c_reptile = "beast",
+    c_ichtian = "raider", c_halberd = "raider", c_khajit = "raider", c_thief = "raider",
 }
 ns.LOOT = {
     -- the dead keep what they were buried with
@@ -40,8 +45,13 @@ ns.MONSTER_KIND = { undead = "dead", fiend = "fiend", beast = "beast", vermin = 
 ns.GORE = {
     zombie = { 0.45, 0.6, 0.3 }, skeleton = { 0.85, 0.82, 0.72 }, slime = { 0.4, 0.95, 0.35 }, ant = { 0.55, 0.75, 0.25 },
     spider = { 0.5, 0.75, 0.3 }, demon = { 0.55, 0.08, 0.05 },
+    c_zombie = { 0.5, 0.55, 0.25 }, c_ghoul = { 0.5, 0.55, 0.25 }, c_corpse = { 0.5, 0.55, 0.25 },
+    c_icemummy = { 0.7, 0.85, 1 }, c_firemummy = { 1, 0.55, 0.2 }, c_demon = { 0.45, 0.04, 0.04 },
+    c_spider = { 0.45, 0.75, 0.3 }, c_spider2 = { 0.45, 0.75, 0.3 }, c_spider3 = { 0.45, 0.75, 0.3 },
+    c_palespider = { 0.55, 0.8, 0.4 }, c_firespider = { 1, 0.6, 0.2 }, c_redspider = { 0.5, 0.75, 0.3 },
+    c_beetle = { 0.55, 0.75, 0.25 }, c_medusa = { 0.4, 0.6, 0.3 },
 }
-ns.BONY = { skeleton = true }
+ns.BONY = { skeleton = true, c_icemummy = true, c_firemummy = true }
 ns.MONSTER_KINDS = {
     dead  = { name = { "망자", "The Dead" }, stat = "slayDead" },
     fiend = { name = { "악마", "Fiend" }, stat = "slayFiend" },

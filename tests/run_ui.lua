@@ -775,6 +775,59 @@ do
     print("  unlearning, level requirements, monster kinds, blight, sealed chamber, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
 end
 
+-- The bestiary: the pre-rendered creatures around the hero, fighting, flinching and fallen.
+do
+    local char = G.char
+    char.diff = 1
+    G:EnterZone("a4z3", nil)
+    local p = G.player
+    for _, m in ipairs(G.zone.monsters) do m.dead, m.deadT = true, 99 end
+    G.zone.monsters = {}
+    local kinds = { "legion", "colossus", "voidhound", "cinderbat", "hierophant", "wight", "mauler", "shambler", "hulk", "skitter" }
+    local placed = {}
+    -- Somewhere open: a floor cell with room all round.
+    local map = G.zone.map
+    for _ = 1, 4000 do
+        local x, y = math.random(4, map.w - 4) + 0.5, math.random(4, map.h - 4) + 0.5
+        local ok = true
+        for dx = -4, 4 do for dy = -4, 4 do
+            if not map:canFit(x + dx, y + dy, 0.3) then ok = false end
+        end end
+        if ok then p.x, p.y = x, y; break end
+    end
+    G.camZone = nil
+    G:UpdateVision(true)
+    frames(2)
+    for i, id in ipairs(kinds) do
+        local a = (i - 1) / #kinds * math.pi * 2
+        local x, y = p.x + math.cos(a) * 3.2, p.y + math.sin(a) * 3.2
+        if map:canFit(x, y, 0.4) then
+            local m = G:SpawnMonster({ type = id, x = x, y = y, pack = 0, rarity = (i == 2) and 1 or 0 })
+            m = m or G.zone.monsters[#G.zone.monsters]
+            placed[#placed + 1] = m
+        end
+    end
+    assert(#placed >= 6, "room for the bestiary")
+    for i, m in ipairs(placed) do
+        assert(ns.ART.sprites[m.sprite], "a creature without art: " .. tostring(m.sprite))
+        G.FaceTo(m, p.x, p.y)
+        m.awake = true
+        if i % 3 == 0 then G.SetAnim(m, "attack"); m.animT = 0.2 end
+        if i % 3 == 1 then m.flinchT = G.time + 0.15 end
+    end
+    frames(2)
+    for i, m in ipairs(placed) do
+        if i % 3 == 0 then G.SetAnim(m, "attack"); m.animT = 0.2 end
+        if i % 3 == 1 then m.flinchT = G.time + 0.15 end
+    end
+    G:KillMonster(placed[#placed], { crit = true })
+    placed[#placed].deadT = 1.5
+    G.time = G.time + 0.0001
+    UI:Render(0.001)
+    shot("20_bestiary")
+    print("  bestiary: " .. #placed .. " creatures drawn")
+end
+
 -- Sounds were asked for along the way, each an existing file, of several different kinds.
 do
     local kinds = {}

@@ -547,6 +547,30 @@ for id, m in pairs(ns.MONSTERS) do
 end
 
 -- Elite modifiers.
+-- How each creature looks: the pre-rendered creatures (tools/build_creatures.py) replace most of
+-- the older sheets. sprite, scale, tint (nil keeps the colours of the art).
+do
+    local LOOK = {
+        drowned = { "c_zombie", 1.0, { 0.72, 0.95, 0.95 } }, crab = { "c_beetle", 0.85, { 1, 0.8, 0.65 } },
+        hexer = { "c_medusa", 0.95, { 0.7, 0.9, 1 } }, hulk = { "c_reptile", 1.15, { 0.72, 0.95, 0.85 } },
+        wolf = { "c_palespider", 0.8, { 0.8, 0.95, 1 } }, wight = { "c_icemummy", 1.0 },
+        skitter = { "c_spider2", 1.0, { 0.75, 0.95, 1 } }, mauler = { "c_icebeast", 1.0 },
+        shambler = { "c_ghoul", 1.0, { 0.78, 1, 0.6 } }, grub = { "c_beetle", 0.75, { 1, 0.95, 0.6 } },
+        behemoth = { "c_hellbeast", 1.05, { 0.75, 0.95, 0.6 } },
+        legion = { "c_halberd", 1.0, { 1, 0.72, 0.62 } }, cinderbat = { "c_firespider", 0.7 },
+        voidhound = { "c_redspider", 1.0, { 0.8, 0.62, 1 } }, colossus = { "c_hellbeast", 1.2, { 0.62, 0.58, 0.72 } },
+        starwraith = { "c_firemummy", 1.0, { 0.8, 0.75, 1 } }, swarmling = { "c_spider3", 0.65, { 0.8, 0.65, 1 } },
+        hierophant = { "c_medusa", 1.0, { 0.78, 0.68, 1 } }, gloomcharger = { "c_palespider", 1.15, { 0.62, 0.66, 0.95 } },
+        titan = { "c_icebeast", 1.25, { 0.72, 0.76, 1 } },
+        brine = { "c_ichtian", 1.6, { 0.6, 0.95, 0.9 } }, jorn = { "c_icebeast", 1.55 },
+        mykarr = { "c_redspider", 2.0, { 0.75, 1, 0.5 } }, umbrael = { "c_demon", 1.5 }, nocturne = { "c_demon", 1.8, { 0.62, 0.72, 1 } },
+    }
+    for id, l in pairs(LOOK) do
+        local m = ns.MONSTERS[id]
+        if m then m.sprite, m.scale, m.tint = l[1], l[2], l[3] end
+    end
+end
+
 ns.ELITE_MODS = {
     swift     = { name = { "쾌속", "Swift" } },
     burning   = { name = { "작열", "Burning" } },

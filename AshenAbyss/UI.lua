@@ -737,10 +737,11 @@ end
 function UI.SpriteFrame(key, row, frame)
     local A = ART.sprites[key]
     if not A then return end
-    local idx = row * 14 + frame
+    local idx = row * (A.nf or 14) + frame
     if A.packed then
         local f = A.frames[idx + 1]
-        return ART.File(A.file), f[1] / A.W, (f[1] + f[3]) / A.W, f[2] / A.H, (f[2] + f[4]) / A.H, f[3], f[4]
+        local file = A.files and A.files[f[7] or 1] or A.file
+        return ART.File(file), f[1] / A.W, (f[1] + f[3]) / A.W, f[2] / A.H, (f[2] + f[4]) / A.H, f[3], f[4]
     end
     local col = idx % A.cols
     local rw = (idx - col) / A.cols
@@ -753,13 +754,13 @@ function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a)
     if not A then return end
     local depth = x + y
     local t = pget(self:Row(depth).sprites)
-    setFile(t, ART.File(A.file))
-    setBlend(t, "BLEND")
-    local idx = row * 14 + frame
+    local idx = row * (A.nf or 14) + frame
     local w, h = A.tw * self.SPX * scale, A.th * self.SPX * scale
+    local f = A.packed and A.frames[idx + 1]
+    setFile(t, ART.File(f and A.files and A.files[f[7] or 1] or A.file))
+    setBlend(t, "BLEND")
     if A.packed then
         -- Each frame has its own rectangle and remembers where the feet are.
-        local f = A.frames[idx + 1]
         local k = A.k * self.SPX * scale
         t:SetTexCoord(f[1] / A.W, (f[1] + f[3]) / A.W, f[2] / A.H, (f[2] + f[4]) / A.H)
         t:SetSize(f[3] * k, f[4] * k)
@@ -1152,8 +1153,18 @@ end
 ---------------------------------------------------------------------------
 -- Frame rendering
 ---------------------------------------------------------------------------
+-- Frame within a facing. Pre-rendered creatures have longer animations and a flinch of their own.
 local function animFrame(e, attackK)
     local a = e.anim
+    local A = ART.sprites[e.sprite]
+    if A and A.nf == 32 then
+        local Q = ns.CREATURE_SEQ
+        if e.dead or a == "die" then return Q.die[1] + min(7, floor((e.deadT or e.animT) * 10)) end
+        if a == "attack" then return Q.attack[1] + min(7, floor((attackK or min(0.999, e.animT / 0.45)) * 8)) end
+        if (e.flinchT or 0) > G.time then return Q.hit[1] + min(3, floor((0.3 - (e.flinchT - G.time)) / 0.075)) end
+        if a == "run" then return Q.run[1] + floor(e.animT * 11) % 8 end
+        return Q.stance[1] + floor(e.animT * 5) % 4
+    end
     if a == "run" then return 2 + floor(e.animT * 9) % 4 end
     if a == "attack" then return 6 + min(3, floor((attackK or min(0.999, e.animT / 0.45)) * 4)) end
     if a == "die" then return 10 + min(3, floor(e.animT * 7)) end
@@ -1414,7 +1425,8 @@ function UI:Render(dt)
                     c[1] * r * 0.8, c[2] * g * 0.8, c[3] * b * 0.8, 0.85 * a, nil, self.pDecal)
                 if m.gibbed then a = 0 end
             else
-                if m.hitFlash > 0 then r, g, b = 1, 0.45, 0.4 end
+                -- Struck: a brief warm flush, not a red silhouette.
+                if m.hitFlash > 0 then r, g, b = min(1, r * 1.25 + 0.12), g * 0.85, b * 0.8 end
                 if m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
                 if m.rarity > 0 then
                     local c = RARITY_AURA[m.rarity]
