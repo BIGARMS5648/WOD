@@ -775,6 +775,18 @@ do
     print("  unlearning, level requirements, monster kinds, blight, sealed chamber, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
 end
 
+-- The corner handle resizes the window and sits above the HUD.
+do
+    local g = UI.sizeGrip
+    assert(g and g.strata == "DIALOG", "the resize handle must sit above the HUD")
+    g:GetScript("OnEnter")(g)
+    g:GetScript("OnMouseDown")(g)
+    assert(UI.sizing, "pressing the corner starts resizing")
+    g:GetScript("OnMouseUp")(g)
+    g:GetScript("OnLeave")(g)
+    assert(not UI.sizing, "and letting go stops")
+end
+
 -- Comparing gear: the worn item shows in a tooltip of its own beside the hovered one.
 do
     local char = G.char

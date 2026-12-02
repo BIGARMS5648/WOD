@@ -507,10 +507,38 @@ function UI:Create()
     e = makeGrip(f, "RIGHT", 5, 10); e:SetPoint("TOP", f, "TOP", 0, -30); e:SetPoint("BOTTOM", f, "BOTTOM", 0, 20)
     e = makeGrip(f, "LEFT", 5, 10); e:SetPoint("TOP", f, "TOP", 0, -30); e:SetPoint("BOTTOM", f, "BOTTOM", 0, 20)
     e = makeGrip(f, "BOTTOM", 10, 5); e:SetPoint("LEFT", f, "LEFT", 20, 0); e:SetPoint("RIGHT", f, "RIGHT", -20, 0)
-    local gripTex = f:CreateTexture(nil, "OVERLAY")
-    gripTex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    gripTex:SetSize(16, 16)
-    gripTex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+    -- The corner handle sits above the HUD (the mana orb covers that corner) and shows where to
+    -- take hold: a bronze knot that brightens under the cursor.
+    local corner = CreateFrame("Button", nil, f)
+    self.sizeGrip = corner
+    corner:SetSize(30, 30)
+    corner:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    corner:SetFrameStrata("DIALOG")
+    corner:EnableMouse(true)
+    corner:RegisterForClicks("LeftButtonUp")
+    corner.art = corner:CreateTexture(nil, "OVERLAY")
+    corner.art:SetTexture(File("hud_knot"))
+    corner.art:SetSize(24, 24)
+    corner.art:SetPoint("BOTTOMRIGHT", corner, "BOTTOMRIGHT", -2, 2)
+    corner.art:SetVertexColor(0.8, 0.7, 0.5, 0.9)
+    corner:SetScript("OnMouseDown", function()
+        f:StartSizing("BOTTOMRIGHT")
+        UI.sizing = true
+    end)
+    corner:SetScript("OnMouseUp", function()
+        f:StopMovingOrSizing()
+        UI.sizing = false
+        saveWindow()
+        UI.layoutDirty = true
+    end)
+    corner:SetScript("OnEnter", function(self2)
+        self2.art:SetVertexColor(1, 0.9, 0.6, 1)
+        UI.ShowTip(self2, { { ns.tr("끌어서 창 크기 조절", "Drag to resize the window"), 1, 0.85, 0.5 } })
+    end)
+    corner:SetScript("OnLeave", function(self2)
+        self2.art:SetVertexColor(0.8, 0.7, 0.5, 0.9)
+        UI.HideTip()
+    end)
 
     -- Viewport (clipped) and the world layers inside it.
     local vp = CreateFrame("Frame", nil, f)
