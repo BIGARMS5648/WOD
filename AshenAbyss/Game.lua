@@ -63,6 +63,25 @@ function G:Sound(key)
     end
 end
 
+-- Weight of blows, for the screen only: a shake of the view and a moment's pause. The headless
+-- simulations never set G.feel, so neither changes how fast the game runs there.
+function G:Shake(amount)
+    if amount > (self.shake or 0) then self.shake = min(1.5, amount) end
+end
+
+function G:HitStop(t)
+    if self.feel and t > (self.hitStop or 0) then self.hitStop = t end
+end
+
+-- Spatters what the creature bleeds, flung away from the blow.
+function G:Spatter(m, dx, dy, size)
+    local c = ns.GORE[m.sprite] or { 0.75, 0.05, 0.04 }
+    local d = sqrt(dx * dx + dy * dy)
+    if d > 0.001 then dx, dy = dx / d, dy / d else dx, dy = 0, 0 end
+    self:Fx({ type = "burst", key = "blood", x = m.x + dx * 0.35, y = m.y + dy * 0.35, lift = 0.5 + rng:next() * 0.4,
+        size = size, color = c, dur = 0.45 })
+end
+
 function G:Text(x, y, text, r, g, b, big, lift)
     if self.hasUI then
         self:Fx({ type = "text", x = x, y = y, text = text, r = r, g = g, b = b, big = big, lift = lift })
@@ -1185,6 +1204,11 @@ function G:Hit(src, tgt, pkt)
     if toPlayer then
         p.hitFlash = 0.15
         -- A heavy blow staggers the hero for a moment (not again for a while).
+        if total >= p.st.maxLife * 0.08 then
+            self:Shake(min(1, total / p.st.maxLife * 4))
+            self.hurtFlash = min(1, total / p.st.maxLife * 5)
+            self:Sound("grunt")
+        end
         if total >= p.st.maxLife * 0.12 and (p.stagT or 0) <= self.time and not p.dead then
             p.stagT = self.time + 2
             p.stunUntil = max(p.stunUntil, self.time + 0.3 * 100 / (100 + p.st.recovery))
@@ -1207,7 +1231,26 @@ function G:Hit(src, tgt, pkt)
     else
         tgt.hitFlash = 0.12
         if not tgt.awake then self:Wake(tgt) end
-        if pkt.melee and total > 0 then self:Sound("hit") end
+        if total > 0 and not pkt.proc and src then
+            local dx, dy = tgt.x - src.x, tgt.y - src.y
+            local share = total / max(1, tgt.maxLife)
+            -- What is struck sounds like what it is made of; a crit lands with a crack of its own.
+            if pkt.melee or share >= 0.06 or crit then
+                self:Sound(ns.BONY[tgt.sprite] and "bone" or "flesh")
+            end
+            if crit then self:Sound("crit"); self:Shake(0.25); self:HitStop(0.035) end
+            if share >= 0.03 or crit or pkt.melee then self:Spatter(tgt, dx, dy, 1.1 + min(1.4, share * 6)) end
+            -- Blows knock the lesser ones back; heavy blows more.
+            if tgt.rarity ~= 3 and (pkt.melee or share >= 0.12 or pkt.knock) then
+                local d = sqrt(dx * dx + dy * dy)
+                if d > 0.01 then
+                    local push = (pkt.knock or (pkt.melee and 2.2 or 0)) + min(4, share * 14)
+                    if (tgt.rarity or 0) >= 1 then push = push * 0.5 end
+                    tgt.kbx, tgt.kby, tgt.kbT = dx / d * push, dy / d * push, 0.16
+                end
+            end
+            tgt.lastBlow = share
+        end
         if total > 0 then
             local c = ns.ELEMENT_COLORS[topEl]
             if crit then
@@ -1489,6 +1532,7 @@ function G:KillMonster(m, pkt)
     m.dead = true
     m.life = 0
     m.deadT = 0
+    m.goreF = rng:int(0, 5)
     m.act = nil
     setAnim(m, "die")
     self:Sound((m.rarity == 3) and "boss" or (DIE_SOUND[m.sprite] or "die_beast"))
@@ -1519,7 +1563,28 @@ function G:KillMonster(m, pkt)
         p.mana = min(p.st.maxMana, p.mana + p.st.manaOnKill)
         self:QuestEvent("kill", m)
     end
-    self:Fx({ type = "burst", key = "blood", x = m.x, y = m.y, lift = 0.4, size = 1.6 + m.r * 2 })
+    -- A killing blow far past what was left tears the body apart; a champion's fall shakes the view.
+    local over = (m.lastBlow or 0) >= 0.45 or (pkt and pkt.crit and (m.lastBlow or 0) >= 0.25)
+    local c = ns.GORE[m.sprite]
+    if over and m.rarity ~= 3 then
+        m.gibbed = true
+        self:Sound(ns.BONY[m.sprite] and "shatter" or "gib")
+        for _ = 1, 3 do
+            self:Fx({ type = "burst", key = "blood", x = m.x + rng:range(-0.5, 0.5), y = m.y + rng:range(-0.5, 0.5),
+                lift = rng:range(0.2, 1.0), size = 2 + m.r * 2.5, color = c, dur = 0.6 })
+        end
+        self:Shake(0.35)
+        self:HitStop(0.05)
+    else
+        self:Fx({ type = "burst", key = "blood", x = m.x, y = m.y, lift = 0.4, size = 1.6 + m.r * 2, color = c })
+    end
+    if (m.rarity or 0) >= 1 then self:Shake((m.rarity == 3) and 1.2 or 0.45); self:HitStop((m.rarity == 3) and 0.12 or 0.05) end
+    -- The body is thrown back by the blow that ended it.
+    if pkt and p and not m.gibbed then
+        local dx, dy = m.x - p.x, m.y - p.y
+        local d = sqrt(dx * dx + dy * dy)
+        if d > 0.01 and m.rarity ~= 3 then m.kbx, m.kby, m.kbT = dx / d * 3.5, dy / d * 3.5, 0.2 end
+    end
     if m.mods and m.mods.burning then
         zone.effects[#zone.effects + 1] = { kind = "blast", x = m.x, y = m.y, r = 2.2, t = 0.8, total = 0.8, side = 2,
             pkt = { fire = m.dmg * 1.5, level = m.level }, fxKey = "explosion", color = ns.ELEMENT_COLORS.fire }
@@ -2249,6 +2314,11 @@ end
 function G:Update(dt)
     if not self.char then return end
     if dt > 0.1 then dt = 0.1 end
+    -- A heavy blow holds the world still for a few frames.
+    if self.hitStop and self.hitStop > 0 then
+        self.hitStop = self.hitStop - dt
+        dt = dt * 0.08
+    end
     self.time = self.time + dt
     self.char.played = self.char.played + dt
     if floor(self.char.played / ns.BLIGHT_TIME) ~= self.blightSlot then self:Blight() end

@@ -36,6 +36,12 @@ ns.SEAL_LORDS = { "brine", "umbrael", "nocturne" }
 
 -- The four kinds of foe, for gear that is made to kill one of them.
 ns.MONSTER_KIND = { undead = "dead", fiend = "fiend", beast = "beast", vermin = "beast", raider = "folk", brute = "folk", cult = "folk" }
+-- What spills when a creature is struck: blood, bone dust, ichor.
+ns.GORE = {
+    zombie = { 0.45, 0.6, 0.3 }, skeleton = { 0.85, 0.82, 0.72 }, slime = { 0.4, 0.95, 0.35 }, ant = { 0.55, 0.75, 0.25 },
+    spider = { 0.5, 0.75, 0.3 }, demon = { 0.55, 0.08, 0.05 },
+}
+ns.BONY = { skeleton = true }
 ns.MONSTER_KINDS = {
     dead  = { name = { "망자", "The Dead" }, stat = "slayDead" },
     fiend = { name = { "악마", "Fiend" }, stat = "slayFiend" },

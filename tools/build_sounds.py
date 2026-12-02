@@ -27,6 +27,8 @@ F = "x_fantasy/Fantasy Sound Library/Wav/"
 N = "x_rpg80/"
 C = "x_creature80/"
 K = "x_kenney50/OGG/"
+FL = "@flare/"          # files from the Flare checkout's soundfx (second argument), CC-BY-SA 3.0
+FE = FL + "enemies/"
 
 # key -> (variants, longest length kept in seconds, level in dB relative to the rest)
 SOUNDS = {
@@ -77,6 +79,14 @@ SOUNDS = {
     "page":     ([K + "bookFlip1.ogg", K + "bookFlip2.ogg", K + "bookFlip3.ogg"], 0.7, -5),
     "learn":    ([K + "bookOpen.ogg", N + "book_01.ogg"], 0.9, -4),
     "deny":     ([R + "interface/interface6.wav"], 0.5, -8),
+    # weight of blows: flesh struck, a heavy crit, a body torn apart, the hero's own grunt, steps
+    "flesh":    ([FE + "zombie_hit.ogg", FE + "goblin_hit.ogg", FE + "minotaur_hit.ogg", FE + "antlion_hit.ogg"], 0.6, -3),
+    "bone":     ([FE + "skeleton_hit.ogg", FE + "grave_hit.ogg"], 0.6, -3),
+    "crit":     ([FL + "melee_attack_2.ogg", FL + "melee_attack_3.ogg", FL + "powers/block.ogg"], 0.7, 0),
+    "gib":      ([FE + "zombie_critdie.ogg", FE + "minotaur_critdie.ogg", FE + "antlion_critdie.ogg"], 1.2, -2),
+    "shatter":  ([FE + "skeleton_critdie.ogg"], 1.2, -2),
+    "grunt":    ([FL + "male_hit.ogg", FL + "female_hit.ogg"], 0.6, -4),
+    "slam":     ([FL + "powers/quake.ogg"], 1.5, 0),
 }
 
 
@@ -121,7 +131,12 @@ def main():
     for key in sorted(SOUNDS):
         files, keep, gain = SOUNDS[key]
         for i, rel in enumerate(files, 1):
-            src = os.path.join(PACKS, rel)
+            if rel.startswith(FL):
+                if len(sys.argv) < 3:
+                    sys.exit("sound %s needs the Flare checkout as the second argument" % key)
+                src = os.path.join(sys.argv[2], "mods", "fantasycore", "soundfx", rel[len(FL):])
+            else:
+                src = os.path.join(PACKS, rel)
             dst = os.path.join(OUT, "%s%d.ogg" % (key, i))
             convert(src, dst, keep, gain)
             total += os.path.getsize(dst)

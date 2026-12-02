@@ -70,3 +70,4 @@ All icons are shipped with the addon; nothing is taken from the game client's ow
 | Files | Source | Authors | Licence |
 | --- | --- | --- | --- |
 | `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
+| `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,grunt,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |

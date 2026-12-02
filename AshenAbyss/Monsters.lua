@@ -374,9 +374,20 @@ local AI = {
     charger = aiCharger, summoner = aiSummoner, boss = aiBoss,
 }
 
+-- Being knocked back: slides away from the blow for a moment, stopped by walls.
+local function knockback(self, m, dt)
+    if not m.kbT or m.kbT <= 0 then return false end
+    m.kbT = m.kbT - dt
+    local nx, ny = m.x + m.kbx * dt, m.y + m.kby * dt
+    if self.zone.map:canFit(nx, ny, m.r * 0.6) then m.x, m.y = nx, ny else m.kbT = 0 end
+    m.kbx, m.kby = m.kbx * 0.86, m.kby * 0.86
+    return true
+end
+
 function G:UpdateMonster(m, dt)
     m.animT = m.animT + dt
     if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
+    if knockback(self, m, dt) then m.act = nil end
     local t = self.time
     if m.poison then
         if m.poison.untilT <= t then
@@ -439,14 +450,22 @@ local awake = {}
 function G:UpdateMonsters(dt)
     local zone = self.zone
     local list, map = zone.monsters, zone.map
-    local n = 0
+    local n, bodies = 0, 0
+    for k = 1, #list do if list[k].dead then bodies = bodies + 1 end end
     local i = 1
     while i <= #list do
         local m = list[i]
         if m.dead then
             m.deadT = m.deadT + dt
             m.animT = m.animT + dt
-            if m.deadT > 4 then table.remove(list, i) else i = i + 1 end
+            knockback(self, m, dt)
+            -- The fallen lie where they fell for half a minute, at most forty of them (oldest go first).
+            if m.deadT > 30 or (bodies > 40 and m.deadT > 2) then
+                table.remove(list, i)
+                bodies = bodies - 1
+            else
+                i = i + 1
+            end
         else
             self:UpdateMonster(m, dt)
             if m.awake and not m.dead then

@@ -836,11 +836,11 @@ end
 
 -- One frame of an effect that plays out on the ground or stands up from it (see ART.ground).
 -- width is in the same units as DrawPart sizes; the frame's ground point is put on the spot.
-function UI:DrawGround(key, frame, x, y, width, r, g, b, a, lift)
+function UI:DrawGround(key, frame, x, y, width, r, g, b, a, lift, pool)
     local F = ART.ground[key]
     if not F then return end
     if frame >= F.frames then frame = F.frames - 1 end
-    local t = pget(self.pFx)
+    local t = pget(pool or self.pFx)
     setFile(t, ART.File(F.file))
     setBlend(t, F.add and "ADD" or "BLEND")
     setRot(t, 0)
@@ -1198,6 +1198,21 @@ function UI:Render(dt)
         cam.x, cam.y = cam.x + (p.x - cam.x) * k, cam.y + (p.y - cam.y) * k
     end
     local csx, csy = (cam.x - cam.y) * HW, (cam.x + cam.y) * HH - U * 0.5
+    -- Heavy blows shake the view for a moment.
+    G.feel = true
+    if G.shake and G.shake > 0 then
+        local amp = G.shake * U * 0.22
+        csx = csx + math.sin(clock * 71) * amp
+        csy = csy + math.cos(clock * 53) * amp * 0.7
+        G.shake = max(0, G.shake - dt * 3.2)
+    end
+    -- A hard hit reddens the dark at the edges of the view.
+    local hf = G.hurtFlash or 0
+    if hf > 0 or self.hurtShown then
+        for _, band in ipairs(self.shade.bands) do band:SetVertexColor(0.55 * hf, 0, 0, 0.4 + 0.35 * hf) end
+        self.hurtShown = hf > 0
+        G.hurtFlash = max(0, hf - dt * 2.2)
+    end
     self.csx, self.csy = csx, csy
     self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - csx, -(self.vh / 2) + csy)
     self:GatherLights()
@@ -1390,7 +1405,14 @@ function UI:Render(dt)
             if tint then r, g, b = r * tint[1], g * tint[2], b * tint[3] end
             local a = 1
             if m.dead then
-                a = max(0, 1 - (m.deadT - 2.5) / 1.5)
+                a = max(0, min(1, (30 - m.deadT) / 3))
+                -- What it bled lies under it, spreading for a moment and fading with the body.
+                local c = ns.GORE[m.sprite] or { 0.5, 0.03, 0.02 }
+                local grow = min(1, m.deadT / 0.8)
+                local gf = m.goreF or 0
+                self:DrawGround("gore", gf, m.x, m.y, (1.2 + m.r * 2.4) * (0.5 + 0.5 * grow) * (m.gibbed and 1.5 or 1),
+                    c[1] * r * 0.8, c[2] * g * 0.8, c[3] * b * 0.8, 0.85 * a, nil, self.pDecal)
+                if m.gibbed then a = 0 end
             else
                 if m.hitFlash > 0 then r, g, b = 1, 0.45, 0.4 end
                 if m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
