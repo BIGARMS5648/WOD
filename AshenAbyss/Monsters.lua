@@ -32,7 +32,8 @@ function G:SpawnMonster(s, extra)
     m.acc = 40 + 14 * level
     m.eva = 20 + 9 * level
     m.res = {}
-    if def.element and def.element ~= "phys" then m.res[def.element] = 50 end
+    -- Creatures of an element shrug off their own (all but immune on Torment and below it).
+    if def.element and def.element ~= "phys" then m.res[def.element] = (char.diff >= 3) and 80 or 50 end
     if rarity == 3 then
         for _, k in ipairs({ "fire", "cold", "light", "poison" }) do m.res[k] = max(m.res[k] or 0, 25) end
     end
@@ -49,6 +50,9 @@ function G:SpawnMonster(s, extra)
         if m.mods.stoneskin then m.physRes = 0.5 end
         if m.mods.frenzied then m.dmg = m.dmg * 1.35 end
         if m.mods.thorned then m.thorns = m.dmg * 0.35 end
+        if m.mods.burning then m.res.fire = max(m.res.fire or 0, 60) end
+        if m.mods.chilling then m.res.cold = max(m.res.cold or 0, 60) end
+        if m.mods.shocking then m.res.light = max(m.res.light or 0, 60) end
     elseif rarity == 1 then
         m.name = { "정예 " .. def.name[1], "Veteran " .. def.name[2] }
     end

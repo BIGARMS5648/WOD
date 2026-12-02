@@ -356,7 +356,7 @@ GLYPHS = {
     "recall": "3.67",
     # Menu bar
     "m_char": "2.67", "m_inv": "6.37", "m_skills": "2.81", "m_quests": "5.85", "m_auto": "7.55", "m_setup": "3.89",
-    "m_help": "3.19", "m_speed": "3.1", "m_map": "6.38",
+    "m_help": "3.19", "m_speed": "3.1", "m_map": "6.38", "m_forge": "2.92",
 }
 # Flare icon sheet indices (8 per row, 64 px). Lists run from plain to grand.
 ITEM_ICONS = {
@@ -374,7 +374,7 @@ MISC_ICONS = {"potion_life": 64, "potion_mana": 65, "gold": 88,
 KEYS = {
     "k_lmb": "Mouse_Left", "k_rmb": "Mouse_Right", "k_q": "Q", "k_w": "W", "k_e": "E", "k_r": "R", "k_1": "1", "k_2": "2",
     "k_t": "T", "k_c": "C", "k_i": "I", "k_k": "K", "k_j": "J", "k_m": "M", "k_f": "F", "k_h": "H", "k_esc": "Esc",
-    "k_space": "Space", "k_alt": "Alt", "k_shift": "Shift", "k_tab": "Tab",
+    "k_space": "Space", "k_alt": "Alt", "k_shift": "Shift", "k_tab": "Tab", "k_u": "U",
 }
 # NPC portraits (details of old oil paintings, public domain): key -> file stem.
 FACES = {

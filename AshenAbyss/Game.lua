@@ -188,7 +188,10 @@ function G:SkillRank(id, char, plus)
         return 0
     end
     if SKILLS[id].basic then return 1 end
-    plus = plus or (self.player and self.player.st and self.player.st.plusSkills) or 0
+    if not plus then
+        local st = self.player and self.player.st
+        plus = st and (st.plusSkills + (st.treePlus[SKILLS[id].tree] or 0)) or 0
+    end
     return r + plus
 end
 
@@ -226,7 +229,9 @@ function G:ComputeStats(char, equip, buffs)
     local plus = min(12, a.skills or 0)
     for id, rank in pairs(char.skills) do
         local s = SKILLS[id]
-        if s and s.kind == "passive" and rank > 0 then addStats(a, s.passive(rank + plus, char.level)) end
+        if s and s.kind == "passive" and rank > 0 then
+            addStats(a, s.passive(rank + plus + min(6, a["tree" .. (s.tree or 0)] or 0), char.level))
+        end
     end
     if buffs then
         for _, b in pairs(buffs) do addStats(a, b.mods) end
@@ -238,7 +243,8 @@ function G:ComputeStats(char, equip, buffs)
         for key, v in pairs(oath.aura(char.skills[char.aura] + plus, char.level)) do a[key] = (a[key] or 0) + v * k end
     end
     local L = char.level
-    local st = { level = L, plusSkills = plus, sets = setCount }
+    local st = { level = L, plusSkills = plus, sets = setCount,
+        treePlus = { min(6, a.tree1 or 0), min(6, a.tree2 or 0), min(6, a.tree3 or 0) } }
     local all = a.allStats or 0
     for _, k in ipairs(ns.STAT_KEYS) do st[k] = char.stats[k] + (a[k] or 0) + all end
     st.maxLife = floor((cls.baseLife + cls.lifePerLevel * (L - 1) + st.vigor * cls.lifePerVigor + (a.life or 0))
@@ -266,12 +272,24 @@ function G:ComputeStats(char, equip, buffs)
     st.lightPct, st.poisonPct = a.lightPct or 0, a.poisonPct or 0
     st.dr = min(50, a.dr or 0)                  -- all damage taken reduced by this percentage
     st.haste = min(150, a.haste or 0)
-    local pen = ns.Difficulty(char.diff).res
-    local all2 = (a.resAll or 0) + pen
+    -- Resistances: the difficulty takes its toll first, then the cap (75, raised by a few items).
+    local toll = ns.Difficulty(char.diff).res
+    local all2 = (a.resAll or 0) + toll
+    st.maxRes = 75 + min(15, a.maxRes or 0)
+    local cap = st.maxRes
     st.res = {
-        fire = min(75, (a.resFire or 0) + all2), cold = min(75, (a.resCold or 0) + all2),
-        light = min(75, (a.resLight or 0) + all2), poison = min(75, (a.resPoison or 0) + all2),
+        fire = min(cap, (a.resFire or 0) + all2), cold = min(cap, (a.resCold or 0) + all2),
+        light = min(cap, (a.resLight or 0) + all2), poison = min(cap, (a.resPoison or 0) + all2),
     }
+    st.pen = min(60, a.pen or 0)                -- part of an enemy's elemental resistance ignored
+    st.sunder = min(50, a.sunder or 0)          -- chance on hit to strip part of remaining life
+    st.stagger = min(60, a.stagger or 0)        -- chance for melee hits to stagger
+    st.recovery = a.recovery or 0               -- shortens the hero's own stagger
+    st.xpPct, st.cdr, st.potionPct = a.xpPct or 0, min(40, a.cdr or 0), a.potionPct or 0
+    st.boltOnHit, st.chillOnHit, st.stunOnHit = a.boltOnHit or 0, a.chillOnHit or 0, min(25, a.stunOnHit or 0)
+    st.lifeOnHit, st.goldOnHit, st.reflectPct = a.lifeOnHit or 0, a.goldOnHit or 0, a.reflectPct or 0
+    st.eliteDmg, st.lowLifeDmg, st.fullLifeDmg = a.eliteDmg or 0, a.lowLifeDmg or 0, a.fullLifeDmg or 0
+    st.execute, st.killHaste, st.barrierOnKill = min(20, a.execute or 0), a.killHaste or 0, a.barrierOnKill or 0
     st.leech = min(20, a.leech or 0)
     st.lifeOnKill = a.lifeOnKill or 0
     st.manaOnKill = (a.manaOnKill or 0) + 1 + L * 0.08
@@ -312,6 +330,10 @@ function G:Power(st, classId)
     ehp = ehp * (1 + st.eva / (st.eva + 400) * 0.3)
     local util = 1 + st.mf / 500 + (st.moveSpeed / 5 - 1) * 0.3 + st.leech / 60 + st.plusSkills * 0.08
         + st.maxMana / 3000 + st.lifeRegen / 400
+        + (st.treePlus[1] + st.treePlus[2] + st.treePlus[3]) * 0.03 + st.sunder / 250 + st.eliteDmg / 400
+        + st.cdr / 200 + st.xpPct / 400 + st.minionPct / 300 + st.pen / 300 + st.stagger / 600 + st.recovery / 1500
+        + st.fullLifeDmg / 500 + st.lowLifeDmg / 800 + st.killHaste / 300 + st.execute / 150 + st.boltOnHit / 300
+        + (st.maxRes - 75) / 100 + st.barrierOnKill / 60
     return dps * (ehp ^ 0.65) * util
 end
 
@@ -659,11 +681,11 @@ function G:UsePotion(kind)
     if p.dead or (char.potions[kind] or 0) <= 0 or p.potionCd[kind] > self.time then return false end
     if kind == "life" then
         if p.life >= p.st.maxLife then return false end
-        p.life = min(p.st.maxLife, p.life + p.st.maxLife * 0.45)
+        p.life = min(p.st.maxLife, p.life + p.st.maxLife * 0.45 * (1 + p.st.potionPct / 100))
         self:Fx({ type = "burst", key = "blood", x = p.x, y = p.y, lift = 0.6, size = 1.6, color = { 1, 0.3, 0.3 } })
     else
         if p.mana >= p.st.maxMana then return false end
-        p.mana = min(p.st.maxMana, p.mana + p.st.maxMana * 0.5)
+        p.mana = min(p.st.maxMana, p.mana + p.st.maxMana * 0.5 * (1 + p.st.potionPct / 100))
         self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = 1.6 })
     end
     char.potions[kind] = char.potions[kind] - 1
@@ -699,8 +721,10 @@ end
 
 function G:SkillCooldown(s, rank)
     if not s.cd then return 0 end
-    if type(s.cd) == "function" then return s.cd(rank) end
-    return s.cd
+    local st = self.player and self.player.st
+    local k = st and (1 - st.cdr / 100) or 1
+    if type(s.cd) == "function" then return s.cd(rank) * k end
+    return s.cd * k
 end
 
 function G:SkillReady(id)
@@ -968,6 +992,7 @@ function G:Hit(src, tgt, pkt)
         local v = pkt[el]
         if v then
             local res = toPlayer and p.st.res[el] or (tgt.res and tgt.res[el] or 0)
+            if not toPlayer and res > 0 and src == p then res = max(0, res - p.st.pen) end
             v = v * mul * (1 - res / 100)
             total = total + v
             if v > top then top, topEl = v, el end
@@ -975,6 +1000,7 @@ function G:Hit(src, tgt, pkt)
     end
     if pkt.poison then
         local res = toPlayer and p.st.res.poison or (tgt.res and tgt.res.poison or 0)
+        if not toPlayer and res > 0 and src == p then res = max(0, res - p.st.pen) end
         local dps = pkt.poison * (1 - res / 100) / (pkt.poisonDur or 3)
         if dps > 0 and (not tgt.poison or tgt.poison.dps <= dps or tgt.poison.untilT < self.time) then
             tgt.poison = { dps = dps, untilT = self.time + (pkt.poisonDur or 3) }
@@ -993,8 +1019,20 @@ function G:Hit(src, tgt, pkt)
                 self.dirty.hud = true
             end
         end
-    elseif (tgt.vulnUntil or 0) > self.time then
-        total = total * (1 + tgt.vuln)
+    else
+        if (tgt.vulnUntil or 0) > self.time then total = total * (1 + tgt.vuln) end
+        if src == p and total > 0 then
+            local st = p.st
+            if st.eliteDmg > 0 and (tgt.rarity or 0) >= 1 then total = total * (1 + st.eliteDmg / 100) end
+            if st.fullLifeDmg > 0 and tgt.life >= tgt.maxLife then total = total * (1 + st.fullLifeDmg / 100) end
+            if st.lowLifeDmg > 0 and p.life <= st.maxLife * 0.5 then total = total * (1 + st.lowLifeDmg / 100) end
+            -- Sunder: a share of what life the target has left, less against the mighty.
+            if st.sunder > 0 and not pkt.proc and rng:next() * 100 < st.sunder then
+                local share = (tgt.rarity == 3) and 0.03 or ((tgt.rarity or 0) >= 1) and 0.07 or 0.12
+                total = total + tgt.life * share
+                self:Text(tgt.x, tgt.y, ns.tr("분쇄", "Sunder"), 0.85, 0.8, 0.75, false, 1.6)
+            end
+        end
     end
     if pkt.bleed and not toPlayer then
         local dps = pkt.bleed / 4
@@ -1017,6 +1055,14 @@ function G:Hit(src, tgt, pkt)
 
     if toPlayer then
         p.hitFlash = 0.15
+        -- A heavy blow staggers the hero for a moment (not again for a while).
+        if total >= p.st.maxLife * 0.12 and (p.stagT or 0) <= self.time and not p.dead then
+            p.stagT = self.time + 2
+            p.stunUntil = max(p.stunUntil, self.time + 0.3 * 100 / (100 + p.st.recovery))
+        end
+        if pkt.melee and p.st.reflectPct > 0 and total > 0 and src and src ~= p and not src.dead then
+            self:Hit(p, src, { phys = total * p.st.reflectPct / 100, proc = true })
+        end
         if total > 0 then
             self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3)
             if total > p.st.maxLife * 0.06 then self:Sound("hurt") end
@@ -1042,8 +1088,38 @@ function G:Hit(src, tgt, pkt)
             end
         end
         if src == p and total > 0 then
-            if pkt.attack and p.st.leech > 0 then
-                p.life = min(p.st.maxLife, p.life + total * p.st.leech / 100)
+            local st = p.st
+            if pkt.attack and st.leech > 0 then
+                p.life = min(st.maxLife, p.life + total * st.leech / 100)
+            end
+            -- A blow that takes a fifth of an ordinary monster's life (two fifths of a champion's)
+            -- breaks its stride; some gear staggers on any melee hit.
+            if tgt.rarity ~= 3 and not tgt.dead and (tgt.stagT or 0) <= self.time then
+                local heavy = total >= tgt.maxLife * (((tgt.rarity or 0) >= 1) and 0.4 or 0.2)
+                if heavy or (pkt.melee and not pkt.proc and st.stagger > 0 and rng:next() * 100 < st.stagger) then
+                    tgt.stagT = self.time + 1.5
+                    tgt.stunUntil = max(tgt.stunUntil or 0, self.time + 0.35)
+                    tgt.act = nil
+                end
+            end
+            if not pkt.proc then
+                if st.lifeOnHit > 0 and pkt.attack then p.life = min(st.maxLife, p.life + st.lifeOnHit) end
+                if st.chillOnHit > 0 then tgt.chillUntil = max(tgt.chillUntil or 0, self.time + st.chillOnHit) end
+                if st.stunOnHit > 0 and tgt.rarity ~= 3 and rng:next() * 100 < st.stunOnHit then
+                    tgt.stunUntil = max(tgt.stunUntil or 0, self.time + 1)
+                    tgt.act = nil
+                end
+                if st.boltOnHit > 0 and rng:next() * 100 < st.boltOnHit then
+                    self:Fx({ type = "burst", key = "strike", x = tgt.x, y = tgt.y, size = 4 })
+                    self:Hit(p, tgt, { light = (st.dmgMin + st.dmgMax) * 0.5 * (1 + st.dmgPct / 100)
+                        * (1 + (st.elemPct + st.lightPct) / 100), proc = true })
+                end
+                if st.goldOnHit > 0 and rng:next() * 100 < st.goldOnHit then
+                    self:SpawnDrop(tgt.x, tgt.y, { gold = max(1, floor((2 + tgt.level * 0.8) * rng:range(0.6, 1.4))) })
+                end
+                if st.execute > 0 and (tgt.rarity or 0) == 0 and tgt.life > 0 and tgt.life <= tgt.maxLife * st.execute / 100 then
+                    tgt.life = 0
+                end
             end
             -- Blows landed at arm's length feed the next skill.
             if pkt.melee and not pkt.proc and p.st.manaOnHit > 0 then
@@ -1142,6 +1218,7 @@ end
 
 function G:GainXp(n)
     local char, p = self.char, self.player
+    if p.st then n = n * (1 + p.st.xpPct / 100) end
     if char.level >= ns.MAX_LEVEL then
         char.rankXp = char.rankXp + floor(n)
         local need = self:RankNeed()
@@ -1221,12 +1298,13 @@ function G:DropLoot(m)
     if rng:chance((0.06 + rar * 0.1) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
     if rng:chance((0.045 + rar * 0.08) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
     -- Inscription stones: rare from the rank and file, likely from champions, certain from bosses.
-    local sc = ((rar == 0) and 0.012 or (rar == 1) and 0.12 or (rar == 2) and 0.35 or 1) * fam.stone
+    local sc = ((rar == 0) and 0.007 or (rar == 1) and 0.09 or (rar == 2) and 0.28 or 1) * fam.stone
     for _ = 1, (rar == 3) and 2 or 1 do
         if rng:chance(min(1, sc)) then
             local rank = 1
             local roll = rng:next()
-            if l >= 60 and roll < 0.03 + tier * 0.005 then rank = 3
+            if tier >= 5 and rar == 3 and roll < 0.02 + tier * 0.002 then rank = 4
+            elseif l >= 60 and roll < 0.03 + tier * 0.005 then rank = 3
             elseif l >= 30 and roll < 0.15 + tier * 0.01 then rank = 2 end
             self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], rank } })
         end
@@ -1295,6 +1373,17 @@ function G:KillMonster(m, pkt)
         self:GainXp(xp)
         if not m.noLoot then self:DropLoot(m) end
         if p.st.lifeOnKill > 0 then p.life = min(p.st.maxLife, p.life + p.st.lifeOnKill) end
+        if p.st.killHaste > 0 then
+            local fresh = not p.buffs.gear_haste
+            p.buffs.gear_haste = { untilT = self.time + 4, mods = { haste = p.st.killHaste } }
+            if fresh then self:Recalc() end
+        end
+        if p.st.barrierOnKill > 0 then
+            local old = p.buffs.gear_ward
+            p.buffs.gear_ward = { untilT = self.time + 6, mods = {},
+                shield = max(old and old.shield or 0, p.st.maxLife * p.st.barrierOnKill / 100) }
+            self.dirty.hud = true
+        end
         p.mana = min(p.st.maxMana, p.mana + p.st.manaOnKill)
         self:QuestEvent("kill", m)
     end
@@ -1677,13 +1766,151 @@ end
 
 -- Three stones of a kind and rank become one of the next rank.
 function G:Transmute(family, rank)
+    return self:Combine({}, { { family, rank }, { family, rank }, { family, rank } })
+end
+
+-- What the crucible would do with these inventory items (indices) and stones ({ kind, rank }).
+-- Returns the recipe id, or nil and why not.
+function G:CrucibleRecipe(items, stones)
     local char = self.char
-    if rank >= #ns.STONE_RANKS or self:StoneCount(family, rank) < 3 then return false end
-    char.stones[family .. rank] = char.stones[family .. rank] - 3
-    char.stones[family .. (rank + 1)] = (char.stones[family .. (rank + 1)] or 0) + 1
-    self:Sound("gem")
-    self.dirty.inv, self.dirty.vendor = true, true
-    return true
+    local nI, nS = #items, #stones
+    local maxRank = #ns.STONE_RANKS
+    -- The stones must be in the pouch, the items in the bags and all different.
+    local need = {}
+    for _, sn in ipairs(stones) do
+        local key = sn[1] .. sn[2]
+        need[key] = (need[key] or 0) + 1
+        if need[key] > (char.stones[key] or 0) then return nil, "stones" end
+    end
+    local seen = {}
+    for _, idx in ipairs(items) do
+        if not char.inv[idx] or seen[idx] then return nil, "items" end
+        seen[idx] = true
+    end
+    local sameKind, sameRank, lowRank, distinct = true, true, maxRank, true
+    for i, sn in ipairs(stones) do
+        if sn[1] ~= stones[1][1] then sameKind = false end
+        if sn[2] ~= stones[1][2] then sameRank = false end
+        lowRank = min(lowRank, sn[2])
+        for j = 1, i - 1 do if stones[j][1] == sn[1] then distinct = false end end
+    end
+    if nI == 0 then
+        if nS == 3 and sameKind and sameRank and stones[1][2] < maxRank then return "fuse" end
+        if nS == 3 and sameRank and distinct then return "shift" end
+        if nS == 1 and stones[1][2] >= 2 then return "split" end
+        return nil
+    end
+    if nI == 1 then
+        local it = char.inv[items[1]]
+        local most = ns.MaxSockets(it.base)
+        local sockets = it.sockets or 0
+        if nS == 0 then
+            return (it.rarity >= 3) and "salvage" or nil
+        end
+        if it.stones and #it.stones > 0 then
+            if nS == 1 and stones[1][1] == "shade" then return "scour" end
+            return nil
+        end
+        if it.rarity == 1 then
+            if nS == 1 and stones[1][1] == "iron" and stones[1][2] >= 2 and sockets < most then return "pierce" end
+            if nS == 3 and sameKind and sameRank and sockets == 0 then return "forge" end
+            return nil
+        end
+        if it.rarity >= 2 and nS == 3 and sameKind and stones[1][1] == "iron" and lowRank >= 3
+            and sockets < min(most, 2) then
+            return "pierce"
+        end
+        local cost = ns.REFORGE_COST[it.rarity]
+        if cost and nS == cost[1] and lowRank >= cost[2] then return "reforge" end
+        if it.rarity == 5 and nS == 2 and distinct and lowRank >= 3 and it.ilvl < char.level then return "temper" end
+        return nil
+    end
+    if nI == 3 and nS == 0 then
+        local r = char.inv[items[1]].rarity
+        if r < 2 then return nil end
+        for _, idx in ipairs(items) do if char.inv[idx].rarity ~= r then return nil end end
+        return "meld"
+    end
+    return nil
+end
+
+-- Works the crucible. Returns the recipe id and what came out (an item, or a text), or false.
+function G:Combine(items, stones)
+    local char = self.char
+    local id = self:CrucibleRecipe(items, stones)
+    if not id then return false end
+    local function give(family, rank, n)
+        char.stones[family .. rank] = (char.stones[family .. rank] or 0) + (n or 1)
+    end
+    local function removeItems()
+        local idxs = {}
+        for _, idx in ipairs(items) do idxs[#idxs + 1] = idx end
+        table.sort(idxs, function(a, b) return a > b end)
+        for _, idx in ipairs(idxs) do table.remove(char.inv, idx) end
+    end
+    local it = items[1] and char.inv[items[1]]
+    for _, sn in ipairs(stones) do char.stones[sn[1] .. sn[2]] = char.stones[sn[1] .. sn[2]] - 1 end
+    local out
+    if id == "fuse" then
+        give(stones[1][1], stones[1][2] + 1)
+        out = ns.StoneName(stones[1][1], stones[1][2] + 1)
+    elseif id == "split" then
+        give(stones[1][1], stones[1][2] - 1, 2)
+        out = ns.StoneName(stones[1][1], stones[1][2] - 1) .. " x2"
+    elseif id == "shift" then
+        local pool = {}
+        for _, fam in ipairs(ns.STONE_ORDER) do
+            if fam ~= stones[1][1] and fam ~= stones[2][1] and fam ~= stones[3][1] then pool[#pool + 1] = fam end
+        end
+        local fam = pool[rng:int(1, #pool)]
+        give(fam, stones[1][2], 2)
+        out = ns.StoneName(fam, stones[1][2]) .. " x2"
+    elseif id == "salvage" then
+        local rank = (it.rarity >= 5) and 3 or (it.rarity == 4) and 2 or 1
+        local fam = ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)]
+        removeItems()
+        give(fam, rank)
+        out = ns.StoneName(fam, rank)
+    elseif id == "scour" then
+        it.stones = nil
+        Items.Invalidate(it)
+        out = it
+    elseif id == "pierce" then
+        it.sockets = (it.rarity == 1) and ns.MaxSockets(it.base) or ((it.sockets or 0) + 1)
+        Items.Invalidate(it)
+        out = it
+    elseif id == "reforge" then
+        Items.Reforge(rng, it, stones[1][1])
+        out = it
+    elseif id == "forge" then
+        Items.Forge(rng, it, stones[1][1], stones[1][2])
+        out = it
+    elseif id == "temper" then
+        Items.Relevel(it, min(char.level, it.ilvl + 5))
+        out = it
+    elseif id == "meld" then
+        local rarity, ilvl, base = it.rarity, 1, it.base
+        local avoid = {}
+        for _, idx in ipairs(items) do
+            local x = char.inv[idx]
+            ilvl = max(ilvl, x.ilvl)
+            avoid[x.leg or (x.set and (x.set .. x.piece)) or ""] = true
+        end
+        removeItems()
+        if rarity == 5 then
+            -- Another legendary or set piece, not one of those that went in.
+            for _ = 1, 8 do
+                out = Items.Generate(rng, ilvl, { rarity = 5, class = char.class, tier = self:Tier() })
+                if not avoid[out.leg or (out.set and (out.set .. out.piece)) or ""] then break end
+            end
+        else
+            out = Items.Generate(rng, ilvl, { rarity = rarity, base = base })
+        end
+        char.inv[#char.inv + 1] = out
+    end
+    self:Sound((id == "fuse" or id == "split" or id == "shift" or id == "salvage") and "gem" or "anvil")
+    self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
+    return id, out
 end
 
 function G:Gamble(base)

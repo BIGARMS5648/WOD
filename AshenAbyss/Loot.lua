@@ -77,36 +77,77 @@ function ns.Grade(ilvl)
 end
 
 ---------------------------------------------------------------------------
--- Inscription stones. Five kinds, three ranks. Set into a socket, a stone gives one thing in a
--- weapon, another in armor, another in a trinket. Three of a kind and rank make one of the next.
+-- Inscription stones. Eight kinds, five ranks. Set into a socket, a stone gives one thing in a
+-- weapon, another in armor, another in a trinket. Three of a kind and rank make one of the next,
+-- so a single heart is eighty-one chips.
 ---------------------------------------------------------------------------
-ns.STONE_ORDER = { "ember", "frost", "storm", "blood", "shade" }
-ns.STONE_RANKS = { { "조각", "Chip" }, { "결정", "Crystal" }, { "정수", "Essence" } }
+ns.STONE_ORDER = { "ember", "frost", "storm", "blood", "shade", "venom", "dawn", "iron" }
+ns.STONE_RANKS = { { "조각", "Chip" }, { "결정", "Crystal" }, { "정수", "Essence" }, { "핵", "Core" }, { "심장", "Heart" } }
+local RES = { 8, 15, 25, 35, 45 }
 ns.STONES = {
-    ember = { name = { "불씨석", "Emberstone" }, icon = "gem_ruby", color = { 1, 0.75, 0.5 },
-              weapon = { "dmgPct", { 6, 12, 20 } }, armor = { "lifePct", { 3, 6, 10 } }, trinket = { "resFire", { 8, 15, 25 } } },
+    ember = { name = { "불씨석", "Emberstone" }, icon = "gem_diamond", color = { 1, 0.5, 0.15 },
+              weapon = { "dmgPct", { 6, 12, 20, 30, 42 } }, armor = { "lifePct", { 3, 6, 10, 14, 19 } }, trinket = { "resFire", RES } },
     frost = { name = { "서리석", "Rimestone" }, icon = "gem_sapphire", color = { 1, 1, 1 },
-              weapon = { "crit", { 2, 4, 7 } }, armor = { "armorPct", { 10, 20, 35 } }, trinket = { "resCold", { 8, 15, 25 } } },
+              weapon = { "crit", { 2, 4, 7, 10, 14 } }, armor = { "armorPct", { 10, 20, 35, 50, 70 } }, trinket = { "resCold", RES } },
     storm = { name = { "뇌석", "Stormstone" }, icon = "gem_diamond", color = { 1, 0.95, 0.5 },
-              weapon = { "haste", { 3, 6, 10 } }, armor = { "moveSpeed", { 3, 5, 8 } }, trinket = { "resLight", { 8, 15, 25 } } },
-    blood = { name = { "혈석", "Bloodstone" }, icon = "gem_ruby", color = { 0.85, 0.35, 0.45 },
-              weapon = { "leech", { 1, 2, 3 } }, armor = { "dr", { 1, 2, 3 } }, trinket = { "lifePct", { 3, 5, 8 } } },
+              weapon = { "haste", { 3, 6, 10, 14, 19 } }, armor = { "moveSpeed", { 3, 5, 8, 11, 14 } }, trinket = { "resLight", RES } },
+    blood = { name = { "혈석", "Bloodstone" }, icon = "gem_ruby", color = { 1, 0.75, 0.8 },
+              weapon = { "leech", { 1, 2, 3, 4, 5 } }, armor = { "dr", { 1, 2, 3, 4, 5 } }, trinket = { "lifePct", { 3, 5, 8, 11, 15 } } },
     shade = { name = { "그림자석", "Shadestone" }, icon = "gem_diamond", color = { 0.7, 0.55, 1 },
-              weapon = { "critMultPct", { 8, 15, 25 } }, armor = { "evaPct", { 8, 15, 25 } }, trinket = { "mf", { 8, 15, 25 } } },
+              weapon = { "critMultPct", { 8, 15, 25, 36, 50 } }, armor = { "evaPct", { 8, 15, 25, 36, 50 } }, trinket = { "mf", { 8, 15, 25, 36, 50 } } },
+    venom = { name = { "독니석", "Fangstone" }, icon = "gem_emerald", color = { 0.85, 1, 0.7 },
+              weapon = { "elemPct", { 5, 10, 16, 23, 32 } }, armor = { "recovery", { 10, 20, 32, 45, 60 } }, trinket = { "resPoison", RES } },
+    dawn  = { name = { "새벽석", "Dawnstone" }, icon = "gem_diamond", color = { 1, 1, 1 },
+              weapon = { "accPct", { 8, 15, 25, 36, 50 } }, armor = { "resAll", { 2, 4, 6, 9, 12 } }, trinket = { "xpPct", { 2, 4, 6, 9, 12 } } },
+    iron  = { name = { "철석", "Ironstone" }, icon = "gem_diamond", color = { 0.5, 0.5, 0.55 },
+              weapon = { "sunder", { 2, 4, 6, 8, 11 } }, armor = { "manaPct", { 4, 8, 12, 17, 23 } }, trinket = { "gf", { 12, 24, 40, 58, 80 } } },
 }
 ns.STONE_STAT_FMT = {
     critMultPct = { "치명타 피해 +%s%%", "+%s%% Critical Damage" },
     evaPct = { "회피 +%s%%", "+%s%% Evasion" },
+    accPct = { "명중 +%s%%", "+%s%% Accuracy" },
     dr = { "받는 피해 -%s%%", "-%s%% Damage Taken" },
+    recovery = { "경직 회복 +%s%%", "+%s%% Stagger Recovery" },
+    stagger = { "근접 적중 시 %s%% 확률로 적을 비틀거리게 함", "%s%% chance for melee hits to stagger" },
+    sunder = { "적중 시 %s%% 확률로 분쇄 (남은 생명력의 일부를 깎음)", "%s%% chance on hit to sunder (strips part of remaining life)" },
+    pen = { "적의 원소 저항 %s%% 무시", "Ignores %s%% of Enemy Elemental Resistance" },
+    maxRes = { "최대 저항 +%s%%", "+%s%% to Maximum Resistances" },
+    xpPct = { "획득 경험치 +%s%%", "+%s%% Experience Gained" },
+    cdr = { "재사용 대기시간 -%s%%", "-%s%% Cooldowns" },
+    potionPct = { "물약 효과 +%s%%", "+%s%% Potion Effect" },
+    boltOnHit = { "적중 시 %s%% 확률로 낙뢰", "%s%% chance on hit to call lightning" },
+    minionPct = { "소환수 피해 +%s%%", "+%s%% Minion Damage" },
+    minionHaste = { "소환수 공격 속도 +%s%%", "+%s%% Minion Attack Speed" },
+    minionCap = { "소환수 한도 +%s", "+%s Maximum Minions" },
+    auraPct = { "서약 효과 +%s%%", "+%s%% Oath Effect" },
+    tree1 = { "첫째 계열 기술 +%s", "+%s to First-Tree Skills" },
+    tree2 = { "둘째 계열 기술 +%s", "+%s to Second-Tree Skills" },
+    tree3 = { "셋째 계열 기술 +%s", "+%s to Third-Tree Skills" },
+    firePct = { "화염 피해 +%s%%", "+%s%% Fire Damage" },
+    coldPct = { "냉기 피해 +%s%%", "+%s%% Cold Damage" },
+    lightPct = { "번개 피해 +%s%%", "+%s%% Lightning Damage" },
+    poisonPct = { "독 피해 +%s%%", "+%s%% Poison Damage" },
+    chillOnHit = { "적중한 적을 %s초 동안 둔화", "Chills enemies hit for %ss" },
+    lifeOnHit = { "적중 시 생명력 +%s", "+%s Life per Hit" },
+    barrierOnKill = { "처치 시 최대 생명력의 %s%%만큼 보호막", "Kills grant a barrier of %s%% of maximum life" },
+    execute = { "생명력 %s%% 이하의 일반 적을 즉시 처치", "Slays common enemies below %s%% life outright" },
+    goldOnHit = { "적중 시 %s%% 확률로 금화가 떨어짐", "%s%% chance on hit to shake loose gold" },
+    eliteDmg = { "정예와 우두머리에게 주는 피해 +%s%%", "+%s%% Damage to Champions and Bosses" },
+    lowLifeDmg = { "생명력이 절반 이하일 때 피해 +%s%%", "+%s%% Damage while at or below Half Life" },
+    fullLifeDmg = { "생명력이 가득한 적에게 피해 +%s%%", "+%s%% Damage to Enemies at Full Life" },
+    killHaste = { "처치 후 4초간 공격 및 시전 속도 +%s%%", "+%s%% Attack and Cast Speed for 4s after a Kill" },
+    stunOnHit = { "적중 시 %s%% 확률로 1초 기절", "%s%% chance on hit to stun for 1s" },
+    reflectPct = { "받은 근접 피해의 %s%%를 되돌려 줌", "Returns %s%% of Melee Damage Taken" },
 }
 
 -- How many sockets a base can have.
 function ns.MaxSockets(baseId)
     local b = ns.BASES[baseId]
-    if b.slot == "weapon" then return 3 end
-    if b.slot == "chest" then return 3 end
-    if b.slot == "helm" or b.block then return 2 end
-    return 1
+    if b.slot == "weapon" then return b.twoHand and 4 or 3 end
+    if b.slot == "chest" then return 4 end
+    if b.slot == "helm" or b.block then return 3 end
+    if b.slot == "amulet" or b.slot == "ring" then return 1 end
+    return 2
 end
 
 function ns.SocketCategory(baseId)
@@ -123,27 +164,162 @@ end
 ---------------------------------------------------------------------------
 -- Inscriptions. A plain (common) item whose sockets are all filled with exactly these stones, in
 -- this order, takes a name and powers of its own. stats are multiples of the affix formulas at
--- the item's level (like legendaries), flat are fixed numbers; better stones make it stronger.
+-- the item's level (like legendaries), flat are fixed numbers; better stones make both stronger.
+-- slot is the equipment slot; two = true needs a two-handed weapon, shield = true a shield.
 ---------------------------------------------------------------------------
+ns.INSCRIPTION_LEVEL = { [2] = 1, [3] = 12, [4] = 28 }      -- item level needed, by number of stones
+ns.WHOLE_STATS = { skills = true, minionCap = true, extraProj = true, tree1 = true, tree2 = true, tree3 = true, chillOnHit = true }
 ns.INSCRIPTIONS = {
+    -- Weapons, two sockets: the first ones a hero can afford.
+    { id = "spark", name = { "불티", "Spark" }, slot = "weapon", seq = { "ember", "ember" },
+      stats = { dmgPct = 1.0, addFire = 1.4 } },
+    { id = "thinice", name = { "살얼음", "Thin Ice" }, slot = "weapon", seq = { "frost", "storm" },
+      stats = { dmgPct = 0.9 }, flat = { crit = 4, haste = 5 } },
+    { id = "awl", name = { "송곳", "The Awl" }, slot = "weapon", seq = { "iron", "shade" },
+      stats = { dmgPct = 1.0 }, flat = { sunder = 6, critMultPct = 15 } },
+    { id = "leechbite", name = { "거머리 이빨", "Leechbite" }, slot = "weapon", seq = { "blood", "venom" },
+      stats = { dmgPct = 0.9, addPoison = 1.4 }, flat = { leech = 3 } },
+    -- Weapons, three sockets.
     { id = "daybreak", name = { "여명", "Daybreak" }, slot = "weapon", seq = { "ember", "storm", "ember" },
       stats = { dmgPct = 1.5, addFire = 2.0 }, flat = { haste = 10 } },
     { id = "hoarfrost", name = { "서릿발", "Hoarfrost" }, slot = "weapon", seq = { "frost", "frost", "shade" },
-      stats = { dmgPct = 1.3, addCold = 2.0 }, flat = { crit = 6 } },
+      stats = { dmgPct = 1.3, addCold = 2.0 }, flat = { crit = 6, chillOnHit = 1 } },
     { id = "stormeye", name = { "폭풍의 눈", "Stormeye" }, slot = "weapon", seq = { "storm", "shade", "storm" },
       stats = { dmgPct = 1.3, addLight = 2.2 }, flat = { haste = 12 } },
     { id = "thirst", name = { "갈증", "Thirst" }, slot = "weapon", seq = { "blood", "shade", "blood" },
       stats = { dmgPct = 1.4, lifeOnKill = 2.0 }, flat = { leech = 4 } },
+    { id = "pestilence", name = { "역병", "Pestilence" }, slot = "weapon", seq = { "venom", "shade", "venom" },
+      stats = { dmgPct = 1.3, addPoison = 2.4 }, flat = { elemPct = 20 } },
+    { id = "breaker", name = { "파쇄", "The Breaker" }, slot = "weapon", seq = { "iron", "ember", "iron" },
+      stats = { dmgPct = 1.5 }, flat = { sunder = 12, stagger = 25 } },
+    { id = "lodestar", name = { "길잡이 별", "Lodestar" }, slot = "weapon", seq = { "dawn", "storm", "dawn" },
+      stats = { dmgPct = 1.2, acc = 2.0 }, flat = { crit = 8, xpPct = 5 } },
+    { id = "vow", name = { "서약", "The Vow" }, slot = "weapon", seq = { "dawn", "blood", "ember" },
+      stats = { dmgPct = 1.4 }, flat = { skills = 1, auraPct = 20, lifePct = 8 } },
+    { id = "sovereign", name = { "군주", "Sovereign" }, slot = "weapon", seq = { "shade", "blood", "venom" },
+      stats = { dmgPct = 1.2, mana = 1.5 }, flat = { minionPct = 30, minionCap = 1 } },
+    { id = "echo", name = { "메아리", "Echo" }, slot = "weapon", seq = { "storm", "storm", "frost" },
+      stats = { dmgPct = 1.2 }, flat = { cdr = 15, haste = 8, manaOnKill = 4 } },
+    -- Two-handed weapons, four sockets.
+    { id = "landslide", name = { "산사태", "Landslide" }, slot = "weapon", two = true, seq = { "iron", "ember", "ember", "iron" },
+      stats = { dmgPct = 1.9, might = 1.6 }, flat = { sunder = 15, stagger = 30 } },
+    { id = "winterking", name = { "겨울왕", "Winterking" }, slot = "weapon", two = true, seq = { "frost", "shade", "frost", "storm" },
+      stats = { dmgPct = 1.7, addCold = 2.6 }, flat = { crit = 10, pen = 10 } },
+    { id = "thunderfield", name = { "천둥벌", "Thunderfield" }, slot = "weapon", two = true, seq = { "storm", "dawn", "storm", "shade" },
+      stats = { dmgPct = 1.7, addLight = 2.8 }, flat = { boltOnHit = 20, haste = 10 } },
+    { id = "ashfall", name = { "잿더미", "Ashfall" }, slot = "weapon", two = true, seq = { "ember", "venom", "ember", "shade" },
+      stats = { dmgPct = 1.7, addFire = 2.6 }, flat = { explodeOnKill = 15, pen = 10 } },
+    { id = "stargate", name = { "별의 문", "Stargate" }, slot = "weapon", two = true, seq = { "dawn", "shade", "storm", "dawn" },
+      stats = { dmgPct = 1.6, mana = 2.2 }, flat = { skills = 2, cdr = 10 } },
+    -- Body armor, three sockets.
     { id = "citadel", name = { "성채", "Citadel" }, slot = "chest", seq = { "frost", "blood", "frost" },
       stats = { armorPct = 1.8, life = 2.2 }, flat = { resAll = 12 } },
     { id = "deathless", name = { "불사", "Deathless" }, slot = "chest", seq = { "blood", "blood", "ember" },
       stats = { life = 2.6, lifeRegen = 2.0 }, flat = { dr = 6 } },
     { id = "shadowgait", name = { "그림자 걸음", "Shadowgait" }, slot = "chest", seq = { "shade", "storm", "shade" },
       stats = { eva = 2.0, life = 1.2 }, flat = { moveSpeed = 12, mf = 30 } },
+    -- Body armor, four sockets.
+    { id = "ironhold", name = { "철옹성", "Ironhold" }, slot = "chest", seq = { "iron", "frost", "blood", "iron" },
+      stats = { armorPct = 2.4, life = 2.4 }, flat = { dr = 8, recovery = 40 } },
+    { id = "ashwing", name = { "잿불새", "Ashwing" }, slot = "chest", seq = { "ember", "blood", "ember", "dawn" },
+      stats = { life = 2.4, lifeRegen = 2.2 }, flat = { lifePct = 10, resFire = 30 } },
+    { id = "prism", name = { "오색", "The Prism" }, slot = "chest", seq = { "ember", "frost", "storm", "venom" },
+      stats = { life = 1.8 }, flat = { resAll = 28, maxRes = 5 } },
+    { id = "nightmist", name = { "밤안개", "Nightmist" }, slot = "chest", seq = { "shade", "storm", "shade", "venom" },
+      stats = { eva = 2.6, life = 1.6 }, flat = { evaPct = 25, moveSpeed = 12, mf = 35 } },
+    { id = "canticle", name = { "성가", "Canticle" }, slot = "chest", seq = { "dawn", "blood", "dawn", "frost" },
+      stats = { mana = 2.2, life = 2.0 }, flat = { skills = 1, manaRegenPct = 40 } },
+    { id = "packlord", name = { "무리의 왕", "Packlord" }, slot = "chest", seq = { "venom", "blood", "shade", "dawn" },
+      stats = { life = 2.2 }, flat = { minionPct = 40, minionCap = 1, minionHaste = 15 } },
+    -- Helms.
     { id = "insight", name = { "통찰", "Insight" }, slot = "helm", seq = { "storm", "frost" },
       stats = { mana = 2.0, manaRegen = 2.0 }, flat = { skills = 1 } },
+    { id = "nightwatch", name = { "야경", "Nightwatch" }, slot = "helm", seq = { "shade", "dawn" },
+      stats = { eva = 1.6 }, flat = { crit = 4, mf = 15 } },
+    { id = "clearsight", name = { "혜안", "Clearsight" }, slot = "helm", seq = { "dawn", "frost", "dawn" },
+      stats = { mana = 2.0, acc = 2.0 }, flat = { skills = 1, xpPct = 6 } },
+    { id = "ironface", name = { "철면", "Ironface" }, slot = "helm", seq = { "iron", "blood", "frost" },
+      stats = { armorPct = 1.8, life = 1.8 }, flat = { recovery = 30, dr = 4 } },
+    { id = "bloodcrown", name = { "핏빛 왕관", "Bloodcrown" }, slot = "helm", seq = { "blood", "ember", "blood" },
+      stats = { life = 2.0 }, flat = { lifePct = 8, leech = 2, dmgPct = 20 } },
+    { id = "serpenteye", name = { "뱀눈", "Serpent's Eye" }, slot = "helm", seq = { "venom", "shade", "venom" },
+      stats = { resPoison = 2.0, mana = 1.4 }, flat = { elemPct = 18, pen = 8 } },
+    { id = "seeker", name = { "보물 사냥꾼", "Treasure Seeker" }, slot = "helm", seq = { "shade", "iron", "dawn" },
+      stats = { life = 1.4 }, flat = { mf = 45, gf = 80 } },
+    -- Shields (three sockets) and other things held in the off hand (two).
     { id = "rampart", name = { "방벽", "Rampart" }, slot = "offhand", seq = { "frost", "ember" },
       stats = { armorPct = 1.6, life = 1.4 }, flat = { resAll = 10 } },
+    { id = "quickdraw", name = { "속사", "Quickdraw" }, slot = "offhand", seq = { "storm", "shade" },
+      stats = { agility = 1.5 }, flat = { haste = 12, crit = 5 } },
+    { id = "arcanum", name = { "비전", "Arcanum" }, slot = "offhand", seq = { "dawn", "storm" },
+      stats = { mana = 1.8, manaRegen = 1.8 }, flat = { elemPct = 15, cdr = 8 } },
+    { id = "floodgate", name = { "수문", "Floodgate" }, slot = "offhand", shield = true, seq = { "frost", "iron", "frost" },
+      stats = { armorPct = 2.2, block = 1.4 }, flat = { resAll = 15, dr = 4 } },
+    { id = "thornwall", name = { "가시벽", "Thornwall" }, slot = "offhand", shield = true, seq = { "iron", "venom", "ember" },
+      stats = { thorns = 3.0, armorPct = 1.8, life = 1.6 }, flat = { block = 8, reflectPct = 15 } },
+    { id = "reliquary", name = { "성유물", "Reliquary" }, slot = "offhand", shield = true, seq = { "dawn", "blood", "dawn" },
+      stats = { life = 2.0 }, flat = { skills = 1, resAll = 12, maxRes = 3 } },
+    -- Gloves, boots and belts, two sockets.
+    { id = "hardknock", name = { "강타", "Hardknock" }, slot = "gloves", seq = { "iron", "ember" },
+      stats = { flatDmg = 1.8 }, flat = { stagger = 20, haste = 6 } },
+    { id = "bladewind", name = { "칼바람", "Bladewind" }, slot = "gloves", seq = { "storm", "shade" },
+      stats = { acc = 1.5 }, flat = { haste = 10, crit = 5 } },
+    { id = "pilgrim", name = { "순례", "Pilgrim" }, slot = "boots", seq = { "dawn", "storm" },
+      stats = { moveSpeed = 1.4 }, flat = { xpPct = 5, mf = 20 } },
+    { id = "marshstep", name = { "늪걸음", "Marshstep" }, slot = "boots", seq = { "venom", "frost" },
+      stats = { moveSpeed = 1.2 }, flat = { resPoison = 30, resCold = 30, recovery = 30 } },
+    { id = "larder", name = { "곳간", "The Larder" }, slot = "belt", seq = { "blood", "ember" },
+      stats = { life = 2.0, lifeRegen = 2.0 }, flat = { potionPct = 40 } },
+    { id = "ironlink", name = { "쇠고리", "Ironlink" }, slot = "belt", seq = { "iron", "blood" },
+      stats = { life = 1.6, armorPct = 1.6 }, flat = { dr = 3, recovery = 20 } },
+}
+
+---------------------------------------------------------------------------
+-- The crucible: a portable melting pot. Put in up to three items and up to three stones and it
+-- works whichever of these changes fits what is inside. need() returns true when it fits.
+-- (What each one does is in Game.lua, G:Combine.)
+---------------------------------------------------------------------------
+ns.CRUCIBLE_ITEMS, ns.CRUCIBLE_STONES = 3, 3
+ns.REFORGE_COST = { [2] = { 1, 1 }, [3] = { 2, 2 }, [4] = { 3, 3 } }      -- rarity -> { stones, lowest rank }
+ns.RECIPES = {
+    { id = "fuse", name = { "응축", "Fuse" },
+      desc = { "같은 종류·등급의 각인석 3개 → 다음 등급 1개", "Three stones of one kind and rank → one of the next rank" } },
+    { id = "split", name = { "쪼개기", "Split" },
+      desc = { "결정 이상의 각인석 1개 → 한 등급 아래 2개", "One stone of crystal rank or better → two of the rank below" } },
+    { id = "shift", name = { "전환", "Shift" },
+      desc = { "같은 등급의 서로 다른 각인석 3개 → 그 등급의 다른 종류 2개", "Three different stones of one rank → two of another kind, same rank" } },
+    { id = "salvage", name = { "분해", "Salvage" },
+      desc = { "희귀 이상 장비 1개 → 각인석 (희귀: 조각, 영웅: 결정, 전설·세트: 정수)", "One rare or better item → a stone (rare: chip, epic: crystal, legendary or set: essence)" } },
+    { id = "pierce", name = { "천공", "Pierce" },
+      desc = { "일반 장비 + 철석 결정 이상 1개 → 소켓을 최대로. 고급 이상 장비 + 철석 정수 이상 3개 → 소켓 1개 추가 (2개까지)",
+               "Plain item + one Ironstone crystal or better → the most sockets it can have. Uncommon or better item + three Ironstone essences → one more socket (up to two)" } },
+    { id = "scour", name = { "소거", "Scour" },
+      desc = { "각인석이 박힌 장비 + 그림자석 1개 → 소켓을 모두 비움 (박힌 각인석은 사라짐)", "Item with stones set + one Shadestone → empties every socket (the stones are lost)" } },
+    { id = "reforge", name = { "재련", "Reforge" },
+      desc = { "고급 장비 + 조각 1개 / 희귀 + 결정 2개 / 영웅 + 정수 3개 → 옵션을 새로 굴림. 첫 각인석의 종류에 따른 옵션 하나가 반드시 붙음",
+               "Uncommon item + one chip / rare + two crystals / epic + three essences → rolls its affixes anew. The first stone's kind guarantees one affix" } },
+    { id = "forge", name = { "벼림", "Forge" },
+      desc = { "소켓 없는 일반 장비 + 같은 종류·등급의 각인석 3개 → 그 종류의 옵션 둘이 붙은 희귀 장비 (정수 이상이면 영웅 장비)",
+               "Plain item without sockets + three stones of one kind and rank → a rare item with two affixes of that kind (epic with essences or better)" } },
+    { id = "temper", name = { "담금질", "Temper" },
+      desc = { "전설·세트 장비 + 서로 다른 정수 이상 2개 → 아이템 레벨 +5 (영웅 레벨까지)", "Legendary or set item + two different essences → item level +5 (up to your level)" } },
+    { id = "meld", name = { "용융", "Meld" },
+      desc = { "같은 등급의 장비 3개 → 첫 장비와 같은 종류의 새 장비 1개 (가장 높은 아이템 레벨). 전설·세트 3개는 다른 전설 1개",
+               "Three items of one rarity → one new item of the first one's type at the highest item level. Three legendaries make another legendary" } },
+}
+ns.RECIPE_BY_ID = {}
+for _, r in ipairs(ns.RECIPES) do ns.RECIPE_BY_ID[r.id] = r end
+
+-- Affixes a stone's kind can guarantee when something is reforged or forged with it.
+ns.STONE_THEME = {
+    ember = { "dmgPct", "addFire", "resFire", "life", "might" },
+    frost = { "addCold", "resCold", "armorPct", "crit", "spirit" },
+    storm = { "addLight", "resLight", "haste", "moveSpeed", "agility" },
+    blood = { "leech", "life", "lifeRegen", "lifeOnKill", "vigor" },
+    shade = { "crit", "eva", "mf", "acc", "agility" },
+    venom = { "addPoison", "resPoison", "thorns", "lifeRegen", "manaRegen" },
+    dawn  = { "resAll", "mana", "acc", "skills", "spirit" },
+    iron  = { "flatDmg", "armorPct", "block", "gf", "might" },
 }
 
 ---------------------------------------------------------------------------

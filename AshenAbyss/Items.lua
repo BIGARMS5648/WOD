@@ -90,18 +90,21 @@ function Items.FreeSockets(item)
 end
 
 -- The inscription a plain item's stones spell, and how strong the stones make it
--- (0.85 with chips throughout, 1.15 with essences).
+-- (0.4 with chips throughout, 0.8 with essences, 1.2 with hearts). The item must be of a level
+-- to hold it: longer inscriptions need better steel.
 function Items.Inscription(item)
     if item.rarity ~= 1 or not item.stones or #item.stones ~= (item.sockets or 0) then return nil end
-    local slot = ns.BASES[item.base].slot
+    if item.ilvl < (ns.INSCRIPTION_LEVEL[#item.stones] or 1) then return nil end
+    local b = ns.BASES[item.base]
+    local slot = b.slot
     for _, ins in ipairs(ns.INSCRIPTIONS) do
-        if ins.slot == slot and #ins.seq == #item.stones then
+        if ins.slot == slot and #ins.seq == #item.stones and (not ins.two or b.twoHand) and (not ins.shield or b.block) then
             local ok, ranks = true, 0
             for i, fam in ipairs(ins.seq) do
                 if item.stones[i][1] ~= fam then ok = false; break end
                 ranks = ranks + item.stones[i][2]
             end
-            if ok then return ins, 0.7 + 0.15 * ranks / #ins.seq end
+            if ok then return ins, 0.2 + 0.2 * ranks / #ins.seq end
         end
     end
     return nil
@@ -115,7 +118,11 @@ function Items.InscriptionStats(item, ins, mul)
         if key == "lifeRegen" or key == "manaRegen" then v = round1(v) else v = max(1, floor(v + 0.5)) end
         out[key] = v
     end
-    for key, v in pairs(ins.flat or {}) do out[key] = (out[key] or 0) + v end
+    -- Fixed numbers grow with the stones too, all but those that count whole things.
+    for key, v in pairs(ins.flat or {}) do
+        if not ns.WHOLE_STATS[key] then v = max(1, floor(v * mul + 0.5)) end
+        out[key] = (out[key] or 0) + v
+    end
     return out
 end
 
@@ -305,14 +312,31 @@ function Items.RandomBase(rng, classId, group)
     return list[#list][1]
 end
 
-local function rollAffixes(rng, base, ilvl, count, onePerSide)
+local function topTier(ilvl)
+    local top = 1
+    for t = 1, #ns.AFFIX_TIER_LEVELS do if ilvl >= ns.AFFIX_TIER_LEVELS[t] then top = t end end
+    return top
+end
+
+-- forced (optional): affix ids that are on the item for certain, at the best tier and a high roll.
+local function rollAffixes(rng, base, ilvl, count, onePerSide, forced)
     local pool = {}
     for _, def in ipairs(ns.AFFIXES) do
         if def.slots[base] and ilvl >= (def.minLvl or 1) then pool[#pool + 1] = def end
     end
     local out, used = {}, {}
     local havePre, haveSuf = false, false
-    for _ = 1, count do
+    if forced then
+        for _, id in ipairs(forced) do
+            local def = ns.AFFIX_BY_ID[id]
+            if def and not used[id] then
+                used[id] = true
+                if def.pre then havePre = true else haveSuf = true end
+                out[#out + 1] = { id, affixValue(def, ilvl, rng:range(0.9, 1.0)), def.fixed and nil or topTier(ilvl) }
+            end
+        end
+    end
+    for _ = #out + 1, count do
         local total = 0
         for _, def in ipairs(pool) do
             if not used[def.id] and not (onePerSide and ((def.pre and havePre) or (not def.pre and haveSuf))) then
@@ -348,6 +372,40 @@ local function rollAffixes(rng, base, ilvl, count, onePerSide)
     return out
 end
 
+Items.rollAffixes = rollAffixes
+
+-- An affix of a stone kind's theme that this base can carry (nil if there is none).
+function Items.ThemeAffixes(rng, base, ilvl, family, want)
+    local list = {}
+    for _, id in ipairs(ns.STONE_THEME[family] or {}) do
+        local def = ns.AFFIX_BY_ID[id]
+        if def and def.slots[base] and ilvl >= (def.minLvl or 1) then list[#list + 1] = id end
+    end
+    local out = {}
+    while #out < want and #list > 0 do
+        out[#out + 1] = table.remove(list, rng:int(1, #list))
+    end
+    return out
+end
+
+-- Rolls a magic, rare or epic item's affixes anew; the stone kind guarantees one of its theme.
+function Items.Reforge(rng, item, family)
+    local n = (item.rarity == 2) and rng:int(1, 2) or (item.rarity == 3) and rng:int(3, 4) or rng:int(5, 6)
+    item.affixes = rollAffixes(rng, item.base, item.ilvl, n, item.rarity == 2,
+        Items.ThemeAffixes(rng, item.base, item.ilvl, family, 1))
+    Items.Invalidate(item)
+end
+
+-- Makes a plain item rare (epic with essences or better), with two affixes of the stone's theme.
+function Items.Forge(rng, item, family, rank)
+    item.rarity = (rank >= 3) and 4 or 3
+    local n = (item.rarity == 4) and rng:int(5, 6) or rng:int(3, 4)
+    item.affixes = rollAffixes(rng, item.base, item.ilvl, n, false, Items.ThemeAffixes(rng, item.base, item.ilvl, family, 2))
+    item.na, item.nb = rng:int(1, #ns.RARE_NAME_A), rng:int(1, #ns.RARE_NAME_B)
+    if item.rarity == 4 then item.q = 1.1 end
+    Items.Invalidate(item)
+end
+
 -- A legendary or set piece: fixed stats = affix formula at the item level * multiplier.
 local function fixedItem(base, ilvl, stats, flat, abyssal)
     local boost = abyssal and Items.ABYSSAL_MUL or 1
@@ -366,6 +424,21 @@ local function fixedItem(base, ilvl, stats, flat, abyssal)
     return item
 end
 Items.fixedItem = fixedItem
+
+-- Recomputes a legendary or set piece at another item level, keeping what was done to it.
+function Items.Relevel(item, ilvl)
+    local def
+    if item.set then
+        def = ns.SETS[item.set] and ns.SETS[item.set].pieces[item.piece]
+    elseif item.leg then
+        for _, l in ipairs(ns.LEGENDARIES) do if l.id == item.leg then def = l; break end end
+    end
+    if not def then return false end
+    local fresh = fixedItem(item.base, ilvl, def.stats, def.flat, item.abyssal)
+    item.ilvl, item.affixes, item.q = ilvl, fresh.affixes, fresh.q
+    Items.Invalidate(item)
+    return true
+end
 
 -- Chance for a legendary or set drop to be abyssal at an Abyss tier.
 function Items.AbyssalChance(tier)
@@ -445,7 +518,7 @@ function Items.RollSockets(rng, item)
     local most = ns.MaxSockets(item.base)
     if item.rarity == 2 then most = min(most, 2) elseif item.rarity >= 3 then most = 1 end
     -- Plain gear with the full count is what an inscription needs, so it is not rare.
-    item.sockets = (item.rarity == 1 and rng:chance(0.5)) and most or rng:int(1, most)
+    item.sockets = (item.rarity == 1 and rng:chance(0.3)) and most or rng:int(1, most)
 end
 
 -- A gamble: always at least uncommon, with a small chance of the very best.

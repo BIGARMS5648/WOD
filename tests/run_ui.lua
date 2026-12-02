@@ -384,38 +384,174 @@ do
     -- A plain weapon with three sockets, worn.
     local plain
     for _ = 1, 400 do
-        local it = ns.Items.Generate(ns.rng, 40, { rarity = 1, base = char.equip.weapon.base })
+        local it = ns.Items.Generate(ns.rng, 40, { rarity = 1, base = "sword" })
         if it.sockets == 3 then plain = it; break end
     end
     assert(plain, "plain weapons should roll three sockets often enough")
-    char.equip.weapon = plain
-    G:Recalc()
-    vp:Refresh()
-    local function cell(fam, rank)
-        for _, c in ipairs(vp.stones) do if c.family == fam and c.rank == rank then return c end end
+    if not ns.Items.Usable(plain, char.class) then
+        plain.base = char.equip.weapon.base
+        plain.sockets = math.min(3, ns.MaxSockets(plain.base))
     end
-    cell("ember", 1):Click("RightButton")
+    char.equip.weapon = plain
+    if ns.BASES[plain.base].twoHand then char.equip.offhand = nil end
+    G:Recalc()
+    -- The crucible opens anywhere, from the menu or with U.
+    UI:CloseAllPanels()
+    UI:OnKey("U")
+    local fp = UI.panels.forge
+    assert(fp:IsShown() and UI.panels.inv:IsShown(), "U should open the crucible beside the bags")
+    local function cell(fam, rank)
+        for _, c in ipairs(fp.stones) do if c.family == fam and c.rank == rank then return c end end
+    end
+    -- Three chips in the pot make a crystal.
+    for _ = 1, 3 do cell("ember", 1):Click("LeftButton") end
+    assert(#fp.stonesIn == 3 and G:CrucibleRecipe({}, fp.stonesIn) == "fuse", "three chips should fit the fuse recipe")
+    fp.work:Click()
     assert(G:StoneCount("ember", 1) == 4 and G:StoneCount("ember", 2) == 1, "three chips should make a crystal")
-    -- Daybreak is ember, storm, ember.
+    assert(#fp.stonesIn == 0, "the pot empties after working")
+    -- Daybreak is ember, storm, ember: pick each stone and set it into the worn weapon.
     local before = G:CurrentPower()
     for _, pick in ipairs({ { "ember", 2 }, { "storm", 1 }, { "ember", 1 } }) do
-        cell(pick[1], pick[2]):Click("LeftButton")
-        assert(vp.stonePick and vp.stonePick[1] == pick[1], "clicking a stone should pick it")
-        vp.enh[1]:Click("LeftButton")
+        cell(pick[1], pick[2]):Click("RightButton")
+        assert(fp.stonePick and fp.stonePick[1] == pick[1], "right-clicking a stone should pick it")
+        fp.worn[1]:Click("LeftButton")
+        fp.stonePick = nil
     end
     assert(#plain.stones == 3 and ns.Items.Inscription(plain), "the stones should spell an inscription")
     assert(ns.Items.Inscription(plain).id == "daybreak" and G:CurrentPower() > before * 1.2, "an inscription should be strong")
     assert(ns.Items.Name(plain):find(ns.T(ns.Items.Inscription(plain).name), 1, true), "an inscribed item takes the inscription's name")
-    vp.enh[1]:GetScript("OnEnter")(vp.enh[1])
-    cell("frost", 2):GetScript("OnEnter")(cell("frost", 2))
+    fp.worn[1]:GetScript("OnEnter")(fp.worn[1])
     frames(6)
     shot("15_stones")
+    UI.HideTip()
+
+    -- The other recipes, through the bag and the pot.
+    local Items = ns.Items
+    local function bagCell(item)
+        UI.panels.inv:Refresh()
+        for i, it in ipairs(char.inv) do if it == item then return UI.panels.inv.cells[i] end end
+    end
+    local function gen(rarity, base, lvl)
+        local it = Items.Generate(ns.rng, lvl or 40, { rarity = rarity, base = base })
+        it.sockets, it.stones = nil, nil
+        Items.Invalidate(it)
+        char.inv[#char.inv + 1] = it
+        return it
+    end
+    char.inv = {}
+    char.level = math.max(char.level, 50)
+    char.stones = { iron2 = 2, iron3 = 3, shade1 = 2, frost1 = 4, frost3 = 3, ember3 = 2, storm3 = 2, blood1 = 1, venom1 = 1, dawn2 = 1 }
+    -- Pierce: a plain chest gets all the sockets it can have.
+    local chest = gen(1, "chest")
+    bagCell(chest):Click("LeftButton")
+    assert(fp:Holds(chest), "a click on a carried item puts it into the open crucible")
+    cell("iron", 2):Click("LeftButton")
+    assert(G:CrucibleRecipe(fp:Indices(), fp.stonesIn) == "pierce")
+    fp.work:Click()
+    assert(chest.sockets == ns.MaxSockets("chest") and G:StoneCount("iron", 2) == 1, "pierce should give the most sockets")
+    -- Set a stone into a carried item, then scour it out.
+    cell("frost", 1):Click("RightButton")
+    bagCell(chest):Click("LeftButton")
+    fp.stonePick = nil
+    assert(chest.stones and #chest.stones == 1, "a picked stone goes into a carried item's socket")
+    assert(G:Combine({ 1 }, { { "shade", 1 } }) == "scour" and not chest.stones and chest.sockets == 4, "scour empties sockets")
+    -- Forge: a plain item without sockets and three stones of a kind make a rare with that kind's affixes.
+    local ring = gen(1, "ring")
+    local id = G:Combine({ 2 }, { { "frost", 1 }, { "frost", 1 }, { "frost", 1 } })
+    assert(id == "forge" and ring.rarity == 3 and #ring.affixes >= 3, "forge should make a rare item")
+    local themed = 0
+    for _, a in ipairs(ring.affixes) do
+        for _, t in ipairs(ns.STONE_THEME.frost) do if a[1] == t then themed = themed + 1 end end
+    end
+    assert(themed >= 2, "a forged item carries two affixes of the stone's kind")
+    -- Reforge: the same rare, new affixes, one of the stone's kind for certain.
+    char.stones.ember2 = 2
+    assert(G:Combine({ 2 }, { { "ember", 2 }, { "ember", 2 } }) == "reforge" and ring.rarity == 3, "reforge keeps the rarity")
+    -- Temper: a legendary grows towards the hero's level.
+    local leg = gen(5, nil, 30)
+    local was = Items.Stats(leg)
+    local n = #char.inv
+    assert(G:Combine({ n }, { { "ember", 3 }, { "storm", 3 } }) == "temper" and leg.ilvl == 35, "temper raises the item level by five")
+    assert(was ~= Items.Stats(leg), "a tempered item is computed anew")
+    -- Salvage, split, shift and meld.
+    local epic = gen(4, "helm")
+    assert(G:Combine({ #char.inv }, {}) == "salvage" and not fp:Holds(epic), "an epic melts into a stone")
+    local total = 0
+    for _, fam in ipairs(ns.STONE_ORDER) do total = total + G:StoneCount(fam, 2) end
+    assert(total >= 2, "salvaging an epic should give a crystal")
+    assert(G:Combine({}, { { "frost", 3 } }) == "split" and G:StoneCount("frost", 2) >= 2, "a stone splits into two of the rank below")
+    assert(G:Combine({}, { { "shade", 1 }, { "blood", 1 }, { "venom", 1 } }) == "shift", "three different stones shift into two others")
+    local r1, r2, r3 = gen(3, "sword", 20), gen(3, "ring", 44), gen(3, "belt", 31)
+    local count = #char.inv
+    local mid, made = G:Combine({ count - 2, count - 1, count }, {})
+    assert(mid == "meld" and #char.inv == count - 2 and made.rarity == 3 and made.base == "sword" and made.ilvl == 44,
+        "three rares meld into one of the first one's type at the highest level")
+    assert(not G:Combine({ 1 }, { { "dawn", 2 } }), "what fits no recipe does nothing")
+    assert(r1 and r2 and r3)
+    -- The pot with something in it, then the two books.
+    bagCell(ring):Click("LeftButton")
+    char.stones.storm2 = 2
+    cell("storm", 2):Click("LeftButton")
+    cell("storm", 2):Click("LeftButton")
+    fp:Refresh()
+    frames(4)
+    shot("15b_crucible")
+    fp.tabs[2]:Click()
+    frames(3)
+    shot("15c_recipes")
+    fp.tabs[3]:Click()
+    fp.next:Click()
+    frames(3)
+    shot("15d_inscriptions")
+    fp.tabs[1]:Click()
+    fp.clear:Click()
+    -- Every inscription can be made in something, and no two answer to the same stones.
+    local seenSeq = {}
+    for _, ins in ipairs(ns.INSCRIPTIONS) do
+        local key = ins.slot .. (ins.two and "2" or "") .. (ins.shield and "s" or "") .. ":" .. table.concat(ins.seq, ",")
+        assert(not seenSeq[key], "two inscriptions share " .. key)
+        seenSeq[key] = true
+        local fits = false
+        for _, bid in ipairs(ns.BASE_LIST) do
+            local b = ns.BASES[bid]
+            if b.slot == ins.slot and ns.MaxSockets(bid) >= #ins.seq and (not ins.two or b.twoHand) and (not ins.shield or b.block) then
+                fits = true
+                local it = { base = bid, ilvl = 50, rarity = 1, q = 1, sockets = #ins.seq, stones = {} }
+                for i, fam in ipairs(ins.seq) do it.stones[i] = { fam, 3 } end
+                if #ins.seq == it.sockets then
+                    local got = Items.Inscription(it)
+                    assert(got and (got.id == ins.id or (not got.two and not got.shield)), "wrong inscription for " .. ins.id)
+                    Items.Tooltip(it, char.class, char.equip)
+                end
+            end
+        end
+        assert(fits, "no base can carry " .. ins.id)
+    end
+    -- Every legendary and set piece can be generated and described.
+    for _, l in ipairs(ns.LEGENDARIES) do
+        local it = Items.fixedItem(l.base, 70, l.stats, l.flat)
+        it.leg = l.id
+        for _, line in ipairs(Items.Tooltip(it, char.class, char.equip)) do
+            assert(not line[1]:find("^%l+%d? %d"), "a stat without a description on " .. l.id .. ": " .. line[1])
+        end
+    end
+    for _, sid in ipairs(ns.SET_ORDER) do
+        for pi, piece in ipairs(ns.SETS[sid].pieces) do
+            local it = Items.fixedItem(piece.base, 70, piece.stats, piece.flat)
+            it.set, it.piece = sid, pi
+            for _, line in ipairs(Items.Tooltip(it, char.class, char.equip)) do
+                assert(not line[1]:find("^%l+%d? %d") and not line[1]:find(" %l+%d? %d+$"), "an undescribed stat in set " .. sid .. ": " .. line[1])
+            end
+        end
+    end
+    UI:CloseAllPanels()
     -- A stone on the ground is picked up into the pouch.
     G:SpawnDrop(G.player.x, G.player.y, { stone = { "shade", 3 } })
     frames(3)
     G:Pickup(G.zone.drops[#G.zone.drops])
     assert(G:StoneCount("shade", 3) == 1, "a stone picked up should be counted")
-    print("  stones: transmuted, socketed, inscribed " .. ns.Items.Name(plain))
+    print("  crucible: fused, socketed, inscribed " .. ns.Items.Name(plain) .. "; ten recipes; "
+        .. #ns.INSCRIPTIONS .. " inscriptions, " .. #ns.LEGENDARIES .. " legendaries, " .. #ns.SET_ORDER .. " sets")
 end
 
 -- The map: in the corner, laid over the whole view with the ways out named, or off.

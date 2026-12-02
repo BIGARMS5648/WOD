@@ -464,6 +464,10 @@ function UI:Create()
             UI:CycleMap()
         end },
         { "m_quests", ns.tr("퀘스트 (J)", "Quests (J)"), function() UI:TogglePanel("quests") end },
+        { "m_forge", ns.tr("도가니: 각인석, 소켓, 조합 (U)", "Crucible: stones, sockets, recipes (U)"), function()
+            UI:TogglePanel("forge")
+            if UI.panels.forge:IsShown() then UI:ShowPanel("inv") end
+        end },
         { "m_skills", ns.tr("기술 (K)", "Skills (K)"), function() UI:TogglePanel("skills") end },
         { "m_inv", ns.tr("가방과 장비 (I)", "Bags and gear (I)"), function() UI:TogglePanel("inv") end },
         { "m_char", ns.tr("캐릭터 (C)", "Character (C)"), function() UI:TogglePanel("char") end },
@@ -2332,7 +2336,7 @@ function UI:HeldInput(dt)
 end
 
 local KEY_SLOT = { Q = 3, W = 4, E = 5, R = 6 }
-local KEY_PANEL = { C = "char", I = "inv", B = "inv", K = "skills", J = "quests", L = "quests", H = "help" }
+local KEY_PANEL = { C = "char", I = "inv", B = "inv", K = "skills", J = "quests", L = "quests", H = "help", U = "forge" }
 
 function UI:OnKey(key)
     local handled = false
@@ -2354,7 +2358,10 @@ function UI:OnKey(key)
             self:CycleMap()
             handled = true
         elseif key == "SPACE" then self:UserActed(); G:CmdStop(); handled = true
-        elseif KEY_PANEL[key] then self:TogglePanel(KEY_PANEL[key]); handled = true
+        elseif KEY_PANEL[key] then
+            self:TogglePanel(KEY_PANEL[key])
+            if key == "U" and self.panels.forge:IsShown() then self:ShowPanel("inv") end
+            handled = true
         elseif key == "ESCAPE" then
             if self:CloseTopPanel() then handled = true end
         end

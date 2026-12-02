@@ -82,7 +82,7 @@ CLASSES.night = {
     name = { "밤칼", "Nightblade" },
     desc = { "칼 두 자루와 독, 연기로 싸우는 암살자. 빠르고 날카롭지만 한 대가 아픕니다.",
              "A killer of twin blades, venom and smoke. Fast and sharp, and hurt by every blow." },
-    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2, leech = 2, moveSpeed = 15 }, power = 1.45, ramp = { 10, 0.018, 0.6 },
+    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2, leech = 2, moveSpeed = 15 }, power = 1.38, ramp = { 10, 0.018, 0.5 },
     base = { might = 14, agility = 26, vigor = 18, spirit = 8 },
     baseLife = 62, lifePerLevel = 16, lifePerVigor = 3.8,
     baseMana = 28, manaPerLevel = 1.8, manaPerSpirit = 1.6,
@@ -726,6 +726,18 @@ ns.BASES.mace = { slot = "weapon", name = { "철퇴", "Mace" }, dmg = 1.2, speed
 for _, id in ipairs({ "dagger", "offblade", "mace" }) do
     ns.BASE_LIST[#ns.BASE_LIST + 1] = id
     ns.BASES[id].id = id
+end
+
+-- They take the same affixes as the arms they resemble.
+do
+    local LIKE = { dagger = "sword", mace = "sword", offblade = "quiver" }
+    for _, def in ipairs(ns.AFFIXES) do
+        local more = {}
+        for id, like in pairs(LIKE) do
+            if def.slots[like] then more[#more + 1] = id end
+        end
+        for _, id in ipairs(more) do def.slots[id] = 1 end
+    end
 end
 
 function ns.Gear(classId)

@@ -309,10 +309,79 @@ end
 
 -- Which stones go where, best first: what helps a build most in a weapon, armor or a trinket.
 local STONE_PREF = {
-    weapon = { "ember", "shade", "frost", "storm", "blood" },
-    armor = { "frost", "ember", "blood", "storm", "shade" },
-    trinket = { "shade", "blood", "ember", "frost", "storm" },
+    weapon = { "ember", "shade", "frost", "storm", "iron", "venom", "blood", "dawn" },
+    armor = { "frost", "ember", "blood", "venom", "storm", "shade", "dawn", "iron" },
+    trinket = { "shade", "blood", "ember", "frost", "storm", "venom", "dawn", "iron" },
 }
+
+-- A plain item an inscription could be made in: usable, every socket still empty, at least two.
+local function inscribable(item, classId)
+    return item.rarity == 1 and (item.sockets or 0) >= 2 and not item.stones and Items.Usable(item, classId)
+end
+
+-- The best stones held for a sequence of kinds, or nil if one is missing.
+local function stonesFor(seq)
+    local used, out = {}, {}
+    for i, fam in ipairs(seq) do
+        for rank = #ns.STONE_RANKS, 1, -1 do
+            local key = fam .. rank
+            if G:StoneCount(fam, rank) - (used[key] or 0) > 0 then
+                used[key] = (used[key] or 0) + 1
+                out[i] = { fam, rank }
+                break
+            end
+        end
+        if not out[i] then return nil end
+    end
+    return out
+end
+
+-- Spells out an inscription in a plain item carried, when the stones are there and the result
+-- would beat what is worn. Returns true if one was made.
+function Bot:TryInscribe()
+    local char = G.char
+    local cur = G:CurrentPower()
+    local best, bestI, bestStones = cur * 1.05, nil, nil
+    for i, item in ipairs(char.inv) do
+        if inscribable(item, char.class) then
+            local b = ns.BASES[item.base]
+            for _, ins in ipairs(ns.INSCRIPTIONS) do
+                if ins.slot == b.slot and #ins.seq == item.sockets and (not ins.two or b.twoHand) and (not ins.shield or b.block)
+                    and item.ilvl >= (ns.INSCRIPTION_LEVEL[item.sockets] or 1) then
+                    local stones = stonesFor(ins.seq)
+                    if stones then
+                        item.stones = stones
+                        Items.Invalidate(item)
+                        local pw = G:PowerWith(item)
+                        item.stones = nil
+                        Items.Invalidate(item)
+                        if pw > best then best, bestI, bestStones = pw, i, stones end
+                    end
+                end
+            end
+        end
+    end
+    if not bestI then return false end
+    for _, sn in ipairs(bestStones) do
+        if not G:SocketStone("inv", bestI, sn[1], sn[2]) then return false end
+    end
+    self:EquipUpgrades()
+    return true
+end
+
+-- Sells what is not worth keeping; epic and better junk goes into the crucible for its stone.
+function Bot:SellJunk()
+    local char = G.char
+    if self.opts.equip then self:TryInscribe() end
+    for i = #char.inv, 1, -1 do
+        local item = char.inv[i]
+        if item and self:IsJunk(item) then
+            if not (item.rarity >= 4 and not item.stones and G:Combine({ i }, {})) then
+                G:SellItem(i)
+            end
+        end
+    end
+end
 
 -- Sets held stones into free sockets of what is worn, then turns spare threes into the next rank.
 function Bot:UseStones()
@@ -341,6 +410,7 @@ function Bot:UseStones()
             end
         end
     end
+    self:TryInscribe()
 end
 
 function Bot:SpendGold()
@@ -367,11 +437,7 @@ function Bot:SpendGold()
         end
         if n > 0 then
             if o.equip then self:EquipUpgrades() end
-            if o.sell then
-                for i = #char.inv, 1, -1 do
-                    if self:IsJunk(char.inv[i]) then G:SellItem(i) end
-                end
-            end
+            if o.sell then self:SellJunk() end
         end
     end
 end
@@ -587,11 +653,7 @@ function Bot:Town()
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
             if o.equip then self:EquipUpgrades() end
-            if o.sell then
-                for i = #char.inv, 1, -1 do
-                    if self:IsJunk(char.inv[i]) then G:SellItem(i) end
-                end
-            end
+            if o.sell then self:SellJunk() end
             if o.potion then
                 G:BuyPotion("life", o.stock - char.potions.life)
                 G:BuyPotion("mana", floor(o.stock / 2) - char.potions.mana)
@@ -944,7 +1006,8 @@ function Bot:WantDrop(d)
     if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
     if d.item and #char.inv < ns.INV_SIZE then
         if d.botWant == nil then
-            d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item)) or false
+            d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item))
+                or (o.equip and inscribable(d.item, char.class) and d.item.ilvl >= char.level - 6) or false
         end
         return d.botWant
     end

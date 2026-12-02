@@ -5,7 +5,7 @@ local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local tr = ns.tr
 
-local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true }
+local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true, forge = true }
 local RIGHT = { inv = true, auto = true }
 local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash", talk = "npc_quest" }
 
@@ -137,7 +137,7 @@ local function slab(p, x, y, w, h)
 end
 
 local PIP_HUE = { ember = { 1, 0.45, 0.15 }, frost = { 0.35, 0.6, 1 }, storm = { 1, 0.95, 0.4 }, blood = { 0.8, 0.1, 0.2 },
-                  shade = { 0.65, 0.4, 1 } }
+                  shade = { 0.65, 0.4, 1 }, venom = { 0.3, 0.9, 0.3 }, dawn = { 1, 1, 0.9 }, iron = { 0.6, 0.6, 0.6 } }
 
 local function itemCell(parent, size)
     local b = CreateFrame("Button", nil, parent)
@@ -174,7 +174,7 @@ local function itemCell(parent, size)
     b.hl:SetAllPoints()
     -- Sockets: a pip for each along the bottom, dark while empty, the stone's colour once filled.
     b.pips = {}
-    for i = 1, 3 do
+    for i = 1, 4 do
         local pip = UI.Solid(b, "OVERLAY", 0.1, 0.1, 0.1, 1)
         pip:SetSize(5, 5)
         pip:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2 + (i - 1) * 6, 2)
@@ -184,7 +184,7 @@ local function itemCell(parent, size)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     function b:SetItem(item, mark, placeholder)
         self.item = item
-        for i = 1, 3 do
+        for i = 1, 4 do
             local pip = self.pips[i]
             if item and item.sockets and i <= item.sockets then
                 local sn = item.stones and item.stones[i]
@@ -285,7 +285,7 @@ end
 -- shown in a recessed field. Attributes sit on the left with what they govern beside them.
 local function buildChar()
     local W = 344
-    local p = makePanel("char", W, 560, tr("캐릭터", "Character"))
+    local p = makePanel("char", W, 608, tr("캐릭터", "Character"))
 
     local function plate(x, y, w, h, text, size)
         local f = CreateFrame("Frame", nil, p)
@@ -387,7 +387,9 @@ local function buildChar()
         { "armor", tr("방어도", "Armor"),           "block", tr("방어 확률", "Block") },
         { "move",  tr("이동 속도", "Move Speed"),   "skills", tr("모든 기술", "All Skills") },
         { "mf",    tr("마법 발견", "Magic Find"),   "gf",    tr("금화 획득", "Gold Find") },
-        { "leech", tr("생명력 흡수", "Life Leech"), "kills", tr("처치 / 사망", "Kills / Deaths") },
+        { "leech", tr("생명력 흡수", "Life Leech"), "dr",    tr("피해 감소", "Damage Cut") },
+        { "pen",   tr("저항 관통", "Resist Pierce"), "sunder", tr("분쇄 확률", "Sunder") },
+        { "recovery", tr("경직 회복", "Recovery"),  "kills", tr("처치 / 사망", "Kills / Deaths") },
     }
     for i, g in ipairs(GRID) do
         local y = 344 + (i - 1) * 24
@@ -401,16 +403,16 @@ local function buildChar()
     p.res = {}
     for i, r in ipairs(RES) do
         local x = L + (i - 1) * (quarter + 4)
-        local cap = plate(x, 444, quarter, 16, tr(r[2], r[3]), 10)
+        local cap = plate(x, 492, quarter, 16, tr(r[2], r[3]), 10)
         local c = ns.ELEMENT_COLORS[r[1]]
         cap.text:SetTextColor(c[1], c[2], c[3])
-        p.res[r[1]] = field(x, 460, quarter, 24, 13,
-            tr("받는 해당 원소 피해가 이만큼 줄어듭니다 (최대 75%). 높은 난이도에서는 불이익이 붙습니다.",
-                "Reduces that element's damage taken by this much (75% at most). Higher difficulties apply a penalty.")).text
+        p.res[r[1]] = field(x, 508, quarter, 24, 13,
+            tr("받는 해당 원소 피해가 이만큼 줄어듭니다. 한도는 75%이고 일부 장비가 90%까지 올려 줍니다. 높은 난이도에서는 불이익이 붙습니다.",
+                "Reduces that element's damage taken by this much. The cap is 75%; some gear raises it, up to 90%. Higher difficulties apply a penalty.")).text
     end
 
     p.foot = UI.Font(p, 11, "OVERLAY", "")
-    p.foot:SetPoint("TOPLEFT", p, "TOPLEFT", L + 2, -492)
+    p.foot:SetPoint("TOPLEFT", p, "TOPLEFT", L + 2, -540)
     p.foot:SetWidth(R - L - 4)
     p.foot:SetJustifyH("LEFT")
     p.foot:SetTextColor(0.75, 0.75, 0.75)
@@ -467,10 +469,14 @@ local function buildChar()
         v.mf:SetText(floor(st.mf) .. "%")
         v.gf:SetText(floor(st.gf) .. "%")
         v.leech:SetText(string.format("%.1f%%", st.leech))
+        v.dr:SetText(floor(st.dr) .. "%")
+        v.pen:SetText(floor(st.pen) .. "%")
+        v.sunder:SetText(floor(st.sunder) .. "%")
+        v.recovery:SetText("+" .. floor(st.recovery) .. "%")
         v.kills:SetText(ns.comma(char.kills) .. " / " .. char.deaths)
         for el, fs in pairs(self.res) do
             local r = floor(st.res[el])
-            fs:SetText(((r < 0) and "|cffff5040" or ((r >= 75) and "|cffffd060" or "|cffffffff")) .. r .. "%|r")
+            fs:SetText(((r < 0) and "|cffff5040" or ((r >= st.maxRes) and "|cffffd060" or "|cffffffff")) .. r .. "%|r")
         end
         local foot = T(G:Diff().name)
         if char.maxDiff > 3 then
@@ -542,7 +548,10 @@ local function buildInv()
         c.index = i
         c:SetScript("OnClick", function(self, button)
             if not self.item then return end
-            if IsShiftKeyDown and IsShiftKeyDown() then
+            local forge = UI.panels.forge
+            if forge:IsShown() and not (IsShiftKeyDown and IsShiftKeyDown()) then
+                forge:TakeItem(self.index)
+            elseif IsShiftKeyDown and IsShiftKeyDown() then
                 G:DropItem(self.index)
             elseif button == "RightButton" and UI.panels.vault:IsShown() then
                 G:VaultPut(self.index)
@@ -558,7 +567,11 @@ local function buildInv()
         c:SetScript("OnEnter", function(self)
             if self.item then
                 local hints = { tr("클릭: 착용", "Click: equip"), tr("Shift+클릭: 버리기", "Shift+click: drop") }
-                if UI.panels.vault:IsShown() then
+                local forge = UI.panels.forge
+                if forge:IsShown() then
+                    hints[1] = forge.stonePick and tr("클릭: 고른 각인석을 소켓에 끼우기", "Click: set the picked stone into a socket")
+                        or tr("클릭: 도가니에 넣기 / 빼기", "Click: put into / take out of the crucible")
+                elseif UI.panels.vault:IsShown() then
                     hints[#hints + 1] = tr("우클릭: 보관함에 넣기", "Right-click: put in the stash")
                 elseif UI.panels.vendor:IsShown() then
                     hints[#hints + 1] = tr("우클릭: 판매", "Right-click: sell")
@@ -600,6 +613,9 @@ local function buildInv()
             if item and Items.Usable(item, char.class) and G:PowerWith(item) > cur * 1.02 then
                 mark = "|cff40ff40+|r"
             end
+            -- What lies in the crucible is marked.
+            local forge = UI.panels.forge
+            if item and forge and forge:IsShown() and forge:Holds(item) then mark = "|cffffd060*|r" end
             self.cells[i]:SetItem(item, mark)
         end
         self.gold:SetText(ns.comma(char.gold) .. tr(" 금화", " gold"))
@@ -1125,10 +1141,9 @@ end
 -- Vendor
 ---------------------------------------------------------------------------
 local function buildVendor()
-    local p = makePanel("vendor", 350, 548, tr("상인", "Merchant"))
+    local p = makePanel("vendor", 350, 434, tr("상인", "Merchant"))
     slab(p, 10, 34, 330, 138)
     slab(p, 10, 284, 330, 138)
-    slab(p, 10, 426, 330, 112)
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -1221,17 +1236,7 @@ local function buildVendor()
         end
         c:SetScript("OnClick", function(self)
             if not self.item then return end
-            -- With a stone picked below, a click sets it into this item instead.
-            local pick = p.stonePick
-            if pick then
-                if G:SocketStone("equip", self.slot, pick[1], pick[2]) then
-                    if G:StoneCount(pick[1], pick[2]) <= 0 then p.stonePick = nil end
-                    refreshBags()
-                    tip(self)
-                else
-                    ns.Sound.Play("deny")
-                end
-            elseif G:Enhance("equip", self.slot) then
+            if G:Enhance("equip", self.slot) then
                 refreshBags()
                 tip(self)
             end
@@ -1266,87 +1271,10 @@ local function buildVendor()
         p.gam[i] = c
     end
 
-    -- Inscription stones: five kinds across, three ranks down. Click one, then a worn item above,
-    -- to set it; right-click turns three into one of the next rank.
-    p.stoneTitle = UI.Font(p, 12)
-    p.stoneTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -432)
-    p.stoneTitle:SetTextColor(1, 0.82, 0.4)
-    p.stoneHint = UI.Font(p, 10, "OVERLAY", "")
-    p.stoneHint:SetPoint("TOPLEFT", p, "TOPLEFT", 186, -452)
-    p.stoneHint:SetWidth(150)
-    p.stoneHint:SetJustifyH("LEFT")
-    p.stoneHint:SetTextColor(0.7, 0.7, 0.7)
-    if p.stoneHint.SetSpacing then p.stoneHint:SetSpacing(2) end
-    p.stones = {}
-    for rank = 1, #ns.STONE_RANKS do
-        for fi, fam in ipairs(ns.STONE_ORDER) do
-            local c = CreateFrame("Button", nil, p)
-            c:SetSize(28, 26)
-            c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (fi - 1) * 33, -450 - (rank - 1) * 28)
-            c.bg = UI.SlotBg(c)
-            c.icon = UI.Icon(c, 20 + rank * 2, "ARTWORK")
-            c.icon:SetPoint("CENTER", c, "CENTER", -3, 0)
-            c.count = UI.Font(c, 10)
-            c.count:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -1, 1)
-            c.edges = UI.Border(c, 0.1, 0.1, 0.1, 1, 2)
-            c.hl = UI.Solid(c, "HIGHLIGHT", 1, 1, 1, 0.18)
-            c.hl:SetAllPoints()
-            c.family, c.rank = fam, rank
-            c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            local function tip(self)
-                local def = ns.STONES[fam]
-                local lines = { { ns.StoneName(fam, rank) .. "  x" .. G:StoneCount(fam, rank), def.color[1], def.color[2], def.color[3] } }
-                for _, cat in ipairs({ "weapon", "armor", "trinket" }) do
-                    local eff = def[cat]
-                    local where = (cat == "weapon") and tr("무기: ", "Weapon: ") or (cat == "armor") and tr("방어구: ", "Armor: ")
-                        or tr("장신구: ", "Trinket: ")
-                    lines[#lines + 1] = { where .. Items.AffixText(eff[1], eff[2][rank]), 0.55, 0.75, 1 }
-                end
-                lines[#lines + 1] = { tr("클릭: 고르기 (그다음 위의 착용 장비 클릭)", "Click: pick (then click a worn item above)"), 0.4, 1, 0.4 }
-                if rank < #ns.STONE_RANKS then
-                    lines[#lines + 1] = { tr("우클릭: 3개를 ", "Right-click: turn 3 into 1 ") .. T(ns.STONE_RANKS[rank + 1]) .. tr(" 1개로 합성", ""), 0.4, 1, 0.4 }
-                end
-                UI.ShowTip(self, lines)
-            end
-            c:SetScript("OnClick", function(self, button)
-                if button == "RightButton" then
-                    if not G:Transmute(fam, rank) then ns.Sound.Play("deny") end
-                elseif G:StoneCount(fam, rank) > 0 then
-                    local cur = p.stonePick
-                    p.stonePick = (cur and cur[1] == fam and cur[2] == rank) and nil or { fam, rank }
-                    ns.Sound.Play("click")
-                end
-                p:Refresh()
-                tip(self)
-            end)
-            c:SetScript("OnEnter", tip)
-            c:SetScript("OnLeave", UI.HideTip)
-            p.stones[#p.stones + 1] = c
-        end
-    end
-
     function p:Refresh()
         local char = G.char
         local items = G.vendor and G.vendor.items or {}
         local cur = G:CurrentPower()
-        local pick = self.stonePick
-        if pick and G:StoneCount(pick[1], pick[2]) <= 0 then pick = nil; self.stonePick = nil end
-        self.stoneTitle:SetText(tr("각인석", "Inscription stones") .. (pick and ("  |cff66ff66" .. ns.StoneName(pick[1], pick[2])
-            .. tr(" 선택됨", " picked") .. "|r") or ""))
-        self.stoneHint:SetText(pick and tr("위의 착용 장비를 클릭하면 빈 소켓에 끼웁니다. 한 번 끼우면 뺄 수 없습니다.",
-                "Click a worn item above to set it in a free socket. A set stone cannot be taken out.")
-            or tr("각인석을 골라 착용 장비의 소켓에 끼웁니다. 일반(흰색) 장비의 소켓을 정해진 순서로 모두 채우면 각인이 새겨집니다.",
-                "Pick a stone and set it into a worn item's socket. Fill every socket of a plain (white) item in the right order to make an inscription."))
-        for _, c in ipairs(self.stones) do
-            local def = ns.STONES[c.family]
-            local n = G:StoneCount(c.family, c.rank)
-            UI.SetIcon(c.icon, def.icon)
-            local k = (n > 0) and 1 or 0.3
-            c.icon:SetVertexColor(def.color[1] * k, def.color[2] * k, def.color[3] * k)
-            c.count:SetText((n > 0) and n or "")
-            local on = pick and pick[1] == c.family and pick[2] == c.rank
-            for _, e in ipairs(c.edges) do e:SetVertexColor(on and 0.4 or 0.1, on and 1 or 0.1, on and 0.4 or 0.1, 1) end
-        end
         for i = 1, 10 do
             local item = items[i]
             local mark
@@ -1380,6 +1308,414 @@ local function buildVendor()
             end
         end
         for i = n + 1, #self.gam do self.gam[i].base = nil; self.gam[i]:Hide() end
+    end
+end
+
+---------------------------------------------------------------------------
+-- The crucible: stones, sockets, recipes and the book of inscriptions. Carried everywhere.
+---------------------------------------------------------------------------
+local function buildForge()
+    local W, H = 370, 600
+    local p = makePanel("forge", W, H, tr("도가니", "Crucible"))
+    p.view, p.page = 1, 1
+    p.items, p.stonesIn = {}, {}
+    local views = {}
+    for i = 1, 3 do
+        local v = CreateFrame("Frame", nil, p)
+        v:SetAllPoints(p)
+        v:SetFrameLevel(p:GetFrameLevel())
+        views[i] = v
+    end
+    local tabNames = { tr("도가니", "Crucible"), tr("조합법", "Recipes"), tr("각인 도감", "Inscriptions") }
+    p.tabs = {}
+    for i = 1, 3 do
+        local b = UI.Button(p, 114, 24, tabNames[i], function() p.view = i; p:Refresh() end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 11 + (i - 1) * 117, -36)
+        p.tabs[i] = b
+    end
+    local function refreshBags()
+        p:Refresh()
+        if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+    end
+    local function gold(fs) fs:SetTextColor(1, 0.82, 0.4); return fs end
+
+    ----- View 1: the pot itself.
+    local v1 = views[1]
+    slab(v1, 10, 66, 350, 156)
+    p.potTitle = gold(UI.Font(v1, 12))
+    p.potTitle:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -72)
+    p.potTitle:SetText(tr("재료  |cffa0a0a0가방의 장비와 아래 각인석을 클릭해 넣습니다|r", "Ingredients  |cffa0a0a0click items in your bags and stones below|r"))
+    p.inCells = {}
+    for i = 1, ns.CRUCIBLE_ITEMS do
+        local c = itemCell(v1, 46)
+        c:SetPoint("TOPLEFT", v1, "TOPLEFT", 16 + (i - 1) * 50, -92)
+        c:SetScript("OnClick", function(self)
+            if not self.item then return end
+            for k, it in ipairs(p.items) do if it == self.item then table.remove(p.items, k); break end end
+            ns.Sound.Play("click")
+            GameTooltip:Hide()
+            refreshBags()
+        end)
+        c:SetScript("OnEnter", function(self)
+            if self.item then itemTip(self, self.item, { tr("클릭: 꺼내기", "Click: take out") }) end
+        end)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.inCells[i] = c
+    end
+    p.inStones = {}
+    for i = 1, ns.CRUCIBLE_STONES do
+        local c = CreateFrame("Button", nil, v1)
+        c:SetSize(38, 38)
+        c:SetPoint("TOPLEFT", v1, "TOPLEFT", 186 + (i - 1) * 42, -96)
+        c.bg = UI.SlotBg(c)
+        c.icon = UI.Icon(c, 30, "ARTWORK")
+        c.icon:SetPoint("CENTER", c, "CENTER", 0, 0)
+        c.rank = UI.Font(c, 10)
+        c.rank:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -2, 2)
+        c.hl = UI.Solid(c, "HIGHLIGHT", 1, 1, 1, 0.18)
+        c.hl:SetAllPoints()
+        c:SetScript("OnClick", function()
+            if p.stonesIn[i] then
+                table.remove(p.stonesIn, i)
+                ns.Sound.Play("click")
+                p:Refresh()
+            end
+        end)
+        c:SetScript("OnEnter", function(self)
+            local sn = p.stonesIn[i]
+            if sn then
+                local def = ns.STONES[sn[1]]
+                UI.ShowTip(self, { { ns.StoneName(sn[1], sn[2]), def.color[1], def.color[2], def.color[3] },
+                    { tr("클릭: 꺼내기", "Click: take out"), 0.5, 0.8, 1 } })
+            end
+        end)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.inStones[i] = c
+    end
+    p.recipeName = gold(UI.TitleFont(v1, 14))
+    p.recipeName:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -146)
+    p.recipeDesc = UI.Font(v1, 10, "OVERLAY", "")
+    p.recipeDesc:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -166)
+    p.recipeDesc:SetWidth(338)
+    p.recipeDesc:SetJustifyH("LEFT")
+    p.recipeDesc:SetTextColor(0.75, 0.75, 0.75)
+    if p.recipeDesc.SetSpacing then p.recipeDesc:SetSpacing(2) end
+    p.work = UI.Button(v1, 170, 28, tr("연성", "Transmute"), function()
+        local idx = p:Indices()
+        local id, out = G:Combine(idx, p.stonesIn)
+        if not id then ns.Sound.Play("deny"); return end
+        p.items, p.stonesIn = {}, {}
+        local what = (type(out) == "table") and Items.ColoredName(out) or ("|cffd0b0ff" .. tostring(out) .. "|r")
+        p.result = T(ns.RECIPE_BY_ID[id].name) .. ": " .. what
+        G:Log(tr("도가니 - ", "Crucible - ") .. p.result)
+        refreshBags()
+    end)
+    p.work:SetPoint("TOPLEFT", v1, "TOPLEFT", 14, -228)
+    p.clear = UI.Button(v1, 100, 28, tr("비우기", "Empty"), function()
+        p.items, p.stonesIn, p.result = {}, {}, nil
+        refreshBags()
+    end)
+    p.clear:SetPoint("TOPLEFT", v1, "TOPLEFT", 190, -228)
+
+    slab(v1, 10, 262, 350, 190)
+    p.pouchTitle = gold(UI.Font(v1, 12))
+    p.pouchTitle:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -268)
+    p.stones = {}
+    for rank = 1, #ns.STONE_RANKS do
+        for fi, fam in ipairs(ns.STONE_ORDER) do
+            local c = CreateFrame("Button", nil, v1)
+            c:SetSize(38, 28)
+            c:SetPoint("TOPLEFT", v1, "TOPLEFT", 16 + (fi - 1) * 42.5, -288 - (rank - 1) * 32)
+            c.bg = UI.SlotBg(c)
+            c.icon = UI.Icon(c, 16 + rank * 2, "ARTWORK")
+            c.icon:SetPoint("CENTER", c, "CENTER", -6, 0)
+            c.count = UI.Font(c, 10)
+            c.count:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -2, 2)
+            c.edges = UI.Border(c, 0.1, 0.1, 0.1, 1, 2)
+            c.hl = UI.Solid(c, "HIGHLIGHT", 1, 1, 1, 0.18)
+            c.hl:SetAllPoints()
+            c.family, c.rank = fam, rank
+            c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            local function tip(self)
+                local def = ns.STONES[fam]
+                local lines = { { ns.StoneName(fam, rank) .. "  x" .. G:StoneCount(fam, rank), def.color[1], def.color[2], def.color[3] } }
+                for _, cat in ipairs({ "weapon", "armor", "trinket" }) do
+                    local eff = def[cat]
+                    local where = (cat == "weapon") and tr("무기: ", "Weapon: ") or (cat == "armor") and tr("방어구: ", "Armor: ")
+                        or tr("장신구: ", "Trinket: ")
+                    lines[#lines + 1] = { where .. Items.AffixText(eff[1], eff[2][rank]), 0.55, 0.75, 1 }
+                end
+                lines[#lines + 1] = { tr("클릭: 도가니에 넣기", "Click: put into the crucible"), 0.4, 1, 0.4 }
+                lines[#lines + 1] = { tr("우클릭: 소켓에 끼울 각인석으로 고르기 (그다음 장비 클릭)",
+                    "Right-click: pick to set into a socket (then click an item)"), 0.4, 1, 0.4 }
+                UI.ShowTip(self, lines)
+            end
+            c:SetScript("OnClick", function(self, button)
+                local have = G:StoneCount(fam, rank)
+                if button == "RightButton" then
+                    if have > 0 then
+                        local cur = p.stonePick
+                        p.stonePick = (cur and cur[1] == fam and cur[2] == rank) and nil or { fam, rank }
+                        ns.Sound.Play("click")
+                    end
+                else
+                    local used = 0
+                    for _, sn in ipairs(p.stonesIn) do if sn[1] == fam and sn[2] == rank then used = used + 1 end end
+                    if have - used > 0 and #p.stonesIn < ns.CRUCIBLE_STONES then
+                        p.stonesIn[#p.stonesIn + 1] = { fam, rank }
+                        ns.Sound.Play("click")
+                    else
+                        ns.Sound.Play("deny")
+                    end
+                end
+                p:Refresh()
+                tip(self)
+            end)
+            c:SetScript("OnEnter", tip)
+            c:SetScript("OnLeave", UI.HideTip)
+            p.stones[#p.stones + 1] = c
+        end
+    end
+
+    slab(v1, 10, 456, 350, 134)
+    p.wornTitle = gold(UI.Font(v1, 12))
+    p.wornTitle:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -462)
+    p.worn = {}
+    for i, slot in ipairs(ns.EQUIP_SLOTS) do
+        local c = itemCell(v1, 31)
+        c:SetPoint("TOPLEFT", v1, "TOPLEFT", 16 + (i - 1) * 34, -482)
+        c.slot = slot
+        local function tip(self)
+            if self.item then
+                itemTip(self, self.item, { p.stonePick and tr("클릭: 고른 각인석 끼우기", "Click: set the picked stone")
+                    or tr("각인석을 우클릭으로 고른 다음 클릭하면 끼웁니다.", "Right-click a stone, then click here to set it.") })
+            else
+                UI.ShowTip(self, { { T(ns.SLOT_NAMES[self.slot]), 0.8, 0.8, 0.8 } })
+            end
+        end
+        c:SetScript("OnClick", function(self)
+            local pick = p.stonePick
+            if not self.item or not pick or not G:SocketStone("equip", self.slot, pick[1], pick[2]) then
+                ns.Sound.Play("deny")
+                return
+            end
+            refreshBags()
+            tip(self)
+        end)
+        c:SetScript("OnEnter", tip)
+        c:SetScript("OnLeave", UI.HideTip)
+        p.worn[i] = c
+    end
+    p.wornHint = UI.Font(v1, 10, "OVERLAY", "")
+    p.wornHint:SetPoint("TOPLEFT", v1, "TOPLEFT", 16, -520)
+    p.wornHint:SetWidth(338)
+    p.wornHint:SetJustifyH("LEFT")
+    p.wornHint:SetTextColor(0.7, 0.7, 0.7)
+    if p.wornHint.SetSpacing then p.wornHint:SetSpacing(2) end
+
+    ----- View 2: what the crucible can do.
+    local v2 = views[2]
+    slab(v2, 10, 66, 350, 524)
+    p.recipeText = UI.Font(v2, 11, "OVERLAY", "")
+    p.recipeText:SetPoint("TOPLEFT", v2, "TOPLEFT", 18, -74)
+    p.recipeText:SetWidth(334)
+    p.recipeText:SetJustifyH("LEFT")
+    if p.recipeText.SetSpacing then p.recipeText:SetSpacing(3) end
+    do
+        local parts = {}
+        for _, r in ipairs(ns.RECIPES) do
+            parts[#parts + 1] = "|cffffd060" .. T(r.name) .. "|r\n|cffc8c8c8" .. T(r.desc) .. "|r"
+        end
+        p.recipeText:SetText(table.concat(parts, "\n\n"))
+    end
+
+    ----- View 3: the book of inscriptions.
+    local v3 = views[3]
+    local PER = 8
+    slab(v3, 10, 66, 350, 490)
+    p.rows = {}
+    for i = 1, PER do
+        local row = CreateFrame("Frame", nil, v3)
+        row:SetSize(342, 58)
+        row:SetPoint("TOPLEFT", v3, "TOPLEFT", 14, -70 - (i - 1) * 60)
+        row.name = gold(UI.TitleFont(row, 13))
+        row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -3)
+        row.slot = UI.Font(row, 10, "OVERLAY", "")
+        row.slot:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, -5)
+        row.slot:SetTextColor(0.65, 0.65, 0.65)
+        row.gems = {}
+        for k = 1, 4 do
+            local g = UI.Icon(row, 20, "ARTWORK")
+            g:SetPoint("TOPLEFT", row, "TOPLEFT", 4 + (k - 1) * 21, -24)
+            row.gems[k] = g
+        end
+        row.stats = UI.Font(row, 10, "OVERLAY", "")
+        row.stats:SetPoint("TOPLEFT", row, "TOPLEFT", 94, -22)
+        row.stats:SetWidth(244)
+        row.stats:SetJustifyH("LEFT")
+        row.stats:SetTextColor(0.55, 0.75, 1)
+        if row.stats.SetSpacing then row.stats:SetSpacing(2) end
+        row.line = UI.Solid(row, "ARTWORK", 0.45, 0.36, 0.2, 0.35)
+        row.line:SetSize(334, 1)
+        row.line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 4, 0)
+        p.rows[i] = row
+    end
+    local pages = math.ceil(#ns.INSCRIPTIONS / PER)
+    p.prev = UI.Button(v3, 90, 26, tr("이전", "Previous"), function() p.page = max(1, p.page - 1); p:Refresh() end)
+    p.prev:SetPoint("TOPLEFT", v3, "TOPLEFT", 14, -562)
+    p.next = UI.Button(v3, 90, 26, tr("다음", "Next"), function() p.page = min(pages, p.page + 1); p:Refresh() end)
+    p.next:SetPoint("TOPLEFT", v3, "TOPLEFT", 266, -562)
+    p.pageText = UI.Font(v3, 12)
+    p.pageText:SetPoint("TOP", v3, "TOPLEFT", W / 2, -564)
+    p.codexNote = UI.Font(v3, 10, "OVERLAY", "")
+    p.codexNote:SetPoint("TOP", v3, "TOPLEFT", W / 2, -583)
+    p.codexNote:SetTextColor(0.6, 0.6, 0.6)
+    p.codexNote:SetText(tr("수치는 지금 레벨의 장비에 정수를 썼을 때", "Numbers: gear of your level, set with essences"))
+
+    -- Inventory indices of what lies in the pot (items no longer carried drop out).
+    function p:Indices()
+        local idx, keep = {}, {}
+        for _, it in ipairs(self.items) do
+            for i, inv in ipairs(G.char.inv) do
+                if inv == it then idx[#idx + 1] = i; keep[#keep + 1] = it; break end
+            end
+        end
+        self.items = keep
+        return idx
+    end
+    function p:Holds(item)
+        for _, it in ipairs(self.items) do if it == item then return true end end
+        return false
+    end
+    -- A click on a carried item while the crucible is open.
+    function p:TakeItem(index)
+        local item = G.char.inv[index]
+        if not item then return end
+        local pick = self.stonePick
+        if pick then
+            if not G:SocketStone("inv", index, pick[1], pick[2]) then ns.Sound.Play("deny") end
+        elseif self:Holds(item) then
+            for k, it in ipairs(self.items) do if it == item then table.remove(self.items, k); break end end
+            ns.Sound.Play("click")
+        elseif #self.items < ns.CRUCIBLE_ITEMS then
+            self.items[#self.items + 1] = item
+            self.view = 1
+            ns.Sound.Play("click")
+        else
+            ns.Sound.Play("deny")
+        end
+        refreshBags()
+    end
+
+    function p:Refresh()
+        local char = G.char
+        if self.forChar ~= char then
+            self.forChar, self.items, self.stonesIn, self.stonePick, self.result = char, {}, {}, nil, nil
+        end
+        for i = 1, 3 do
+            if i == self.view then views[i]:Show() else views[i]:Hide() end
+            self.tabs[i].label:SetTextColor((i == self.view) and 1 or 0.7, (i == self.view) and 0.9 or 0.62, (i == self.view) and 0.5 or 0.45)
+        end
+        if self.view == 1 then
+            local pick = self.stonePick
+            if pick and G:StoneCount(pick[1], pick[2]) <= 0 then pick = nil; self.stonePick = nil end
+            -- Stones in the pot must still be in the pouch.
+            local used = {}
+            for i = #self.stonesIn, 1, -1 do
+                local sn = self.stonesIn[i]
+                local key = sn[1] .. sn[2]
+                used[key] = (used[key] or 0) + 1
+                if used[key] > G:StoneCount(sn[1], sn[2]) then table.remove(self.stonesIn, i); used[key] = used[key] - 1 end
+            end
+            local idx = self:Indices()
+            for i = 1, ns.CRUCIBLE_ITEMS do self.inCells[i]:SetItem(self.items[i]) end
+            for i = 1, ns.CRUCIBLE_STONES do
+                local c, sn = self.inStones[i], self.stonesIn[i]
+                if sn then
+                    local def = ns.STONES[sn[1]]
+                    UI.SetIcon(c.icon, def.icon)
+                    c.icon:SetVertexColor(def.color[1], def.color[2], def.color[3])
+                    c.rank:SetText(ns.TIER_NUMERALS[sn[2]])
+                else
+                    c.icon:Hide()
+                    c.rank:SetText("")
+                end
+            end
+            local id = G:CrucibleRecipe(idx, self.stonesIn)
+            local empty = (#idx == 0 and #self.stonesIn == 0)
+            if id then
+                self.recipeName:SetText(T(ns.RECIPE_BY_ID[id].name))
+                self.recipeDesc:SetText(T(ns.RECIPE_BY_ID[id].desc))
+            elseif empty then
+                self.recipeName:SetText(self.result or "")
+                self.recipeDesc:SetText(tr("재료를 넣으면 맞는 조합법이 여기에 나타납니다. 조합법은 위의 '조합법' 탭에, 각인은 '각인 도감' 탭에 있습니다.",
+                    "Put ingredients in and the fitting recipe shows here. The Recipes tab lists them all; the Inscriptions tab lists every inscription."))
+            else
+                self.recipeName:SetText("|cffff6060" .. tr("맞는 조합법이 없습니다", "Nothing fits") .. "|r")
+                self.recipeDesc:SetText(tr("이 재료로는 아무 일도 일어나지 않습니다. '조합법' 탭을 확인하세요.",
+                    "Nothing would happen with these. See the Recipes tab."))
+            end
+            UI.SetDisabled(self.work, not id)
+            self.pouchTitle:SetText(tr("각인석 주머니", "Stone pouch") .. (pick and ("  |cff66ff66" .. ns.StoneName(pick[1], pick[2])
+                .. tr(" 고름 - 장비를 클릭하면 끼웁니다", " picked - click an item to set it") .. "|r") or ""))
+            for _, c in ipairs(self.stones) do
+                local def = ns.STONES[c.family]
+                local n = G:StoneCount(c.family, c.rank)
+                UI.SetIcon(c.icon, def.icon)
+                local k = (n > 0) and 1 or 0.3
+                c.icon:SetVertexColor(def.color[1] * k, def.color[2] * k, def.color[3] * k)
+                c.count:SetText((n > 0) and n or "")
+                local on = pick and pick[1] == c.family and pick[2] == c.rank
+                for _, e in ipairs(c.edges) do e:SetVertexColor(on and 0.4 or 0.1, on and 1 or 0.1, on and 0.4 or 0.1, 1) end
+            end
+            self.wornTitle:SetText(tr("착용 장비의 소켓", "Sockets of what you wear"))
+            for i, slot in ipairs(ns.EQUIP_SLOTS) do self.worn[i]:SetItem(char.equip[slot], nil, nil) end
+            self.wornHint:SetText(tr("각인석을 우클릭으로 고른 뒤 착용 장비나 가방의 장비를 클릭하면 빈 소켓에 끼웁니다. 끼운 각인석은 '소거'로만 지울 수 있습니다. "
+                    .. "일반(흰색) 장비의 소켓을 정해진 순서로 모두 채우면 각인이 새겨집니다.",
+                "Right-click a stone, then click a worn or carried item to set it into a free socket. Only Scour empties sockets again. "
+                    .. "Fill every socket of a plain (white) item in the right order to make an inscription."))
+        elseif self.view == 3 then
+            local first = (self.page - 1) * PER
+            for i = 1, PER do
+                local row, ins = self.rows[i], ns.INSCRIPTIONS[first + i]
+                if ins then
+                    -- Whether the stones for it are in the pouch (of any rank).
+                    local need, can = {}, true
+                    for _, fam in ipairs(ins.seq) do need[fam] = (need[fam] or 0) + 1 end
+                    for fam, n in pairs(need) do
+                        local have = 0
+                        for rank = 1, #ns.STONE_RANKS do have = have + G:StoneCount(fam, rank) end
+                        if have < n then can = false end
+                    end
+                    row.name:SetText(T(ins.name) .. (can and ("  |cff66ff66" .. tr("각인석 보유", "stones in hand") .. "|r") or ""))
+                    local where = T(ns.SLOT_NAMES[ins.slot])
+                    if ins.two then where = tr("양손 무기", "Two-handed weapon") elseif ins.shield then where = tr("방패", "Shield") end
+                    local need = ns.INSCRIPTION_LEVEL[#ins.seq] or 1
+                    row.slot:SetText(where .. " · " .. tr("소켓 ", "sockets ") .. #ins.seq
+                        .. ((need > 1) and (" · " .. tr("아이템 레벨 ", "item level ") .. need .. "+") or ""))
+                    for k = 1, 4 do
+                        local fam = ins.seq[k]
+                        if fam then
+                            local def = ns.STONES[fam]
+                            UI.SetIcon(row.gems[k], def.icon)
+                            row.gems[k]:SetVertexColor(def.color[1], def.color[2], def.color[3])
+                        else
+                            row.gems[k]:Hide()
+                        end
+                    end
+                    local parts = {}
+                    for key, v in pairs(Items.InscriptionStats({ ilvl = char.level }, ins, 0.8)) do parts[#parts + 1] = Items.AffixText(key, v) end
+                    table.sort(parts)
+                    row.stats:SetText(table.concat(parts, ", "))
+                    row:Show()
+                else
+                    row:Hide()
+                end
+            end
+            self.pageText:SetText(self.page .. " / " .. pages)
+            UI.SetDisabled(self.prev, self.page <= 1)
+            UI.SetDisabled(self.next, self.page >= pages)
+        end
     end
 end
 
@@ -1853,6 +2189,7 @@ local function buildHelp()
     row(R, 126, { "k_j" }, tr("퀘스트", "Quests"))
     row(R, 154, { "k_m", "k_tab" }, tr("지도: 구석 / 전체 / 끄기", "Map: corner / full / off"))
     row(R, 182, { "k_f" }, tr("자동사냥", "Auto-play"))
+    row(L + 150, 210, { "k_u" }, tr("도가니", "Crucible"))
     row(R, 210, { "k_alt" }, tr("모든 아이템 이름 표시", "Show all item names"))
 
     slab(p, 10, 252, 580, 298)
@@ -1871,8 +2208,9 @@ local function buildHelp()
         .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다. "
         .. "심연의 전설·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
         .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n"
-        .. "|cffffd060각인석|r은 상인 창에서 장비 소켓에 끼우고, 같은 것 3개를 윗등급으로 합칩니다. 일반 장비의 소켓을 "
-        .. "정해진 순서로 채우면 |cffffd060각인|r이 새겨집니다. 사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
+        .. "|cffffd060도가니|r(U)는 어디서나 열 수 있습니다. |cffffd060각인석|r을 소켓에 끼우고, 장비와 각인석을 넣어 응축·재련·벼림·분해 같은 "
+        .. "조합을 합니다. 일반 장비의 소켓을 정해진 순서로 채우면 |cffffd060각인|r이 새겨지며, 각인 목록은 도가니의 도감에 있습니다. "
+        .. "사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
         .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
@@ -1887,8 +2225,9 @@ local function buildHelp()
         .. "and better finds. Legendaries and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
         .. "becomes |cffc0a0ffAscension ranks|r.\n"
         .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n"
-        .. "|cffffd060Inscription stones|r are set into sockets at the merchant, and three of a kind merge into the next rank. "
-        .. "Filling a plain item's sockets in the right order makes an |cffffd060inscription|r. |cffffd060Shrines|r in the wilds bless you for a while. "
+        .. "The |cffffd060crucible|r (U) opens anywhere. Set |cffffd060inscription stones|r into sockets there, and put items and stones in to fuse, "
+        .. "reforge, forge or salvage them. Filling a plain item's sockets in the right order makes an |cffffd060inscription|r; its book lists them all. "
+        .. "|cffffd060Shrines|r in the wilds bless you for a while. "
         .. "A |cffffd060hireling|r from the merchant fights at your side.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
@@ -1896,7 +2235,7 @@ local function buildHelp()
 end
 
 function UI:CreatePanels()
-    buildChar(); buildInv(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildVault()
+    buildChar(); buildInv(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildForge(); buildVault()
     buildWaygate(); buildAuto(); buildStart(); buildHelp()
     G.onStory = function(title, pages) UI:ShowStory(title, pages) end
     G.onService = function(kind)
