@@ -1690,9 +1690,9 @@ local function buildForge()
                     row.name:SetText(T(ins.name) .. (can and ("  |cff66ff66" .. tr("각인석 보유", "stones in hand") .. "|r") or ""))
                     local where = T(ns.SLOT_NAMES[ins.slot])
                     if ins.two then where = tr("양손 무기", "Two-handed weapon") elseif ins.shield then where = tr("방패", "Shield") end
-                    local need = ns.INSCRIPTION_LEVEL[#ins.seq] or 1
+                    local lvl = ns.INSCRIPTION_LEVEL[#ins.seq] or 1
                     row.slot:SetText(where .. " · " .. tr("소켓 ", "sockets ") .. #ins.seq
-                        .. ((need > 1) and (" · " .. tr("아이템 레벨 ", "item level ") .. need .. "+") or ""))
+                        .. ((lvl > 1) and (" · " .. tr("아이템 레벨 ", "item level ") .. lvl .. "+") or ""))
                     for k = 1, 4 do
                         local fam = ins.seq[k]
                         if fam then
