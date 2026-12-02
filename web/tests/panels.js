@@ -9,6 +9,7 @@ const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
   fs.readFile(p, (err, buf) => { if (err) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); res.end(buf); });
 });
+const window_lua = (page, code) => page.evaluate((c) => window.game.lua.doString(c), code);
 server.listen(0, async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -21,6 +22,13 @@ server.listen(0, async () => {
   await page.evaluate(() => { window.game.title.hide(); window.game.newHero('vanguard', '', false); });
   await page.waitForTimeout(3000);
   await page.evaluate(() => { const w = window.game.web; w.Call('GainXp', 2000); w.Call('QuestAccept', 'a1q1'); });
+  // Things in the stash to lay out in its tabs.
+  await window_lua(page, `
+    local ns = Web.ns
+    local rng = ns.NewRNG(42)
+    local G = ns.Game
+    G.vault = G.vault or {}
+    for i = 1, 34 do G.vault[#G.vault + 1] = ns.Items.Generate(rng, 10 + i, { rarity = 1 + i % 5 }) end`);
   const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
     ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']]];
   for (const [name, list] of shots) {

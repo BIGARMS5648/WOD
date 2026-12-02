@@ -255,6 +255,40 @@ export class Panels {
     el.appendChild(tabs);
     const tree = d.trees[this.skillTab];
     const board = h('div', { class: 'tree' });
+    // Arrows from each skill to those it opens (as Diablo II's tree), lit once it is learned.
+    const COLW = 110, ROWH = 64, CW = 64, CH = 56;
+    const rows = Math.max(1, ...tree.skills.map((s) => s.row || 1));
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'links');
+    svg.setAttribute('width', 2 * COLW + CW);
+    svg.setAttribute('height', (rows - 1) * ROWH + CH);
+    const byId = {};
+    for (const s of tree.skills) byId[s.id] = s;
+    for (const s of tree.skills) {
+      for (const pid of s.pre || []) {
+        const p = byId[pid];
+        if (!p) continue;
+        // From the edge of the one's box to the edge of the other's, along the line between them.
+        const cx1 = (p.col - 1) * COLW + CW / 2, cy1 = (p.row - 1) * ROWH + CH / 2;
+        const cx2 = (s.col - 1) * COLW + CW / 2, cy2 = (s.row - 1) * ROWH + CH / 2;
+        const len = Math.hypot(cx2 - cx1, cy2 - cy1) || 1, ux = (cx2 - cx1) / len, uy = (cy2 - cy1) / len;
+        const t = Math.min(ux ? 29 / Math.abs(ux) : 1e9, uy ? 29 / Math.abs(uy) : 1e9);
+        const x1 = cx1 + ux * t, y1 = cy1 + uy * t, x2 = cx2 - ux * (t + 1), y2 = cy2 - uy * (t + 1);
+        const lit = p.rank > 0;
+        const line = document.createElementNS(NS, 'path');
+        line.setAttribute('d', `M${x1},${y1} L${x2},${y2}`);
+        line.setAttribute('class', lit ? 'lit' : '');
+        svg.appendChild(line);
+        // The head: a small chevron at the end, along the line.
+        const a = Math.atan2(y2 - y1, x2 - x1), L = 7;
+        const head = document.createElementNS(NS, 'path');
+        head.setAttribute('d', `M${x2 - L * Math.cos(a - 0.5)},${y2 - L * Math.sin(a - 0.5)} L${x2},${y2} L${x2 - L * Math.cos(a + 0.5)},${y2 - L * Math.sin(a + 0.5)}`);
+        head.setAttribute('class', 'head' + (lit ? ' lit' : ''));
+        svg.appendChild(head);
+      }
+    }
+    board.appendChild(svg);
     for (const s of tree.skills) {
       const c = h('div', { class: 'cell skill' + (s.rank ? ' have' : '') + (s.can ? ' can' : ''), style: { gridRow: s.row, gridColumn: s.col } });
       const ic = h('div', { class: 'ic' });
@@ -435,18 +469,29 @@ export class Panels {
 
   vault() {
     const d = this.J(this.web.Vault());
-    const el = h('div', { style: { width: '420px' } });
-    const grid = h('div', { class: 'bag vaultgrid' });
-    for (let i = 0; i < 60; i++) {
-      const page = (this.vaultPage || 0) * 60;
-      const v = d.items[page + i];
-      const idx = page + i + 1;
-      grid.appendChild(itemCell(v, { size: 38, onClick: () => { if (v) { this.call('VaultTake', idx); this.refresh(['vault', 'inv']); } },
-        tipFn: () => { if (!v) return null; const t = this.J(this.web.ItemTip('vault', idx, true)); t.lines.push(['', null], ['클릭: 가방으로 꺼내기', '#80ccff']); return t; } }));
-    }
+    const CELL = 34;
+    const tab = Math.min(this.vaultPage || 0, d.tabs - 1);
+    const el = h('div', { class: 'vault', style: { width: d.w * CELL + 12 + 'px' } });
     const tabs = h('div', { class: 'tabs' });
-    for (let p = 0; p < 4; p++) tabs.appendChild(button(String(p + 1), () => { this.vaultPage = p; this.render('vault'); }, { off: (this.vaultPage || 0) === p }));
-    el.append(tabs, grid, h('div', { class: 'dim note' }, '모든 영웅이 함께 쓰는 보관함입니다. 가방에서 우클릭하면 넣습니다.'));
+    for (let p = 0; p < d.tabs; p++) {
+      tabs.appendChild(button(['I', 'II', 'III', 'IV'][p], () => { this.vaultPage = p; this.render('vault'); }, { off: tab === p }));
+    }
+    // The tab's grid, each thing taking its own room in it (as in the bags).
+    const grid = h('div', { class: 'bag', style: { width: d.w * CELL + 'px', height: d.h * CELL + 'px' } });
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) {
+      grid.appendChild(h('div', { class: 'slotbg', style: { left: x * CELL + 'px', top: y * CELL + 'px', width: CELL + 'px', height: CELL + 'px' } }));
+    }
+    d.items.forEach((v, i) => {
+      if (!v || !v.at || v.at[4] !== tab + 1) return;
+      const idx = i + 1;
+      const [ax, ay, aw, ah] = v.at;
+      const cell = itemCell(v, { w: aw * CELL, h: ah * CELL,
+        onClick: () => { this.call('VaultTake', idx); this.refresh(['vault', 'inv']); },
+        tipFn: () => { const t = this.J(this.web.ItemTip('vault', idx, true)); t.lines.push(['', null], ['클릭: 가방으로 꺼내기', '#80ccff']); return t; } });
+      Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
+      grid.appendChild(cell);
+    });
+    el.append(tabs, grid, h('div', { class: 'dim note' }, `모든 영웅이 함께 쓰는 보관함입니다 (${d.count} / ${d.max}). 가방에서 우클릭하면 넣습니다.`));
     return { title: '보관함', el };
   }
 

@@ -707,11 +707,11 @@ function Items.Size(item)
     return 1, 1
 end
 
--- Lays a list of things out in the bags' grid: the largest first, each in the first place it fits
--- (left to right, top to bottom). Returns { [index] = { x, y, w, h } } (0-based cells), or nil when
--- they do not all fit (with `partial`, what fits is laid out and the rest left without a place).
-function Items.BagLayout(list, partial)
-    local W, H = ns.BAG_W, ns.BAG_H
+-- Lays a list of things out in grids of W by H (pages of them): the largest first, each in the
+-- first place it fits (left to right, top to bottom, the first page first). Returns
+-- { [index] = { x, y, w, h, page } } (0-based cells), or nil when they do not all fit (with
+-- `partial`, what fits is laid out and the rest left without a place).
+function Items.GridLayout(list, W, H, pages, partial)
     local order = {}
     for i = 1, #list do order[i] = i end
     table.sort(order, function(a, b)
@@ -722,31 +722,46 @@ function Items.BagLayout(list, partial)
         return a < b
     end)
     local used, out = {}, {}
+    for pg = 1, pages do used[pg] = {} end
     for _, i in ipairs(order) do
         local w, h = Items.Size(list[i])
         local placed = false
-        for x = 0, W - w do
-            for y = 0, H - h do
-                local free = true
-                for yy = y, y + h - 1 do
-                    for xx = x, x + w - 1 do
-                        if used[yy * W + xx] then free = false end
-                    end
-                end
-                if free then
+        for pg = 1, pages do
+            local u = used[pg]
+            for x = 0, W - w do
+                for y = 0, H - h do
+                    local free = true
                     for yy = y, y + h - 1 do
-                        for xx = x, x + w - 1 do used[yy * W + xx] = true end
+                        for xx = x, x + w - 1 do
+                            if u[yy * W + xx] then free = false end
+                        end
                     end
-                    out[i] = { x, y, w, h }
-                    placed = true
-                    break
+                    if free then
+                        for yy = y, y + h - 1 do
+                            for xx = x, x + w - 1 do u[yy * W + xx] = true end
+                        end
+                        out[i] = { x, y, w, h, pg }
+                        placed = true
+                        break
+                    end
                 end
+                if placed then break end
             end
             if placed then break end
         end
         if not placed and not partial then return nil end
     end
     return out
+end
+
+-- The bags' grid (ten by four).
+function Items.BagLayout(list, partial)
+    return Items.GridLayout(list, ns.BAG_W, ns.BAG_H, 1, partial)
+end
+
+-- The stash's tabs.
+function Items.VaultLayout(list, partial)
+    return Items.GridLayout(list, ns.VAULT_W, ns.VAULT_H, ns.VAULT_TABS, partial)
 end
 
 local function canBeEthereal(base)

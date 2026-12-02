@@ -2990,12 +2990,21 @@ function G:Gamble(base)
     return item
 end
 
+-- Whether a thing would find room in the stash's tabs.
+function G:VaultFits(item)
+    local v = self.vault
+    if not v or #v >= ns.VAULT_SIZE then return false end
+    local list = { item }
+    for i = 1, #v do list[i + 1] = v[i] end
+    return Items.VaultLayout(list) ~= nil
+end
+
 -- The stash is shared by every hero on the account.
 function G:VaultPut(index)
     local char, v = self.char, self.vault
     local item = char.inv[index]
     if not item or not v or not self.zone.isTown or not self:Near("stash", 4) then return false end
-    if #v >= ns.VAULT_SIZE then
+    if not self:VaultFits(item) then
         self:Log(ns.tr("보관함이 가득 찼습니다.", "The stash is full."), 1, 0.4, 0.4)
         return false
     end

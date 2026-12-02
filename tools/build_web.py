@@ -48,6 +48,9 @@ def build_lua():
     print("lua bundle:", path, os.path.getsize(path) // 1024, "KB")
 
 
+CROP_TO_CONTENT = ("ui_button", "ui_close")
+
+
 def build_art():
     src = os.path.join(ADDON, "Art")
     dst = os.path.join(WEB, "assets", "img")
@@ -66,6 +69,10 @@ def build_art():
         im.load()
         if im.mode not in ("RGBA", "RGB"):
             im = im.convert("RGBA")
+        # The addon's textures sit on power-of-two canvases (the game draws a part of them); the
+        # browser stretches whole images, so these are cut down to what is drawn on them.
+        if base.startswith(CROP_TO_CONTENT) and im.mode == "RGBA":
+            im = im.crop(im.split()[3].getbbox())
         # Interface pieces stay sharp; sheets and particles can take a little loss.
         lossless = base.startswith(("ui_", "hud_", "title_logo"))
         im.save(out, "WEBP", quality=90, alpha_quality=95, lossless=lossless, method=6)

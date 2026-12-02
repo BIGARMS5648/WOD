@@ -257,7 +257,7 @@ function Bot:Verdict(item)
     local i = self:VaultCopy(item)
     if i then
         if copyScore(G.vault[i]) < copyScore(item) then return "vault" end
-    elseif #G.vault < ns.VAULT_SIZE then
+    elseif G:VaultFits(item) then
         return "vault"
     end
     return o.sell and "sell" or "keep"

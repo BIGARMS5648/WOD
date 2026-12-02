@@ -345,9 +345,13 @@ function Web.Captain()
 end
 
 function Web.Vault()
-    local list = {}
-    for i, it in ipairs(G.vault or {}) do list[i] = itemView(it) end
-    return enc({ items = list })
+    local list, v = {}, G.vault or {}
+    local layout = Items.VaultLayout(v, true) or {}
+    for i, it in ipairs(v) do
+        list[i] = itemView(it)
+        if layout[i] then list[i].at = layout[i] end
+    end
+    return enc({ items = list, w = ns.VAULT_W, h = ns.VAULT_H, tabs = ns.VAULT_TABS, count = #v, max = ns.VAULT_SIZE })
 end
 
 function Web.Waygate()

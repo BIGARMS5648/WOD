@@ -63,8 +63,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .panel .head { display: flex; align-items: center; justify-content: space-between; height: 28px; margin: -8px -6px 8px;
   padding: 0 6px 0 10px; background: url("../assets/img/ui_header.webp") center/100% 100%; }
 .panel .head h2 { margin: 0; font-family: "Kodia", "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
-.panel .x { width: 22px; height: 22px; border: 0; cursor: pointer; background: url("../assets/img/ui_close.webp") 0 0/22px 88px; }
-.panel .x:hover { background-position: 0 -22px; }
+/* (The sprite holds four states of 64 by 38, one above the other.) */
+.panel .x { width: 27px; height: 16px; border: 0; cursor: pointer; background: url("../assets/img/ui_close.webp") 0 0/27px 64px; }
+.panel .x:hover { background-position: 0 -16px; }
+.panel .x:active { background-position: 0 -32px; }
 .panel.left { left: 14px; top: 14px; }
 .panel.right { right: 14px; top: 14px; }
 .panel.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
@@ -175,7 +177,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .bag > .cell { background: rgba(20, 16, 12, .85); box-shadow: inset 0 0 0 1px rgba(150, 120, 70, .35); }
 .bag > .cell:hover { background: rgba(60, 46, 26, .9); }
 .bagover { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px auto 0; width: 380px; padding: 3px; border: 1px dashed rgba(200, 80, 60, .6); }
-.vaultgrid { grid-template-columns: repeat(10, 39px); }
+.vault .bag { margin-top: 4px; }
+.vault .note { margin-top: 8px; font-size: 12px; }
 .invfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .invfoot .gold { flex: 1; color: var(--gold); font-weight: 700; }
 .charsheet .cap { color: #edc880; font-size: 12px; background: rgba(13,9,5,.55); border-top: 1px solid rgba(174,143,82,.25); border-bottom: 1px solid #000; padding: 3px 6px; text-align: center; }
@@ -185,16 +188,20 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .charsheet .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 4px; margin-bottom: 8px; }
 .charsheet .attr { display: grid; grid-template-columns: 64px 54px 30px 1fr; gap: 4px; align-items: center; margin-bottom: 6px; }
 .charsheet .attr .cap.big, .charsheet .attr .fld.big { height: 46px; display: flex; align-items: center; justify-content: center; }
-.charsheet .attr .plus { width: 28px; height: 28px; padding: 0; }
+.charsheet .attr .plus { width: 28px; min-width: 0; height: 28px; padding: 0; font-size: 18px; }
 .charsheet .der { display: flex; flex-direction: column; gap: 2px; }
 .charsheet .pair { display: grid; grid-template-columns: 76px 1fr; gap: 2px; }
 .charsheet .pair.wide { grid-template-columns: 120px 40px 76px 1fr; margin: 4px 0 8px; }
 .charsheet .grid2 { display: grid; grid-template-columns: 72px 1fr 72px 1fr; gap: 2px 2px; }
 .charsheet .res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 .charsheet .foot { white-space: pre-line; font-size: 12px; margin-top: 8px; }
-.tree { display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 64px; gap: 10px 46px; justify-content: center; padding: 12px;
+.tree { position: relative; display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 56px; gap: 8px 46px; justify-content: center; padding: 12px;
   background: rgba(0,0,0,.35); border: 1px solid #000; }
-.cell.skill { width: 56px; height: 56px; }
+.tree .links { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
+.tree .links path { fill: none; stroke: rgba(120, 96, 60, .55); stroke-width: 2; }
+.tree .links path.lit { stroke: rgba(230, 180, 90, .9); }
+.tree .links path.head { stroke-linejoin: round; stroke-linecap: round; }
+.cell.skill { width: 56px; height: 56px; justify-self: center; z-index: 1; }
 .cell.skill.can { box-shadow: 0 0 10px rgba(255,200,80,.45); }
 .cell.skill .n { color: #fff; font-size: 13px; }
 .pts b { margin-left: 4px; }
@@ -226,10 +233,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
 #topmenu button:hover { filter: brightness(1.3); }
 
-.panel { display: flex; flex-direction: column; }
+.panel { display: flex; flex-direction: column; word-break: keep-all; overflow-wrap: anywhere; }
 .panel .pbody { overflow-y: auto; overflow-x: hidden; min-height: 0; }
 .panel .pbody::-webkit-scrollbar { width: 8px; } .panel .pbody::-webkit-scrollbar-thumb { background: #3a2c1c; }
-.panel .x { display: block; padding: 0; flex: none; background-size: 22px 88px; background-position: 0 0; }
+.panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
 #topmenu { left: 50%; right: auto; transform: translateX(-50%); top: 6px; z-index: 30; }
 .charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
 .charsheet .grid2 .cap { font-size: 11px; white-space: nowrap; padding: 3px 2px; }

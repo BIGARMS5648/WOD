@@ -15,6 +15,9 @@ ns.ITEM_SIZE = {
 }
 ns.VAULT_SIZE = 240
 ns.VAULT_PAGE = 60
+-- The stash's tabs are grids too, ten by ten (as Diablo II Resurrected's), four of them; things
+-- are laid out in them by size as they are in the bags.
+ns.VAULT_W, ns.VAULT_H, ns.VAULT_TABS = 10, 10, 4
 ns.MAX_POTIONS = 20
 ns.RANK_POINTS = 3                  -- attribute points per Ascension rank (after the level cap)
 ns.QUEST_XP = 0.25                  -- quest experience as a share of one level
