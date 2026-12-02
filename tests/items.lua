@@ -338,4 +338,44 @@ for act = 1, #ns.ACTS do
     end
     for kind in pairs(ns.TOWNSFOLK) do assert(seen[kind], "act " .. act .. " lacks " .. kind) end
 end
+-- Corpse retrieval: what a death takes stays with the corpse, and comes back when it is reached.
+G:Start(G:NewChar("vanguard"))
+local cc = G.char
+cc.diff, cc.maxDiff = 2, 2
+cc.ways[2]["a1z2"], cc.ways[2]["a1z3"] = true, true
+cc.level = 10
+cc.gold, cc.xp = 10000, math.floor(ns.XpForLevel(10) / 2)
+local gold0, xp0 = cc.gold, cc.xp
+G:EnterZone("a1z2", nil)
+G:PlayerDie()
+assert(cc.corpse and cc.corpse.zone == "a1z2" and cc.gold < gold0 and cc.xp < xp0, "a death costs gold and experience")
+assert(cc.corpse.gold == gold0 - cc.gold and cc.corpse.xp == xp0 - cc.xp, "and the corpse keeps exactly that")
+G:Respawn()
+assert(G.zone.isTown and not G.player.dead, "the hero rises in town")
+G:EnterZone("a1z2", nil)
+local body
+for _, o in ipairs(G.zone.objects) do if o.kind == "herocorpse" then body = o end end
+assert(body and G.zone.map:canFit(body.x, body.y, 0.3), "the corpse lies in that area, on open ground")
+G.player.x, G.player.y = body.x, body.y
+assert(G:Interact(body), "it can be reached")
+assert(cc.gold == gold0 and cc.xp == xp0 and not cc.corpse, "reaching it gives back all that was lost")
+for _, o in ipairs(G.zone.objects) do assert(o.kind ~= "herocorpse", "and it is gone") end
+-- Dying again first: the new corpse replaces the old, whose goods are lost for good.
+G:PlayerDie()
+local first = cc.corpse
+G:Respawn()
+G:EnterZone("a1z3", nil)
+G:PlayerDie()
+assert(cc.corpse ~= first and cc.corpse.zone == "a1z3", "only the newest corpse is kept")
+G:Respawn()
+-- On another difficulty it waits where it was.
+cc.diff = 1
+G:EnterZone("a1z3", nil)
+for _, o in ipairs(G.zone.objects) do assert(o.kind ~= "herocorpse", "a corpse belongs to its difficulty") end
+cc.diff = 2
+-- Auto-play goes back for it.
+ns.Bot:SetEnabled(true)
+G:EnterTown(1)
+assert(ns.Bot:Destination() == "a1z3", "auto-play heads for the corpse")
+ns.Bot:SetEnabled(false)
 print("item rules ok")

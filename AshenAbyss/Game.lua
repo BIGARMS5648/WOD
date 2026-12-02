@@ -575,6 +575,24 @@ function G:EnterZone(zoneId, fromId)
         objects = map.objects, level = level, name = def.name, tiles = def.tiles, alive = 0,
     }
     for _, o in ipairs(zone.objects) do o.uid = self:NextUid() end
+    local cp = char.corpse
+    if cp and cp.zone == zoneId and cp.diff == char.diff then
+        local cx, cy = map.spawn.x, map.spawn.y
+        local bx, by = floor(cp.x), floor(cp.y)
+        for r = 0, 14 do
+            local found
+            for dy = -r, r do
+                for dx = -r, r do
+                    if (math.abs(dx) == r or math.abs(dy) == r) and not found and map:canFit(bx + dx + 0.5, by + dy + 0.5, 0.35) then
+                        found = { bx + dx + 0.5, by + dy + 0.5 }
+                    end
+                end
+            end
+            if found then cx, cy = found[1], found[2]; break end
+        end
+        local o = { kind = "herocorpse", x = cx, y = cy, name = { "영웅의 시체", "Your corpse" }, uid = self:NextUid() }
+        zone.objects[#zone.objects + 1] = o
+    end
     self.zone = zone
     self.away = nil
     zone.blight = blight
@@ -691,6 +709,8 @@ function G:Interact(o)
             self:UpdateVision(true)
             self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, size = 3 })
         end
+    elseif o.kind == "herocorpse" then
+        self:ClaimCorpse(o)
     elseif o.kind == "chest" then
         o.used = true
         self:Sound("chest")
@@ -743,6 +763,26 @@ function G:Interact(o)
     elseif ns.TOWNSFOLK[o.kind] or o.kind == "waygate" or o.kind == "stash" then
         if self.onService then self.onService(o.kind, o) end
     end
+    return true
+end
+
+-- Taking back what the corpse kept: all the gold and the experience lost with it.
+function G:ClaimCorpse(o)
+    local char, cp = self.char, self.char.corpse
+    o.used = true
+    for i, ob in ipairs(self.zone.objects) do
+        if ob == o then table.remove(self.zone.objects, i); break end
+    end
+    if not cp then return false end
+    char.corpse = nil
+    char.gold = char.gold + (cp.gold or 0)
+    if (cp.xp or 0) > 0 then self:GainXp(cp.xp, true) end
+    self:Sound("coins")
+    self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
+    local msg = ns.tr("시체를 되찾았습니다: 금화 +", "Corpse recovered: gold +") .. ns.comma(cp.gold or 0)
+    if (cp.xp or 0) > 0 then msg = msg .. ns.tr(", 경험치 +", ", experience +") .. ns.comma(cp.xp) end
+    self:Log(msg, 1, 0.85, 0.4)
+    self.dirty.hud = true
     return true
 end
 
@@ -1590,18 +1630,33 @@ function G:PlayerDie(src)
         .. ns.tr("개를 잃었습니다.", " gold."), 1, 0.3, 0.3)
     -- Past the first difficulty death also costs experience: a share of what the level needs,
     -- never the level itself.
+    local lostXp = 0
     if char.diff >= 2 then
         local share = (char.diff == 2) and 0.05 or 0.10
         if char.level >= ns.MAX_LEVEL then
             local lose = min(char.rankXp, floor(self:RankNeed() * share))
             char.rankXp = char.rankXp - lose
+            lostXp = lose
         else
             local lose = min(char.xp, floor(ns.XpForLevel(char.level) * share))
             char.xp = char.xp - lose
+            lostXp = lose
             if lose > 0 then
                 self:Log(ns.tr("경험치 ", "Lost ") .. ns.comma(lose) .. ns.tr("을 잃었습니다.", " experience."), 1, 0.3, 0.3)
             end
         end
+    end
+    -- The corpse keeps what was lost: walk back to it and take it all again. A second death first
+    -- leaves a new corpse, and what the old one held is gone for good. Nothing is left in a place
+    -- that cannot be entered again (the Sealed Chamber).
+    if not char.hardcore and not self.zone.isTown and not self.zone.def.special and (lost > 0 or lostXp > 0) then
+        local old = char.corpse
+        if old then
+            self:Log(ns.tr("앞서 남긴 시체에 있던 것은 사라졌습니다.", "What the earlier corpse held is gone for good."), 1, 0.45, 0.35)
+        end
+        char.corpse = { zone = self.zone.id, x = p.x, y = p.y, diff = char.diff, gold = lost, xp = lostXp }
+        self:Log(ns.tr("시체가 ", "Your corpse lies in ") .. T(self.zone.name)
+            .. ns.tr("에 남았습니다. 되찾으면 잃은 것이 돌아옵니다.", ". Reach it to take back what was lost."), 1, 0.7, 0.45)
     end
     -- A hero sworn to one life does not come back.
     if char.hardcore then
@@ -1630,9 +1685,9 @@ function G:RankNeed(rank)
     return floor(ns.MonsterXp(ns.MAX_LEVEL) * (1500 + 150 * (rank or self.char.rank)))
 end
 
-function G:GainXp(n)
+function G:GainXp(n, raw)
     local char, p = self.char, self.player
-    if p.st then n = n * (1 + p.st.xpPct / 100) end
+    if p.st and not raw then n = n * (1 + p.st.xpPct / 100) end
     if char.level >= ns.MAX_LEVEL then
         char.rankXp = char.rankXp + floor(n)
         local need = self:RankNeed()
@@ -1651,7 +1706,7 @@ function G:GainXp(n)
         return
     end
     char.xp = char.xp + floor(n)
-    self:MercXp(n)
+    if not raw then self:MercXp(n) end
     while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
         char.xp = char.xp - ns.XpForLevel(char.level)
         char.level = char.level + 1
@@ -3007,6 +3062,7 @@ function G:Sanitize(c)
     c.stones = c.stones or {}
     c.equip2, c.weaponSet = c.equip2 or {}, c.weaponSet or 1
     c.scrolls = c.scrolls or { tp = 10, id = 2 }
+    if type(c.corpse) ~= "table" or not ns.ZONES[c.corpse.zone or ""] then c.corpse = nil end
     c.respec = c.respec or 1
     c.seals = c.seals or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end

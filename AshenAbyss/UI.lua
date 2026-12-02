@@ -1182,7 +1182,8 @@ function UI:GatherLights()
         if o.kind == "waygate" or o.kind == "portal" then add(o.x, o.y, 5.5, 0.75)
         elseif o.kind == "exit" then add(o.x, o.y, 4, 0.55)
         elseif o.kind == "shrine" and not o.used then add(o.x, o.y, 5, 0.8)
-        elseif ns.TOWNSFOLK[o.kind] or o.kind == "stash" then add(o.x, o.y, 4.5, 0.6) end
+        elseif ns.TOWNSFOLK[o.kind] or o.kind == "stash" then add(o.x, o.y, 4.5, 0.6)
+        elseif o.kind == "herocorpse" then add(o.x, o.y, 4, 0.55) end
     end
     if map.townProps then
         for _, tp in ipairs(map.townProps) do
@@ -1527,6 +1528,13 @@ function UI:Render(dt)
                 self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 0, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD", true)
                 self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.6)
                 self:DrawText(o.x, o.y, 2.4, T(o.name), 11, 1, 0.85, 0.4)
+            elseif o.kind == "herocorpse" then
+                -- The hero's own body, fallen as it fell, with a glint to find it by.
+                local key = CLASSES[G.char.class].sprite
+                local e = { sprite = key, anim = "die", dead = true, deadT = 9, animT = 9, fx = 0.7, fy = 0.7 }
+                self:DrawSprite(key, faceRow(e), animFrame(e), o.x, o.y, 1.1, lr * 0.8, lg * 0.72, lb * 0.72, 1)
+                self:DrawPart(self.pFx, "glint", o.x, o.y, 0.5, 0.9 + 0.3 * sin(clock * 4), clock, 1, 0.8, 0.45, 0.9)
+                self:DrawText(o.x, o.y, 0.95, T(o.name), 11, 1, 0.72, 0.55)
             elseif o.kind == "chest" or o.kind == "stash" then
                 local ts = map.ts
                 local set = ts and ((o.quest and #ts.boss > 0) and ts.boss or ts.chest)
@@ -2211,8 +2219,15 @@ function UI:UpdateOverlay(dt)
     end
     local zname = T(zone.name)
     if not zone.isTown then zname = zname .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
+    -- Where the corpse lies, while it waits to be reached.
+    local cp = G.char.corpse
+    local corpse = ""
+    if cp and cp.diff == G.char.diff then
+        corpse = "\n|cffff9a70" .. ns.tr("시체: ", "Corpse: ")
+            .. ((cp.zone == zone.id) and ns.tr("이 지역", "this area") or T(ns.ZONES[cp.zone].name)) .. "|r"
+    end
     o.zone:SetText(zname .. "  ·  " .. T(G:Diff().name)
-        .. (G.zone.blight and ("  ·  |cffff6050" .. ns.tr("재앙", "Blighted") .. "|r") or ""))
+        .. (G.zone.blight and ("  ·  |cffff6050" .. ns.tr("재앙", "Blighted") .. "|r") or "") .. corpse)
     if Bot.enabled then
         o.status:SetText(ns.tr("자동사냥: ", "Auto: ") .. (Bot.status or ""))
     else
@@ -2335,6 +2350,8 @@ function UI:UpdateOverlay(dt)
                     dot(ob.x, ob.y, 4, 1, 0.8, 0.2)
                 elseif ob.kind == "shrine" then
                     dot(ob.x, ob.y, 5, 1, 1, 0.7)
+                elseif ob.kind == "herocorpse" then
+                    dot(ob.x, ob.y, 5, 1, 0.45, 0.3)
                 elseif ns.TOWNSFOLK[ob.kind] or ob.kind == "stash" then
                     dot(ob.x, ob.y, 4, 0.3, 1, 0.3)
                 end
@@ -2351,7 +2368,7 @@ function UI:UpdateOverlay(dt)
         if self:MapMode() == 2 then
             for _, ob in ipairs(zone.objects) do
                 if (ob.kind == "exit" or ob.kind == "waygate" or ob.kind == "portal" or ob.kind == "stash"
-                    or ns.TOWNSFOLK[ob.kind]) and zone.map:isExplored(floor(ob.x), floor(ob.y)) then
+                    or ns.TOWNSFOLK[ob.kind] or ob.kind == "herocorpse") and zone.map:isExplored(floor(ob.x), floor(ob.y)) then
                     local fs = pget(labels)
                     local mx, my = self:MiniPos(ob.x, ob.y)
                     fs:SetText(T(ob.name))

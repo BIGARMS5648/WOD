@@ -612,6 +612,8 @@ function Bot:NoteDeath()
     end
     if n < 2 then return end
     self.deathLog = {}
+    -- Two deaths close together: this corpse is not worth a third.
+    self.corpseGiveUp = char.corpse
     if not G:CurrentQuest() and char.diff > 1 and self.opts.progress then
         -- Nothing left to do here but farm, and it is too hard: step down and wait before trying again.
         self.fails = (self.fails or 0) + 1
@@ -661,6 +663,12 @@ function Bot:Destination()
     -- A newly opened tier means the last push worked: forget earlier failures.
     if char.maxDiff > (self.topSeen or char.maxDiff) then self.fails = 0 end
     self.topSeen = char.maxDiff
+    -- A corpse to reach first, in a known place and on this difficulty.
+    local cp = char.corpse
+    if cp and cp ~= self.corpseGiveUp and cp.diff == char.diff and ways[cp.zone] and cp.zone ~= zone.id
+        and not ns.ZONES[cp.zone].boss then
+        return cp.zone
+    end
     local q, state = G:CurrentQuest()
     if q and o.quest and (o.progress or q.act <= zone.act) then
         if state == 0 or state == 2 then
@@ -1295,6 +1303,19 @@ function Bot:Field()
         if d then
             self.status = ns.tr("전리품 줍는 중", "Looting")
             if not (p.intent and p.intent.kind == "pickup" and p.intent.drop == d) then G:CmdPickup(d) end
+            return
+        end
+    end
+
+    -- The hero's corpse: take back what it keeps.
+    for _, obj in ipairs(zone.objects) do
+        if obj.kind == "herocorpse" and not obj.used and not obj.botSkip then
+            self.status = ns.tr("시체 되찾는 중", "Recovering the corpse")
+            if not (p.intent and p.intent.kind == "interact" and p.intent.obj == obj) then
+                G:CmdInteract(obj)
+                obj.botTries = (obj.botTries or 0) + 1
+                if obj.botTries > 60 then obj.botSkip = true; self.corpseGiveUp = char.corpse end
+            end
             return
         end
     end
