@@ -120,7 +120,8 @@ class Game {
       });
       bar.appendChild(b);
     }
-    document.getElementById('game').appendChild(bar);
+    // In the bottom panel with the belt (scaled with it on a small window).
+    document.getElementById('hud').appendChild(bar);
   }
 
   // ------------------------------------------------------------ loop

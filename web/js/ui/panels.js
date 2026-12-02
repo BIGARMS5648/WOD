@@ -21,6 +21,39 @@ export class Panels {
       vault: () => this.vault(), waygate: () => this.waygate(), merc: () => this.merc(), help: () => this.help(),
       auto: () => this.auto(), story: () => this.storyPanel(), forge: () => this.forge(),
     };
+    window.addEventListener('resize', () => this.fit());
+  }
+
+  // A window on each side that together are wider than the view are both scaled down to fit
+  // (as at a low resolution), never laid one over the other.
+  fit() {
+    let left = null, right = null;
+    for (const p of this.open.values()) {
+      if (p.classList.contains('left')) left = p;
+      else if (p.classList.contains('right')) right = p;
+    }
+    for (const p of [left, right]) if (p) { p.style.transform = ''; p.style.removeProperty('--fit'); }
+    const lw = left ? left.offsetWidth : 0, rw = right ? right.offsetWidth : 0;
+    const room = window.innerWidth - 28 - (left && right ? 10 : 0);
+    let s = Math.min(1, room / Math.max(1, lw + rw));
+    // And by height: a window taller than the room above the bottom panel is scaled down too
+    // (not below what can still be read; past that its body scrolls).
+    const hud = Number(getComputedStyle(document.documentElement).getPropertyValue('--hud-scale')) || 1;
+    const roomH = window.innerHeight - 40 - 110 * hud;
+    for (const p of [left, right]) {
+      if (!p) continue;
+      p.style.maxHeight = 'none';
+      const need = p.offsetHeight;
+      p.style.maxHeight = '';
+      if (need > roomH) s = Math.min(s, Math.max(0.62, roomH / need));
+    }
+    if (s >= 1) return;
+    for (const p of [left, right]) {
+      if (!p) continue;
+      p.style.transformOrigin = p === left ? '0 0' : '100% 0';
+      p.style.transform = `scale(${s.toFixed(3)})`;
+      p.style.setProperty('--fit', s.toFixed(3));
+    }
   }
 
   get web() { return this.game.web; }
@@ -58,6 +91,7 @@ export class Panels {
     p.remove();
     this.open.delete(name);
     hideTip();
+    this.fit();
   }
 
   closeTop() {
@@ -81,6 +115,7 @@ export class Panels {
     if (body.width) p.style.width = body.width + 'px';
     const sc = p.querySelector('.scroll');
     if (sc) sc.scrollTop = scroll;
+    this.fit();
   }
 
   refresh(names) {
@@ -145,8 +180,8 @@ export class Panels {
       doll.appendChild(c);
     }
     const sets = h('div', { class: 'wset' },
-      button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { off: d.weaponSet === 1 }),
-      button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { off: d.weaponSet === 2 }));
+      button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1 }),
+      button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2 }));
     const who = h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class + '  레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power)));
     el.appendChild(h('div', { class: 'invtop' }, doll, h('div', { class: 'side' }, who, sets)));
     // The bags: a grid of ten by four, each thing taking its own room in it.
@@ -251,7 +286,7 @@ export class Panels {
     const el = h('div', { style: { width: '460px' } });
     const tabs = h('div', { class: 'tabs' });
     this.skillTab = this.skillTab || 0;
-    d.trees.forEach((t, i) => tabs.appendChild(button(t.name || ('갈래 ' + (i + 1)), () => { this.skillTab = i; this.render('skills'); }, { off: this.skillTab === i })));
+    d.trees.forEach((t, i) => tabs.appendChild(button(t.name || ('갈래 ' + (i + 1)), () => { this.skillTab = i; this.render('skills'); }, { sel: this.skillTab === i })));
     el.appendChild(tabs);
     const tree = d.trees[this.skillTab];
     const board = h('div', { class: 'tree' });
@@ -338,7 +373,7 @@ export class Panels {
     const el = h('div', { class: 'scroll', style: { width: '420px', maxHeight: '70vh' } });
     this.questAct = this.questAct || d.act;
     const tabs = h('div', { class: 'tabs' });
-    d.acts.forEach((a, i) => tabs.appendChild(button(String(i + 1) + '막', () => { this.questAct = i + 1; this.render('quests'); }, { off: this.questAct === i + 1 || !a.open })));
+    d.acts.forEach((a, i) => tabs.appendChild(button(String(i + 1) + '막', () => { this.questAct = i + 1; this.render('quests'); }, { sel: this.questAct === i + 1, off: !a.open })));
     el.appendChild(tabs);
     const act = d.acts[this.questAct - 1];
     el.appendChild(h('h3', { class: 'acttitle' }, act.name));
@@ -474,7 +509,7 @@ export class Panels {
     const el = h('div', { class: 'vault', style: { width: d.w * CELL + 12 + 'px' } });
     const tabs = h('div', { class: 'tabs' });
     for (let p = 0; p < d.tabs; p++) {
-      tabs.appendChild(button(['I', 'II', 'III', 'IV'][p], () => { this.vaultPage = p; this.render('vault'); }, { off: tab === p }));
+      tabs.appendChild(button(['I', 'II', 'III', 'IV'][p], () => { this.vaultPage = p; this.render('vault'); }, { sel: tab === p }));
     }
     // The tab's grid, each thing taking its own room in it (as in the bags).
     const grid = h('div', { class: 'bag', style: { width: d.w * CELL + 'px', height: d.h * CELL + 'px' } });
@@ -499,7 +534,7 @@ export class Panels {
     const d = this.J(this.web.Waygate());
     const el = h('div', { class: 'scroll', style: { width: '420px', maxHeight: '72vh' } });
     if (d.diffs.length > 1) {
-      el.appendChild(h('div', { class: 'tabs' }, ...d.diffs.map((x) => button(x.name, () => { this.call('SetDifficulty', x.d); this.render('waygate'); }, { off: x.d === d.diff }))));
+      el.appendChild(h('div', { class: 'tabs' }, ...d.diffs.map((x) => button(x.name, () => { this.call('SetDifficulty', x.d); this.render('waygate'); }, { sel: x.d === d.diff }))));
     }
     d.acts.forEach((a, ai) => {
       if (!a.open) return;
@@ -539,7 +574,7 @@ export class Panels {
     const pot = this.pot;
     const el = h('div', { style: { width: '420px' } });
     this.forgeTab = this.forgeTab || 0;
-    el.appendChild(h('div', { class: 'tabs' }, ...['도가니', '조합법', '각인 도감'].map((n, i) => button(n, () => { this.forgeTab = i; this.render('forge'); }, { off: this.forgeTab === i }))));
+    el.appendChild(h('div', { class: 'tabs' }, ...['도가니', '조합법', '각인 도감'].map((n, i) => button(n, () => { this.forgeTab = i; this.render('forge'); }, { sel: this.forgeTab === i }))));
     if (this.forgeTab === 1) {
       const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
       for (const r of d.recipes) list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, r.name), h('div', { class: 'qd', html: rich(r.desc) })));

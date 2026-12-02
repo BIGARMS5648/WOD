@@ -121,9 +121,10 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
   return c;
 }
 
-export function button(label, onClick, { off, tipFn, width } = {}) {
-  const b = h('button', { class: 'btn' + (off ? ' off' : ''), style: width ? { width: width + 'px' } : null }, label);
-  b.addEventListener('click', (e) => { if (!b.classList.contains('off') && onClick) onClick(e); });
+// (sel: the tab that is showing, lit and not pressed again; off: one that cannot be pressed.)
+export function button(label, onClick, { off, sel, tipFn, width } = {}) {
+  const b = h('button', { class: 'btn' + (off ? ' off' : '') + (sel ? ' sel' : ''), style: width ? { width: width + 'px' } : null }, label);
+  b.addEventListener('click', (e) => { if (!b.classList.contains('off') && !b.classList.contains('sel') && onClick) onClick(e); });
   if (tipFn) withTip(b, tipFn);
   return b;
 }

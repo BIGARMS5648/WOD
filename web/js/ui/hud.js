@@ -13,6 +13,7 @@ const el = (tag, cls, parent, html) => {
 export class Hud {
   constructor(game) {
     this.game = game;
+    const HUD_WIDTH = 1250;
     const root = this.root = document.getElementById('hud');
     root.innerHTML = '';
     const orb = (cls) => {
@@ -57,6 +58,16 @@ export class Hud {
     this.lines = [];
     this.bannerT = 0;
     this.lastSlots = '';
+    // On a window narrower than the bottom panel was laid out for, the whole of it is scaled down
+    // together (orbs, belt, menu), as Diablo II's panel is at a low resolution.
+    const fit = () => {
+      const s = Math.min(1, window.innerWidth / HUD_WIDTH);
+      root.style.transform = s < 1 ? `scale(${s})` : '';
+      root.style.width = s < 1 ? (100 / s) + '%' : '';
+      document.documentElement.style.setProperty('--hud-scale', s);
+    };
+    window.addEventListener('resize', fit);
+    fit();
   }
 
   show(on) { this.root.classList.toggle('hidden', !on); for (const e of [this.log, this.zone, this.banner, this.target]) e.classList.toggle('hidden', !on); }

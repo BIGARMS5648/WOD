@@ -77,6 +77,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .btn:hover { background-image: url("../assets/img/ui_button_hi.webp"); }
 .btn:active { background-image: url("../assets/img/ui_button_down.webp"); }
 .btn.off { background-image: url("../assets/img/ui_button_off.webp"); color: #777064; cursor: default; }
+.btn.sel { background-image: url("../assets/img/ui_button_hi.webp"); color: #ffd27a; cursor: default; box-shadow: inset 0 -2px 0 rgba(214, 160, 70, .85); }
 
 .cell { position: relative; width: 48px; height: 48px; background: url("../assets/img/ui_slot.webp") center/100% 100%; cursor: pointer; }
 .cell:hover { background-image: url("../assets/img/ui_slot_on.webp"); }
@@ -91,7 +92,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #tooltip .dim { color: var(--ink-faint); }
 
 /* HUD */
-#hud { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; z-index: 10; pointer-events: none; }
+#hud { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; z-index: 10; pointer-events: none; transform-origin: 0 100%; }
+#hud[style*="scale"] { right: auto; }
 #hud > * { pointer-events: auto; }
 .orb { position: absolute; bottom: 4px; width: 128px; height: 128px; }
 .orb.life { left: 10px; }
@@ -131,7 +133,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #automap { position: absolute; pointer-events: none; }
 #automap canvas { display: block; width: 100%; height: 100%; }
 #automap.off { display: none; }
-#automap.corner { right: 12px; top: 12px; width: 230px; height: 150px; background: rgba(8, 6, 4, .62);
+#automap.corner { right: 12px; top: 12px; width: clamp(150px, 20vw, 230px); height: clamp(98px, 13vw, 150px); background: rgba(8, 6, 4, .62);
   border: 1px solid #6b5533; box-shadow: 0 0 0 1px #000, inset 0 0 14px #000; }
 #automap.over { inset: 0; }
 #topmenu { position: absolute; right: 230px; top: 10px; z-index: 11; display: flex; gap: 4px; }
@@ -157,7 +159,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .roll .row .del:hover { color: var(--red); }
 
 /* Windows' inner pieces */
-.panel { max-height: calc(100vh - 150px); overflow: hidden; }
+/* As tall as the view above the bottom panel allows (more of it when a window is scaled to fit). */
+.panel { max-height: calc((100vh - 40px - 110px * var(--hud-scale, 1)) / var(--fit, 1)); overflow: hidden; }
 .panel .scroll { overflow-y: auto; }
 .panel .scroll::-webkit-scrollbar { width: 8px; } .panel .scroll::-webkit-scrollbar-thumb { background: #3a2c1c; }
 .panel .dim, .dim { color: var(--ink-faint); }
@@ -251,3 +254,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .pouch { display: grid; grid-template-columns: repeat(9, 36px); gap: 3px; justify-content: center; }
 .recipe { min-height: 44px; margin: 8px 2px; font-size: 13px; line-height: 1.5; }
 .gems { display: inline-flex; gap: 3px; margin-right: 8px; vertical-align: middle; } .gems i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+/* Checkboxes in the game's iron and gold, not the browser's blue. */
+input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0 8px 0 0; flex: none; position: relative;
+  border: 1px solid #7a5a2c; background: #120d08; box-shadow: inset 0 0 5px #000; cursor: pointer; vertical-align: middle; }
+input[type=checkbox]:hover { border-color: #b08440; }
+input[type=checkbox]:checked::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px;
+  border: solid #f0c060; border-width: 0 2px 2px 0; transform: rotate(45deg); filter: drop-shadow(0 0 2px rgba(255, 190, 80, .6)); }
