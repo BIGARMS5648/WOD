@@ -23,10 +23,11 @@ PX = 288             # cell width in the render (1.5 x the tile's 192)
 
 # job: model, part (substring of an object name, or None for the whole model), turn (degrees), scale
 JOBS = {
-    "deadtree1": ("dead_tree_trunk", None, 0, 0.75),
-    "deadtree2": ("dead_tree_trunk", None, 120, 0.7),
-    "deadtree3": ("dead_tree_trunk_02", None, 30, 0.75),
-    "deadtree4": ("dead_tree_trunk_02", None, 200, 0.7),
+    # Poly Haven's dead trunks lie on the ground: fallen logs and leaning snags, not standing trees.
+    "log1": ("dead_tree_trunk", None, 0, 0.75),
+    "log2": ("dead_tree_trunk", None, 120, 0.7),
+    "snag1": ("dead_tree_trunk_02", None, 30, 0.75),
+    "snag2": ("dead_tree_trunk_02", None, 200, 0.7),
     "pine1": ("pine_tree_01", None, 0, 0.42),
     "pine2": ("pine_tree_01", None, 90, 0.36),
     "pine3": ("pine_tree_01", None, 200, 0.46),
@@ -67,7 +68,7 @@ def reset():
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
-    sc.cycles.samples = 96
+    sc.cycles.samples = 48              # the image is reduced to two thirds afterwards
     sc.cycles.use_denoising = False
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"
