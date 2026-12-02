@@ -90,8 +90,36 @@ export class Hud {
     this.bannerT = 2.8;
   }
 
+  // Fallen: the screen darkens to red, the words stand in the middle, and a button brings the
+  // hero back in town (the auto-hunt does it by itself after a moment). A hero sworn to one life
+  // goes back to the roll of heroes instead.
+  deathScreen(p, h) {
+    if (!this.dead) {
+      const d = this.dead = document.createElement('div');
+      d.id = 'death';
+      d.className = 'hidden';
+      d.innerHTML = '<div class="t">쓰러졌습니다</div><div class="s"></div><button class="btn"></button>';
+      document.getElementById('game').appendChild(d);
+      d.querySelector('.btn').onclick = () => {
+        if (this.deadFallen) this.game.toTitle();
+        else this.game.web.Call('Respawn');
+      };
+    }
+    const d = this.dead;
+    if (!p.dead) { if (!d.classList.contains('hidden')) d.classList.add('hidden'); return; }
+    if (d.classList.contains('hidden')) {
+      d.classList.remove('hidden');
+      this.deadFallen = p.fallen;
+      d.querySelector('.s').textContent = p.fallen ? '단 하나의 목숨을 건 영웅은 되살아나지 않습니다.'
+        : (this.game.zoneInfo && this.game.zoneInfo.town ? '' : '시체와 장비는 쓰러진 자리에 남습니다.');
+      d.querySelector('.btn').textContent = p.fallen ? '영웅 선택으로' : '마을에서 부활';
+    }
+    d.style.setProperty('--k', Math.min(1, p.deadT / 1.2).toFixed(2));
+  }
+
   update(snap, dt, hover) {
     const p = snap.p, h = snap.hud;
+    this.deathScreen(p, h);
     const lf = p.life / Math.max(1, p.maxLife), mf = p.mana / Math.max(1, p.maxMana);
     this.life.fill.style.setProperty('--empty', ((1 - lf) * 100).toFixed(1) + '%');
     this.mana.fill.style.setProperty('--empty', ((1 - mf) * 100).toFixed(1) + '%');

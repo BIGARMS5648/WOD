@@ -94,6 +94,8 @@ class Game {
     this.panels.closeTop();
     this.hud.show(false);
     document.getElementById('topmenu').classList.add('hidden');
+    const dead = document.getElementById('death');
+    if (dead) dead.classList.add('hidden');
     this.title.show();
   }
 

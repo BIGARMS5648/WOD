@@ -25,6 +25,7 @@ ns.WALK_PROPS = { bones = true, rubble = true, sconce = true }
 --   T  grave            S  statue      F  brazier (burning)  f  camp fire
 --   c  candles          b  banner      x  crate              u  barrel
 --   r  rock             m  glowing cap * crystal             ~  bones (walkable)
+--   z  rubble (walkable)
 --   +  under one of the plan's large pieces (big: kind, x, y, width, height, turn, "ends" when only
 --      its two end tiles block, as an arch's legs do)
 --   C  chest            H  shrine      E  the pack that guards the place     B  barrel to break
@@ -32,6 +33,7 @@ ns.WALK_PROPS = { bones = true, rubble = true, sconce = true }
 local CHAR = {
     ["#"] = "ruinwall", O = "column", o = "column_broken", I = "menhir", T = "grave", S = "statue", F = "brazier",
     f = "fire", c = "candles", b = "banner", x = "crate", u = "barrel", r = "rock", m = "mushroom", ["*"] = "crystal",
+    z = "rubble",
 }
 
 local PLANS = {
@@ -65,8 +67,8 @@ local PLANS = {
         ".+++.......",
         ".+++..f....",
         ".+++.....x.",
-        "..#....E.ux",
-        "..#........",
+        "..z....E.ux",
+        "...z.......",
         "....C...+++",
         ".r......+++",
         "........+++",

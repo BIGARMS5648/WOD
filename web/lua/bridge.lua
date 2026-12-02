@@ -176,6 +176,7 @@ local function playerState(p)
     return {
         x = r3(p.x), y = r3(p.y), fx = r2(p.fx or 0), fy = r2(p.fy or 1), anim = p.anim or "stance",
         animT = r2(p.animT or 0), deadT = p.deathT and r2(G.time - p.deathT) or 0, act = a or false, dead = p.dead or false,
+        fallen = G.char.fallen or false,
         life = floor(p.life or 0), maxLife = floor(st.maxLife or 1), mana = floor(p.mana or 0), maxMana = floor(st.maxMana or 1),
         stamina = floor(p.stamina or 0), maxStamina = floor(st.maxStamina or 1), exhausted = p.exhausted or false,
         hit = (p.hitFlash or 0) > 0, chill = (p.chillUntil or 0) > G.time, poison = p.poison and true or false,
