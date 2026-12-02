@@ -11,6 +11,8 @@ ns.TileMap = TM
 local FLOOR_T, PIT_T, WALL_T, VOID_T = 1, 2, 3, 4
 TM.FLOOR, TM.PIT, TM.WALL, TM.VOID = FLOOR_T, PIT_T, WALL_T, VOID_T
 
+local TOWN_FALLBACK = { cart = "crate", sign = "stump", anvil = "logs", stump = "rock" }
+
 -- Tileset and tint for each zone look named in Data.lua.
 ns.ZONE_LOOK = {
     -- Act I: the Salt Coast
@@ -239,10 +241,11 @@ function TM.Build(map, lookKey, seed)
                     elseif #decor > 0 and rng:chance(0.3) then
                         L3[i] = decor[rng:int(1, #decor)]
                     end
-                elseif kind == "tree" then
-                    L3[i] = from(ts.belt) or from(ts.props)
                 elseif kind then
-                    L3[i] = from(ts.town and ts.town[kind]) or from(ts.themes and ts.themes[kind]) or from(ts.props)
+                    -- Camp furniture: each kind has its own tiles; a set without one uses the nearest thing.
+                    local town = ts.town or {}
+                    L3[i] = from(town[kind]) or from(town[TOWN_FALLBACK[kind] or ""]) or from(ts.themes and ts.themes[kind])
+                        or ((kind == "tree") and from(ts.belt)) or from(ts.props)
                 elseif not L3[i] and #decor > 0 and rng:chance(decorChance) then
                     L3[i] = decor[rng:int(1, #decor)]
                 end

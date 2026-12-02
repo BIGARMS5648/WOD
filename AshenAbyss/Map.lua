@@ -844,25 +844,44 @@ local function buildTown(act, rng)
             end
         end
     end
-    m.spawn = { x = 15.0, y = 15.5 }
+    -- The camp is laid out around the line that runs straight down the screen (x - y = 2): the gate at
+    -- the back, the fire in the middle, and the trail out through a gap in the tree line at the front.
+    for y = 2, h - 1 do
+        for x = 2, w - 1 do
+            local i = y * w + x + 1
+            if m.belt[i] and abs((x - y) - 2) <= 2 then
+                m.tiles[i] = FLOOR
+                m.belt[i] = nil
+            end
+        end
+    end
+    m.spawn = { x = 16.0, y = 15.0 }
     m.objects = {
-        { kind = "npc_quest", x = 9.5, y = 10.5, name = act.questNpc, sprite = "npc_quest" },
-        { kind = "npc_vendor", x = 20.5, y = 10.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 15.0, y = 7.5, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "exit", x = 15.0, y = 20.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
-        { kind = "stash", x = 21.5, y = 14.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
+        { kind = "npc_quest", x = 8.5, y = 14.5, name = act.questNpc, sprite = "npc_quest" },
+        { kind = "npc_vendor", x = 16.5, y = 6.5, name = act.vendorNpc, sprite = "npc_vendor" },
+        { kind = "waygate", x = 10.0, y = 8.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+        { kind = "exit", x = 24.5, y = 22.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        { kind = "stash", x = 20.5, y = 11.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
     }
-    -- Camp furniture and trees: block movement, drawn from the tileset's town props.
+    -- Camp furniture and trees: block movement, drawn from the tileset's town props. A tent is two
+    -- tiles (tentA with tentA2 north of it, tentB with tentB2 west of it).
     m.townProps = {
-        { 5, 4, "tent" }, { 24, 4, "tent" }, { 4, 17, "tent" }, { 25, 18, "tent" }, { 10, 4, "tent" },
-        { 15, 12, "fire" }, { 22, 9, "crate" }, { 22, 10, "crate" }, { 23, 14, "crate" }, { 23, 15, "crate" },
-        { 8, 9, "logs" }, { 7, 12, "logs" }, { 13, 13, "logs" }, { 17, 13, "logs" },
-        { 3, 3, "tree" }, { 14, 3, "tree" }, { 19, 3, "tree" }, { 26, 8, "tree" }, { 3, 10, "tree" },
-        { 3, 22, "tree" }, { 9, 22, "tree" }, { 21, 22, "tree" }, { 26, 13, "tree" }, { 7, 20, "tree" },
-        { 23, 21, "tree" }, { 12, 17, "rock" }, { 19, 18, "rock" }, { 6, 7, "rock" },
+        -- the quest giver's tent on the left, the merchant's on the right with wares beside it
+        { 6, 11, "tentA" }, { 6, 10, "tentA2" }, { 16, 3, "tentB" }, { 15, 3, "tentB2" },
+        { 18, 5, "crate" }, { 19, 5, "crate" }, { 20, 7, "cart" }, { 18, 8, "anvil" },
+        -- two more at the back of the camp
+        { 4, 6, "tentA" }, { 4, 5, "tentA2" }, { 10, 3, "tentB" }, { 9, 3, "tentB2" },
+        -- the fire, with seats either side
+        { 15, 13, "fire" }, { 17, 11, "logs" }, { 13, 15, "logs" },
+        -- stores beside the stash
+        { 22, 11, "crate" }, { 22, 12, "crate" },
+        -- the edges of the clearing
+        { 3, 3, "tree" }, { 3, 13, "tree" }, { 3, 20, "tree" }, { 22, 3, "tree" }, { 26, 6, "tree" },
+        { 26, 14, "tree" }, { 9, 21, "tree" }, { 6, 17, "rock" }, { 24, 10, "rock" }, { 10, 18, "stump" },
+        { 21, 22, "sign" },
     }
     for _, tp in ipairs(m.townProps) do m:set(tp[1], tp[2], PROP) end
-    m.portalSpot = { x = 11.0, y = 15.8 }
+    m.portalSpot = { x = 12.5, y = 18.5 }
     m:revealAll()
     return m
 end

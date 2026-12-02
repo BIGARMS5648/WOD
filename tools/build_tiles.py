@@ -53,8 +53,10 @@ TILESETS = {
         floors=r(16, 31), decor=r(112, 127),
         props=r(240, 255) + r(128, 137) + [140, 141, 142],
         small=r(240, 255) + r(128, 131) + [136, 137],
-        chest=(76, 97), boss=(297, 298), gate=(264, 265),
-        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103], rock=r(128, 131)),
+        chest=(76, 77), boss=(297, 298), gate=(264, 265),
+        # Tents are two tiles: tentA with tentA2 one cell north of it, tentB with tentB2 one cell west.
+        town=dict(tentA=[72], tentA2=[73], tentB=[75], tentB2=[74], fire=[102], crate=[96, 98, 99], logs=[100, 101],
+                  anvil=[103], rock=r(128, 131), tree=r(252, 255) + r(248, 251), sign=[138, 139], stump=[136, 137]),
         # A cluster of scenery uses one theme, so a grove is a grove and a graveyard a graveyard.
         themes=dict(leaf=r(240, 243), pine=r(248, 251), oak=r(252, 255), dead=r(244, 247),
                     rocks=r(132, 135) + r(128, 131), graves=[140, 141, 142, 142, 244], stumps=[136, 137, 128, 129]),
@@ -64,13 +66,19 @@ TILESETS = {
         floors=r(16, 31), decor=r(112, 127),
         props=r(244, 247) + r(128, 137) + [140, 141, 142, 143],
         small=r(244, 247) + r(128, 131) + [136, 137],
-        chest=(96, 97), boss=(96, 97), gate=(264, 265),
-        town=dict(tent=[72, 75], fire=[102], crate=[96, 98, 99], logs=[100, 101, 103], rock=r(128, 131)),
+        # The snow set has no chests of its own: they come from the grassland set.
+        borrow={900: ("grassland", 76), 901: ("grassland", 77), 902: ("grassland", 297), 903: ("grassland", 298)},
+        chest=(900, 901), boss=(902, 903), gate=(264, 265),
+        town=dict(tentA=[72], tentA2=[73], tentB=[75], tentB2=[74], fire=[102], crate=[96, 98, 99], logs=[100, 101],
+                  anvil=[103], rock=r(128, 131), tree=r(244, 247), sign=[536, 537], stump=[136, 137], cart=r(540, 543)),
         themes=dict(dead=r(244, 247), rocks=r(132, 135) + r(128, 131), graves=[140, 141, 142, 143, 245],
                     stumps=[136, 137, 128, 129]),
         belt=r(244, 247) + r(244, 247) + r(132, 135),
     ),
 }
+
+
+GATE_RX, GATE_RY, GATE_CY = 0.372, 0.425, 0.485
 
 
 def lua_list(seq):
@@ -81,9 +89,23 @@ def lua_set(seq):
     return "{ " + ", ".join("[%d] = true" % v for v in sorted(seq)) + " }"
 
 
+def disc_only(piece):
+    """The gate tiles carry a diamond of their own ground under the stone ring. Only the ring is kept, so it sits
+    on whatever ground the zone has."""
+    import numpy as np
+    arr = np.asarray(piece).astype(np.float32)
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot((xx - w * 0.5) / (w * GATE_RX), (yy - h * GATE_CY) / (h * GATE_RY))
+    arr[..., 3] *= np.clip((1.0 - d) / 0.035, 0, 1)
+    return Image.fromarray(arr.astype("uint8"), "RGBA")
+
+
 def build(name, spec):
     mod = os.path.join(FLARE, "mods", "fantasycore")
     tiles = ft.load_tileset_def(os.path.join(mod, "tilesetdefs", "tileset_%s.txt" % name))
+    for new_id, (other, tid) in spec.get("borrow", {}).items():
+        tiles[new_id] = ft.load_tileset_def(os.path.join(mod, "tilesetdefs", "tileset_%s.txt" % other))[tid]
     set_types, rules = ft.load_rules(os.path.join(FLARE, "tiled", name, "rules.txt"))
 
     used = set()
@@ -143,7 +165,10 @@ def build(name, spec):
         canvas = Image.new("RGBA", (ATLAS_W, ph), (0, 0, 0, 0))
         for it, px, py in at["tiles"]:
             tid, img, x, y, w, h, ox, oy, sw, sh = it
-            piece = images[img].crop((x, y, x + w, y + h)).convert("RGBa").resize((sw, sh), Image.LANCZOS).convert("RGBA")
+            piece = images[img].crop((x, y, x + w, y + h))
+            if tid in spec["gate"]:
+                piece = disc_only(piece)
+            piece = piece.convert("RGBa").resize((sw, sh), Image.LANCZOS).convert("RGBA")
             canvas.paste(piece, (px, py))
         fname = "ts_%s_%d" % (name, i)
         canvas.save(os.path.join(OUT, fname + ".tga"))

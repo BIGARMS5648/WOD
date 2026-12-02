@@ -16,6 +16,14 @@ local SPRITE = 1.15     -- character sprite size relative to the art's native sc
 local STEP = 1 / 30
 
 local function File(key) return ART.File(ART.tex[key]) end
+
+-- Who the townsfolk are: story key -> sprite and tint. IDLE plays their four frames back and forth.
+local NPC_LOOK = {
+    maren = { "woman1" }, tobin = { "man2" }, ivar = { "man1" }, helga = { "woman2" },
+    nell = { "woman2", 0.85, 1, 0.85 }, gurum = { "trader" }, oren = { "guild" },
+    kara = { "woman1", 1, 0.85, 0.75 }, ilsa = { "woman2", 0.85, 0.9, 1 }, doran = { "man1", 0.9, 0.9, 1 },
+}
+local IDLE = { 0, 1, 2, 3, 2, 1 }
 UI.File = File
 
 ---------------------------------------------------------------------------
@@ -809,14 +817,58 @@ local function putTile(tex, ts, id, world, cxs, cys, k, r, g, b, a, grow)
     return t
 end
 
--- A tileset tile centred on a world point (gates, chests).
-function UI:DrawTile(pool, id, x, y, r, g, b, a)
+-- A tileset tile at a world point (chests). centred: a flat tile whose middle, not its own
+-- anchor cell, belongs on the point (the gate rings, which span several cells).
+function UI:DrawTile(pool, id, x, y, r, g, b, a, centred)
     local ts = G.zone.map.ts
-    if not ts or not id then return end
+    local t = ts and id and ts.tiles[id]
+    if not t then return end
     local tex = pget(pool)
-    putTile(tex, ts, id, self.world, (x - y) * self.HW, (x + y) * self.HH, self.TW / (192 * ts.scale),
-        r or 1, g or 1, b or 1, a or 1)
+    local k = self.TW / (192 * ts.scale)
+    local sx, sy = (x - y) * self.HW, (x + y) * self.HH
+    if centred then sx, sy = sx - (t[4] / 2 - t[6]) * k, sy - (t[5] / 2 - t[7]) * k end
+    putTile(tex, ts, id, self.world, sx, sy, k, r or 1, g or 1, b or 1, a or 1)
     return tex
+end
+
+-- One of the townsfolk, standing at a world point. Returns the texture and its size.
+function UI:DrawNpc(key, frame, x, y, r, g, b)
+    local A = ART.npcs
+    local idx = (A.index[key] or 0) * 4 + frame
+    local col = idx % A.cols
+    local rw = (idx - col) / A.cols
+    local depth = x + y
+    local t = pget(self:Row(depth).sprites)
+    setFile(t, ART.File(A.file))
+    setBlend(t, "BLEND")
+    local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
+    t:SetTexCoord(l, l + A.sw / A.W, tp, tp + A.sh / A.H)
+    local w, h = A.tw * self.SPX, A.th * self.SPX
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - A.ax * w, -((x + y) * self.HH - A.ay * h))
+    t:SetVertexColor(r or 1, g or 1, b or 1, 1)
+    t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
+    t:Show()
+    return t, w, h
+end
+
+-- An item lying on the ground (or still falling: lift raises it).
+function UI:DrawLoot(key, x, y, lift, r, g, b)
+    local L = ART.loot
+    local it = L.items[key] or L.items.quiver
+    local depth = x + y
+    local t = pget(self:Row(depth).sprites)
+    setFile(t, ART.File(L.file))
+    setBlend(t, "BLEND")
+    t:SetTexCoord(it[1] / L.W, (it[1] + it[3]) / L.W, it[2] / L.H, (it[2] + it[4]) / L.H)
+    local w, h = it[7] * self.SPX, it[8] * self.SPX
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - it[5] * w,
+        -((x + y) * self.HH - it[6] * h - (lift or 0) * self.U))
+    t:SetVertexColor(r or 1, g or 1, b or 1, 1)
+    t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
+    t:Show()
+    return t
 end
 
 function UI:RefreshTiles()
@@ -993,21 +1045,22 @@ function UI:Render(dt)
     end
 
     -- Objects.
+    local lk = map.look
+    local lr, lg, lb = 1, 1, 1
+    if lk then lr, lg, lb = lk[2], lk[3], lk[4] end
     for _, o in ipairs(zone.objects) do
         if onScreen(o.x, o.y) and map:isExplored(floor(o.x), floor(o.y)) then
             if o.kind == "waygate" or o.kind == "exit" then
+                -- A ring of stone lying on the ground, lit like the ground around it.
                 local gate = map.ts and map.ts.gate
                 if gate then
-                    if o.kind == "exit" and o.back then
-                        self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, 1, 0.8, 0.6, 1)
-                    else
-                        self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, 1, 1, 1, 1)
-                    end
+                    local k = (o.kind == "exit" and o.back) and 0.8 or 1
+                    self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, lr * k, lg * k, lb * k, 1, true)
                 end
                 if o.kind == "waygate" then
-                    self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.2, 1, 1, 1, 0.9)
+                    self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y, 1.15, 2.2, 1, 1, 1, 0.9)
                 end
-                self:DrawText(o.x, o.y, (o.kind == "waygate") and 2.3 or 1.0, T(o.name), 11, 0.6, 0.85, 1)
+                self:DrawText(o.x, o.y, (o.kind == "waygate") and 2.5 or 1.1, T(o.name), 11, 0.6, 0.85, 1)
             elseif o.kind == "portal" then
                 self:DrawPart(self.pDecal, "ringsoft", o.x, o.y, 0, 1.8, 0, 1, 0.8, 0.3, 0.7, "ADD", true)
                 self:DrawFlip(self.pFx, "portal_gold", floor(clock * 14) % 16, o.x, o.y, 1.0, 2.6)
@@ -1018,9 +1071,9 @@ function UI:Render(dt)
                 if set and #set > 0 then
                     local id = o.used and (set[2] or set[1]) or set[1]
                     local tex = pget(self:Row(o.x + o.y).sprites)
-                    local shade = o.used and 0.6 or 1
+                    local shade = o.used and 0.7 or 1
                     putTile(tex, ts, id, self.world, (o.x - o.y) * HW, (o.x + o.y) * HH, self.TW / (192 * ts.scale),
-                        shade, shade, shade, 1)
+                        shade * lr, shade * lg, shade * lb, 1)
                     tex:SetDrawLayer("ARTWORK", -7)
                 end
                 if o.kind == "stash" then
@@ -1031,11 +1084,12 @@ function UI:Render(dt)
                     self:DrawText(o.x, o.y, 1.55, T(o.name), 11, c[1], c[2], c[3])
                 end
             elseif o.kind == "npc_quest" or o.kind == "npc_vendor" then
-                local key = (o.kind == "npc_quest") and "cultist" or "hero_stalker"
-                local r, g, b = 1, 1, 1
-                if o.kind == "npc_quest" then r, g, b = 1, 0.92, 0.75 end
-                local _, _, nh = self:DrawSprite(key, 6, floor(clock * 1.4) % 2, o.x, o.y, 1, r, g, b, 1)
-                local head = (nh or U * 2) / U * 0.8
+                -- Townsfolk, idling. Each named character has a look of their own.
+                local story = ns.STORY.acts[zone.act or 1]
+                local look = NPC_LOOK[(o.kind == "npc_quest") and story.quest or story.vendor] or NPC_LOOK.maren
+                local _, _, nh = self:DrawNpc(look[1], IDLE[floor(clock * 2.2 + o.x) % 6 + 1], o.x, o.y,
+                    look[2], look[3], look[4])
+                local head = (nh or U * 2) * ART.npcs.ay / U
                 self:DrawText(o.x, o.y, head + 0.2, T(o.name), 12, 1, 0.9, 0.5)
                 local mark
                 if o.kind == "npc_quest" then
@@ -1113,21 +1167,27 @@ function UI:Render(dt)
     for _, d in ipairs(zone.drops) do
         if onScreen(d.x, d.y) and map:isExplored(floor(d.x), floor(d.y)) then
             local text, r, g, b, rar = nil, 1, 1, 1, 1
+            -- The thing itself lies on the ground; it lands with a short hop.
+            local age = (G.time - (d.t or 0)) / 0.35
+            local hop = (age < 1) and 1.6 * age * (1 - age) or 0
             if d.gold then
                 text, r, g, b = ns.comma(d.gold) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.2
-                self:DrawPart(self.pFx, "glint", d.x, d.y, 0.1, 0.5, clock * 2, 1, 0.85, 0.2, 0.9)
+                self:DrawLoot((d.gold >= 400) and "gold3" or (d.gold >= 60) and "gold2" or "gold1", d.x, d.y, hop)
+                self:DrawPart(self.pFx, "glint", d.x, d.y, 0.2, 0.45, clock * 2, 1, 0.85, 0.2, 0.7)
             elseif d.potion then
                 if d.potion == "life" then
                     text, r, g, b = ns.tr("생명 물약", "Life Potion"), 1, 0.35, 0.35
                 else
                     text, r, g, b = ns.tr("마나 물약", "Mana Potion"), 0.4, 0.6, 1
                 end
-                self:DrawPart(self.pFx, "glow", d.x, d.y, 0.1, 0.6, 0, r, g, b, 0.9)
+                self:DrawLoot(d.potion, d.x, d.y, hop)
+                self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.6, 0, r, g, b, 0.5, "ADD", true)
             else
                 rar = d.item.rarity
                 text = Items.Name(d.item)
                 r, g, b = Items.Color(d.item)
-                self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.7 + rar * 0.15, 0, r, g, b, 0.8, "ADD", true)
+                self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.7 + rar * 0.15, 0, r, g, b, 0.55, "ADD", true)
+                self:DrawLoot(d.item.base, d.x, d.y, hop)
                 if rar >= 3 then
                     local bob = 0.5 + 0.5 * sin(clock * 3 + d.uid)
                     local t = self:DrawPart(self.pFx, "trace", d.x, d.y, 1.6, 3.2, 0, r, g, b, 0.55 + 0.25 * bob)

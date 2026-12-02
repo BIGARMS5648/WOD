@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Builds the addon's TGA textures and Art.lua from the free asset packs listed in CREDITS.md.
 
-Usage: python3 tools/build_art.py <downloads dir> [preview dir]
+Usage: python3 tools/build_art.py <downloads dir> <flare-game checkout> [preview dir]
 
 The downloads dir is expected to hold the extracted packs under the folder names used below.
+Townsfolk and the items lying on the ground come from the flare-game checkout.
 Output goes to AshenAbyss/Art/*.tga and AshenAbyss/Art.lua.
 """
 import math
@@ -16,7 +17,8 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 
 SRC = sys.argv[1]
-PREVIEW = sys.argv[2] if len(sys.argv) > 2 else None
+FLARE = os.path.join(sys.argv[2], "mods", "fantasycore")
+PREVIEW = sys.argv[3] if len(sys.argv) > 3 else None
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "AshenAbyss", "Art")
 LUA = os.path.join(ROOT, "AshenAbyss", "Art.lua")
@@ -164,6 +166,107 @@ def pack_creature(key, sheet, fw, attack, die, ppt):
 
 
 # ---------------------------------------------------------------------------
+# Flare's packed sprites: townsfolk and loot
+# ---------------------------------------------------------------------------
+FLARE_PPT = 108.0    # pixels per world tile for Flare's full-size renders, matched to the heroes' height
+
+
+def flare_anim(rel):
+    """Reads a Flare animation file: the sheet and {(animation, frame, facing): (x, y, w, h, ox, oy)}."""
+    img, anim, frames = None, None, {}
+    with open(os.path.join(FLARE, rel), encoding="utf-8", errors="ignore") as f:
+        for ln in f:
+            ln = ln.strip()
+            if ln.startswith("INCLUDE "):
+                return flare_anim(ln[8:].strip())
+            if ln.startswith("image="):
+                img = Image.open(os.path.join(FLARE, ln[6:])).convert("RGBA")
+            elif ln.startswith("["):
+                anim = ln[1:-1]
+            elif ln.startswith("frame="):
+                v = [int(x) for x in ln[6:].split(",")]
+                frames[(anim, v[0], v[1])] = tuple(v[2:])
+    return img, frames
+
+
+def flare_cell(img, fr, size=320, anchor=(160, 250)):
+    x, y, w, h, ox, oy = fr
+    cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    cell.paste(img.crop((x, y, x + w, y + h)), (anchor[0] - ox, anchor[1] - oy))
+    return cell
+
+
+# key, animation file. Four frames of the idle stance, facing the camera.
+NPCS = [("woman1", "peasant_woman1"), ("woman2", "peasant_woman2"), ("man1", "peasant_man1"),
+        ("man2", "peasant_man2"), ("guild", "guild_man"), ("trader", "wandering_trader")]
+NPC_FACING = 6
+
+
+def pack_npcs():
+    cells = []
+    for key, name in NPCS:
+        img, frames = flare_anim("animations/npcs/%s.txt" % name)
+        count = max(k[1] for k in frames) + 1
+        for i in range(4):
+            f = (i * count) // 4
+            cells.append(flare_cell(img, frames[("stance", f, NPC_FACING)]))
+    alpha = np.max(np.stack([np.array(c)[:, :, 3] for c in cells]), axis=0)
+    ys, xs = np.where(alpha > 6)
+    x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    bw, bh = x1 - x0, y1 - y0
+    W, H, cols = 1024, 512, 8
+    cw, ch = W // cols, H // 3
+    s = min(1.0, (cw - 2) / bw, (ch - 2) / bh)
+    sw, sh = round(bw * s), round(bh * s)
+    atlas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        c = c.crop((x0, y0, x1, y1))
+        if s < 1.0:
+            c = resize(c, (sw, sh))
+        atlas.paste(c, ((i % cols) * cw + 1, (i // cols) * ch + 1))
+    save_tga(bleed(atlas, 3), "spr_npcs")
+    print("npcs bbox %dx%d scale %.2f" % (bw, bh, s))
+    out = ["-- Townsfolk: four idle frames each, facing the camera.",
+           "ns.ART.npcs = { file = \"spr_npcs\", W = %d, H = %d, cols = %d, cw = %d, ch = %d, sw = %d, sh = %d, "
+           "tw = %.3f, th = %.3f, ax = %.3f, ay = %.3f," % (W, H, cols, cw, ch, sw, sh, bw / FLARE_PPT, bh / FLARE_PPT,
+                                                           (160 - x0) / bw, (250 - y0) / bh),
+           "    index = { %s } }" % ", ".join("%s = %d" % (k, i) for i, (k, _) in enumerate(NPCS))]
+    return out
+
+
+# What lies on the ground for each item base, potion and heap of gold: key -> Flare loot animation.
+LOOT = dict(sword="longsword", axe2h="battle_axe", bow="longbow", staff="greatstaff", wand="wand", shield="shield",
+            tome="book", quiver="pouch", helm="pouch", chest="steel_armor", gloves="clothes", boots="boots", belt="belt",
+            amulet="gem", ring="ring", life="hp_potion", mana="mp_potion", gold1="coins5", gold2="coins25",
+            gold3="coins100", mace="mace", dagger="dagger", rod="rod", hammer="war_hammer", club="club",
+            buckler="buckler", greatsword="greatsword", shortbow="shortbow", leather="leather_armor", scroll="scroll")
+
+
+def pack_loot():
+    W = H = 512
+    cols, cell = 8, 64
+    atlas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lines = ["-- Items lying on the ground: key = { x, y, w, h, anchor x, anchor y, width in tiles, height in tiles }.",
+             "ns.ART.loot = { file = \"obj_loot\", W = %d, H = %d, items = {" % (W, H)]
+    for i, key in enumerate(sorted(LOOT)):
+        img, frames = flare_anim("animations/loot/%s.txt" % LOOT[key])
+        last = max(k[1] for k in frames if k[2] == 0)
+        x, y, w, h, ox, oy = frames[("power", last, 0)]
+        piece = img.crop((x, y, x + w, y + h))
+        s = min(1.0, (cell - 2) / w, (cell - 2) / h)
+        sw, sh = max(1, round(w * s)), max(1, round(h * s))
+        if s < 1.0:
+            piece = resize(piece, (sw, sh))
+        px, py = (i % cols) * cell + 1, (i // cols) * cell + 1
+        atlas.paste(piece, (px, py))
+        lines.append("    %s = { %d, %d, %d, %d, %.3f, %.3f, %.3f, %.3f }," % (
+            key, px, py, sw, sh, ox / w, oy / h, w / FLARE_PPT, h / FLARE_PPT))
+    save_tga(bleed(atlas, 3), "obj_loot")
+    lines.append("} }")
+    return lines
+
+
+# ---------------------------------------------------------------------------
 # Effect flipbooks (16 frames, 4x4)
 # ---------------------------------------------------------------------------
 VFX = "assets/rpgvfx/x/rpg_vfx_pack/"
@@ -278,7 +381,9 @@ def main():
     for key, name, size in PARTICLES:
         out.append(pack_particle(key, name, size))
     out += pack_gui()
-    out += ["}", "",
+    out += ["}", ""]
+    out += pack_npcs() + [""] + pack_loot()
+    out += ["",
             "function ns.ART.File(name)", '    return PATH .. name .. ".tga"', "end", ""]
     with open(LUA, "w", encoding="utf-8") as f:
         f.write("\n".join(out))
