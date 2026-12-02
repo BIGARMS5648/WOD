@@ -7,7 +7,8 @@ project.
 
 | Used for | Pack | Author | License |
 | --- | --- | --- | --- |
-| Hero and cultist sprites (`spr_hero_*`, `spr_cultist`) | [Isometric Hero and Heroine](https://opengameart.org/content/isometric-hero-and-heroine) | Clint Bellanger | CC-BY 3.0 |
+| Cultist sprite (`spr_cultist`) | [Isometric Hero and Heroine](https://opengameart.org/content/isometric-hero-and-heroine) | Clint Bellanger | CC-BY 3.0 |
+| The seven heroes (`spr_hero_*`), dressed from layered avatar renders | [Flare](https://github.com/flareteam/flare-game) avatar layers | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | `spr_zombie` | [Zombie Sprites](https://opengameart.org/content/zombie-sprites) | Clint Bellanger | CC-BY 3.0 |
 | `spr_skeleton` | [Skeleton Warrior](https://opengameart.org/content/skeleton-warrior-0) | Clint Bellanger | CC-BY 3.0 |
 | `spr_goblin` | [Goblin](https://opengameart.org/content/goblin) | Clint Bellanger | CC-BY 3.0 |
@@ -28,7 +29,7 @@ project.
 | Skill, class and menu glyphs (carved into the icons in `ui_icons` and `ui_icons2`) | [700+ RPG Icons](https://opengameart.org/content/700-rpg-icons) | Lorc (pack posted by manwesulimo2004) | CC-BY 3.0 |
 | Key and mouse prompts (in `ui_icons2`) | [FREE Keyboard and controllers prompts pack](https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack) | xelu | CC0 |
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
-| Item, potion and gold icons and the blank icon plate (in `ui_icons`), empty equipment slot outlines (`ui_doll`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| Item, potion and gold icons (in `ui_icons3`), the blank icon plate (under every glyph in `ui_icons`), empty equipment slot outlines (`ui_doll`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Townsfolk (`spr_npcs`) and the items that lie on the ground (`obj_loot`) | [Flare](https://github.com/flareteam/flare-game) NPC and loot renders | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
@@ -38,7 +39,7 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_npcs`, `obj_loot`, every `ts_*` tile atlas, and the interface's `ui_icons` and `ui_doll`) stay under CC-BY-SA 3.0.
+`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.

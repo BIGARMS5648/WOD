@@ -2,7 +2,7 @@
 -- Usage: lua5.1 tests/run_bot.lua [class] [game hours] [seed] [v] [report minutes]
 io.stdout:setvbuf("line")
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Story", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local G, Bot = ns.Game, ns.Bot

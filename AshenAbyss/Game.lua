@@ -103,7 +103,7 @@ function G:NewChar(classId, name)
     c.skills[cls.first] = 1
     c.slots[1] = cls.first
     c.equip.weapon = Items.Generate(rng, 1, { rarity = 1, base = cls.startWeapon })
-    c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff })
+    if cls.startOff then c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff }) end
     for d = 1, 3 do c.ways[d][ns.ACTS[1].zones[1].id] = true end
     return c
 end
@@ -159,6 +159,8 @@ end
 function G:ComputeStats(char, equip, buffs)
     local cls = CLASSES[char.class]
     local a = {}
+    -- What the class is born with (those who fight at arm's length are tougher).
+    if cls.innate then addStats(a, cls.innate) end
     local sets
     for _, item in pairs(equip) do
         addStats(a, Items.Stats(item))
@@ -191,6 +193,12 @@ function G:ComputeStats(char, equip, buffs)
     end
     if buffs then
         for _, b in pairs(buffs) do addStats(a, b.mods) end
+    end
+    -- The oath in force (one at a time), made stronger by whatever strengthens oaths.
+    local oath = char.aura and SKILLS[char.aura]
+    if oath and oath.kind == "aura" and oath.class == char.class and (char.skills[char.aura] or 0) > 0 then
+        local k = 1 + (a.auraPct or 0) / 100
+        for key, v in pairs(oath.aura(char.skills[char.aura] + plus, char.level)) do a[key] = (a[key] or 0) + v * k end
     end
     local L = char.level
     local st = { level = L, plusSkills = plus, sets = setCount }
@@ -239,6 +247,8 @@ function G:ComputeStats(char, equip, buffs)
     st.extraProj = a.extraProj or 0
     st.explodeOnKill = a.explodeOnKill or 0
     st.novaOnHit = a.novaOnHit or 0
+    st.minionPct, st.minionHaste, st.minionCap = a.minionPct or 0, a.minionHaste or 0, a.minionCap or 0
+    st.manaOnHit = a.manaOnHit or 0
     return st
 end
 
@@ -276,6 +286,13 @@ function G:Recalc()
         p.life = min(p.life, p.st.maxLife)
         p.mana = min(p.mana, p.st.maxMana)
     end
+    -- A shape worn (bear form) shows for as long as its buff lasts.
+    local sprite = CLASSES[char.class].sprite
+    for id in pairs(p.buffs) do
+        local form = SKILLS[id] and SKILLS[id].form
+        if form then sprite = form end
+    end
+    p.sprite = sprite
     self.dirty.stats = true
 end
 
@@ -293,6 +310,7 @@ function G:Start(char)
         anim = "stance", animT = 0, cds = {}, buffs = {}, stunUntil = 0, chillUntil = 0, hitFlash = 0,
         potionCd = { life = 0, mana = 0 }, sprite = CLASSES[char.class].sprite,
     }
+    self.allies = {}
     self:Recalc()
     self.player.life, self.player.mana = self.player.st.maxLife, self.player.st.maxMana
     self:EnterTown(char.act or 1)
@@ -307,6 +325,7 @@ local function resetTransient(self)
     setAnim(p, "stance")
     self.lastTx, self.lastTy = nil, nil
     self.dirty.zone = true
+    self.regroup = true         -- companions gather at the hero's side in the new place
 end
 
 function G:RestockVendor()
@@ -592,7 +611,7 @@ end
 function G:ActionTime(s)
     local st, p = self.player.st, self.player
     local base
-    if s.kind == "buff" or s.kind == "curse" then base = 0.4
+    if s.kind == "buff" or s.kind == "curse" or s.kind == "aura" or s.kind == "minion" then base = 0.4
     elseif s.kind == "blink" then base = 0.15
     elseif s.kind == "meteor" or s.kind == "barrage" then base = 0.65
     elseif s.kind == "nova" or s.kind == "zone" or s.kind == "sentry" or s.kind == "wave" then base = 0.5
@@ -889,6 +908,14 @@ function G:Hit(src, tgt, pkt)
         -- A weakened attacker hits softer; some buffs cut everything taken.
         if src and (src.weakUntil or 0) > self.time then total = total * (1 - src.weak) end
         if p.st.dr > 0 then total = total * (1 - p.st.dr / 100) end
+        -- A barrier takes the blow before the hero does.
+        for _, b in pairs(p.buffs) do
+            if b.shield and b.shield > 0 and total > 0 then
+                local soak = min(b.shield, total)
+                b.shield, total = b.shield - soak, total - soak
+                self.dirty.hud = true
+            end
+        end
     elseif (tgt.vulnUntil or 0) > self.time then
         total = total * (1 + tgt.vuln)
     end
@@ -937,6 +964,10 @@ function G:Hit(src, tgt, pkt)
             if pkt.attack and p.st.leech > 0 then
                 p.life = min(p.st.maxLife, p.life + total * p.st.leech / 100)
             end
+            -- Blows landed at arm's length feed the next skill.
+            if pkt.melee and not pkt.proc and p.st.manaOnHit > 0 then
+                p.mana = min(p.st.maxMana, p.mana + p.st.manaOnHit)
+            end
             if pkt.melee and tgt.thorns and tgt.thorns > 0 and not pkt.proc then
                 self:Hit(tgt, p, { phys = tgt.thorns, level = tgt.level })
             end
@@ -973,6 +1004,7 @@ end
 
 function G:PlayerDie(src)
     local p, char = self.player, self.char
+    self.allies = {}
     if p.dead then return end
     p.dead = true
     p.life = 0
@@ -1599,6 +1631,8 @@ function G:Update(dt)
         self:UpdateProjectiles(dt)
         self:UpdateEffects(dt)
     end
+    self:UpdateAllies(dt)
+    self:UpdateOath(dt)
     self:UpdateVision(false)
     if not self.hasUI then
         if #self.fx > 0 then self.fx = {} end
@@ -1614,6 +1648,7 @@ end
 
 -- Repairs anything missing from an older save.
 function G:Sanitize(c)
+    if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
     c.potions = c.potions or { life = 0, mana = 0 }
     c.slots = c.slots or {}
     c.inv, c.equip = c.inv or {}, c.equip or {}

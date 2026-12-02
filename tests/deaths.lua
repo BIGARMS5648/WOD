@@ -1,6 +1,6 @@
 -- Reports where and to what the auto-play bot dies. Usage: lua5.1 tests/deaths.lua class hours seed
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Story", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local G, Bot = ns.Game, ns.Bot

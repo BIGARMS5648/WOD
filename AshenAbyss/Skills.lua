@@ -8,7 +8,8 @@ local rng = ns.rng
 function G:SkillPacket(s, rank, mult)
     local st = self.player.st
     mult = (mult or s.mult(rank)) * self:SkillSynergy(s)
-    local base = rng:range(st.dmgMin, st.dmgMax) * mult * (1 + st.dmgPct / 100)
+    -- power: a class's own share on top (those who must walk up to every foe hit harder).
+    local base = rng:range(st.dmgMin, st.dmgMax) * mult * (1 + st.dmgPct / 100) * (ns.CLASSES[self.char.class].power or 1)
     local pkt = { crit = st.crit + (s.critBonus or 0), critMult = st.critMult, acc = st.acc }
     local el = s.element or "phys"
     if el == "phys" then
@@ -25,7 +26,7 @@ function G:SkillPacket(s, rank, mult)
     end
     if st.addLight > 0 then pkt.light = (pkt.light or 0) + st.addLight * k * (1 + (st.elemPct + st.lightPct) / 100) end
     if st.addPoison > 0 then pkt.poison = (pkt.poison or 0) + st.addPoison * k * (1 + (st.elemPct + st.poisonPct) / 100) end
-    local avg = (st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100)
+    local avg = (st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100) * (ns.CLASSES[self.char.class].power or 1)
     if s.poison then
         pkt.poison = (pkt.poison or 0) + avg * s.poison(rank) * (1 + (st.elemPct + st.poisonPct) / 100)
         pkt.poisonDur = 4
@@ -99,6 +100,8 @@ function G:FireSkill(act)
             pkt.melee = true
             -- Finishers hit wounded enemies twice as hard.
             if s.execute and tgt.life < tgt.maxLife * s.execute then pkt = scaled(pkt, 2) end
+            -- Openers hit the unhurt twice as hard.
+            if s.opener and tgt.life > tgt.maxLife * s.opener then pkt = scaled(pkt, 2) end
             self:Hit(p, tgt, pkt)
             self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.6 })
             if s.arc and s.arc > 0 then
@@ -162,10 +165,34 @@ function G:FireSkill(act)
         end
 
     elseif kind == "buff" then
-        p.buffs[s.id] = { untilT = self.time + s.dur, mods = s.buff(rank) }
+        if s.dur then
+            local b = { untilT = self.time + s.dur, mods = s.buff and s.buff(rank, self.char.level) or {} }
+            p.buffs[s.id] = b
+            self:Recalc()
+            -- A barrier is a share of full life, taken after the buff's own bonuses.
+            if s.shield then b.shield = floor(p.st.maxLife * s.shield(rank) / 100) end
+        end
+        if s.heal then
+            local n = floor(p.st.maxLife * s.heal(rank) / 100)
+            p.life = min(p.st.maxLife, p.life + n)
+            self:Text(p.x, p.y, "+" .. n, 0.3, 1, 0.4, false, 1.3)
+            self:Fx({ type = "burst", key = "leaf_hit", x = p.x, y = p.y, lift = 0.6, size = 3.2, color = { 0.5, 1, 0.6 } })
+        end
+        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 3.5 })
+        self:Fx({ type = "loop", key = "ring", follow = p, dur = 1.2, size = 2.6,
+            color = s.shield and { 0.5, 0.75, 1 } or (s.heal and { 0.4, 1, 0.5 } or { 1, 0.8, 0.3 }) })
+
+    elseif kind == "aura" then
+        -- Swearing the oath in force again lets it go; any other replaces it.
+        local char = self.char
+        if char.aura == s.id then char.aura = nil else char.aura = s.id end
+        self.auraT = 1
         self:Recalc()
         self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 3.5 })
-        self:Fx({ type = "loop", key = "ring", follow = p, dur = 1.2, size = 2.6, color = { 1, 0.8, 0.3 } })
+        self:Fx({ type = "shock", x = p.x, y = p.y, size = 5, color = { 1, 0.85, 0.4 } })
+
+    elseif kind == "minion" then
+        self:Summon(s, rank)
 
     elseif kind == "curse" then
         -- Marks enemies in an area: they take more damage, deal less, or both.
@@ -227,9 +254,13 @@ function G:FireSkill(act)
         while tgt and n < jumps do
             n = n + 1
             hit[tgt.uid] = true
-            self:Fx({ type = "beam", x0 = fx, y0 = fy, x1 = tgt.x, y1 = tgt.y, lift = 0.6, color = { 0.75, 0.85, 1 } })
-            self:Fx({ type = "burst", key = "void_burst", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.8, color = { 0.7, 0.85, 1 } })
-            self:Hit(p, tgt, self:SkillPacket(s, rank))
+            local bc = s.beam or { 0.75, 0.85, 1 }
+            self:Fx({ type = "beam", x0 = fx, y0 = fy, x1 = tgt.x, y1 = tgt.y, lift = 0.6, color = bc })
+            self:Fx({ type = "burst", key = s.beam and "hit" or "void_burst", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.8, color = bc })
+            local dealt = self:Hit(p, tgt, self:SkillPacket(s, rank))
+            if s.steal and dealt and dealt > 0 then
+                p.life = min(p.st.maxLife, p.life + dealt * s.steal)
+            end
             fx, fy = tgt.x, tgt.y
             tgt = self:NearestMonster(fx, fy, 4.5, function(m)
                 return not hit[m.uid] and map:los(fx, fy, m.x, m.y)
@@ -454,5 +485,175 @@ function G:UpdateEffects(dt)
             end
         end
         if done then table.remove(list, i) else i = i + 1 end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Companions: summoned allies that fight beside the hero. Monsters pay them no mind, so
+-- they are purely extra damage; what they deal counts as the hero's.
+---------------------------------------------------------------------------
+function G:MinionCount(s)
+    local n = 0
+    for _, a in ipairs(self.allies) do
+        if a.skill == s then n = n + 1 end
+    end
+    return n
+end
+
+function G:MinionCap(s, rank)
+    local n = s.count(rank)
+    -- Whatever raises the number of shades raises only the skills that already command several.
+    if n > 1 and not s.dur then n = n + self.player.st.minionCap end
+    return n
+end
+
+function G:Summon(s, rank)
+    local p, map = self.player, self.zone.map
+    local limit = self:MinionCap(s, rank)
+    local n = min(s.summon or 1, limit)
+    for _ = 1, n do
+        -- At the limit the oldest gives way.
+        if self:MinionCount(s) >= limit then
+            for i, a in ipairs(self.allies) do
+                if a.skill == s then table.remove(self.allies, i); break end
+            end
+        end
+        local x, y = p.x, p.y
+        for _ = 1, 10 do
+            local nx, ny = p.x + rng:range(-1.6, 1.6), p.y + rng:range(-1.6, 1.6)
+            if map:canFit(nx, ny, 0.3) then x, y = nx, ny; break end
+        end
+        local a = {
+            kind = "ally", uid = self:NextUid(), x = x, y = y, r = 0.3, skill = s, rank = rank,
+            sprite = s.sprite, tint = s.tint, alpha = s.alpha or 1, scale = s.scale or 1,
+            face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.3 + rng:next() * 0.4,
+            untilT = s.dur and (self.time + s.dur) or nil,
+        }
+        self.allies[#self.allies + 1] = a
+        self:Fx({ type = "burst", key = "void_burst", x = x, y = y, lift = 0.4, size = 2.2, color = s.tint })
+    end
+end
+
+local function allyStep(self, a, tx, ty, step)
+    local map = self.zone.map
+    local dx, dy = tx - a.x, ty - a.y
+    local d = sqrt(dx * dx + dy * dy)
+    if d < 0.01 then return end
+    dx, dy = dx / d, dy / d
+    local nx, ny = a.x + dx * step, a.y + dy * step
+    if map:canFit(nx, ny, 0.25) then a.x, a.y = nx, ny
+    elseif map:canFit(nx, a.y, 0.25) then a.x = nx
+    elseif map:canFit(a.x, ny, 0.25) then a.y = ny end
+    a.fx, a.fy = dx, dy
+    if a.anim ~= "run" then a.anim, a.animT = "run", 0 end
+end
+
+function G:UpdateAllies(dt)
+    local list = self.allies
+    if not list or #list == 0 then self.regroup = nil; return end
+    local p, map, zone = self.player, self.zone.map, self.zone
+    if self.regroup then
+        self.regroup = nil
+        for _, a in ipairs(list) do a.x, a.y, a.target = p.x, p.y, nil end
+    end
+    local st = p.st
+    local haste = 1 + st.minionHaste / 100
+    local i = 1
+    while i <= #list do
+        local a = list[i]
+        local s = a.skill
+        a.animT = a.animT + dt
+        a.next = a.next - dt
+        if (a.untilT and self.time >= a.untilT) or p.dead then
+            self:Fx({ type = "burst", key = "void_burst", x = a.x, y = a.y, lift = 0.4, size = 1.8, color = a.tint })
+            table.remove(list, i)
+        else
+            local dxp, dyp = p.x - a.x, p.y - a.y
+            local dp = sqrt(dxp * dxp + dyp * dyp)
+            if dp > 13 then
+                -- Left too far behind: appears at the hero's side.
+                a.x, a.y, a.target = p.x, p.y, nil
+            end
+            local tgt = a.target
+            if tgt and (tgt.dead or tgt.gone) then tgt = nil end
+            if not tgt and not zone.isTown and a.next <= 0.3 then
+                -- Whatever is awake and nearest, as long as it is not far from the hero.
+                tgt = self:NearestMonster(a.x, a.y, 9, function(m)
+                    local dx, dy = m.x - p.x, m.y - p.y
+                    return m.awake and dx * dx + dy * dy < 121
+                end)
+            end
+            a.target = tgt
+            if tgt then
+                local dx, dy = tgt.x - a.x, tgt.y - a.y
+                local d = sqrt(dx * dx + dy * dy)
+                local reach = s.reach + tgt.r
+                if d > reach or (s.ranged and not map:los(a.x, a.y, tgt.x, tgt.y)) then
+                    allyStep(self, a, tgt.x, tgt.y, s.speed * dt)
+                    a.stuck = (a.stuck or 0) + dt
+                    if a.stuck > 4 then a.target, a.stuck = nil, 0 end
+                else
+                    a.stuck = 0
+                    a.fx, a.fy = dx / max(d, 0.01), dy / max(d, 0.01)
+                    if a.next <= 0 then
+                        a.next = s.rate / haste
+                        a.anim, a.animT = "attack", 0
+                        local pkt = self:SkillPacket(s, a.rank)
+                        for _, k in ipairs({ "phys", "fire", "cold", "light", "poison", "bleed" }) do
+                            if pkt[k] then pkt[k] = pkt[k] * (1 + st.minionPct / 100) end
+                        end
+                        pkt.proc, pkt.attack = true, nil
+                        if s.ranged then
+                            self:SpawnProjectile({
+                                x = a.x, y = a.y, vx = a.fx * 16, vy = a.fy * 16, r = 0.25, life = s.reach / 16 + 0.3, side = 1,
+                                pkt = pkt, fx = s.fx or "arrow", element = s.element or "phys", splash = s.splash,
+                            })
+                        else
+                            -- A companion in its face keeps an ordinary monster busy for a moment (not
+                            -- again for a while, and never a boss).
+                            if (tgt.heldT or 0) < self.time and tgt.rarity < 2 then
+                                pkt.stun = max(pkt.stun or 0, 0.7)
+                                tgt.heldT = self.time + 2.6
+                            end
+                            self:Hit(p, tgt, pkt)
+                            self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.4 })
+                            if s.splash then
+                                local side = scaled(pkt, 0.6)
+                                self:AreaHit(tgt.x, tgt.y, s.splash, nil, function(m) return (m ~= tgt) and side or { proc = true } end)
+                            end
+                        end
+                    elseif a.anim == "run" then
+                        a.anim, a.animT = "stance", 0
+                    end
+                end
+            elseif dp > 2.6 then
+                allyStep(self, a, p.x, p.y, max(s.speed, p.st.moveSpeed * 1.05) * dt)
+            elseif a.anim == "run" then
+                a.anim, a.animT = "stance", 0
+            end
+            if a.anim == "attack" and a.animT > 0.45 then a.anim, a.animT = "stance", 0 end
+            i = i + 1
+        end
+    end
+end
+
+-- The oath in force may burn what stands near, once a second.
+function G:UpdateOath(dt)
+    local p, zone = self.player, self.zone
+    local oath = self.char.aura and ns.SKILLS[self.char.aura]
+    if oath and oath.pulse and not zone.isTown and not p.dead then
+        self.auraT = (self.auraT or 1) - dt
+        if self.auraT <= 0 then
+            self.auraT = 1
+            local rank = self:SkillRank(oath.id)
+            local pl = oath.pulse
+            if rank > 0 then
+                self:AreaHit(p.x, p.y, pl.radius, nil, function()
+                    local pkt = self:SkillPacket({ element = pl.element, mult = pl.mult, id = oath.id }, rank)
+                    pkt.proc, pkt.attack = true, nil
+                    return pkt
+                end)
+            end
+        end
     end
 end

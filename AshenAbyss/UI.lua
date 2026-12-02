@@ -678,8 +678,12 @@ end
 -- Texture file, coordinates and native pixel size of one sprite frame (for use outside the world).
 function UI.SpriteFrame(key, row, frame)
     local A = ART.sprites[key]
-    if not A then return nil end
+    if not A then return end
     local idx = row * 14 + frame
+    if A.packed then
+        local f = A.frames[idx + 1]
+        return ART.File(A.file), f[1] / A.W, (f[1] + f[3]) / A.W, f[2] / A.H, (f[2] + f[4]) / A.H, f[3], f[4]
+    end
     local col = idx % A.cols
     local rw = (idx - col) / A.cols
     local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
@@ -694,13 +698,22 @@ function UI:DrawSprite(key, row, frame, x, y, scale, r, g, b, a)
     setFile(t, ART.File(A.file))
     setBlend(t, "BLEND")
     local idx = row * 14 + frame
-    local col = idx % A.cols
-    local rw = (idx - col) / A.cols
-    local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
-    t:SetTexCoord(l, l + A.sw / A.W, tp, tp + A.sh / A.H)
     local w, h = A.tw * self.SPX * scale, A.th * self.SPX * scale
-    t:SetSize(w, h)
-    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - A.ax * w, -((x + y) * self.HH - A.ay * h))
+    if A.packed then
+        -- Each frame has its own rectangle and remembers where the feet are.
+        local f = A.frames[idx + 1]
+        local k = A.k * self.SPX * scale
+        t:SetTexCoord(f[1] / A.W, (f[1] + f[3]) / A.W, f[2] / A.H, (f[2] + f[4]) / A.H)
+        t:SetSize(f[3] * k, f[4] * k)
+        t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - f[5] * k, -((x + y) * self.HH - f[6] * k))
+    else
+        local col = idx % A.cols
+        local rw = (idx - col) / A.cols
+        local l, tp = (col * A.cw + 1) / A.W, (rw * A.ch + 1) / A.H
+        t:SetTexCoord(l, l + A.sw / A.W, tp, tp + A.sh / A.H)
+        t:SetSize(w, h)
+        t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - A.ax * w, -((x + y) * self.HH - A.ay * h))
+    end
     t:SetVertexColor(r, g, b, a or 1)
     t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
     t:Show()
@@ -978,6 +991,11 @@ local PROJ_LOOK = {
     firebolt = { flip = "fire_orb", size = 1.5, r = 1, g = 1, b = 1, glow = 1.6 },
     fire_orb = { flip = "fire_orb", size = 1.2, r = 1, g = 0.9, b = 0.8, glow = 1.2 },
     ice      = { part = "star", size = 1.1, r = 0.55, g = 0.85, b = 1, glow = 1.1 },
+    bone     = { part = "trace", size = 1.5, r = 0.95, g = 0.93, b = 0.85, glow = 0.35 },
+    knife    = { part = "trace", size = 1.2, r = 0.8, g = 0.88, b = 1, glow = 0.3 },
+    axe      = { part = "twirl", size = 1.0, r = 0.9, g = 0.85, b = 0.75, glow = 0.3, spin = 14 },
+    hammer   = { part = "star", size = 1.3, r = 1, g = 0.85, b = 0.4, glow = 1.3, spin = 9 },
+    twister  = { flip = "tornado", size = 2.6, r = 0.8, g = 0.9, b = 1, glow = 0.6 },
 }
 
 function UI:Render(dt)
@@ -1146,9 +1164,28 @@ function UI:Render(dt)
         end
     end
 
+    -- Companions.
+    for _, a in ipairs(G.allies or {}) do
+        if onScreen(a.x, a.y) and map:isExplored(floor(a.x), floor(a.y)) then
+            local c = a.tint or { 1, 1, 1 }
+            self:DrawPart(self.pDecal, "ringsoft", a.x, a.y, 0, 1.0, 0, c[1], c[2], c[3], 0.35, "ADD", true)
+            self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale, c[1], c[2], c[3], a.alpha)
+        end
+    end
+
     -- Hero.
     do
         local r, g, b = 1, 1, 1
+        -- The oath in force turns slowly under the hero's feet.
+        if G.char.aura then
+            self:DrawPart(self.pDecal, "rune", p.x, p.y, 0, 3.4, clock * 0.5, 1, 0.8, 0.35, 0.55, "ADD", true)
+        end
+        -- A barrier shows as a shell of light.
+        for _, bf in pairs(p.buffs) do
+            if bf.shield and bf.shield > 0 then
+                self:DrawPart(self.pFx, "ringsoft", p.x, p.y, 0.75, 2.1, 0, 0.5, 0.75, 1, 0.5 + 0.15 * sin(clock * 5))
+            end
+        end
         if p.hitFlash > 0 then r, g, b = 1, 0.4, 0.35 end
         if p.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
         if p.poison then r, g, b = r * 0.7, g, b * 0.6 end
@@ -1220,6 +1257,7 @@ function UI:Render(dt)
                 self:DrawFlip(self.pFx, look.flip, floor(clock * 24 + pr.uid) % 16, pr.x, pr.y, 0.8, look.size, r, g, b, 1)
             else
                 local rot = -math.atan2((pr.vx + pr.vy) * 0.5, pr.vx - pr.vy) - 1.5708
+                if look.spin then rot = clock * look.spin + pr.uid end
                 self:DrawPart(self.pFx, look.part, pr.x, pr.y, 0.8, look.size, rot, r, g, b, 1)
             end
         end

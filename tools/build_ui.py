@@ -289,9 +289,43 @@ GLYPHS = {
     "s_blast": "3.45", "s_plague": "8.16",
     "s_step": "6.8", "s_light": "6.84", "s_mark": "6.16", "s_veil": "2.30", "s_smoke": "3.30", "s_blades": "7.35",
     "s_predator": "2.11", "s_focus": "3.91", "s_doom": "8.7",
+    # The skills that bring the first three classes' trees to ten
+    "v_cleave": "2.93", "v_rend": "1.68", "v_throw": "7.28", "v_momentum": "4.33", "v_shatter": "3.29", "v_wind": "1.9",
+    "v_aegis": "8.10",
+    "e_pillar": "6.58", "e_phoenix": "8.50", "e_brittle": "5.37", "e_comet": "4.35", "e_burst": "2.40", "e_conduit": "3.14",
+    "s_ricochet": "1.44", "s_volley": "8.37", "s_bola": "5.27", "s_mines": "5.13", "s_double": "4.13",
+    # Oathknight
+    "o_smite": "4.76", "o_devotion": "8.5", "o_zeal": "6.26", "o_rush": "2.31", "o_hammer": "2.25", "o_vengeance": "7.33",
+    "o_judgment": "3.21", "o_wrath": "2.55", "o_crusade": "2.58", "o_heavens": "8.49",
+    "o_might": "1.29", "o_guard": "1.88", "o_thorns": "8.83", "o_swift": "3.95", "o_mend": "7.49", "o_fire": "3.12",
+    "o_warding": "3.100", "o_oathkeeper": "6.92", "o_zealot": "3.38", "o_sanctuary": "4.53",
+    "o_bolt": "1.76", "o_bless": "6.86", "o_ward": "3.13", "o_consecrate": "7.47", "o_rebuke": "4.58", "o_grace": "4.80",
+    "o_lance": "3.81", "o_brand": "5.24", "o_martyr": "3.77", "o_dawn": "3.49",
+    # Gravecaller
+    "g_shard": "7.14", "g_marrow": "8.38", "g_teeth": "4.38", "g_ward": "7.67", "g_spear": "5.28", "g_cage": "8.47",
+    "g_splinter": "2.63", "g_spirit": "6.18", "g_storm": "5.90", "g_reaper": "1.47",
+    "g_frail": "1.1", "g_dim": "2.9", "g_rot": "5.30", "g_siphon": "6.4", "g_dread": "4.43", "g_pest": "5.69",
+    "g_hexlore": "3.6", "g_ruin": "1.36", "g_wither": "4.96", "g_pact": "1.19",
+    "g_shade": "1.57", "g_command": "1.50", "g_archer": "2.32", "g_feast": "8.26", "g_magus": "1.40", "g_colossus": "5.78",
+    "g_frenzy": "5.2", "g_legion": "1.39", "g_revenant": "6.72", "g_army": "1.38",
+    # Wildcaller
+    "w_gust": "2.36", "w_skybreath": "6.64", "w_hail": "3.70", "w_bolt": "2.2", "w_twister": "1.41", "w_squall": "2.35",
+    "w_fork": "6.78", "w_eye": "5.74", "w_stormcraft": "2.19", "w_thunderhead": "5.7",
+    "w_rake": "6.20", "w_hide": "6.33", "w_bear": "7.86", "w_maul": "1.31", "w_roar": "4.42", "w_pounce": "2.72",
+    "w_feral": "1.21", "w_swipe": "8.29", "w_primal": "4.64", "w_shaker": "3.75",
+    "w_brood": "1.99", "w_kin": "2.20", "w_bramble": "2.41", "w_bearpal": "7.85", "w_mend": "2.26", "w_swarm": "2.8",
+    "w_howl": "6.59", "w_bark": "2.6", "w_warden": "8.58", "w_stampede": "1.97",
+    # Nightblade
+    "n_cut": "2.43", "n_finesse": "6.6", "n_flurry": "6.70", "n_fan": "4.45", "n_dance": "3.50", "n_gash": "1.13",
+    "n_riposte": "1.52", "n_heart": "1.55", "n_craft": "8.11", "n_thousand": "3.16",
+    "n_lunge": "7.36", "n_shroud": "2.68", "n_ambush": "1.23", "n_after": "8.39", "n_mark": "1.16", "n_backstab": "4.9",
+    "n_instinct": "6.87", "n_twin": "6.1", "n_coup": "8.40", "n_nightfall": "1.59",
+    "n_coat": "4.88", "n_toxic": "1.69", "n_dart": "1.73", "n_smoke": "6.32", "n_caltrop": "5.31", "n_cloud": "8.88",
+    "n_hamstring": "5.56", "n_virulence": "2.51", "n_burst": "1.94", "n_trap": "3.26",
     # Shared
     "basic_melee": "7.50", "basic_ranged": "7.95", "basic_magic": "2.1",
     "class_vanguard": "1.80", "class_ember": "4.51", "class_stalker": "4.60",
+    "class_oath": "1.5", "class_grave": "8.32", "class_wild": "7.24", "class_night": "6.10",
     "recall": "3.67",
     # Menu bar
     "m_char": "2.67", "m_inv": "6.37", "m_skills": "2.81", "m_quests": "5.85", "m_auto": "7.55", "m_setup": "3.89",
@@ -299,7 +333,8 @@ GLYPHS = {
 }
 # Flare icon sheet indices (8 per row, 64 px). Lists run from plain to grand.
 ITEM_ICONS = {
-    "sword": [96, 97, 98, 100, 99], "axe2h": [117, 118, 119], "bow": [113, 114, 115],
+    "sword": [97, 98, 100, 99], "axe2h": [117, 118, 119], "bow": [113, 114, 115],
+    "dagger": [96, 97], "offblade": [96], "mace": [109, 110, 111, 101, 102, 103],
     "staff": [106, 107], "wand": [104, 105], "shield": [120, 121, 122, 123],
     "tome": [225], "quiver": [8],
     "helm": [136, 144, 152, 160], "chest": [129, 137, 145, 153, 161], "gloves": [130, 138, 146, 154, 162],
@@ -383,12 +418,13 @@ def build_icons():
 
     plate = cell(47)                       # an empty plate from Flare's own icon sheet
     lines = []
-    a1 = Atlas(1024, 1024)                 # skills and items
+    a1 = Atlas(1024, 1024)                 # skills
     for key in sorted(GLYPHS):
         if not key.startswith("m_"):
             x, y = a1.add(carve(GLYPHS[key], plate, SKILL_PX))
             lines.append('    %s = { %d, %d, %d, 1 },' % (key, x, y, SKILL_PX))
-    a1.newline()
+    save(a1.im, "ui_icons")
+    a1 = Atlas(1024, 512)                  # items (the third atlas)
     placed = {}
 
     def place(idx):
@@ -404,13 +440,13 @@ def build_icons():
         for n, idx in enumerate(ITEM_ICONS[base], 1):
             px, py = place(idx)
             key = "%s_%d" % (base, n)
-            lines.append('    %s = { %d, %d, %d, 1 },' % (key, px, py, ITEM_PX))
+            lines.append('    %s = { %d, %d, %d, 3 },' % (key, px, py, ITEM_PX))
             keys.append('"%s"' % key)
         item_lines.append("    %s = { %s }," % (base, ", ".join(keys)))
     for key in sorted(MISC_ICONS):
         px, py = place(MISC_ICONS[key])
-        lines.append('    %s = { %d, %d, %d, 1 },' % (key, px, py, ITEM_PX))
-    save(a1.im, "ui_icons")
+        lines.append('    %s = { %d, %d, %d, 3 },' % (key, px, py, ITEM_PX))
+    save(a1.im, "ui_icons3")
 
     a2 = Atlas(1024, 512)                  # menu glyphs, key prompts, portraits
     for key in sorted(GLYPHS):
@@ -452,8 +488,8 @@ def main():
             "A.ui = { frameMargin = %.4f, cupU = %.4f }" % (margin, cup_u),
             "", "-- Empty equipment slots: x, y of a 64 px cell in ui_doll (512 x 128).",
             "A.doll = {"] + doll + ["}",
-            "", "-- Icons: x, y, size and which atlas (1 = ui_icons 1024 x 1024, 2 = ui_icons2 1024 x 512).",
-            'A.iconAtlas = { { "ui_icons", 1024, 1024 }, { "ui_icons2", 1024, 512 } }',
+            "", "-- Icons: x, y, size and which atlas (1 = skills, 2 = menu glyphs, keys and portraits, 3 = items).",
+            'A.iconAtlas = { { "ui_icons", 1024, 1024 }, { "ui_icons2", 1024, 512 }, { "ui_icons3", 1024, 512 } }',
             "A.icons = {"] + icons + ["}",
             "", "-- Item icons per base type, from plain to grand.",
             "A.itemIcons = {"] + items + ["}", ""]

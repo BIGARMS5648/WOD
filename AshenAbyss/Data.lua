@@ -434,29 +434,33 @@ ns.SKILLS = {
         desc = { "대상에게 죽음을 선고해 8초 동안 받는 피해를 크게 늘립니다.",
                  "Pass sentence on the target so it takes far more damage for 8 seconds." } },
 }
-for id, s in pairs(ns.SKILLS) do
-    s.id = id
-    s.maxRank = s.maxRank or 20
-    s.req = s.row and ns.SKILL_TIER_LEVEL[s.row] or 1
-end
-
--- Each class's skills in tree order.
-for _, cid in ipairs(ns.CLASS_ORDER) do
-    local cls = ns.CLASSES[cid]
-    cls.skills = {}
-    for t = 1, 3 do
-        local list = {}
-        for _, s in pairs(ns.SKILLS) do
-            if s.class == cid and s.tree == t then list[#list + 1] = s end
-        end
-        table.sort(list, function(a, b)
-            if a.row ~= b.row then return a.row < b.row end
-            return a.col < b.col
-        end)
-        cls.trees[t].skills = {}
-        for _, s in ipairs(list) do
-            cls.trees[t].skills[#cls.trees[t].skills + 1] = s.id
-            cls.skills[#cls.skills + 1] = s.id
+-- Called once every class and skill is defined (at the end of Classes.lua): names each skill and
+-- lists each class's skills in tree order.
+function ns.FinishSkills()
+    for id, s in pairs(ns.SKILLS) do
+        s.id = id
+        s.maxRank = s.maxRank or 20
+        s.req = s.row and ns.SKILL_TIER_LEVEL[s.row] or 1
+    end
+    for _, cid in ipairs(ns.CLASS_ORDER) do
+        local cls = ns.CLASSES[cid]
+        cls.id = cid
+        cls.melee = (cls.wtype == "melee")
+        cls.skills = {}
+        for t = 1, 3 do
+            local list = {}
+            for _, s in pairs(ns.SKILLS) do
+                if s.class == cid and s.tree == t then list[#list + 1] = s end
+            end
+            table.sort(list, function(a, b)
+                if a.row ~= b.row then return a.row < b.row end
+                return a.col < b.col
+            end)
+            cls.trees[t].skills = {}
+            for _, s in ipairs(list) do
+                cls.trees[t].skills[#cls.trees[t].skills + 1] = s.id
+                cls.skills[#cls.skills + 1] = s.id
+            end
         end
     end
 end

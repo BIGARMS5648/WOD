@@ -582,7 +582,8 @@ local function buildInv()
             if file then
                 self.figure:SetTexture(file)
                 self.figure:SetTexCoord(l, r, t, b)
-                self.figure:SetSize(sw * 1.8, sh * 1.8)
+                local k = 150 / sh
+                self.figure:SetSize(sw * k, sh * k)
             end
         end
         self.figName:SetText(T(cls.name) .. "  " .. tr("레벨 ", "Lv ") .. char.level)
@@ -616,7 +617,7 @@ local function buildSkills()
         return t
     end
     p.nodes = {}
-    for i = 1, 9 do
+    for i = 1, 10 do
         local b = CreateFrame("Button", nil, p.grid)
         b:SetSize(NODE, NODE)
         b:SetFrameLevel(p.grid:GetFrameLevel() + 2)
@@ -1226,7 +1227,7 @@ local function buildVendor()
         local n = 0
         for _, id in ipairs(ns.BASE_LIST) do
             local b = ns.BASES[id]
-            if not b.class or b.class == char.class then
+            if not b.class or b.class == ns.Gear(char.class) then
                 n = n + 1
                 local c = self.gam[n]
                 if c then
@@ -1493,27 +1494,32 @@ end
 ---------------------------------------------------------------------------
 -- Start screen: saved heroes and new hero creation
 ---------------------------------------------------------------------------
+local MAX_HEROES = 8
+
 local function buildStart()
-    local p = makePanel("start", 620, 430, tr("잿빛 심연", "Ashen Abyss"))
+    local p = makePanel("start", 772, 560, tr("잿빛 심연", "Ashen Abyss"))
     p.subtitle = UI.Font(p, 12, "OVERLAY", "")
     p.subtitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -36)
     p.subtitle:SetTextColor(0.8, 0.75, 0.65)
     p.subtitle:SetText(tr("태양이 꺼진 세계. 등불지기가 되어 다섯 개의 땅을 지나 별 없는 봉우리에서 첫 불꽃을 되살리세요.",
         "The sun has gone out. Carry the lantern across five lands and rekindle the First Flame on the Starless Peak."))
+    -- Saved heroes, two columns.
     p.slots = {}
-    for i = 1, 4 do
+    for i = 1, MAX_HEROES do
         local row = CreateFrame("Frame", nil, p)
-        row:SetSize(592, 34)
-        row:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -62 - (i - 1) * 38)
+        row:SetSize(368, 30)
+        row:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 2) * 376, -58 - floor((i - 1) / 2) * 33)
         UI.Inset(row)
-        row.text = UI.Font(row, 13)
-        row.text:SetPoint("LEFT", row, "LEFT", 10, 0)
-        row.play = UI.Button(row, 100, 26, tr("계속하기", "Continue"), function()
+        row.text = UI.Font(row, 11)
+        row.text:SetPoint("LEFT", row, "LEFT", 8, 0)
+        row.text:SetWidth(232)
+        row.text:SetJustifyH("LEFT")
+        row.play = UI.Button(row, 60, 22, tr("계속", "Play"), function()
             UI:StartChar(row.index)
             UI:HidePanel("start")
         end)
-        row.play:SetPoint("RIGHT", row, "RIGHT", -104, 0)
-        row.del = UI.Button(row, 92, 26, tr("삭제", "Delete"), function(self)
+        row.play:SetPoint("RIGHT", row, "RIGHT", -62, 0)
+        row.del = UI.Button(row, 54, 22, tr("삭제", "Delete"), function(self)
             if self.armed and GetTime and GetTime() - self.armed < 3 then
                 table.remove(AshenAbyssDB.chars, row.index)
                 if AshenAbyssDB.current == row.index then
@@ -1526,44 +1532,95 @@ local function buildStart()
                 p:Refresh()
             else
                 self.armed = GetTime and GetTime() or 0
-                self.label:SetText("|cffff4040" .. tr("한 번 더 클릭", "Click again") .. "|r")
+                self.label:SetText("|cffff4040" .. tr("확인", "Sure?") .. "|r")
             end
         end)
-        row.del:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        row.del:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         p.slots[i] = row
     end
     p.newTitle = UI.Font(p, 13)
-    p.newTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -222)
+    p.newTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -198)
     p.newTitle:SetText(tr("새 영웅 만들기", "Create a new hero"))
     p.newTitle:SetTextColor(1, 0.82, 0.4)
+
+    -- What the class under the pointer is about.
+    local info = CreateFrame("Frame", nil, p)
+    info:SetSize(744, 112)
+    info:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 12)
+    UI.Inset(info)
+    info.socket = info:CreateTexture(nil, "BORDER")
+    info.socket:SetTexture(UI.File("hud_socket"))
+    info.socket:SetSize(56, 56)
+    info.socket:SetPoint("TOPLEFT", info, "TOPLEFT", 10, -10)
+    info.icon = UI.Icon(info, 40, "ARTWORK")
+    info.icon:SetPoint("CENTER", info.socket, "CENTER", 0, 0)
+    info.title = UI.Font(info, 16)
+    info.title:SetPoint("TOPLEFT", info, "TOPLEFT", 78, -12)
+    info.title:SetTextColor(0.95, 0.8, 0.45)
+    info.desc = UI.Font(info, 12, "OVERLAY", "")
+    info.desc:SetPoint("TOPLEFT", info, "TOPLEFT", 78, -36)
+    info.desc:SetWidth(650)
+    info.desc:SetJustifyH("LEFT")
+    info.desc:SetTextColor(0.88, 0.88, 0.88)
+    info.trees = UI.Font(info, 12, "OVERLAY", "")
+    info.trees:SetPoint("BOTTOMLEFT", info, "BOTTOMLEFT", 78, 30)
+    info.trees:SetTextColor(0.6, 0.85, 1)
+    info.stats = UI.Font(info, 11, "OVERLAY", "")
+    info.stats:SetPoint("BOTTOMLEFT", info, "BOTTOMLEFT", 78, 11)
+    info.stats:SetTextColor(0.7, 0.7, 0.7)
+    p.info = info
+    function p:ShowClass(id)
+        local cls = CLASSES[id]
+        self.pickedClass = id
+        UI.SetIcon(info.icon, "class_" .. id)
+        info.title:SetText(T(cls.name))
+        info.desc:SetText(T(cls.desc))
+        info.trees:SetText(tr("기술 갈래: ", "Skill trees: ") .. T(cls.trees[1].name) .. "  ·  " .. T(cls.trees[2].name)
+            .. "  ·  " .. T(cls.trees[3].name))
+        local parts = {}
+        for _, k in ipairs(ns.STAT_KEYS) do parts[#parts + 1] = T(ns.STAT_NAMES[k]) .. " " .. cls.base[k] end
+        info.stats:SetText(table.concat(parts, "   "))
+        for i, cid in ipairs(ns.CLASS_ORDER) do
+            local on = (cid == id)
+            for _, e in ipairs(self.cards[i].edges) do e:SetVertexColor(on and 0.95 or 0.1, on and 0.75 or 0.1, on and 0.3 or 0.1, 1) end
+        end
+    end
+
+    -- The seven heroes stand in a row.
     p.cards = {}
     for i, id in ipairs(ns.CLASS_ORDER) do
         local cls = CLASSES[id]
         local card = CreateFrame("Frame", nil, p)
-        card:SetSize(192, 160)
-        card:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 200, -246)
+        card:SetSize(102, 204)
+        card:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 107, -220)
         UI.Inset(card)
-        card.socket = card:CreateTexture(nil, "BORDER")
-        card.socket:SetTexture(UI.File("hud_socket"))
-        card.socket:SetSize(48, 48)
-        card.socket:SetPoint("TOPLEFT", card, "TOPLEFT", 6, -6)
-        card.icon = UI.Icon(card, 34, "ARTWORK")
-        card.icon:SetPoint("CENTER", card.socket, "CENTER", 0, 0)
-        UI.SetIcon(card.icon, "class_" .. id)
-        card.title = UI.Font(card, 14)
-        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 56, -18)
+        card:EnableMouse(true)
+        card.edges = UI.Border(card, 0.1, 0.1, 0.1, 1, 2)
+        -- Firelight behind the figure, so dark leathers read against the stone.
+        card.glow = card:CreateTexture(nil, "BORDER")
+        card.glow:SetTexture(UI.File("light"))
+        card.glow:SetBlendMode("ADD")
+        card.glow:SetVertexColor(1, 0.75, 0.45, 0.5)
+        card.glow:SetSize(150, 170)
+        card.glow:SetPoint("BOTTOM", card, "BOTTOM", 0, 44)
+        card.figure = card:CreateTexture(nil, "ARTWORK")
+        local file, l, r, t, b, sw, sh = UI.SpriteFrame(cls.sprite, 6, 0)
+        if file then
+            card.figure:SetTexture(file)
+            card.figure:SetTexCoord(l, r, t, b)
+            local k = 118 / sh
+            card.figure:SetSize(sw * k, sh * k)
+        end
+        card.figure:SetPoint("BOTTOM", card, "BOTTOM", 0, 62)
+        card.title = UI.Font(card, 13)
+        card.title:SetPoint("BOTTOM", card, "BOTTOM", 0, 38)
         card.title:SetText(T(cls.name))
-        card.desc = UI.Font(card, 11, "OVERLAY", "")
-        card.desc:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -56)
-        card.desc:SetWidth(176)
-        card.desc:SetJustifyH("LEFT")
-        card.desc:SetTextColor(0.85, 0.85, 0.85)
-        card.desc:SetText(T(cls.desc))
-        card.btn = UI.Button(card, 176, 26, tr("이 직업으로 시작", "Play this class"), function()
+        card:SetScript("OnEnter", function() p:ShowClass(id) end)
+        card.btn = UI.Button(card, 90, 24, tr("시작", "Begin"), function()
             local db = AshenAbyssDB
-            if #db.chars >= 4 then
-                p.newTitle:SetText("|cffff4040" .. tr("영웅은 4명까지 만들 수 있습니다. 먼저 하나를 삭제하세요.",
-                    "You can keep up to 4 heroes. Delete one first.") .. "|r")
+            if #db.chars >= MAX_HEROES then
+                p.newTitle:SetText("|cffff4040" .. tr("영웅은 8명까지 만들 수 있습니다. 먼저 하나를 삭제하세요.",
+                    "You can keep up to 8 heroes. Delete one first.") .. "|r")
                 return
             end
             local name = (UnitName and UnitName("player")) or T(cls.name)
@@ -1572,18 +1629,20 @@ local function buildStart()
             UI:HidePanel("start")
         end)
         card.btn:SetPoint("BOTTOM", card, "BOTTOM", 0, 8)
+        card.btn:HookScript("OnEnter", function() p:ShowClass(id) end)
         p.cards[i] = card
     end
 
     function p:Refresh()
         local db = AshenAbyssDB
-        for i = 1, 4 do
+        self:ShowClass(self.pickedClass or ns.CLASS_ORDER[1])
+        for i = 1, MAX_HEROES do
             local row, c = self.slots[i], db.chars[i]
             row.index = i
             if c then
-                row.text:SetText(c.name .. "  -  " .. T(CLASSES[c.class].name) .. "  " .. tr("레벨 ", "Lv ") .. c.level
+                row.text:SetText(T(CLASSES[c.class].name) .. "  " .. tr("레벨 ", "Lv ") .. c.level
                     .. (((c.rank or 0) > 0) and ("  " .. tr("초월 ", "Asc ") .. c.rank) or "")
-                    .. "  ·  " .. T(ns.Difficulty(c.diff or 1).name) .. "  ·  " .. T((ns.ACTS[c.act or 1] or ns.ACTS[1]).name))
+                    .. "  ·  " .. T(ns.Difficulty(c.diff or 1).name) .. "  ·  " .. c.name)
                 row.text:SetTextColor(1, 1, 1)
                 row.play:Show(); row.del:Show()
                 row.del.label:SetText(tr("삭제", "Delete"))

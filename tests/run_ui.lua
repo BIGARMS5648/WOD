@@ -36,7 +36,11 @@ assert(UI.panels.start:IsShown(), "start panel should be showing")
 shot("01_start")
 
 -- 2. Create a hero of each class through the real buttons, and keep the last one.
-for i = 1, 3 do
+local NCLASS = #ns.CLASS_ORDER
+assert(NCLASS == 7, "seven classes")
+for i = 1, NCLASS do
+    UI.panels.start.cards[i]:GetScript("OnEnter")(UI.panels.start.cards[i])
+    assert(UI.panels.start.pickedClass == ns.CLASS_ORDER[i], "pointing at a hero should describe the class")
     UI.panels.start.cards[i].btn:Click()
     frames(5)
     assert(G.char and G.char.class == ns.CLASS_ORDER[i], "hero creation failed")
@@ -47,9 +51,25 @@ for i = 1, 3 do
     for _ = 1, #st.pages do st.next:Click() end
     assert(not st:IsShown(), "the prologue should close after its last page")
     assert(G.char.seen.intro and G.char.seen.act1, "the prologue should be remembered")
-    if i < 3 then UI:ShowPanel("start"); frames(2) end
+    -- Every tree of every class opens with ten skills, all with an icon.
+    UI:ShowPanel("skills"); frames(2)
+    for t = 1, 3 do
+        UI.panels.skills.tabs[t]:Click(); frames(1)
+        local n = 0
+        for _, node in ipairs(UI.panels.skills.nodes) do
+            if node.id then
+                n = n + 1
+                assert(ns.ART.icons[node.id], "no icon for " .. node.id)
+                node:GetScript("OnEnter")(node)
+            end
+        end
+        assert(n == 10, "a tree should hold ten skills")
+    end
+    if i == 2 or i == 4 then shot("03d_tree_" .. ns.CLASS_ORDER[i]) end
+    UI:CloseAllPanels()
+    if i < NCLASS then UI:ShowPanel("start"); frames(2) end
 end
-assert(#AshenAbyssDB.chars == 3)
+assert(#AshenAbyssDB.chars == NCLASS)
 UI:StartChar(1)
 frames(30)
 shot("02_town")

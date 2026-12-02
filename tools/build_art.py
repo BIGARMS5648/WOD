@@ -87,17 +87,35 @@ CREATURES = [
     ("minotaur", "assets3/minotaur/_archive.png", 128, [12, 13, 14, 15], [20, 21, 22, 23], PPT),
     ("demon", "assets2/demon/_archive.png", 256, [12, 14, 16, 19], [33, 36, 39, 41], 62.0),
 ]
-# key, layers, attack frames
+# key, layers, attack frames (the classic layered hero sheet: only the cultists still use it)
 HEROES = [
-    ("hero_vanguard", dict(body=HERO + "steel_armor.png", head=HERO + "male_head1.png",
-                           main=HERO + "longsword.png", off=HERO + "shield.png"), [12, 13, 14, 15]),
-    ("hero_ember", dict(body=HEROINE + "clothes.png", head=HEROINE + "head_long.png",
-                        main=HEROINE + "staff.png"), [24, 25, 26, 27]),
-    ("hero_stalker", dict(body=HERO + "leather_armor.png", head=HERO + "male_head2.png",
-                          main=HERO + "longbow.png"), [28, 29, 30, 31]),
     ("cultist", dict(body=HERO + "clothes.png", head=HERO + "male_head3.png",
                      main=HERO + "greatstaff.png"), [24, 25, 26, 27]),
 ]
+# The seven heroes are dressed from Flare's avatar layers: key, body, what is worn in each slot,
+# attack frames (12-15 swing, 24-27 cast, 28-31 shoot), tint.
+SWING, CAST, SHOOT = [12, 13, 14, 15], [24, 25, 26, 27], [28, 29, 30, 31]
+AVATARS = [
+    ("hero_vanguard", "male", dict(head="head_short", chest="chain_cuirass", legs="chain_greaves", feet="chain_boots",
+                                   hands="chain_gloves", main="longsword", off="shield"), SWING, None),
+    ("hero_oath", "male", dict(head="plate_helm", chest="plate_cuirass", legs="plate_greaves", feet="plate_boots",
+                               hands="plate_gauntlets", main="mace", off="kite_shield"), SWING, None),
+    ("hero_ember", "female", dict(head="head_long", chest="mage_vest_alt2", legs="mage_skirt_alt2", feet="mage_boots_alt2",
+                                  hands="mage_sleeves_alt2", main="staff"), CAST, None),
+    ("hero_grave", "male", dict(head="mage_hood_alt1", chest="mage_vest_alt1", legs="mage_skirt_alt1", feet="mage_boots_alt1",
+                                hands="mage_sleeves_alt1", main="rod"), CAST, (0.8, 0.82, 0.95)),
+    ("hero_stalker", "male", dict(head="head_short", chest="leather_chest", legs="leather_pants", feet="leather_boots",
+                                  hands="leather_gloves", main="longbow"), SHOOT, None),
+    ("hero_wild", "female", dict(head="head_long", chest="cloth_shirt", legs="leather_pants", feet="cloth_sandals",
+                                 hands="default_hands", main="staff"), CAST, None),
+    ("hero_night", "male", dict(head="leather_hood", chest="leather_chest", legs="leather_pants", feet="leather_boots",
+                                hands="leather_gloves", main="dagger"), SWING, (0.72, 0.72, 0.9)),
+]
+AVATAR_CELL = 320
+HERO_PPT = 80.0     # Flare's avatars are rendered larger than the classic sheets
+# Where each of Flare's animations sits on the classic 32-frame row.
+AVATAR_LAYOUT = [("stance", 4, 0), ("run", 8, 4), ("swing", 4, 12), ("block", 2, 16), ("die", 6, 18), ("cast", 4, 24),
+                 ("shoot", 4, 28)]
 # Draw order of the layered hero per facing (rows: W, NW, N, NE, E, SE, S, SW).
 LAYER_ORDER = {
     0: ("off", "body", "head", "main"),
@@ -123,6 +141,102 @@ def compose_hero(layers):
                 row = Image.alpha_composite(row, imgs[name].crop((0, d * fh, w, (d + 1) * fh)))
         out.paste(row, (0, d * fh))
     return out
+
+
+def avatar_layer_order():
+    """Draw order of the equipment slots for each facing, from Flare's engine settings."""
+    names = ["SW", "W", "NW", "N", "NE", "E", "SE", "S"]
+    order = {}
+    with open(os.path.join(FLARE, "engine", "hero_layers.txt"), encoding="utf-8") as f:
+        for ln in f:
+            if ln.startswith("layer="):
+                parts = ln.strip()[6:].split(",")
+                order[names.index(parts[0])] = parts[1:]
+    return order
+
+
+def compose_avatar(gender, parts, tint):
+    """Lays Flare's packed equipment layers out as a classic sheet: 32 frames by 8 facings."""
+    order = avatar_layer_order()
+    layers = {slot: flare_anim("animations/avatar/%s/%s.txt" % (gender, name)) for slot, name in parts.items()}
+    c = AVATAR_CELL
+    ax, ay = c // 2, round(c * ANCHOR_Y)
+    sheet = Image.new("RGBA", (32 * c, 8 * c), (0, 0, 0, 0))
+    for d in range(8):
+        for anim, n, base in AVATAR_LAYOUT:
+            for f in range(n):
+                cell = Image.new("RGBA", (c, c), (0, 0, 0, 0))
+                for slot in order[d]:
+                    if slot in layers:
+                        img, frames = layers[slot]
+                        fr = frames.get((anim, f, d))
+                        if fr:
+                            x, y, w, h, ox, oy = fr
+                            piece = Image.new("RGBA", (c, c), (0, 0, 0, 0))
+                            piece.paste(img.crop((x, y, x + w, y + h)), (ax - ox, ay - oy))
+                            cell = Image.alpha_composite(cell, piece)
+                sheet.paste(cell, ((base + f) * c, d * c))
+    if tint:
+        arr = np.asarray(sheet).astype(np.float32)
+        for i in range(3):
+            arr[..., i] *= tint[i]
+        sheet = Image.fromarray(arr.astype(np.uint8), "RGBA")
+    return sheet
+
+
+def pack_avatar(key, sheet, fw, attack, die, ppt):
+    """Packs a hero tightly: every frame is cropped to what it shows and remembers where its feet are.
+    A swung sword or a body on the ground reaches far past a standing figure, so equal cells would
+    waste most of the texture."""
+    order = STANCE + RUN + attack + die
+    ax, ay = fw // 2, round(fw * ANCHOR_Y)
+    pieces = []
+    for d in range(8):
+        for f in order:
+            cell = sheet.crop((f * fw, d * fw, (f + 1) * fw, (d + 1) * fw))
+            ys, xs = np.where(np.array(cell)[:, :, 3] > 6)
+            if len(xs) == 0:
+                x0, y0, x1, y1 = ax, ay, ax + 1, ay + 1
+            else:
+                x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+            pieces.append((cell.crop((x0, y0, x1, y1)), ax - x0, ay - y0))
+    size = 1024
+
+    def shelf(sc):
+        x, y, rowh, out = 1, 1, 0, {}
+        for i in sorted(range(len(pieces)), key=lambda i: -pieces[i][0].height):
+            im = pieces[i][0]
+            w, h = max(1, round(im.width * sc)), max(1, round(im.height * sc))
+            if x + w + 2 > size:
+                x, y, rowh = 1, y + rowh + 2, 0
+            if y + h + 2 > size:
+                return None
+            out[i] = (x, y, w, h)
+            x += w + 2
+            rowh = max(rowh, h)
+        return out
+
+    lo, hi = 0.2, 1.0
+    for _ in range(20):
+        mid = (lo + hi) / 2
+        if shelf(mid):
+            lo = mid
+        else:
+            hi = mid
+    sc = lo
+    placed = shelf(sc)
+    atlas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    frames = []
+    for i, (im, ox, oy) in enumerate(pieces):
+        x, y, w, h = placed[i]
+        atlas.paste(resize(im, (w, h)), (x, y))
+        frames.append("{%d,%d,%d,%d,%.1f,%.1f}" % (x, y, w, h, ox * sc, oy * sc))
+    save_tga(bleed(atlas, 3), "spr_" + key)
+    stand = max(pieces[d * 14][2] for d in range(8))        # head height of the standing figure
+    th = stand / ppt / 0.9
+    print("sprite %-14s packed, scale %.2f, stands %d px" % (key, sc, stand))
+    return ('    %s = { file = "spr_%s", W = %d, H = %d, packed = true, k = %.5f, tw = %.3f, th = %.3f, ax = 0.5, ay = 0.9,\n'
+            '        frames = { %s } },' % (key, key, size, size, 1 / (ppt * sc), th, th, ", ".join(frames)))
 
 
 def pack_creature(key, sheet, fw, attack, die, ppt):
@@ -368,12 +482,15 @@ def main():
            "local ADDON, ns = ...",
            'local PATH = "Interface\\\\AddOns\\\\" .. ns.ADDON .. "\\\\Art\\\\"',
            "ns.ART = { path = PATH }",
-           "", "-- Animated sprites: 8 facings x 14 frames (stance 2, run 4, attack 4, die 4).",
+           "", "-- Animated sprites: 8 facings x 14 frames (stance 2, run 4, attack 4, die 4). Packed sprites list",
+           "-- every frame as { x, y, w, h, feet x, feet y } in texture pixels; k is tiles per pixel.",
            "ns.ART.sprites = {"]
     for key, path, fw, attack, die, ppt in CREATURES:
         out.append(pack_creature(key, load(path), fw, attack, die, ppt))
     for key, layers, attack in HEROES:
         out.append(pack_creature(key, compose_hero(layers), 128, attack, [20, 21, 22, 23], PPT))
+    for key, gender, parts, attack, tint in AVATARS:
+        out.append(pack_avatar(key, compose_avatar(gender, parts, tint), AVATAR_CELL, attack, [20, 21, 22, 23], HERO_PPT))
     out += ["}", "", "-- Flipbook effects.", "ns.ART.fx = {"]
     for key, path, count, cell in FLIPBOOKS:
         out.append(pack_flipbook(key, path, count, cell))

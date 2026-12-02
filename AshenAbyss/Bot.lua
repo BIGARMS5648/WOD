@@ -190,7 +190,7 @@ function Bot:SetPlan()
     local bestPlan, bestPw = nil, cur * 1.03
     for _, id in ipairs(ns.SET_ORDER) do
         local set = ns.SETS[id]
-        if not set.class or set.class == char.class then
+        if not set.class or set.class == ns.Gear(char.class) then
             local have, n = {}, 0
             local function offer(item, vaultIndex, worn)
                 if item.set ~= id or not Items.Usable(item, char.class) then return end
@@ -254,9 +254,10 @@ end
 
 -- Base type to gamble on: the worn slot with the weakest item.
 local GAMBLE_BASES = {
-    vanguard = { weapon = { "sword", "axe2h" }, offhand = { "shield" } },
+    vanguard = { weapon = { "sword", "axe2h", "mace" }, offhand = { "shield" } },
     ember = { weapon = { "staff", "wand" }, offhand = { "tome" } },
     stalker = { weapon = { "bow" }, offhand = { "quiver" } },
+    night = { weapon = { "dagger" }, offhand = { "offblade" } },
 }
 function Bot:GambleBase()
     local char = G.char
@@ -269,7 +270,7 @@ function Bot:GambleBase()
             if not ws or score < ws then worst, ws = slot, score end
         end
     end
-    local own = GAMBLE_BASES[char.class][worst]
+    local own = GAMBLE_BASES[ns.Gear(char.class)][worst]
     if own then
         if worst == "weapon" and char.equip.weapon then return char.equip.weapon.base end
         return own[rng:int(1, #own)]
@@ -599,7 +600,7 @@ end
 function Bot:Threats()
     local p, map, t = G.player, G.zone.map, G.time
     local list, out = G.zone.monsters, {}
-    local ranged = G.char.class ~= "vanguard"
+    local ranged = not CLASSES[G.char.class].melee
     local cur = self.target
     for i = 1, #list do
         local m = list[i]
@@ -700,6 +701,35 @@ local function hasSentry(id)
 end
 
 -- Skill use follows each skill's role (its `ai` field in Data.lua), so it works for any build.
+-- Keeps up what should always be up: the oath the build favours most, a shape worn, and the
+-- companions that stay until dismissed. Returns true when it used a skill.
+function Bot:Upkeep()
+    local char, p = G.char, G.player
+    if p.act then return false end
+    local cls = CLASSES[char.class]
+    local plan = cls.skillPlan
+    local oath, ow
+    for _, id in ipairs(cls.skills) do
+        local s = SKILLS[id]
+        local r = char.skills[id] or 0
+        if r > 0 then
+            if s.ai == "aura" then
+                local w = (plan[id] or 0.01) * 100 + r
+                if not ow or w > ow then oath, ow = id, w end
+            elseif s.ai == "form" then
+                if not p.buffs[id] and G:SkillReady(id) then return self:Use(id, nil, p.x, p.y) or true end
+            elseif s.ai == "summon" then
+                if G:MinionCount(s) < G:MinionCap(s, G:SkillRank(id)) and G:SkillReady(id)
+                    and (not s.dur or self.target) then
+                    return self:Use(id, nil, p.x, p.y) or true
+                end
+            end
+        end
+    end
+    if oath and char.aura ~= oath and G:SkillReady(oath) then return self:Use(oath, nil, p.x, p.y) or true end
+    return false
+end
+
 function Bot:Fight(threats)
     local p, char, map = G.player, G.char, G.zone.map
     local cls = char.class
@@ -708,7 +738,7 @@ function Bot:Fight(threats)
     local near = threats[1]
     if not tgt or (near ~= tgt and near.botD < dist(p, tgt) - 2) then tgt = near end
     -- Ranged classes shoot whatever is about to blow up or is in plain sight first.
-    if cls ~= "vanguard" then
+    if not CLASSES[cls].melee then
         for i = 1, #threats do
             local m = threats[i]
             if m.def.ai == "exploder" and m.botD < 6 then tgt = m; break end
@@ -728,7 +758,7 @@ function Bot:Fight(threats)
     self.status = ns.tr("전투: ", "Fighting: ") .. T(tgt.name)
     if p.act then return end
 
-    local melee = cls == "vanguard"
+    local melee = CLASSES[cls].melee
     local d = dist(p, tgt)
     local n = #threats
     local strong = tgt.rarity >= 1
@@ -742,6 +772,16 @@ function Bot:Fight(threats)
     -- Staying alive.
     if lifeFrac < 0.35 then
         id = self:Pick("panic", true)
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    if lifeFrac < 0.55 then
+        id = self:Pick("heal")
+        if id then return self:Use(id, nil, p.x, p.y) end
+    end
+    -- Oaths, shapes and companions are kept up.
+    if self:Upkeep() then return end
+    if elite or n >= 5 then
+        id = self:Pick("horde")
         if id then return self:Use(id, nil, p.x, p.y) end
     end
     if lifeFrac < 0.6 and close >= 2 then
@@ -778,7 +818,7 @@ function Bot:Fight(threats)
         if id and not hasSentry(id) then return self:Use(id, tgt, tgt.x, tgt.y) end
     end
     -- Everything around the hero.
-    if close >= (melee and 3 or 2) or (melee and elite and d < 2.6) then
+    if close >= 2 or (melee and elite and d < 2.6) then
         id = self:Pick("aoeSelf")
         if id then return self:Use(id, nil, p.x, p.y) end
     end
@@ -789,6 +829,15 @@ function Bot:Fight(threats)
         end
         if strong and d < 2.6 then
             id = self:Pick("stun")
+            if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+        end
+        if d < 2.6 and tgt.life > tgt.maxLife * 0.8 then
+            id = self:Pick("opener")
+            if id then return self:Use(id, tgt, tgt.x, tgt.y) end
+        end
+        -- Something that cannot be walked up to gets whatever can be thrown at it.
+        if sight and d > 3.2 and (tgt.botFar or not map:walkLine(p.x, p.y, tgt.x, tgt.y, 0.3)) then
+            id = self:Pick("poke")
             if id then return self:Use(id, tgt, tgt.x, tgt.y) end
         end
     else
@@ -954,6 +1003,10 @@ function Bot:Field()
         return self:Fight(threats)
     end
     self.target = nil
+    if o.fight and self:Upkeep() then
+        self.status = ns.tr("전투 준비", "Making ready")
+        return
+    end
 
     if o.loot then
         local d = self:BestDrop()

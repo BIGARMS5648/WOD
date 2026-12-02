@@ -19,7 +19,7 @@ end
 
 function Items.Usable(item, classId)
     local b = ns.BASES[item.base]
-    return (not b.class) or b.class == classId
+    return (not b.class) or b.class == ns.Gear(classId)
 end
 
 function Items.SlotOf(item)
@@ -228,15 +228,17 @@ end
 local BASE_WEIGHT = {
     sword = 1, axe2h = 1, bow = 1.6, staff = 1, wand = 1, shield = 1, tome = 1, quiver = 1,
     helm = 1.4, chest = 1.4, gloves = 1.4, boots = 1.4, belt = 1.4, amulet = 0.7, ring = 1.3,
+    dagger = 1.6, offblade = 1, mace = 0.8,
 }
 
 function Items.RandomBase(rng, classId)
     local smart = classId and rng:chance(0.6)
+    classId = classId and ns.Gear(classId)
     local total, list = 0, {}
     for _, id in ipairs(ns.BASE_LIST) do
         local b = ns.BASES[id]
         if not smart or not b.class or b.class == classId then
-            local w = BASE_WEIGHT[id]
+            local w = BASE_WEIGHT[id] or 1
             if smart and b.class == classId then w = w * 1.5 end
             total = total + w
             list[#list + 1] = { id, w }
@@ -314,7 +316,8 @@ function Items.Generate(rng, ilvl, opts)
     if rarity == 5 then
         -- Candidates: { kind, def, piece index }. Gear for the player's class is three times as likely.
         local cands = {}
-        local function weight(class) return (opts.class and class and class ~= opts.class) and 1 or 3 end
+        local gear = opts.class and ns.Gear(opts.class)
+        local function weight(class) return (gear and class and class ~= gear) and 1 or 3 end
         if not opts.set then
             for _, l in ipairs(ns.LEGENDARIES) do
                 if l.minLvl <= ilvl and (not opts.base or opts.base == l.base) then
@@ -445,8 +448,13 @@ function Items.Tooltip(item, classId, equip)
         end
     end
     if b.class then
-        local ok = (not classId) or b.class == classId
-        add(T(ns.CLASSES[b.class].name) .. ns.tr(" 전용", " only"), ok and 0.6 or 1, ok and 0.9 or 0.25, ok and 0.6 or 0.25)
+        local ok = (not classId) or b.class == ns.Gear(classId)
+        -- Named by the classes that can use it.
+        local who = {}
+        for _, cid in ipairs(ns.CLASS_ORDER) do
+            if ns.Gear(cid) == b.class then who[#who + 1] = T(ns.CLASSES[cid].name) end
+        end
+        add(table.concat(who, ", ") .. ns.tr(" 전용", " only"), ok and 0.6 or 1, ok and 0.9 or 0.25, ok and 0.6 or 0.25)
     end
     add(ns.tr("판매가: ", "Sells for: ") .. ns.comma(Items.SellPrice(item)) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.3)
     return lines
