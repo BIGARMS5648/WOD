@@ -568,6 +568,16 @@ local function buildInv()
         c:SetScript("OnLeave", UI.HideTip)
         p.equip[slot] = c
     end
+    -- Weapon sets I and II, tabs over the weapon and off-hand (X swaps).
+    p.sets = {}
+    for i = 1, 2 do
+        local b = UI.Button(p, 46, 20, (i == 1) and "I" or "II", function()
+            if G.char.weaponSet ~= i then G:SwapWeapons(); p:Refresh() end
+        end, tr("무기 세트 ", "Weapon set ") .. ((i == 1) and "I" or "II") .. tr(": 무기와 보조 장비 한 벌 (X: 바꾸기)", ": a weapon and off-hand (X: swap)"))
+        -- In the empty corner under the left ring, one above the other.
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 22, -197 - (i - 1) * 23)
+        p.sets[i] = b
+    end
     slab(p, 10, 256, 316, 203)
     p.cells = {}
     for i = 1, ns.INV_SIZE do
@@ -638,6 +648,10 @@ local function buildInv()
         local char = G.char
         for _, slot in ipairs(ns.EQUIP_SLOTS) do
             self.equip[slot]:SetItem(char.equip[slot], nil, T(ns.SLOT_NAMES[slot]))
+        end
+        for i = 1, 2 do
+            local on = (char.weaponSet or 1) == i
+            self.sets[i].label:SetText(on and ("|cffffd060" .. ((i == 1) and "I" or "II") .. "|r") or ((i == 1) and "I" or "II"))
         end
         local cur = G:CurrentPower()
         for i = 1, ns.INV_SIZE do

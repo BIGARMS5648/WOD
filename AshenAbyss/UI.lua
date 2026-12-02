@@ -2751,6 +2751,7 @@ function UI:OnKey(key)
         elseif key == "2" then G:UsePotion("mana"); handled = true
         elseif key == "3" then G:UseRejuv(); handled = true
         elseif key == "T" then self:UserActed(); G:CastRecall(); handled = true
+        elseif key == "X" then G:SwapWeapons(); handled = true
         elseif key == "F" then self:ToggleBot(); handled = true
         elseif key == "M" or key == "TAB" then
             self:CycleMap()

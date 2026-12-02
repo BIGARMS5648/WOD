@@ -271,4 +271,10 @@ local back = 0
 for _, it in ipairs(char.inv) do if it == blade or it == mail then back = back + 1 end end
 assert(back == 2, "what the last one wore comes back to the bags")
 assert(lv)
+-- Weapon sets: X puts the weapon and off-hand away and takes up the other pair.
+local w1 = char.equip.weapon
+G.swapT = 0
+assert(G:SwapWeapons() and char.weaponSet == 2 and char.equip.weapon == nil and char.equip2.weapon == w1, "set II is empty")
+G.swapT = 0
+assert(G:SwapWeapons() and char.weaponSet == 1 and char.equip.weapon == w1, "and back to set I")
 print("item rules ok")

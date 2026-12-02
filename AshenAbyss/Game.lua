@@ -147,7 +147,7 @@ function G:NewChar(classId, name)
     local cls = CLASSES[classId]
     local c = {
         name = name or T(cls.name), class = classId, level = 1, xp = 0, statPts = 0, skillPts = 0,
-        stats = {}, skills = {}, slots = {}, equip = {}, inv = {}, gold = 0,
+        stats = {}, skills = {}, slots = {}, equip = {}, equip2 = {}, weaponSet = 1, inv = {}, gold = 0,
         potions = { life = 4, mana = 2, rejuv = 0, full = 0 },
         diff = 1, maxDiff = 1, act = 1, rank = 0, rankXp = 0, ver = 2,
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
@@ -1994,6 +1994,22 @@ function G:Unequip(slot)
     return true
 end
 
+-- Weapon sets (Diablo II's I and II): the weapon and off-hand worn are put away and the other pair
+-- taken up. X swaps; not while acting, and not twice within half a second.
+function G:SwapWeapons()
+    local char, p = self.char, self.player
+    if p.dead or p.act or (self.swapT or 0) > self.time then return false end
+    self.swapT = self.time + 0.5
+    local e, o = char.equip, char.equip2
+    e.weapon, o.weapon = o.weapon, e.weapon
+    e.offhand, o.offhand = o.offhand, e.offhand
+    char.weaponSet = (char.weaponSet == 2) and 1 or 2
+    self:Recalc()
+    self:Sound("pick")
+    self.dirty.inv, self.dirty.hud, self.dirty.stats = true, true, true
+    return true
+end
+
 function G:DropItem(index)
     local char, p = self.char, self.player
     local item = char.inv[index]
@@ -2878,6 +2894,7 @@ function G:Sanitize(c)
     -- Hirelings from before they had levels and gear of their own.
     if c.hire and not c.merc then c.merc = { level = max(1, (c.level or 1) - 2), xp = 0, equip = {} } end
     c.stones = c.stones or {}
+    c.equip2, c.weaponSet = c.equip2 or {}, c.weaponSet or 1
     c.respec = c.respec or 1
     c.seals = c.seals or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
