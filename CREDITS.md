@@ -224,6 +224,10 @@ author chose):
 | `skull_pile` | [Pile of Skulls](https://sketchfab.com/3d-models/pile-of-skulls-9c1aa210a0e746889d885acd01ac5250) | GamerKM | CC-BY 4.0 |
 | `bone_pile` | [Low Poly Bone Pile (Downloadable)](https://sketchfab.com/3d-models/low-poly-bone-pile-downloadable-5ec580b41a934cea86d4297980d1378f) | 3dsauce | CC-BY 4.0 |
 | `glow_mushroom` | [Glowing Mushroom](https://sketchfab.com/3d-models/glowing-mushroom-cfc2172e2c414b708d8eadcd38d27b0c) | rabbiturnal | CC-BY 4.0 |
+| `amanita` | [Amanita muscaria mushroom](https://sketchfab.com/3d-models/amanita-muscaria-mushroom-e5964d20519f41afba07e01cf1aa96a4) | JevinJones | CC-BY 4.0 |
+| `boletus` | [Boletus edulis mushroom](https://sketchfab.com/3d-models/boletus-edulis-mushroom-d4ce6c6ce6e5449485936f9efb46a97c) | JevinJones | CC-BY 4.0 |
+| `menhir_marz` | ["Men Marz" Menhir](https://sketchfab.com/3d-models/men-marz-menhir-2b663b9f273b4d3087a52916c4957005) | Loïc Norgeot | CC-BY 4.0 |
+| `pillar_broken` | [Broken Stone Pillar](https://sketchfab.com/3d-models/broken-stone-pillar-fa6b7acf284041428b8a0fbe9fd5e762) | Aupuma | CC-BY 4.0 |
 | `sarcophagus` | [sarcophagus](https://sketchfab.com/3d-models/sarcophagus-72e6ec7290f24ceaa034f4bb79a0bf90) | persnetto | CC-BY 4.0 |
 | `wall_torch` | [Medieval Wall Torch](https://sketchfab.com/3d-models/medieval-wall-torch-77db436da2844cbfb4dde0bb9b396835) | Kigha | CC-BY 4.0 |
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |

@@ -72,6 +72,8 @@ server.listen(0, async () => {
           x, y = i % m.w, math.floor(i / m.w)
         end
         if target then x, y = target.x + 3, target.y + 3 end
+        local ax, ay = ("${which || ''}"):match("^(%d+),(%d+)$")
+        if ax then x, y = tonumber(ax), tonumber(ay) end
         if "${which || ''}" == "hoard" then
           for _, o in ipairs(m.objects) do if o.hoard then x, y = o.x + 3, o.y + 3 end end
           for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
@@ -112,6 +114,9 @@ server.listen(0, async () => {
       return r;
     }, [zid, which, !!process.env.MONS]).catch((e) => 'eval failed ' + e.message);
     await page.waitForTimeout(Number(process.env.WAIT || 6000));
+    // (A new act's opening words shut.)
+    await page.evaluate(() => { while (window.game.panels.closeTop()) { /* next */ } }).catch(() => {});
+    await page.waitForTimeout(300);
     const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
     await page.screenshot({ path: file });
     console.log(spec, placed, (Date.now() - t0) + 'ms', file);

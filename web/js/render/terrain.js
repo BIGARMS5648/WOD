@@ -268,7 +268,7 @@ export class Terrain {
           blocks.add(b);
           this.lights.push(kind === 'lava'
             ? { x: x + 0.5, y: y + 0.5, h: 0.2, color: 0xff5a1e, power: 1.0, flame: 0 }
-            : { x: x + 0.5, y: y + 0.5, h: -1.2, color: 0x7a3cff, power: 0.6, flame: 0 });
+            : { x: x + 0.5, y: y + 0.5, h: -1.2, color: 0x5a34c8, power: 0.35, flame: 0 });
         }
       }
     }
@@ -287,13 +287,26 @@ export class Terrain {
   // its top knocked about, a block or two fallen at its foot.
   buildRuins() {
     const props = this.map.townProps || [];
-    const at = new Set();
-    for (const tp of props) if (tp[2] === 'ruinwall') at.add(tp[1] * this.w + tp[0]);
-    if (!at.size) return;
+    const at = new Set(), whole = new Set();
+    for (const tp of props) {
+      if (tp[2] === 'ruinwall') at.add(tp[1] * this.w + tp[0]);
+      else if (tp[2] === 'stonewall') whole.add(tp[1] * this.w + tp[0]);
+    }
+    if (!at.size && !whole.size) return;
     const isWall = (x, y) => at.has(y * this.w + x);
-    const texName = { peak: 'rock_face_04', snow: 'rock_face_04', ash: 'rock_face_03' }[this.look.mood] || 'rock_06';
+    const texName = { town_snow: 'rock_face_04', town_ash: 'rock_face_03', town_peak: 'rock_face_04' }[this.look.key]
+      || { peak: 'rock_face_04', snow: 'rock_face_04', ash: 'rock_face_03' }[this.look.mood] || 'rock_06';
     const mat = this.material(texName, { cut: true });
     const list = [];
+    // A town's wall: whole, a tile thick and higher than a man, on a wider footing, with
+    // battlements along its top.
+    for (const i of whole) {
+      const x = i % this.w, y = Math.floor(i / this.w);
+      const H = 2.5 + 0.2 * hash(x, y, 71);
+      list.push([x + 0.5, 0, y + 0.5, 1.12, 0.45, 1.12, 0]);
+      list.push([x + 0.5, 0.45, y + 0.5, 1.0, H - 0.45, 1.0, 0]);
+      if ((x + y) % 2 === 0) list.push([x + 0.5, H, y + 0.5, 0.62, 0.55, 0.62, 0]);
+    }
     for (const i of at) {
       const x = i % this.w, y = Math.floor(i / this.w);
       const ex = isWall(x - 1, y) || isWall(x + 1, y), ey = isWall(x, y - 1) || isWall(x, y + 1);
@@ -549,7 +562,10 @@ function liquidMaterial(kind) {
     float sw = lqNoise(p * 0.45 + vec2(sin(t * 0.1), cos(t * 0.13)) * 2.0) * 0.7 + lqNoise(p * 1.3 - t * 0.05) * 0.3;
     vec2 cell = floor(p * 5.0);
     float star = step(0.975, lqHash(cell)) * (0.55 + 0.45 * sin(t * 2.5 + lqHash(cell + 7.0) * 40.0));
-    totalEmissiveRadiance = vec3(0.28, 0.06, 0.5) * pow(sw, 2.5) * 1.8 + vec3(0.9, 0.85, 1.25) * star * 1.4;
+    // Deep and dark: a faint indigo haze with brighter violet only where the swirls gather.
+    float deep = pow(sw, 3.2);
+    totalEmissiveRadiance = mix(vec3(0.03, 0.02, 0.08), vec3(0.2, 0.06, 0.36), deep) * (0.35 + 1.1 * deep)
+      + vec3(0.85, 0.8, 1.1) * star * 1.2;
   }`];
   }
   m.onBeforeCompile = (shader) => {

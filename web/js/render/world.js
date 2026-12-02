@@ -585,19 +585,37 @@ export class World {
     };
     const rnd = ((uid * 2654435761) >>> 0) / 4294967295;
     if (kind === 'waygate') {
-      // A ring of standing stones round a well of blue light.
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const st = Models.mesh('stone_01', 1.1);
-        if (st) { st.position.set(Math.cos(a) * 1.35, 0, Math.sin(a) * 1.35); st.rotation.y = a * 3; root.add(st); }
+      // A waypoint of the old roads: a low round dais of dressed stone with a groove of blue light
+      // cut in it, and weathered standing stones about it.
+      const stone = this.terrain ? this.terrain.material('rock_face_03') : std(0x5a5650);
+      if (this.terrain) v.mats.push(stone);
+      const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.85, 0.1, 48), stone);
+      dais.position.y = 0.05;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.3, 0.07, 40), stone);
+      top.position.y = 0.135;
+      for (const m of [dais, top]) { m.receiveShadow = true; root.add(m); }
+      const groove = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.04, 64), new THREE.MeshBasicMaterial({
+        color: 0x4f8cff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      groove.rotation.x = -Math.PI / 2; groove.position.y = 0.175;
+      root.add(groove);
+      v.mats.push(groove.material);
+      v.groove = groove;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.45 + rnd;
+        const st = Models.mesh('menhir_marz', 0.42 + 0.12 * (((uid + i) * 7919) % 5) / 5);
+        if (!st) continue;
+        st.position.set(Math.cos(a) * 2.15, -0.05, Math.sin(a) * 2.15);
+        st.rotation.set((i % 2 ? 0.06 : -0.05), a * 2.3, (i % 3 ? 0.05 : -0.04));
+        root.add(st);
       }
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 48), new THREE.MeshBasicMaterial({
-        color: 0x4a8aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.06;
+      // A soft well of light (a hard disc of it burned white on snow).
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0x3f78e0, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.19;
       root.add(glow);
       v.glow = glow;
       v.motes = { color: [0.45, 0.7, 1], rate: 0.6, r: 1.0 };
-      v.light = { color: 0x5a8aff, power: 1.6, radius: 10, h: 1.2 };
+      v.light = { color: 0x5a8aff, power: 1.1, radius: 9, h: 2.2 };
     } else if (kind === 'portal') {
       const glow = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), new THREE.MeshBasicMaterial({
         color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -647,7 +665,7 @@ export class World {
         door.rotation.y = Math.PI / 4;
         door.position.set(-0.04, 0, -0.04);
         root.add(door);
-        v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.45 : 0.5, radius: 5, h: 1.6 };
+        v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.35 : 0.3, radius: 5, h: 2.6 };
       }
       // A soft pool of pale light on the ground before it (no hard-edged disc).
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({
@@ -664,6 +682,7 @@ export class World {
         if (look[1] !== undefined) rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(look[1], look[2], look[3])); });
         rig.play('stance');
         rig.mixer.setTime(Math.random() * 3);
+        rig.root.scale.setScalar(npcScale(look[0], rig.root));
         rig.root.rotation.y = Math.random() * Math.PI * 2;
         root.add(rig.root);
         v.rig = rig;
@@ -757,7 +776,8 @@ export class World {
         v.rig.update(this.lastDt);
         if (vis > 0) this.labels.text('name', x, y, 2.15, v.info.name || '', '#ffe680');
       }
-      if (v.glow) v.glow.material.opacity = 0.4 + 0.15 * Math.sin(this.clock * 3 + x);
+      if (v.glow) v.glow.material.opacity = 0.38 + 0.12 * Math.sin(this.clock * 3 + x);
+      if (v.groove) v.groove.material.opacity = 0.62 + 0.22 * Math.sin(this.clock * 2.2 + x);
       if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
       // Motes of light rising from waygates, portals, shrines and quest chests.
       if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
@@ -900,6 +920,17 @@ const NPC_MODEL = {
   oren: ['npc_oldwizard', 1, 0.85, 0.8], tess: ['npc_hilda', 1, 0.9, 0.85], kara: ['npc_priestess', 1, 0.85, 0.75], hagen: ['npc_templar'],
   ilsa: ['npc_elf', 0.85, 0.9, 1], doran: ['npc_settler', 0.9, 0.9, 1], vail: ['npc_celt', 0.85, 0.9, 1], jorn: ['npc_templar', 0.85, 0.85, 1],
 };
+// A man's height whatever the model was made at (one came out of its conversion seventy metres
+// tall): measured once per model, standing in its idle pose.
+const npcScales = {};
+function npcScale(key, root) {
+  if (npcScales[key] === undefined) {
+    root.updateMatrixWorld(true);
+    const h = new THREE.Box3().setFromObject(root, true).getSize(new THREE.Vector3()).y;
+    npcScales[key] = h > 2.4 || h < 1.2 ? 1.78 / Math.max(0.01, h) : 1;
+  }
+  return npcScales[key];
+}
 // Who the townsfolk are: person -> sheet model and tint (as UI.lua's NPC_LOOK).
 const NPC_LOOK = {
   maren: ['woman1'], tobin: ['man2'], ivar: ['man1'], helga: ['woman2'],
@@ -936,7 +967,7 @@ function doorwayTexture(down) {
       const a = side * (0.92 - 0.25 * v);
       img.data[o] = 4; img.data[o + 1] = 4; img.data[o + 2] = 8; img.data[o + 3] = a * 255;
     } else {
-      const a = side * (0.32 - 0.22 * v) * (0.7 + 0.3 * Math.cos(u * 1.6));
+      const a = side * (0.22 - 0.16 * v) * (0.7 + 0.3 * Math.cos(u * 1.6));
       img.data[o] = 150; img.data[o + 1] = 170; img.data[o + 2] = 210; img.data[o + 3] = a * 255;
     }
   }

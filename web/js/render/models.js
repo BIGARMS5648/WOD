@@ -60,13 +60,14 @@ const TOWN = {
   sign: { m: ['wooden_lantern_01'], fit: 1.0 },
   tentA: { m: ['tent_closed'], fit: 1.6 }, tentB: { m: ['tent_arched'], fit: 1.6 },
   // Landmarks and the dressing of caves and dungeons.
-  column: { m: ['column', 'column_2'], h: 3.6 },
-  column_broken: { m: ['column_broken', 'column_broken_2'], h: 2.2 },
-  menhir: { m: ['column_broken_2', 'column_broken'], h: 2.5 },
+  column: { m: ['pillar_broken'], h: 2.8 },
+  column_broken: { m: ['pillar_broken', 'column_broken_2'], h: 2.2 },
+  menhir: { m: ['menhir_marz'], h: 2.6 },
   grave: { m: ['tombstone'], h: 1.15 },
   statue: { m: ['angel_statue', 'angel_statue_2', 'gothic_statue'], h: 2.3 },
   candles: { m: ['brass_candleholders', 'wooden_candlestick'], h: 1.15, flame: [1.2, 0.22] },
-  mushroom: { m: ['glow_mushroom'], h: 1.3, glow: [0x4aa8ff, 0.55, 1.2] },
+  mushroom: { m: ['amanita', 'boletus'], h: 1.3, glow: [0x6fb0ff, 0.35, 1.2] },
+  mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
   crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.6, 1.0], void: ['stalagmite'] },
   bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
@@ -82,7 +83,7 @@ const TOWN = {
 const PALISADE = ['palisade_a', 'palisade_b', 'palisade_c'];
 
 // Models the game's objects are drawn with (world.js).
-const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone', 'stone_arch', 'door_panel', 'lion_head'];
+const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone', 'stone_arch', 'door_panel', 'lion_head', 'menhir_marz'];
 
 // The widest a model may be, in tiles (models normalised by height can sprawl: a fallen trunk,
 // a spreading shrub, a stack of barrels).
@@ -277,7 +278,7 @@ export const Models = {
     };
     // Named scenery, wherever it stands (on its own tiles, on open ground, on a wall).
     for (const tp of town) {
-      if (tp[2] === '_' || tp[2] === 'guard' || tp[2] === 'ruinwall') continue;
+      if (tp[2] === '_' || tp[2] === 'guard' || tp[2] === 'ruinwall' || tp[2] === 'stonewall') continue;
       this.placeTown(terrain, tp, put, hash(tp[0], tp[1], 21), look);
     }
     for (const s of spots) {
@@ -322,7 +323,7 @@ export const Models = {
   // One piece of the camp: a model over its footprint (fitted to it), a stake of the palisade
   // turned along the wall, fire where it burns.
   placeTown(terrain, tp, put, r, look) {
-    const [x, y, kind, fw = 1, fh = 1, rot = 0] = tp;
+    const [x, y, kind, fw = 1, fh = 1, rot = 0, lift = 0] = tp;
     if (kind === 'palisade') {
       // The wall's direction from the stakes beside this one.
       let tx = 0, tz = 0;
@@ -367,7 +368,8 @@ export const Models = {
       sc = Math.min(1.6, (Math.max(fw, fh) * def.fit) / Math.max(0.3, e.width));
       if (fw === 1 && fh === 1) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
     }
-    put(name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0));
+    // (A tint rides on the name: "model~r,g,b"; its instances are drawn with a darkened copy.)
+    put(def.tint ? name + '~' + def.tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0), lift);
     if (def.flame) {
       const [hgt, size] = def.flame;
       terrain.lights.push({ x: cx, y: cz, h: hgt * (kind === 'fire' ? 1 : sc), color: 0xff8a3a, power: size > 1 ? 1.8 : (size > 0.5 ? 1.1 : 0.7), flame: size });
@@ -411,8 +413,9 @@ function instance(group, byModel, tint) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
     for (const [key, list] of byModel) {
-      const name = key.split('|')[0];
+      const [name, own] = key.split('|')[0].split('~');
       const entry = ready.get(name);
+      const tone = own ? new THREE.Color(...own.split(',').map(Number)) : tint;
       let parts;
       if (entry && entry.parts.length) {
         parts = entry.parts;
@@ -423,7 +426,12 @@ function instance(group, byModel, tint) {
       for (const part of parts) {
         let mat = part.material;
         // (A clone keeps the mark of the shader additions but not the additions themselves.)
-        if (tint) { mat = mat.clone(); mat.color.multiply(tint); mat.userData.patched = false; patchWorldMaterial(mat, { cut: true }); }
+        if (tone) {
+          mat = mat.clone(); mat.color.multiply(tone);
+          // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
+          if (own && mat.emissive) mat.emissive.multiply(tone).multiplyScalar(0.6);
+          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true });
+        }
         const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
         list.forEach(([x, z, s, rot, sink], i) => {
           p.set(x, sink || 0, z);

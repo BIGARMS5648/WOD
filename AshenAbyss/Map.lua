@@ -851,54 +851,28 @@ local function markProps(m, limit)
     end
 end
 
--- The town: open ground between cliffs at the back and the tree line at the front.
+-- The towns. Each act has its own, as the old game's had: a harbour on the Salt Coast, a walled
+-- hollow round a great hearth in the snow, a market among giant mushrooms, a fortress over a moat
+-- of fire, a camp on the summit above the void. All hold the same people and things (the quest
+-- giver, the merchant, the smith, the captain, the waygate, the stash), and the road out leaves
+-- by the east gate (the first area is entered by its far edge).
+local TOWN_INDEX = { town_coast = 1, town_snow = 2, town_moss = 3, town_ash = 4, town_peak = 5 }
+
 local function buildTown(act, rng)
-    -- A camp in the manner of Diablo II's: a palisade of sharpened stakes round a clearing in the
-    -- forest, one gate at the front with the road out, a great fire in the middle, and each of the
-    -- townsfolk at their own place: the quest giver's pavilion, the merchant's stall and wagon, the
-    -- smith's forge, the captain and the guards by the gate, a caravan, tents, a well, torches.
     local w, h = 50, 46
     local m = Map.New(w, h)
     m.isTown = true
     m.belt = {}
-    -- Inside the palisade: a rectangle with its corners cut.
-    local X0, Y0, X1, Y1, CUT = 6, 6, 42, 38, 5
-    local function inside(x, y)
-        if x < X0 or y < Y0 or x > X1 or y > Y1 then return false end
-        local dx = math.min(x - X0, X1 - x)
-        local dy = math.min(y - Y0, Y1 - y)
-        return dx + dy >= CUT
-    end
-    local GATE_Y0, GATE_Y1 = 27, 31          -- the gate: a gap in the east wall (x = X1)
-    for y = 1, h - 2 do
-        for x = 1, w - 2 do
-            local i = y * w + x + 1
-            if inside(x, y) then
-                m.tiles[i] = FLOOR
-            else
-                -- The forest round the camp: deep trees, thinning towards the palisade.
-                local d = 99
-                for r = 1, 8 do
-                    if inside(x - r, y) or inside(x + r, y) or inside(x, y - r) or inside(x, y + r) then d = r; break end
-                end
-                m.tiles[i] = PROP
-                m.belt[i] = (d <= 2) and 10 or d       -- (10: open ground just outside the stakes)
-            end
-        end
-    end
-    -- The road from the gate east through the forest to the edge of the map.
-    for x = X1 - 1, w - 2 do
-        for y = GATE_Y0, GATE_Y1 do
-            local i = y * w + x + 1
-            m.tiles[i] = FLOOR
-            m.belt[i] = nil
-        end
-    end
-    -- Ground just outside the stakes stays open (no tree pressed against the wall).
-    for i, d in pairs(m.belt) do
-        if d == 10 then m.tiles[i] = FLOOR; m.belt[i] = nil end
-    end
     m.townProps = {}
+    m.road = {}
+    local GATE_Y0, GATE_Y1 = 27, 31
+    local which = TOWN_INDEX[act.town and act.town.tiles] or 1
+    local function I(x, y) return y * w + x + 1 end
+    local function inRect(x, y, X0, Y0, X1, Y1, cut)
+        if x < X0 or y < Y0 or x > X1 or y > Y1 then return false end
+        return min(x - X0, X1 - x) + min(y - Y0, Y1 - y) >= cut
+    end
+    local function ellipse(x, y, cx, cy, rx, ry) return ((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2 <= 1 end
     local function place(kind, x, y, fw, fh, rot)
         fw, fh = fw or 1, fh or 1
         for yy = y, y + fh - 1 do
@@ -914,51 +888,12 @@ local function buildTown(act, rng)
             end
         end
     end
-    -- The palisade: every tile on the edge of the inside, but for the gate.
-    for y = 0, h - 1 do
-        for x = 0, w - 1 do
-            if inside(x, y) then
-                local edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
-                local gate = x >= X1 - 1 and y >= GATE_Y0 and y <= GATE_Y1
-                if edge and not gate then place("palisade", x, y) end
-            end
-        end
+    -- A thing standing in the water (a boat) or over the drop, its tiles left as they are; lift:
+    -- how high it stands (the water lies below the ground).
+    local function float(kind, x, y, fw, fh, rot, lift)
+        m.townProps[#m.townProps + 1] = { x, y, kind, fw or 1, fh or 1, rot or 0, lift or 0 }
     end
-    -- Gate posts: braziers either side, and banners.
-    place("brazier", X1 - 1, GATE_Y0 - 1); place("brazier", X1 - 1, GATE_Y1 + 1)
-    place("banner", X1 - 2, GATE_Y0 - 2, 1, 1, 90); place("banner", X1 - 2, GATE_Y1 + 2, 1, 1, 90)
-    -- The fire in the middle, with logs to sit on.
-    place("fire", 21, 19, 2, 2)
-    place("logs", 18, 21, 1, 1, 30); place("logs", 24, 17, 1, 1, 120); place("logs", 20, 24, 1, 1, 80)
-    -- The quest giver's pavilion (left), torches before it.
-    place("pavilion", 8, 12, 5, 5, 45)
-    place("torch", 14, 12); place("torch", 13, 18)
-    place("banner", 10, 18, 1, 1, 45)
-    -- The merchant: a stall and a covered wagon at the back, stores beside them.
-    place("stall", 26, 7, 5, 3, 0)
-    place("wagon_covered", 33, 8, 3, 5, 90)
-    place("crate", 31, 7); place("crate", 32, 8); place("barrel", 25, 10); place("hay", 37, 9)
-    place("torch", 29, 12)
-    -- The smith's forge (right): anvil, the forge's brazier, a trough, hay.
-    place("anvil", 37, 18, 1, 1, 30)
-    place("forge", 39, 17, 1, 1)
-    place("trough", 38, 20, 2, 1, 0)
-    place("hay", 40, 21); place("barrel", 36, 15); place("crate", 40, 15)
-    -- The captain's post by the gate, guards at the gate.
-    place("banner", 34, 34, 1, 1, 0)
-    place("guard", X1 - 3, GATE_Y0 - 1); place("guard", X1 - 3, GATE_Y1 + 1)
-    place("tent", 30, 34, 3, 3, 20)
-    -- The caravan: a long wagon and a cart near the gate road, hay and barrels.
-    place("wagon", 13, 30, 3, 6, 10)
-    place("cart", 18, 33, 2, 3, 70)
-    place("hay", 17, 31); place("barrel", 12, 28); place("barrel", 11, 29)
-    -- A well, more tents round the edge, torches along the ways.
-    place("well", 25, 27, 2, 2)
-    place("tent", 8, 23, 3, 3, 80); place("tent_arched", 16, 8, 3, 3, 10); place("tent_arched", 20, 8, 3, 3, 0)
-    place("canopy", 8, 29, 3, 3, 60)
-    place("torch", 21, 14); place("torch", 29, 23); place("torch", 33, 27); place("torch", 17, 26); place("torch", 36, 23)
-    -- The worn ways: the road in through the gate, on to the fire, and round to the merchant and the smith.
-    m.road = {}
+    -- The worn ways.
     local function track(x0, y0, x1, y1, r)
         local n = max(1, floor(sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2) / 0.5))
         for k = 0, n do
@@ -971,22 +906,241 @@ local function buildTown(act, rng)
             end
         end
     end
-    track(w - 1, 29.5, X1 - 2, 29.5, 2.1)
-    track(X1 - 2, 29.5, 31, 26, 1.5); track(31, 26, 24, 22, 1.5)
-    track(24, 22, 28, 13, 1.3); track(28, 22, 35, 20, 1.3); track(22, 22, 15, 17, 1.3)
-    m.spawn = { x = 24.5, y = 22.5 }
-    m.objects = {
-        { kind = "npc_quest", x = 14.5, y = 15.5, name = act.questNpc, sprite = "npc_quest" },
-        { kind = "npc_vendor", x = 29.5, y = 11.5, name = act.vendorNpc, sprite = "npc_vendor" },
-        { kind = "npc_smith", x = 36.5, y = 20.5, name = act.smithNpc, sprite = "npc_vendor" },
-        { kind = "npc_captain", x = 34.5, y = 31.5, name = act.captainNpc, sprite = "npc_vendor" },
-        { kind = "waygate", x = 34.0, y = 25.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "stash", x = 26.5, y = 17.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
-        -- The road out of camp: walked off the edge of the map, not stepped through.
-        { kind = "exit", style = "edge", x = w - 1.5, y = (GATE_Y0 + GATE_Y1) / 2 + 0.5, to = act.zones[1].id,
-          name = act.zones[1].name, arriveX = w - 3.5, arriveY = (GATE_Y0 + GATE_Y1) / 2 + 0.5 },
-    }
-    m.portalSpot = { x = 28.5, y = 25.5 }
+    -- The ground: inside open, sea(x, y) water (or fire, or the void), the rest the forest round
+    -- the town, each tile of it knowing how far it is from the open ground (its belt).
+    local function lay(inside, sea)
+        for y = 1, h - 2 do
+            for x = 1, w - 2 do
+                local i = I(x, y)
+                if inside(x, y) then
+                    m.tiles[i] = FLOOR
+                elseif sea and sea(x, y) then
+                    m.tiles[i] = PIT
+                else
+                    local d = 99
+                    for r = 1, 8 do
+                        if inside(x - r, y) or inside(x + r, y) or inside(x, y - r) or inside(x, y + r) then d = r; break end
+                    end
+                    m.tiles[i] = PROP
+                    m.belt[i] = (d <= 2) and 10 or d       -- (10: open ground just outside the wall)
+                end
+            end
+        end
+    end
+    -- The road from the gate east to the edge of the map (over the moat or the drop, a bridge);
+    -- the ground just outside the wall kept open.
+    local function gateRoad(fromX)
+        for x = fromX, w - 2 do
+            for y = GATE_Y0, GATE_Y1 do
+                local i = I(x, y)
+                m.tiles[i] = FLOOR
+                m.belt[i] = nil
+            end
+        end
+        for i, d in pairs(m.belt) do
+            if d == 10 then m.tiles[i] = FLOOR; m.belt[i] = nil end
+        end
+    end
+    -- A wall of `kind` round the edge of the inside (only where it meets `outside`, if given), but
+    -- for the gate; `every`: only every so many tiles.
+    local function ring(inside, kind, gateX, every, outside)
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                if inside(x, y) and m.tiles[I(x, y)] == FLOOR then
+                    local edge = false
+                    for d = 1, 4 do
+                        local nx, ny = x + DIRS[d][1], y + DIRS[d][2]
+                        if not inside(nx, ny) and (not outside or outside(nx, ny)) then edge = true end
+                    end
+                    local gate = x >= gateX and y >= GATE_Y0 - 1 and y <= GATE_Y1 + 1
+                    if edge and not gate and (not every or (x * 3 + y) % every == 0) then place(kind, x, y) end
+                end
+            end
+        end
+    end
+    local function pool(cx, cy, rx, ry)
+        for y = floor(cy - ry), floor(cy + ry) + 1 do
+            for x = floor(cx - rx), floor(cx + rx) + 1 do
+                if ellipse(x + 0.5, y + 0.5, cx, cy, rx, ry) then m.tiles[I(x, y)] = PIT end
+            end
+        end
+    end
+    -- Where everyone stands; the road out at the east gate.
+    local function people(at)
+        m.spawn = { x = at.spawn[1], y = at.spawn[2] }
+        m.portalSpot = { x = at.portal[1], y = at.portal[2] }
+        m.objects = {
+            { kind = "npc_quest", x = at.quest[1], y = at.quest[2], name = act.questNpc, sprite = "npc_quest" },
+            { kind = "npc_vendor", x = at.vendor[1], y = at.vendor[2], name = act.vendorNpc, sprite = "npc_vendor" },
+            { kind = "npc_smith", x = at.smith[1], y = at.smith[2], name = act.smithNpc, sprite = "npc_vendor" },
+            { kind = "npc_captain", x = at.captain[1], y = at.captain[2], name = act.captainNpc, sprite = "npc_vendor" },
+            { kind = "waygate", x = at.waygate[1], y = at.waygate[2], name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
+            { kind = "stash", x = at.stash[1], y = at.stash[2], name = { "보관함", "Stash" }, sprite = "obj_chest" },
+            -- The road out of town: walked off the edge of the map, not stepped through.
+            { kind = "exit", style = "edge", x = w - 1.5, y = (GATE_Y0 + GATE_Y1) / 2 + 0.5, to = act.zones[1].id,
+              name = act.zones[1].name, arriveX = w - 3.5, arriveY = (GATE_Y0 + GATE_Y1) / 2 + 0.5 },
+        }
+    end
+    -- The smith's corner, the captain's post and the guards: much the same in every town.
+    local function smithy(x, y)
+        place("anvil", x, y + 1, 1, 1, 30)
+        place("forge", x + 2, y, 1, 1)
+        place("trough", x + 1, y + 3, 2, 1, 0)
+        place("barrel", x - 1, y - 2); place("crate", x + 3, y - 2)
+    end
+    local function gateGuards(x)
+        place("brazier", x, GATE_Y0 - 1); place("brazier", x, GATE_Y1 + 1)
+        place("guard", x - 2, GATE_Y0 - 1); place("guard", x - 2, GATE_Y1 + 1)
+    end
+
+    if which == 1 then
+        -- Tidehaven: a harbour. The sea to the north and west, a quay along the shore, two
+        -- jetties out into the water (the lighthouse at the end of one), boats at their moorings
+        -- and a wreck further out; a palisade on the landward side, the gate to the east.
+        local function jetty(x, y)
+            return (y >= 12 and y <= 13 and x >= 5 and x <= 17) or (x >= 18 and x <= 19 and y >= 3 and y <= 11)
+        end
+        local function inside(x, y)
+            return (inRect(x, y, 6, 6, 42, 38, 5) and x + y >= 28) or jetty(x, y)
+        end
+        local function sea(x, y) return x + y < 31 end
+        lay(inside, sea)
+        gateRoad(41)
+        ring(inside, "palisade", 41, nil, function(x, y) return not sea(x, y) end)
+        -- The quay: bollards and stores along the shore.
+        for y = 6, 38 do
+            for x = 6, 42 do
+                local i = I(x, y)
+                if m.tiles[i] == FLOOR and x + y == 28 and not jetty(x, y) then
+                    local k = (x * 7 + y * 3) % 9
+                    if k == 0 then place("barrel", x, y) elseif k == 4 then place("crate", x, y) elseif k == 7 then place("torch", x, y) end
+                end
+            end
+        end
+        place("tower", 18, 3, 2, 2)
+        place("torch", 17, 12); place("torch", 20, 10)
+        float("boat", 9, 8, 2, 3, 15, -0.42); float("boat", 7, 15, 2, 3, 100, -0.42); float("boat", 21, 4, 2, 3, -20, -0.42)
+        float("wreck", 2, 2, 5, 5, 35, -0.6)
+        place("fire", 24, 20, 2, 2)
+        place("logs", 22, 22, 1, 1, 30); place("logs", 27, 18, 1, 1, 120)
+        -- The keeper's house by the jetty, the chandler's stall on the quay, nets and fish.
+        place("pavilion", 9, 21, 5, 5, 45); place("banner", 15, 24, 1, 1, 45)
+        place("stall", 24, 8, 5, 3, 0); place("wagon_covered", 31, 8, 3, 5, 90)
+        place("crate", 29, 8); place("barrel", 23, 11); place("hay", 35, 9)
+        smithy(37, 17)
+        place("banner", 34, 34, 1, 1, 0); place("tent", 29, 33, 3, 3, 20)
+        gateGuards(40)
+        place("cart", 17, 32, 2, 3, 70); place("barrel", 14, 31); place("crate", 20, 35)
+        place("tent_arched", 11, 28, 3, 3, 10)
+        place("torch", 22, 15); place("torch", 30, 23); place("torch", 33, 27); place("torch", 18, 26)
+        track(w - 1, 29.5, 39, 29.5, 2.1)
+        track(39, 29.5, 31, 26, 1.5); track(31, 26, 25, 22.5, 1.5)
+        track(25, 22.5, 27, 13, 1.3); track(28, 22, 35, 20, 1.3); track(23, 21, 19, 14, 1.3); track(19, 14, 12, 13, 1.0)
+        people({ spawn = { 26.5, 23.5 }, portal = { 29.5, 26.5 }, quest = { 16.5, 18.5 }, vendor = { 26.5, 12.5 },
+            smith = { 36.5, 20.5 }, captain = { 33.5, 31.5 }, waygate = { 33.0, 24.0 }, stash = { 28.5, 17.5 } })
+    elseif which == 2 then
+        -- Hearthhollow: a hollow walled in stone against the snow, everyone gathered round the
+        -- great hearth in the middle; a frozen pond in the corner, fur tents, the forge's smoke.
+        local function inside(x, y) return inRect(x, y, 7, 7, 41, 37, 6) end
+        lay(inside)
+        gateRoad(40)
+        ring(inside, "stonewall", 40)
+        pool(14, 13.5, 3.6, 2.6)
+        place("fire", 22, 19, 3, 3)
+        place("menhir", 20, 17); place("menhir", 26, 17); place("menhir", 20, 23); place("menhir", 26, 23)
+        place("logs", 19, 20, 1, 1, 80); place("logs", 27, 20, 1, 1, 100)
+        place("pavilion", 9, 19, 5, 5, 45); place("banner", 15, 18, 1, 1, 45); place("torch", 15, 24)
+        place("stall", 24, 9, 5, 3, 0); place("wagon_covered", 30, 9, 3, 5, 90); place("crate", 29, 9); place("hay", 23, 12)
+        smithy(35, 15)
+        place("banner", 33, 34, 1, 1, 0); place("tent", 27, 32, 3, 3, 20)
+        gateGuards(39)
+        place("tent", 10, 27, 3, 3, 80); place("tent_arched", 15, 31, 3, 3, 10); place("canopy", 20, 31, 3, 3, 60)
+        place("well", 31, 27, 2, 2)
+        place("statue", 9, 10); place("torch", 21, 14); place("torch", 29, 23); place("torch", 33, 27); place("torch", 17, 26)
+        track(w - 1, 29.5, 38, 29.5, 2.1)
+        track(38, 29.5, 31, 25, 1.5); track(31, 25, 25, 22.5, 1.5)
+        track(25, 22.5, 27, 13, 1.3); track(28, 22, 34, 19, 1.3); track(21, 22, 16, 21, 1.3)
+        people({ spawn = { 24.5, 24.5 }, portal = { 27.5, 26.5 }, quest = { 16.5, 20.5 }, vendor = { 26.5, 13.5 },
+            smith = { 34.5, 19.5 }, captain = { 32.5, 31.5 }, waygate = { 30.0, 21.0 }, stash = { 21.5, 26.5 } })
+    elseif which == 3 then
+        -- Sporemarket: a round clearing among giant mushrooms, a market of stalls under awnings,
+        -- dark pools of the swamp, glowing caps everywhere; no wall but the mushrooms' ring.
+        local function inside(x, y) return ellipse(x, y, 24, 22, 19.5, 17) end
+        lay(inside)
+        gateRoad(40)
+        ring(inside, "mushroom_big", 40, 4)
+        pool(11.5, 28, 3, 2.4); pool(36, 11, 2.6, 2)
+        place("fire", 22, 20, 2, 2)
+        place("stall", 13, 8, 5, 3, 0); place("stall", 19, 7, 5, 3, 0); place("stall", 25, 7, 5, 3, 0)
+        place("canopy", 30, 11, 3, 3, 0); place("crate", 18, 11); place("barrel", 24, 11); place("hay", 30, 8)
+        place("pavilion", 8, 16, 5, 5, 45); place("banner", 14, 15, 1, 1, 45)
+        smithy(37, 18)
+        place("banner", 33, 34, 1, 1, 0); place("tent", 28, 33, 3, 3, 20)
+        gateGuards(39)
+        place("mushroom_big", 17, 27); place("mushroom_big", 30, 16); place("mushroom_big", 14, 21)
+        for _, pt in ipairs({ { 19, 15 }, { 27, 26 }, { 33, 23 }, { 10, 24 }, { 24, 32 }, { 35, 29 } }) do place("mushroom", pt[1], pt[2]) end
+        place("tent_arched", 20, 33, 3, 3, 10); place("cart", 15, 33, 2, 3, 70)
+        place("torch", 21, 15); place("torch", 29, 23); place("torch", 17, 25)
+        track(w - 1, 29.5, 38, 29.5, 2.1)
+        track(38, 29.5, 31, 26, 1.5); track(31, 26, 24, 22.5, 1.5)
+        track(24, 22.5, 22, 12, 1.4); track(28, 22, 35, 21, 1.3); track(21, 21, 15, 19, 1.3)
+        people({ spawn = { 25.5, 24.5 }, portal = { 28.5, 26.5 }, quest = { 15.5, 18.5 }, vendor = { 22.5, 12.5 },
+            smith = { 36.5, 21.5 }, captain = { 32.5, 31.5 }, waygate = { 32.0, 18.0 }, stash = { 26.5, 18.5 } })
+    elseif which == 4 then
+        -- Last Lantern: a fortress of black stone with a moat of fire round it and a bridge to the
+        -- gate; inside, a colonnade from the gate to the great lantern burning on its dais.
+        local function inside(x, y) return inRect(x, y, 9, 8, 40, 36, 4) end
+        local function moat(x, y) return not inside(x, y) and inRect(x, y, 6, 5, 43, 39, 2) end
+        lay(inside, moat)
+        gateRoad(39)
+        ring(inside, "stonewall", 39)
+        place("fire", 23, 19, 2, 2)
+        place("brazier", 21, 17); place("brazier", 26, 17); place("brazier", 21, 22); place("brazier", 26, 22)
+        for _, pt in ipairs({ { 36, 26 }, { 36, 33 }, { 32, 24 }, { 32, 31 }, { 28, 22 }, { 28, 28 } }) do place("column", pt[1], pt[2]) end
+        place("statue", 12, 11); place("statue", 37, 11); place("statue", 12, 33)
+        place("tower", 11, 24, 3, 3)
+        place("pavilion", 11, 14, 5, 5, 45); place("banner", 17, 14, 1, 1, 45)
+        place("stall", 22, 10, 5, 3, 0); place("crate", 27, 10); place("barrel", 21, 12)
+        smithy(34, 14)
+        place("banner", 33, 35, 1, 1, 0); place("tent", 26, 32, 3, 3, 20)
+        gateGuards(38)
+        place("torch", 18, 21); place("torch", 30, 18); place("torch", 19, 28)
+        track(w - 1, 29.5, 37, 29.5, 2.1)
+        track(37, 29.5, 30, 26, 1.5); track(30, 26, 25, 22.5, 1.5)
+        track(25, 22.5, 24, 13, 1.3); track(28, 21, 33, 18, 1.3); track(22, 21, 17, 19, 1.3)
+        people({ spawn = { 24.5, 24.5 }, portal = { 22.5, 27.5 }, quest = { 18.5, 17.5 }, vendor = { 24.5, 14.5 },
+            smith = { 33.5, 18.5 }, captain = { 31.5, 34.5 }, waygate = { 17.0, 31.0 }, stash = { 29.5, 15.5 } })
+    else
+        -- Stargazer Camp: tents on the summit, the void all round below its broken edge, a ring of
+        -- standing stones about the waygate, the stargazers' tower, crystals that hold the light.
+        local function inside(x, y)
+            local n = ((x * 7 + y * 13) % 5) / 30
+            return ((x - 24) / 18.5) ^ 2 + ((y - 21) / 15.5) ^ 2 <= 1 + n
+        end
+        lay(inside, function() return true end)
+        gateRoad(38)
+        ring(inside, "rubble", 38, 3)
+        local cx, cy = 31.5, 18.5
+        for k = 0, 7 do
+            local a = k / 8 * math.pi * 2
+            place("menhir", floor(cx + math.cos(a) * 3.6), floor(cy + math.sin(a) * 3.6))
+        end
+        place("fire", 21, 21, 2, 2)
+        place("tower", 11, 10, 3, 3)
+        place("pavilion", 9, 17, 5, 5, 45); place("banner", 15, 17, 1, 1, 45)
+        place("stall", 19, 8, 5, 3, 0); place("crate", 24, 8); place("barrel", 18, 10)
+        smithy(35, 25)
+        place("banner", 31, 33, 1, 1, 0); place("tent", 25, 31, 3, 3, 20)
+        gateGuards(37)
+        place("tent", 11, 26, 3, 3, 80); place("tent_arched", 16, 30, 3, 3, 10)
+        for _, pt in ipairs({ { 16, 13 }, { 27, 12 }, { 9, 23 }, { 22, 34 }, { 38, 21 } }) do place("crystal", pt[1], pt[2]) end
+        place("torch", 19, 17); place("torch", 27, 25); place("torch", 15, 25)
+        track(w - 1, 29.5, 36, 29.5, 2.1)
+        track(36, 29.5, 29, 25, 1.5); track(29, 25, 23, 23.5, 1.5)
+        track(23, 23.5, 21, 12, 1.3); track(25, 22, 30, 19, 1.3); track(20, 22, 15, 20, 1.3)
+        people({ spawn = { 24.5, 24.5 }, portal = { 26.5, 27.5 }, quest = { 16.5, 20.5 }, vendor = { 21.5, 12.5 },
+            smith = { 34.5, 29.5 }, captain = { 29.5, 31.5 }, waygate = { cx, cy }, stash = { 27.5, 21.5 } })
+    end
     m:revealAll()
     return m
 end
