@@ -162,4 +162,24 @@ export class Audio {
       });
     }
   }
+
+  // One footstep on the given ground (stone, sand, snow, leaves), a little different each time.
+  async step(surface, vol = 0.3) {
+    if (this.muted || !this.ctx) return;
+    const n = { stone: 6, sand: 6, snow: 6, leaves: 3 }[surface];
+    if (!n) return;
+    let i = 1 + Math.floor(Math.random() * n);
+    if (i === this.lastStep && n > 1) i = (i % n) + 1;
+    this.lastStep = i;
+    const buf = await this.buffer(`assets/steps/${surface}${i}.ogg`);
+    if (!buf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    const g = this.ctx.createGain();
+    g.gain.value = vol * (0.8 + Math.random() * 0.4);
+    src.connect(g);
+    g.connect(this.master);
+    src.start();
+  }
 }

@@ -72,9 +72,9 @@ All icons are shipped with the addon; nothing is taken from the game client's ow
 | `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 | `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,grunt,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 
-## Ambient sound (browser version, `web/assets/ambience/*.ogg`)
+## Ambient sound and footsteps (browser version, `web/assets/ambience`, `web/assets/steps`)
 
-Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept whole.
+Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept whole, steps cut to one footfall.
 
 | Files | Source | Author | Licence |
 | --- | --- | --- | --- |
@@ -83,6 +83,9 @@ Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept 
 | `wind` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop) | sketchman3 | CC0 |
 | `fire` | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | pagdev | CC0 |
 | `wave1`, `wave2` | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | qubodup (from a recording by jasinski) | CC0 |
+| `web/assets/steps/stone*`, `sand*` | [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | qubodup (recorded by Fantozzi) | CC0 |
+| `web/assets/steps/snow*` | [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps) | qubodup (recorded by Corsica_S) | CC0 |
+| `web/assets/steps/leaves*` | [Different steps on wood, stone, leaves, gravel and mud](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | tinyworlds | CC0 |
 
 ## Pre-rendered creatures
 

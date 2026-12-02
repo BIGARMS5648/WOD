@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Re-encodes the browser version's ambient sound beds into web/assets/ambience.
+"""Re-encodes the browser version's ambient sound beds into web/assets/ambience, and the hero's
+footsteps on each kind of ground into web/assets/steps.
 
 Usage: python3 tools/build_ambience.py <downloads dir>
 
@@ -27,7 +28,29 @@ BEDS = {
 }
 
 
+# Footsteps: surface -> source files (in <downloads dir>), each written as <surface><n>.ogg.
+FZ = "fantozzi/Fantozzi-footsteps/ogg/Fantozzi-"     # Fantozzi's Footsteps (qubodup)
+SN = "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_"   # 42 Snow and Gravel Footsteps (qubodup)
+KD = "kdd/"                                          # Different steps on wood, stone, leaves, gravel and mud (tinyworlds)
+STEPS = {
+    "stone": [FZ + n + ".ogg" for n in ("StoneL1", "StoneR1", "StoneL2", "StoneR2", "StoneL3", "StoneR3")],
+    "sand": [FZ + n + ".ogg" for n in ("SandL1", "SandR1", "SandL2", "SandR2", "SandL3", "SandR3")],
+    "snow": [SN + "%02d.flac" % i for i in (1, 2, 3, 4, 5, 6)],
+    "leaves": [KD + "leaves01.ogg", KD + "leaves02.ogg", KD + "mud02.ogg"],
+}
+STEPS_OUT = os.path.join(ROOT, "web", "assets", "steps")
+
+
 def main():
+    os.makedirs(STEPS_OUT, exist_ok=True)
+    for surface, files in STEPS.items():
+        for i, fn in enumerate(files, 1):
+            dst = os.path.join(STEPS_OUT, f"{surface}{i}.ogg")
+            # One step: the first 0.45 s, faded out, peaks brought to the same height.
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(SRC, fn), "-ac", "1", "-ar", "32000",
+                            "-af", "atrim=0:0.45,afade=t=out:st=0.33:d=0.12,loudnorm=I=-22:TP=-3",
+                            "-c:a", "libvorbis", "-q:a", "2", dst], check=True)
+        print(surface, len(files), "steps")
     os.makedirs(OUT, exist_ok=True)
     for name, (fn, lufs) in BEDS.items():
         src = os.path.join(SRC, fn)

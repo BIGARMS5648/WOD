@@ -303,6 +303,15 @@ export class World {
     this.fogTex.needsUpdate = true;
   }
 
+  // The ground under the hero's feet, for the footsteps: by the area's ground texture.
+  footSurface() {
+    const g = (this.look && this.look.ground) || '';
+    if (/snow/.test(g)) return 'snow';
+    if (/cobble|block|slate|granite|tile/.test(g)) return 'stone';
+    if (/leaves|forest|forrest|grass/.test(g)) return 'leaves';
+    return 'sand';
+  }
+
   // What the air sounds like here, for the ambient sound (see Audio.ambience): rain or wind by the
   // weather, a cave's hum below ground, a fire's crackle by how near the nearest fire is, waves on
   // the coast.

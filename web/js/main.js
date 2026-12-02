@@ -154,7 +154,16 @@ class Game {
     if (snap.zone !== this.zoneSerial) { this.enterArea(snap.zone); return; }
     const alpha = Math.min(1, this.acc / STEP);
     this.world.frame(snap, alpha, dt, this.web);
-    if (!this.loadingArea) this.audio.ambience(this.world.ambience());
+    if (!this.loadingArea) {
+      this.audio.ambience(this.world.ambience());
+      // A footstep every stride the hero runs.
+      const p = snap.p;
+      if (this.stepAt && p.anim === 'run' && !p.dead) {
+        this.stride = (this.stride || 0) + Math.min(1, Math.hypot(p.x - this.stepAt[0], p.y - this.stepAt[1]));
+        if (this.stride > 1.6) { this.stride = 0; this.audio.step(this.world.footSurface()); }
+      } else this.stride = 0.8;
+      this.stepAt = [p.x, p.y];
+    }
     this.automap.update(dt);
     this.updateHover();
     this.hud.update(snap, dt, this.hover && this.hover.monster);
