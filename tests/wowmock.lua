@@ -220,6 +220,12 @@ function Button:Disable() self.enabled = false end
 local ButtonMT = strict("Button", Button)
 
 function M.CreateFrame(kind, name, parent, template)
+    if kind == "GameTooltip" then
+        assert(template == "GameTooltipTemplate", "a tooltip needs GameTooltipTemplate")
+        local t = setmetatable({ lines = {} }, M.TooltipMT)
+        if name then _G[name] = t end
+        return t
+    end
     assert(kind == "Frame" or kind == "Button", "mock only supports Frame and Button, got " .. tostring(kind))
     assert(template == nil, "templates are not used by this addon")
     local f = newRegion(kind, parent, (kind == "Button") and ButtonMT or FrameMT)
@@ -241,7 +247,15 @@ end
 function Tooltip:Show() self.shown = true end
 function Tooltip:Hide() self.shown = false end
 function Tooltip:IsShown() return self.shown end
+function Tooltip:ClearAllPoints() self.points = {} end
+function Tooltip:SetPoint(p, rel, rp, x, y)
+    assert(type(p) == "string", "SetPoint needs a point")
+    self.points = self.points or {}
+    self.points[#self.points + 1] = { p, rel, rp, x, y }
+end
+function Tooltip:NumLines() return #self.lines end
 local TooltipMT = strict("GameTooltip", Tooltip)
+M.TooltipMT = TooltipMT
 
 ---------------------------------------------------------------------------
 -- Layout

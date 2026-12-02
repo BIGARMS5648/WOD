@@ -223,13 +223,13 @@ end
 
 local function itemTip(owner, item, hints, compare)
     local lines = Items.Tooltip(item, G.char.class, G.char.equip)
+    local worn
     if compare then
         local slot = Items.SlotOf(item)
         local eq = G.char.equip[(slot == "ring") and "ring1" or slot]
         if eq and eq ~= item then
-            lines[#lines + 1] = { " " }
-            lines[#lines + 1] = { tr("-- 현재 착용 --", "-- Equipped --"), 0.6, 0.6, 0.6 }
-            for _, l in ipairs(Items.Tooltip(eq, G.char.class, G.char.equip)) do lines[#lines + 1] = l end
+            worn = { { tr("현재 착용", "Equipped"), 0.6, 0.6, 0.6 } }
+            for _, l in ipairs(Items.Tooltip(eq, G.char.class, G.char.equip)) do worn[#worn + 1] = l end
         end
         if Items.Usable(item, G.char.class) then
             local diff = (G:PowerWith(item) / max(1, G:CurrentPower()) - 1) * 100
@@ -242,6 +242,8 @@ local function itemTip(owner, item, hints, compare)
         for _, h in ipairs(hints) do lines[#lines + 1] = { h, 0.5, 0.8, 1 } end
     end
     UI.ShowTip(owner, lines)
+    -- What is worn now, in a window of its own beside it.
+    if worn then UI.ShowCompareTip(worn) elseif UI.compareTip then UI.compareTip:Hide() end
 end
 
 local function checkBox(parent, label, get, set, tip)

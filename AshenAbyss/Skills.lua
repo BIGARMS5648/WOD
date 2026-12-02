@@ -583,6 +583,39 @@ local function allyStep(self, a, tx, ty, step)
     if a.anim ~= "run" then a.anim, a.animT = "run", 0 end
 end
 
+-- Moves a companion toward a point the way a person would: straight when the way is clear,
+-- otherwise along a path round the walls (found again every half second or when the goal moves).
+local function allyMove(self, a, tx, ty, step)
+    local map = self.zone.map
+    if map:walkLine(a.x, a.y, tx, ty, 0.25) then
+        a.path = nil
+        allyStep(self, a, tx, ty, step)
+        return
+    end
+    local gx, gy = floor(tx), floor(ty)
+    if not a.path or (a.pathT or 0) < self.time or a.pathGX ~= gx or a.pathGY ~= gy then
+        local path = map:findPath(a.x, a.y, tx, ty, 2500)
+        a.path = path and #path > 0 and map:smoothPath(a.x, a.y, path) or nil
+        a.pathI, a.pathT, a.pathGX, a.pathGY = 1, self.time + 0.5, gx, gy
+    end
+    local path = a.path
+    if not path then
+        allyStep(self, a, tx, ty, step)
+        return
+    end
+    local wp = path[a.pathI]
+    while wp and (wp.x - a.x) ^ 2 + (wp.y - a.y) ^ 2 < 0.09 do
+        a.pathI = a.pathI + 1
+        wp = path[a.pathI]
+    end
+    if not wp then
+        a.path = nil
+        allyStep(self, a, tx, ty, step)
+        return
+    end
+    allyStep(self, a, wp.x, wp.y, step)
+end
+
 function G:UpdateAllies(dt)
     local list = self.allies
     if not list or #list == 0 then self.regroup = nil; return end
@@ -613,9 +646,11 @@ function G:UpdateAllies(dt)
             if tgt and (tgt.dead or tgt.gone) then tgt = nil end
             if not tgt and not zone.isTown and a.next <= 0.3 then
                 -- Whatever is awake and nearest, as long as it is not far from the hero.
+                -- Only what the hero or the companion can see: not something behind a wall.
                 tgt = self:NearestMonster(a.x, a.y, 9, function(m)
                     local dx, dy = m.x - p.x, m.y - p.y
                     return m.awake and dx * dx + dy * dy < 121
+                        and (map:los(p.x, p.y, m.x, m.y) or map:los(a.x, a.y, m.x, m.y))
                 end)
             end
             a.target = tgt
@@ -624,9 +659,15 @@ function G:UpdateAllies(dt)
                 local d = sqrt(dx * dx + dy * dy)
                 local reach = s.reach + tgt.r
                 if d > reach or (s.ranged and not map:los(a.x, a.y, tgt.x, tgt.y)) then
-                    allyStep(self, a, tgt.x, tgt.y, s.speed * dt)
-                    a.stuck = (a.stuck or 0) + dt
-                    if a.stuck > 4 then a.target, a.stuck = nil, 0 end
+                    local ox, oy = a.x, a.y
+                    allyMove(self, a, tgt.x, tgt.y, s.speed * dt)
+                    -- Not getting anywhere: give the target up and go back to the hero.
+                    if (a.x - ox) ^ 2 + (a.y - oy) ^ 2 < (s.speed * dt * 0.2) ^ 2 then
+                        a.stuck = (a.stuck or 0) + dt
+                    else
+                        a.stuck = max(0, (a.stuck or 0) - dt * 0.5)
+                    end
+                    if a.stuck > 1.5 then a.target, a.stuck, a.path = nil, 0, nil end
                 else
                     a.stuck = 0
                     a.fx, a.fy = dx / max(d, 0.01), dy / max(d, 0.01)
@@ -662,7 +703,7 @@ function G:UpdateAllies(dt)
                     end
                 end
             elseif dp > 2.6 then
-                allyStep(self, a, p.x, p.y, max(s.speed, p.st.moveSpeed * 1.05) * dt)
+                allyMove(self, a, p.x, p.y, max(s.speed, p.st.moveSpeed * 1.05) * dt)
             elseif a.anim == "run" then
                 a.anim, a.animT = "stance", 0
             end

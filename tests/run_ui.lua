@@ -775,6 +775,25 @@ do
     print("  unlearning, level requirements, monster kinds, blight, sealed chamber, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
 end
 
+-- Comparing gear: the worn item shows in a tooltip of its own beside the hovered one.
+do
+    local char = G.char
+    local base = char.equip.weapon and char.equip.weapon.base or "sword"
+    char.inv = { ns.Items.Generate(ns.rng, char.level, { rarity = 3, base = base }) }
+    UI:ShowPanel("inv")
+    local cell = UI.panels.inv.cells[1]
+    cell:GetScript("OnEnter")(cell)
+    local tip = _G.AshenAbyssCompareTip
+    assert(GameTooltip:IsShown() and tip and tip:IsShown(), "hovering an item should open two tooltips")
+    assert(tip.lines[1] == ns.tr("현재 착용", "Equipped"), "the second tooltip shows what is worn")
+    for _, l in ipairs(GameTooltip.lines) do
+        assert(l ~= ns.tr("현재 착용", "Equipped"), "the worn item is no longer folded into the first tooltip")
+    end
+    cell:GetScript("OnLeave")(cell)
+    assert(not tip:IsShown(), "both close together")
+    UI:CloseAllPanels()
+end
+
 -- The bestiary: the pre-rendered creatures around the hero, fighting, flinching and fallen.
 do
     local char = G.char

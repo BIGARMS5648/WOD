@@ -68,6 +68,7 @@ function UI.Border(frame, r, g, b, a, thick)
 end
 
 function UI.ShowTip(owner, lines, anchor)
+    if UI.compareTip then UI.compareTip:Hide() end
     GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
     for i, l in ipairs(lines) do
@@ -76,8 +77,26 @@ function UI.ShowTip(owner, lines, anchor)
     GameTooltip:Show()
 end
 
+-- A second tooltip beside the first, for what is worn while another item is under the cursor.
+function UI.ShowCompareTip(lines)
+    local tip = UI.compareTip
+    if not tip then
+        tip = CreateFrame("GameTooltip", "AshenAbyssCompareTip", UIParent, "GameTooltipTemplate")
+        UI.compareTip = tip
+    end
+    tip:SetOwner(UIParent, "ANCHOR_NONE")
+    tip:ClearLines()
+    for i, l in ipairs(lines) do
+        tip:AddLine(l[1], l[2] or 1, l[3] or 1, l[4] or 1, i > 1)
+    end
+    tip:ClearAllPoints()
+    tip:SetPoint("TOPRIGHT", GameTooltip, "TOPLEFT", -6, 0)
+    tip:Show()
+end
+
 function UI.HideTip()
     GameTooltip:Hide()
+    if UI.compareTip then UI.compareTip:Hide() end
 end
 
 -- Stretches a framed texture over a region as nine pieces so its border keeps its size.
