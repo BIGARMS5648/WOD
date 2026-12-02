@@ -161,19 +161,29 @@ export class World {
     this.scene.add(this.terrain.group);
     // Real flames on everything that burns: a looping flame picture over a hot glow.
     this.flames = [];
-    const flameDef = this.data.art.fx.fire_big || this.data.art.fx.flame;
+    // (The standing flame; the big fire picture is a ball, seen from above.)
+    const flameDef = this.data.art.fx.flame || this.data.art.fx.fire_big;
     for (const l of this.terrain.lights) {
       if (!l.flame || !flameDef) continue;
       const t = cloneSheet(flameDef.file);
       t.repeat.set(1 / (flameDef.cols || 4), 1 / (flameDef.rows || 4));
       const mat = new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      mat.color.setRGB(1, 0.9, 0.78);
       const sp = new THREE.Sprite(mat);
-      const size = 0.5 + l.flame * 1.1;
-      sp.scale.set(size, size * 1.25, 1);
-      sp.center.set(0.5, 0.12);
+      const size = 0.3 + l.flame * 0.8;
+      sp.scale.set(size, size * 1.4, 1);
+      sp.center.set(0.5, 0.08);
       sp.position.set(l.x, l.h, l.y);
       this.scene.add(sp);
-      this.flames.push({ sp, mat, def: flameDef, phase: Math.random() * 16 });
+      // A warm haze round it.
+      const gm = new THREE.SpriteMaterial({ map: cloneSheet('p_glow'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+        opacity: 0.14 });
+      gm.color.setHex(0xff7a30);
+      const glow = new THREE.Sprite(gm);
+      glow.scale.set(size * 2.6, size * 2.6, 1);
+      glow.position.set(l.x, l.h + size * 0.45, l.y);
+      this.scene.add(glow);
+      this.flames.push({ sp, mat, glow, gm, def: flameDef, phase: Math.random() * 16 });
     }
     this.map = map;
     // Rain, snow, spores, ash or dust in the air.
@@ -222,7 +232,10 @@ export class World {
   }
 
   clearArea() {
-    for (const f of this.flames || []) { this.scene.remove(f.sp); f.mat.map.dispose(); f.mat.dispose(); }
+    for (const f of this.flames || []) {
+      this.scene.remove(f.sp); f.mat.map.dispose(); f.mat.dispose();
+      if (f.glow) { this.scene.remove(f.glow); f.gm.map.dispose(); f.gm.dispose(); }
+    }
     this.flames = [];
     if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
     for (const g of this.guards || []) this.scene.remove(g.root);
@@ -324,14 +337,15 @@ export class World {
     if (this.terrain) for (const l of this.terrain.lights) {
       if (Math.abs(l.x - this.heroPos.x) < 24 && Math.abs(l.y - this.heroPos.y) < 24 && this.fogAt(l.x, l.y) > 0) {
         const flick = 0.85 + 0.1 * Math.sin(this.clock * 11 + l.x) + 0.05 * Math.sin(this.clock * 23 + l.y);
-        this.fx.lights.want(l.x, l.y, l.h + 0.4, l.color, l.power * flick, l.power > 1 ? 11 : 6);
+        // The light above the flame (close over the stones it burned them white).
+        this.fx.lights.want(l.x, l.y, l.h + 0.4 + (l.flame || 0) * 0.6, l.color, l.power * flick, l.power > 1 ? 11 : 6);
         // The flame itself: rising embers and a hot core, smoke above a fire.
-        if (l.flame && Math.random() < dt * 60 * l.flame) {
+        if (l.flame && Math.random() < dt * 22 * l.flame) {
           const s = l.flame;
           this.fx.add.spawn(l.x + (Math.random() - 0.5) * 0.35 * s, l.h + 0.05, l.y + (Math.random() - 0.5) * 0.35 * s,
             (Math.random() - 0.5) * 0.3, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.3, 0.45 + Math.random() * 0.4,
-            0.35 * (0.5 + s), 1, 0.45 + Math.random() * 0.25, 0.12, 0.9, -0.6, -0.7);
-          if (s >= 1 && Math.random() < 0.25) this.fx.smoke.spawn(l.x, l.h + 0.8, l.y, (Math.random() - 0.5) * 0.2, 0.6, (Math.random() - 0.5) * 0.2,
+            0.2 * (0.5 + s), 1, 0.45 + Math.random() * 0.25, 0.12, 0.75, -0.6, -0.7);
+          if (s >= 1 && Math.random() < 0.6) this.fx.smoke.spawn(l.x, l.h + 0.8, l.y, (Math.random() - 0.5) * 0.2, 0.6, (Math.random() - 0.5) * 0.2,
             2.2, 0.6, 0.12, 0.1, 0.09, 0.35, -0.1, 2.5);
         }
       }
@@ -341,6 +355,7 @@ export class World {
       const fr = Math.floor(this.clock * 18 + f.phase) % (f.def.frames || 16), cols = f.def.cols || 4, rows = f.def.rows || 4;
       f.mat.map.offset.set((fr % cols) / cols, 1 - (Math.floor(fr / cols) + 1) / rows);
       f.sp.visible = this.fogAt(f.sp.position.x, f.sp.position.z) > 0;
+      if (f.glow) { f.glow.visible = f.sp.visible; f.gm.opacity = 0.12 + 0.04 * Math.sin(this.clock * 7 + f.phase); }
     }
     this.fx.camForward.copy(this.camForward);
     this.fx.update(dt, this.heroPos);

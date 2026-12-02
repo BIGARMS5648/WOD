@@ -40,7 +40,9 @@ server.listen(0, async () => {
     // Into the area, everything seen, the monsters asleep; the hero stood at a place of it.
     const placed = await page.evaluate(async ([zid, which, mons]) => {
       const lua = window.game.lua;
-      window.game.web.Call('EnterZone', zid);
+      // town<n>: the act's town; anything else an area.
+      if (/^town\d$/.test(zid)) await window.game.lua.doString(`Web.ns.Game:EnterTown(${zid.slice(4)})`);
+      else window.game.web.Call('EnterZone', zid);
       const r = await lua.doString(`
         local ns = Web.ns
         local G = ns.Game
