@@ -422,7 +422,8 @@ export class Terrain {
       const rocks = Models.rockWall(this, list, this.look);
       this.group.add(rocks);
       const core = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
-        patchWorldMaterial(new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 1 }), { cut: true }), list.length);
+        // (unlit: the filler between the boulders stays a shadow, never a box catching the light)
+        patchWorldMaterial(new THREE.MeshBasicMaterial({ color: 0x070605 }), { cut: true }), list.length);
       const m4 = new THREE.Matrix4();
       list.forEach(([x, y], i) => { m4.makeScale(1, 1.2, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
       core.receiveShadow = true;

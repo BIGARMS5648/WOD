@@ -90,6 +90,11 @@ export class World {
     this.lantern.shadow.bias = -0.004;
     this.lantern.shadow.camera.near = 0.3;
     this.scene.add(this.lantern);
+    // A faint second glow on the camera's side of the hero: the faces of walls and rocks turned
+    // towards the viewer (away from the lantern) show dimly within the light's reach instead of
+    // standing as black slabs.
+    this.fill = new THREE.PointLight(0xffb46a, 10, 14, 1.6);
+    this.scene.add(this.fill);
 
     // Fog of war texture.
     this.fogData = new Uint8Array(4);
@@ -200,9 +205,11 @@ export class World {
     this.moon.color.setHex(mood.moon || 0);
     this.moon.intensity = mood.moonI;
     this.lantern.color.setHex(mood.lantern);
+    this.fill.color.setHex(mood.lantern);
     this.lantern.intensity = look.kind === 'outdoor' ? 45 : 60;
     // Fog of war.
     this.fogData = new Uint8Array(map.w * map.h);
+    this.fogRaw = new Uint8Array(map.w * map.h);
     this.fogTex.dispose();
     this.fogTex = new THREE.DataTexture(this.fogData, map.w, map.h, THREE.RedFormat);
     this.fogTex.magFilter = THREE.LinearFilter;
@@ -259,12 +266,38 @@ export class World {
   applyFog(f) {
     if (!f || !this.fogData) return;
     const [x0, y0, w, h, s] = f;
-    const W = this.fogW;
+    const W = this.fogW, H = this.fogData.length / W;
+    if (!this.fogRaw || this.fogRaw.length !== this.fogData.length) this.fogRaw = new Uint8Array(this.fogData.length);
+    const raw = this.fogRaw;
     let k = 0;
     for (let y = y0; y < y0 + h; y++) {
       for (let x = x0; x < x0 + w; x++) {
         const c = s.charCodeAt(k++);
-        this.fogData[y * W + x] = c === 50 ? 255 : (c === 49 ? 92 : 0);
+        raw[y * W + x] = c === 50 ? 255 : (c === 49 ? 92 : 0);
+      }
+    }
+    // Sight stops at a wall's near face, but the camera sees its far side too (the faces turned
+    // to the viewer, rock masses a few tiles thick): solid tiles take the best light of the ground
+    // within two tiles, as Diablo II shows a wall whole once its foot is seen.
+    const tiles = this.terrain && this.terrain.tiles, R = 2;
+    const ax = Math.max(0, x0 - R), ay = Math.max(0, y0 - R), bx = Math.min(W - 1, x0 + w - 1 + R), by = Math.min(H - 1, y0 + h - 1 + R);
+    for (let y = ay; y <= by; y++) {
+      for (let x = ax; x <= bx; x++) {
+        const i = y * W + x;
+        let v = raw[i];
+        if (tiles && (tiles[i] === 0 || tiles[i] === 3)) {
+          for (let dy = -R; dy <= R; dy++) {
+            const yy = y + dy;
+            if (yy < 0 || yy >= H) continue;
+            for (let dx = -R; dx <= R; dx++) {
+              const xx = x + dx;
+              if (xx < 0 || xx >= W) continue;
+              const j = yy * W + xx;
+              if (tiles[j] !== 0 && tiles[j] !== 3 && raw[j] > v) v = raw[j];
+            }
+          }
+        }
+        this.fogData[i] = v;
       }
     }
     this.fogTex.needsUpdate = true;
@@ -332,6 +365,8 @@ export class World {
     // Held high (an arch or a wall beside the hero must not burn white under it); brighter to make up.
     this.lantern.position.set(this.heroPos.x + 0.5, 4.0, this.heroPos.y + 0.5);
     this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 60 : 82) * (0.96 + 0.04 * Math.sin(this.clock * 9));
+    this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);
+    this.fill.intensity = this.look && this.look.kind === 'outdoor' ? 6 : 12;
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
     this.moon.target.position.set(this.heroPos.x, 0, this.heroPos.y);
     if (this.terrain) for (const l of this.terrain.lights) {
