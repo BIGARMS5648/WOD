@@ -672,6 +672,28 @@ function Items.SealEmber(rng, ilvl)
     return item
 end
 
+-- A set piece's own bonus, in force while another piece of its set is worn (Diablo II's green lines):
+-- half again of its first two properties.
+function Items.SetPartial(item)
+    local def = item.set and ns.SETS[item.set] and ns.SETS[item.set].pieces[item.piece]
+    if not def then return nil end
+    local keys = {}
+    for key in pairs(def.stats) do keys[#keys + 1] = key end
+    table.sort(keys)
+    local out, n = {}, 0
+    for _, key in ipairs(keys) do
+        for _, a in ipairs(item.affixes) do
+            if a[1] == key and n < 2 then
+                local v = a[2] * 0.5
+                if key == "lifeRegen" or key == "manaRegen" then v = math.floor(v * 10 + 0.5) / 10 else v = math.max(1, math.floor(v + 0.5)) end
+                out[key] = v
+                n = n + 1
+            end
+        end
+    end
+    return n > 0 and out or nil
+end
+
 local function canBeEthereal(base)
     local b = ns.BASES[base]
     if b.slot == "weapon" then return b.id ~= "bow" end     -- bows wear no durability in Diablo II
@@ -943,6 +965,17 @@ function Items.Tooltip(item, classId, equip)
         local set = ns.SETS[item.set]
         local have, seen = 0, {}
         if equip then have, seen = Items.SetCount(equip, item.set) end
+        -- This piece's own bonus, worn with another of its set.
+        local own = Items.SetPartial(item)
+        if own then
+            local parts = {}
+            for key, v in pairs(own) do parts[#parts + 1] = Items.AffixText(key, v) end
+            table.sort(parts)
+            local on = have >= 2
+            for _, text in ipairs(parts) do
+                add(text .. ns.tr(" (세트 2개)", " (2 set items)"), on and 0.4 or 0.5, on and 1 or 0.5, on and 0.6 or 0.5)
+            end
+        end
         add(" ")
         add(T(set.name) .. "  (" .. have .. "/" .. #set.pieces .. ")", ns.SET_COLOR[1], ns.SET_COLOR[2], ns.SET_COLOR[3])
         for pi, piece in ipairs(set.pieces) do

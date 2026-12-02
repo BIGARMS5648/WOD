@@ -117,8 +117,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #log { position: absolute; left: 160px; bottom: 96px; width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #log div { transition: opacity 1s; }
 #zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none; }
-#banner { position: absolute; left: 0; right: 0; top: 17%; text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
-#banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 34px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
+#banner { position: absolute; left: 0; right: 0; top: 10.5%; text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
+#banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 #banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
 #target { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 320px; z-index: 9; text-align: center; pointer-events: none; }
 #target .nm { font-family: "Kodia", "Myeongjo", serif; font-size: 15px; text-shadow: 0 0 3px #000; }

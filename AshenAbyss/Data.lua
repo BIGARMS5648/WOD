@@ -1309,6 +1309,26 @@ for ai, act in ipairs(ns.ACTS) do
     end
 end
 
+-- Side dungeons: off each stretch of open ground a way leads down to a place off the road, one level
+-- deep, with a hidden hoard at its far end and the pack that keeps it (as the old games had their caves
+-- and crypts off the fields). Outdoor zone -> { id suffix, names, generator, look }.
+local SIDE_DEFS = {
+    a1z1 = { "익사자의 선창", "The Drowned Hold", "cave", "grotto" },
+    a1z2 = { "늪지 무덤", "The Bog Barrow", "rooms", "cellar" },
+    a1z3 = { "갈매기 바위굴", "Gullcrag Cave", "cave", "tidepool" },
+    a2z1 = { "눈 덮인 굴", "The Snowdrift Den", "cave", "rimecave" },
+    a2z2 = { "얼음 아래 무덤", "The Barrow Under the Ice", "rooms", "ossuary" },
+    a2z3 = { "늑대 이빨 굴", "The Fang Den", "cave", "crystal" },
+    a3z1 = { "버섯 지하실", "The Toadstool Cellar", "rooms", "root" },
+    a3z2 = { "썩은 구덩이", "The Rot Pit", "cave", "burrow" },
+    a4z1 = { "잿빛 지하묘", "The Ash Crypt", "rooms", "sanctum" },
+    a4z2 = { "그을린 굴", "The Smouldering Cave", "cave", "ashpit" },
+    a5z1 = { "얼어붙은 지하 금고", "The Frozen Vault", "rooms", "observatory" },
+    a5z2 = { "폭포 뒤 동굴", "The Cave Behind the Falls", "cave", "windscar" },
+    a5z5 = { "공허의 구멍", "The Void Hollow", "cave", "hollows" },
+}
+ns.SIDE = {}        -- outdoor zone id -> its side dungeon's id
+
 -- The Sealed Chamber: the last lair once more, outside the campaign, reached only with seals.
 do
     local last = ns.ACTS[#ns.ACTS].zones[#ns.ACTS[#ns.ACTS].zones]
@@ -1317,6 +1337,16 @@ do
     z.id, z.special = ns.SEAL_ZONE, true       -- (it keeps the last lair's place in the level curve)
     z.name = { "봉인의 방", "The Sealed Chamber" }
     ns.ZONES[z.id] = z
+end
+for parentId, d in pairs(SIDE_DEFS) do
+    local parent = ns.ZONES[parentId]
+    if parent then
+        local id = parentId .. "s"
+        -- A little deeper than the ground above it (as the next area along).
+        ns.ZONES[id] = { id = id, name = { d[1], d[2] }, gen = d[3], tiles = d[4], monsters = parent.monsters,
+            act = parent.act, index = parent.index, order = parent.order + 1, side = parentId, hoard = true }
+        ns.SIDE[parentId] = id
+    end
 end
 
 ---------------------------------------------------------------------------

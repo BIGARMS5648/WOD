@@ -1366,6 +1366,27 @@ function Bot:Field()
         end
     end
 
+    -- A way down to a side dungeon and its hoard, once seen: worth the detour once a session, or
+    -- again after a while when farming (on the way on, only if the hero is up to its level).
+    if not zone.def.side then
+        local side = G:FindObject("exit", function(e) return e.side end)
+        if side and map:isExplored(floor(side.x), floor(side.y)) then
+            local runs = self.sideRuns or {}
+            self.sideRuns = runs
+            local last = runs[side.to]
+            local sideLevel = ns.ZoneLevel(ns.ZONES[side.to], char.diff)
+            local due = (not last) or (not needForward and G.time - last > 1800)
+            if due and (not needForward or char.level >= sideLevel - 1) and (side.botTries or 0) <= 60 then
+                self.status = ns.tr("곁가지 던전으로", "Into a side dungeon")
+                if not (p.intent and p.intent.kind == "interact" and p.intent.obj == side) then G:CmdInteract(side) end
+                side.botTries = (side.botTries or 0) + 1
+                -- (Counted as visited once the hero is on the way in.)
+                if dist(p, side) < 3.5 then runs[side.to] = G.time end
+                return
+            end
+        end
+    end
+
     if needForward then
         local nextId = ns.ACTS[zone.act].zones[zone.def.index + 1].id
         local exit = G:FindObject("exit", function(e) return e.to == nextId end)

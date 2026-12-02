@@ -1311,6 +1311,8 @@ function Map.Generate(opts, seed)
     else
         w, h = scaled(rng:int(58, 96)), scaled(rng:int(58, 96))
     end
+    -- A side dungeon is one smaller level.
+    if zone.side then w, h = floor(w * 0.55), floor(h * 0.55) end
     local m, floors, ends
     for attempt = 1, 8 do
         m = Map.New(w, h)
@@ -1393,6 +1395,22 @@ function Map.Generate(opts, seed)
         objects[#objects].arriveX, objects[#objects].arriveY = m.spawn.x, m.spawn.y
     end
 
+    -- A way down to the side dungeon, at the end of the side way farthest from the road in.
+    if opts.side and m.pockets and #m.pockets > 0 then
+        local best, bd
+        for _, pk in ipairs(m.pockets) do
+            local d = dist[pk[2] * w + pk[1] + 1] or 0
+            if not bd or d > bd then best, bd = pk, d end
+        end
+        local px, py = nearestOpen(best[1], best[2])
+        if px then
+            carveCircle(m, px, py, 2)
+            local ax, ay = nearestOpen(px + 2, py + 2)
+            local sd = ns.ZONES[opts.side]
+            objects[#objects + 1] = { kind = "exit", style = "down", side = true, x = px + 0.5, y = py + 0.5, to = opts.side,
+                name = sd.name, arriveX = (ax or px) + 0.5, arriveY = (ay or py) + 0.5 }
+        end
+    end
     -- The far end holds the boss's lair, or the way onward: the road off the exit edge, or stairs down.
     if zone.boss then
         carveCircle(m, fx, fy, 6)
@@ -1414,6 +1432,12 @@ function Map.Generate(opts, seed)
             local ox, oy = nearestOpen(fx - 2, fy - 2)
             objects[#objects].arriveX, objects[#objects].arriveY = (ox or fx) + 0.5, (oy or fy) + 0.5
         end
+    elseif opts.hoard then
+        -- A side dungeon's far end: the hidden hoard.
+        carveCircle(m, fx, fy, 4)
+        objects[#objects + 1] = { kind = "chest", hoard = true, x = fx + 0.5, y = fy + 0.5,
+            name = { "숨겨진 보물", "Hidden Hoard" }, sprite = "obj_chest_quest" }
+        m.hoardSpot = { x = fx + 0.5, y = fy + 0.5 }
     end
     -- The area's places: landmarks in open ground and caves, rooms with a purpose underground.
     local marks = { chests = {}, shrines = {}, guards = {}, urns = {} }
@@ -1421,6 +1445,7 @@ function Map.Generate(opts, seed)
         local avoid = { { m.spawn.x, m.spawn.y, 7 } }
         for _, o in ipairs(objects) do avoid[#avoid + 1] = { o.x, o.y, 6 } end
         if m.bossSpot then avoid[#avoid + 1] = { m.bossSpot.x, m.bossSpot.y, 8 } end
+        if m.hoardSpot then avoid[#avoid + 1] = { m.hoardSpot.x, m.hoardSpot.y, 7 } end
         marks = ns.Landmarks.Place(m, rng, zone, avoid)
         m.places = marks.places
     end
@@ -1571,6 +1596,22 @@ function Map.Generate(opts, seed)
     -- Packs by the ground there is to cover (an area of the larger maps holds about two and a half
     -- times the monsters of the first ones; Monsters.lua divides their experience to match).
     -- Each place's guards: a champion pack or a leader with its pack, standing among the ruins.
+    -- The hoard's keepers: a leader of two gifts and a champion pack.
+    if m.hoardSpot then
+        local mtype = rng:pick(zone.monsters)
+        local def = ns.MONSTERS[mtype]
+        local mods = { rng:pick(ns.ELITE_MOD_LIST) }
+        local second = rng:pick(ns.ELITE_MOD_LIST)
+        if second ~= mods[1] then mods[2] = second end
+        addPack(floor(m.hoardSpot.x) - 2, floor(m.hoardSpot.y) - 2, mtype, rng:int(def.pack[1], def.pack[2]) + 1,
+            { rarity = 2, mods = mods })
+        packId = packId + 1
+        local ctype = rng:pick(zone.monsters)
+        for _ = 1, 3 do
+            local sx2, sy2 = floor(m.hoardSpot.x) + rng:int(1, 3), floor(m.hoardSpot.y) + rng:int(-2, 2)
+            if m:walkable(sx2, sy2) then spawns[#spawns + 1] = { type = ctype, x = sx2 + 0.5, y = sy2 + 0.5, pack = packId, rarity = 1 } end
+        end
+    end
     -- (In the first areas a place is held by an ordinary pack.)
     local lvl = opts.level or 1
     for k, c in ipairs(marks.guards) do

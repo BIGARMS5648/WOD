@@ -698,6 +698,18 @@ function G:UpdateAllies(dt)
                 local dx, dy = tgt.x - a.x, tgt.y - a.y
                 local d = sqrt(dx * dx + dy * dy)
                 local reach = s.reach + tgt.r
+                -- The frost mystic bursts a ring of frost when foes crowd in.
+                if a.hire and s.id == "mystic" then
+                    a.novaCd = (a.novaCd or 3) - dt
+                    if a.novaCd <= 0 and d < 3.6 then
+                        a.novaCd = 7
+                        local npkt = self:MercPacket(s)
+                        npkt.cold = (npkt.cold or 0) * 1.3
+                        npkt.chill, npkt.proc, npkt.attack = 2, true, nil
+                        self:AddBlast(a.x, a.y, 3.6, 0.2, npkt, p, "frost")
+                        self:Fx({ type = "shock", x = a.x, y = a.y, size = 7, color = { 0.6, 0.85, 1 } })
+                    end
+                end
                 if d > reach or (s.ranged and not map:los(a.x, a.y, tgt.x, tgt.y)) then
                     local ox, oy = a.x, a.y
                     allyMove(self, a, tgt.x, tgt.y, s.speed * dt)
@@ -719,11 +731,31 @@ function G:UpdateAllies(dt)
                             if pkt[k] then pkt[k] = pkt[k] * (1 + st.minionPct / 100) end
                         end
                         pkt.proc, pkt.attack = true, nil
+                        -- The hireling's own skills: a burning arrow, a split shot, a stunning bash.
+                        local fxKey, el, fan = s.fx or "arrow", s.element or "phys", nil
+                        if a.hire then
+                            a.shots = (a.shots or 0) + 1
+                            local ml = self:Merc() and self:Merc().level or 1
+                            if s.id == "archer" and a.shots % 4 == 0 then
+                                pkt.fire = (pkt.fire or 0) + (pkt.phys or 0) * 0.9
+                                pkt.phys = (pkt.phys or 0) * 0.6
+                                fxKey, el = "fire_orb", "fire"
+                            elseif s.id == "archer" and ml >= 12 and a.shots % 6 == 0 then
+                                fan = 3
+                            elseif s.id == "guard" and a.shots % 4 == 0 and tgt.rarity < 3 then
+                                pkt.phys = (pkt.phys or 0) * 1.5
+                                pkt.stun = max(pkt.stun or 0, 1.0)
+                                self:Fx({ type = "shock", x = tgt.x, y = tgt.y, size = 2.4, color = { 1, 0.85, 0.5 } })
+                            end
+                        end
                         if s.ranged then
-                            self:SpawnProjectile({
-                                x = a.x, y = a.y, vx = a.fx * 16, vy = a.fy * 16, r = 0.25, life = s.reach / 16 + 0.3, side = 1,
-                                pkt = pkt, fx = s.fx or "arrow", element = s.element or "phys", splash = s.splash,
-                            })
+                            for k = 1, fan or 1 do
+                                local ang = math.atan2(a.fy, a.fx) + ((fan and (k - 2) * 0.2) or 0)
+                                self:SpawnProjectile({
+                                    x = a.x, y = a.y, vx = math.cos(ang) * 16, vy = math.sin(ang) * 16, r = 0.25, life = s.reach / 16 + 0.3, side = 1,
+                                    pkt = (k == 1) and pkt or scaled(pkt, 1), fx = fxKey, element = el, splash = s.splash,
+                                })
+                            end
                         else
                             -- A companion in its face keeps an ordinary monster busy for a moment (not
                             -- again for a while, and never a boss).

@@ -588,12 +588,14 @@ export class World {
       v.motes = { color: [1, 0.7, 0.3], rate: 1.2, r: 0.8, rise: 2.4 };
       v.light = { color: 0xffa040, power: 1.6, radius: 9, h: 1.2 };
     } else if (kind === 'chest') {
-      if (!model('treasure_chest', info.quest ? 1.15 : 0.95, rnd * 6.28)) {
+      if (!model('treasure_chest', info.hoard ? 1.45 : (info.quest ? 1.15 : 0.95), rnd * 6.28)) {
         const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.6).translate(0, 0.28, 0), std(info.quest ? 0x6a4a1a : 0x3a2616));
         box.castShadow = true;
         root.add(box);
       }
       if (info.quest) v.motes = { color: [1, 0.8, 0.3], rate: 0.25, r: 0.5 };
+      // A side dungeon's hoard glows gold until it is opened.
+      if (info.hoard) { v.motes = { color: [1, 0.78, 0.3], rate: 0.45, r: 0.8 }; v.light = { color: 0xffc060, power: 0.7, radius: 6, h: 1.4 }; }
     } else if (kind === 'stash') {
       if (!model('treasure_chest', 1.6, 0.6)) {
         const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.4, 0), std(0x2a2016, { metalness: 0.3 }));
@@ -736,7 +738,7 @@ export class World {
         if (vis > 0) this.labels.text('name', x, y, 2.15, v.info.name || '', '#ffe680');
       }
       if (v.glow) v.glow.material.opacity = 0.4 + 0.15 * Math.sin(this.clock * 3 + x);
-      if (v.light && vis > 0) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
+      if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
       // Motes of light rising from waygates, portals, shrines and quest chests.
       if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
         const a = Math.random() * Math.PI * 2, d = Math.random() * v.motes.r, c = v.motes.color;

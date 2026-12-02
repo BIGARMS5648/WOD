@@ -356,7 +356,7 @@ function Web.Map()
         if not o.uid then o.uid = G:NextUid() end
         objs[#objs + 1] = { uid = o.uid, kind = o.kind, x = o.x, y = o.y, name = o.name and T(o.name) or "",
             style = o.style, to = o.to, sprite = o.sprite, shrine = o.shrine, make = o.make, quest = o.quest,
-            back = o.back, used = o.used, axis = o.axis, span = o.span, dx = o.dx, dy = o.dy }
+            back = o.back, used = o.used, axis = o.axis, span = o.span, dx = o.dx, dy = o.dy, hoard = o.hoard, side = o.side }
     end
     local road = false
     if m.road then

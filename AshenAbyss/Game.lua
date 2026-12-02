@@ -279,6 +279,13 @@ function G:ComputeStats(char, equip, buffs, free)
                 end
             end
         end
+        -- Each piece's own bonus, worn with another of its set.
+        for _, item in pairs(equip) do
+            if item.set and (setCount[item.set] or 0) >= 2 and sets[item.set] and sets[item.set][item.piece] then
+                local own = Items.SetPartial(item)
+                if own then addStats(a, own) end
+            end
+        end
     end
     local plus = min(12, a.skills or 0)
     for id, rank in pairs(char.skills) do
@@ -295,6 +302,17 @@ function G:ComputeStats(char, equip, buffs, free)
     if oath and oath.kind == "aura" and oath.class == char.class and (char.skills[char.aura] or 0) > 0 then
         local k = 1 + (a.auraPct or 0) / 100
         for key, v in pairs(oath.aura(char.skills[char.aura] + plus, char.level)) do a[key] = (a[key] or 0) + v * k end
+    end
+    -- The hireling's aura, while it stands at the hero's side.
+    local hdef = char.hire and ns.HIRE_BY_ID[char.hire]
+    local mc = char.hire and char.merc
+    if hdef and hdef.aura and mc and not mc.dead and char == self.char then
+        for _, al in ipairs(self.allies or {}) do
+            if al.hire then
+                for key, v in pairs(hdef.aura.stats(mc.level or 1)) do a[key] = (a[key] or 0) + v end
+                break
+            end
+        end
     end
     local L = char.level
     local st = { level = L, plusSkills = plus, sets = setCount,
@@ -572,9 +590,14 @@ function G:EnterZone(zoneId, fromId)
     end
     local prev = (def.index == 1) and "town" or act.zones[def.index - 1].id
     local nextZone = act.zones[def.index + 1]
+    if def.side then
+        -- A side dungeon: up the way it was entered, nothing further down.
+        prev, nextZone, wantChest, named = def.side, nil, false, nil
+    end
     local map = Map.Generate({
         zone = def, prev = prev, next = nextZone and nextZone.id, townName = act.town.name,
         questChest = wantChest, named = named, level = level, packs = D.packs,
+        side = ns.SIDE[zoneId], hoard = def.hoard,
     }, rng:int(1, 2000000000))
     local zone = {
         id = zoneId, def = def, act = def.act, map = map, monsters = {}, drops = {}, projs = {}, effects = {},
@@ -643,7 +666,7 @@ function G:EnterZone(zoneId, fromId)
             if o.kind == "exit" and o.to == fromId then p.x, p.y = o.arriveX or o.x, o.arriveY or o.y end
         end
     end
-    if char.diff <= 3 and not def.special then char.ways[char.diff][zoneId] = true end
+    if char.diff <= 3 and not def.special and not def.side then char.ways[char.diff][zoneId] = true end
     char.act = def.act
     resetTransient(self)
     self:UpdateVision(true)
@@ -731,6 +754,16 @@ function G:Interact(o)
         self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
         if o.quest then
             self:QuestEvent("fetch")
+        end
+        if o.hoard then
+            -- A side dungeon's hoard: three things of better quality and a heap of gold.
+            for _ = 1, 3 do
+                self:SpawnDrop(o.x, o.y, { item = Items.Generate(rng, self.zone.level, { class = self.char.class,
+                    mf = p.st.mf + self:Diff().mf, qb = ns.QUEST_CHEST_QB, tier = self:Tier(), drop = true }) })
+            end
+            self:RollTreasure(o.x, o.y, ns.CHEST_TC, self.zone.level, nil)
+            self:SpawnDrop(o.x, o.y, { gold = floor((30 + self.zone.level * 18) * rng:range(0.8, 1.3)) })
+            self:Fx({ type = "shock", x = o.x, y = o.y, size = 5, color = { 1, 0.8, 0.35 } })
         end
         if o.quest then
             for _ = 1, 2 do
@@ -2339,6 +2372,7 @@ function G:EnsureHire()
         sprite = def.sprite, tint = def.tint, alpha = 1, scale = def.scale or 1,
         face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.5,
     }
+    if def.aura then self:Recalc() end
 end
 
 ---------------------------------------------------------------------------
@@ -2451,6 +2485,7 @@ function G:HitMerc(src, pkt)
         for i = #self.allies, 1, -1 do
             if self.allies[i].hire then table.remove(self.allies, i) end
         end
+        self:Recalc()       -- (its aura goes with it)
         self:Fx({ type = "burst", key = "blood", x = a.x, y = a.y, lift = 0.5, size = 2.2 })
         self:Sound("die_beast")
         self:Log(T(ns.HIRE_BY_ID[self.char.hire].name) .. ns.tr("이(가) 쓰러졌습니다. 마을의 용병 대장이 되살려 줍니다.",

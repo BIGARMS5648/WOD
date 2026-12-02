@@ -70,6 +70,13 @@ server.listen(0, async () => {
           x, y = i % m.w, math.floor(i / m.w)
         end
         if target then x, y = target.x + 3, target.y + 3 end
+        if "${which || ''}" == "hoard" then
+          for _, o in ipairs(m.objects) do if o.hoard then x, y = o.x + 3, o.y + 3 end end
+          for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
+        end
+        if "${which || ''}" == "sidegate" then
+          for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
+        end
         if "${which || ''}" == "door" or "${which || ''}" == "trap" then
           -- In front of the first door (closed: it opens within 2.4 tiles) or trap.
           for _, o in ipairs(m.objects) do
