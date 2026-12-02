@@ -31,7 +31,7 @@ end
 -- Grade of the base: 1 normal, 2 exceptional, 3 elite. Rings and amulets have none.
 function Items.Grade(item)
     local slot = ns.BASES[item.base].slot
-    if slot == "ring" or slot == "amulet" then return 1 end
+    if slot == "ring" or slot == "amulet" or slot == "charm" then return 1 end
     return item.g or ns.Grade(Items.BaseLevel(item))
 end
 
@@ -230,9 +230,13 @@ end
 
 local function isJewel(item)
     local slot = ns.BASES[item.base].slot
-    return slot == "ring" or slot == "amulet"
+    return slot == "ring" or slot == "amulet" or slot == "charm"
 end
 Items.IsJewel = isJewel
+
+function Items.IsCharm(item)
+    return ns.BASES[item.base].slot == "charm"
+end
 
 -- The make's own name: the grade's name of the base, after a word for its level. Rings and
 -- amulets are simply what they are.
@@ -716,6 +720,7 @@ function Items.Generate(rng, ilvl, opts)
     if (slot == "ring" or slot == "amulet") and (quality == "low" or quality == "normal" or quality == "sup") then
         quality = "magic"
     end
+    if ns.BASES[base].charm then quality = "magic" end
     if quality == "named" or quality == "unique" or quality == "set" then
         item = pickNamed(rng, ilvl, opts, (quality ~= "named") and quality or nil, base)
         if item then
@@ -724,6 +729,21 @@ function Items.Generate(rng, ilvl, opts)
         end
         -- No unique of this make yet: a rare instead; no set piece: a magic item (Diablo II).
         quality = (quality == "set") and "magic" or "rare"
+    end
+    if ns.BASES[base].charm then
+        local b = ns.BASES[base]
+        item = { base = base, ilvl = ilvl, ql = ilvl, rarity = 2, q = 1 }
+        item.affixes = affixesFor(rng, 2, base, ilvl)
+        for _, a in ipairs(item.affixes) do
+            local def = ns.AFFIX_BY_ID[a[1]]
+            if def.id == "lifeRegen" or def.id == "manaRegen" then a[2] = round1(a[2] * b.charm)
+            else a[2] = max(1, floor(a[2] * b.charm + 0.5)) end
+        end
+        -- One grand charm in twelve: +1 to one of the hero's three skill trees (a "skiller").
+        if base == "charm_g" and ilvl >= 30 and rng:chance(1 / 12) then
+            item.affixes[#item.affixes + 1] = { "tree" .. rng:int(1, 3), 1 }
+        end
+        return finish(item)
     end
     local sup = (quality == "sup") and superior(rng, base) or nil
     if quality == "sup" and not sup then quality = "normal" end
@@ -793,6 +813,9 @@ function Items.Tooltip(item, classId, equip)
         .. ns.tr("아이템 레벨 ", "Item Level ") .. item.ilvl, 0.7, 0.7, 0.7)
     if item.eth then
         add(ns.tr("무형 (수리할 수 없음)", "Ethereal (Cannot be Repaired)"), 0.55, 0.65, 0.85)
+    end
+    if b.charm then
+        add(ns.tr("가방에 지니고 있으면 효과가 있습니다 (보관함에서는 없음)", "Works while carried in the bags (not in the stash)"), 0.75, 0.7, 0.55)
     end
     if item.unid then
         local st = Items.Stats(item)

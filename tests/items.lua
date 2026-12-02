@@ -198,4 +198,25 @@ assert(p.life > p.st.maxLife * 0.8, "a third of life at once")
 p.life = p.st.maxLife * 0.1
 p.potionCd.rejuv = 0
 assert(G:UseRejuv() and pots.full == 0 and p.life == p.st.maxLife, "a full one fills life")
+-- Charms: magic, scaled by size, work from the bags, cannot be worn.
+local small = Items.Generate(rng, 50, { base = "charm_s" })
+local grand = Items.Generate(rng, 50, { base = "charm_g" })
+assert(small.rarity == 2 and grand.rarity == 2 and #small.affixes >= 1, "charms are magic")
+char.inv = { }
+G:Recalc()
+local before = G.player.st.maxLife
+local lifeCharm
+for _ = 1, 500 do
+    local c = Items.Generate(rng, 50, { base = "charm_l" })
+    for _, a in ipairs(c.affixes) do if a[1] == "life" then lifeCharm = c end end
+    if lifeCharm then break end
+end
+char.inv[1] = lifeCharm
+G:Update(0.01)
+assert(G.player.st.maxLife > before, "a life charm in the bags raises life")
+assert(not G:Equip(1), "a charm cannot be worn")
+assert(G:CharmWorth(lifeCharm) > 0, "and it is worth keeping")
+table.remove(char.inv, 1)
+G:Update(0.01)
+assert(G.player.st.maxLife == before, "out of the bags it does nothing")
 print("item rules ok")

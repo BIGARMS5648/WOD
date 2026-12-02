@@ -240,6 +240,12 @@ function G:ComputeStats(char, equip, buffs, free)
             haveA = haveA + (s.agility or 0) + (s.allStats or 0)
         end
     end
+    -- Charms work from the bags (identified, of a level the hero has reached).
+    for _, item in ipairs(char.inv or {}) do
+        if not item.off and not item.unid and ns.BASES[item.base].charm and char.level >= Items.ReqLevel(item) then
+            addStats(a, Items.Stats(item))
+        end
+    end
     for _, item in pairs(equip) do
         -- Broken gear does nothing until it is mended (and a broken set piece does not count),
         -- nor does gear whose might or agility the hero lacks.
@@ -1600,6 +1606,16 @@ function G:RollTreasure(x, y, tc, ilvl, fam, picks, rar)
         elseif rng:chance(jewelShare) then
             self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
                 tier = tier, base = rng:chance(0.65) and "ring" or "amulet", drop = true }) })
+        elseif rng:chance(0.2) then
+            -- A charm: small most often, grand least.
+            local total, pick = 0, nil
+            for _, c in ipairs(ns.CHARM_BASES) do total = total + c[2] end
+            local cr = rng:next() * total
+            for _, c in ipairs(ns.CHARM_BASES) do
+                cr = cr - c[2]
+                if not pick and cr <= 0 then pick = c[1] end
+            end
+            self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { base = pick or "charm_s", drop = true }) })
         else
             -- An inscription stone; better ranks from stronger foes.
             local rank = 1
@@ -1901,6 +1917,10 @@ function G:Equip(index, ringSlot)
     local item = char.inv[index]
     if not item then return false end
     local b = ns.BASES[item.base]
+    if b.charm then
+        self:Log(ns.tr("부적은 입지 않고 가방에 지니고만 있으면 됩니다.", "Charms are not worn: they work from the bags."), 0.9, 0.8, 0.5)
+        return false
+    end
     if item.unid then
         self:Log(ns.tr("감정하지 않은 장비는 착용할 수 없습니다.", "Unidentified gear cannot be worn."), 1, 0.4, 0.4)
         return false
@@ -2376,6 +2396,17 @@ function G:VaultTake(index)
     return true
 end
 
+-- What a carried charm adds to the hero's power (0 when it adds nothing or does not count).
+function G:CharmWorth(item)
+    if not ns.BASES[item.base].charm or item.unid then return 0 end
+    local char = self.char
+    local cur = self:CurrentPower()
+    item.off = true
+    local without = self:Power(self:ComputeStats(char, char.equip, nil), char.class)
+    item.off = nil
+    return cur - without
+end
+
 -- Whether the hero, with what is worn now, has the might and agility the item asks for.
 function G:MeetsReq(item)
     local st = self.player and self.player.st
@@ -2388,7 +2419,7 @@ end
 function G:PowerWith(item, anyStats)
     local char = self.char
     local b = ns.BASES[item.base]
-    if item.unid or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
+    if item.unid or b.charm or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
     if not anyStats and not self:MeetsReq(item) then return 0 end
     local best, bestSlot = 0, nil
     local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }
@@ -2538,6 +2569,17 @@ function G:Update(dt)
     self.time = self.time + dt
     self.char.played = self.char.played + dt
     if floor(self.char.played / ns.BLIGHT_TIME) ~= self.blightSlot then self:Blight() end
+    -- Charms count from the bags: when the identified charms carried change, the stats follow.
+    if self.dirty.inv or self.charmSig == nil then
+        local sig = 0
+        for i, it in ipairs(self.char.inv) do
+            if not it.unid and ns.BASES[it.base].charm then sig = sig + i * 131 + it.ilvl * 7 + #it.affixes end
+        end
+        if sig ~= self.charmSig then
+            self.charmSig = sig
+            self:Recalc()
+        end
+    end
     -- Walking off the edge of an area along its road leads into the next one.
     local p = self.player
     if p and not p.dead and self.zone then

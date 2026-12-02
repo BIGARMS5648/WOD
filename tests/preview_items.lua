@@ -97,6 +97,12 @@ local unid = make({ rarity = 3, base = "chest", drop = true })
 char.inv[#char.inv + 1] = unid
 local crafted = make({ rarity = 4, base = "amulet" })
 char.inv[#char.inv + 1] = crafted
+-- Charms: a small one and a grand one carrying a skill tree.
+char.inv[#char.inv + 1] = make({ base = "charm_s" })
+local skiller = make({ base = "charm_g", want = function(it)
+    for _, a in ipairs(it.affixes) do if a[1]:match("^tree") then return true end end
+end }, 60)
+char.inv[#char.inv + 1] = skiller
 UI:ShowPanel("inv")
 for _ = 1, 5 do M.step(1 / 60) end
 local cells = UI.panels.inv.cells
@@ -143,6 +149,7 @@ tipOver(#char.inv - 1, "unid")
 tipOver(6, "superior")
 tipOver(8, "ethereal")
 tipOver(2, "set")
+tipOver(#char.inv, "charm")
 
 -- A broken item's tooltip, then the merchant with the repair button.
 char.inv[1].dur = 0

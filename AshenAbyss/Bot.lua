@@ -197,6 +197,19 @@ end
 -- What to do with an inventory item in town: "keep", "sell" or "vault".
 function Bot:Verdict(item)
     local o = self.opts
+    -- Charms: the best few that add something are kept in the bags; the rest go.
+    if ns.BASES[item.base].charm then
+        if item.unid then return "keep" end
+        local worth = G:CharmWorth(item)
+        if worth <= 0 then return o.sell and "sell" or "keep" end
+        local better = 0
+        for _, other in ipairs(G.char.inv) do
+            if other ~= item and ns.BASES[other.base].charm and not other.unid and G:CharmWorth(other) > worth then
+                better = better + 1
+            end
+        end
+        return (better < ns.CHARM_KEEP or not o.sell) and "keep" or "sell"
+    end
     if item.rarity < 5 then
         return (o.sell and item.rarity <= o.sellMax) and "sell" or "keep"
     end

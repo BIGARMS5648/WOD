@@ -607,7 +607,7 @@ ns.SLOT_NAMES = {
     weapon = { "무기", "Weapon" }, offhand = { "보조", "Off-hand" }, helm = { "머리", "Head" },
     chest = { "몸통", "Chest" }, gloves = { "손", "Hands" }, boots = { "발", "Feet" },
     belt = { "허리", "Waist" }, amulet = { "목", "Neck" }, ring1 = { "반지", "Ring" }, ring2 = { "반지", "Ring" },
-    ring = { "반지", "Ring" },
+    ring = { "반지", "Ring" }, charm = { "부적", "Charm" },
 }
 
 ns.BASES = {
@@ -629,6 +629,14 @@ ns.BASES = {
 }
 ns.BASE_LIST = { "sword", "axe2h", "bow", "staff", "wand", "shield", "tome", "quiver",
                  "helm", "chest", "gloves", "boots", "belt", "amulet", "ring" }
+-- Charms (Diablo II's): never worn, they work from the bags. Always magic; the bigger the charm the
+-- stronger its affixes (charm = share of the affix formula). A grand charm can carry +1 to one of
+-- the class's skill trees. They are not in BASE_LIST: they come only from "good" drops.
+ns.BASES.charm_s = { slot = "charm", name = { "작은 부적", "Small Charm" }, charm = 0.25 }
+ns.BASES.charm_l = { slot = "charm", name = { "큰 부적", "Large Charm" }, charm = 0.4 }
+ns.BASES.charm_g = { slot = "charm", name = { "대형 부적", "Grand Charm" }, charm = 0.6 }
+ns.CHARM_BASES = { { "charm_s", 5 }, { "charm_l", 3 }, { "charm_g", 2 } }
+ns.CHARM_KEEP = 10            -- auto-play keeps this many of the best charms in its bags
 for id, b in pairs(ns.BASES) do b.id = id end
 
 -- Name tiers by item level.
@@ -707,6 +715,13 @@ ns.AFFIXES = {
 }
 ns.AFFIX_BY_ID = {}
 for _, a in ipairs(ns.AFFIXES) do ns.AFFIX_BY_ID[a.id] = a end
+-- What charms can carry: life, mana, resistances, attributes, accuracy, damage, magic and gold find
+-- and speed, as Diablo II's small, large and grand charms do.
+for _, id in ipairs({ "life", "mana", "resFire", "resCold", "resLight", "resPoison", "acc", "flatDmg", "addFire",
+    "addCold", "addLight", "addPoison", "mf", "gf", "moveSpeed", "might", "agility", "vigor", "spirit" }) do
+    local slots = ns.AFFIX_BY_ID[id].slots
+    slots.charm_s, slots.charm_l, slots.charm_g = 1, 1, 1
+end
 
 -- Display text for stats that never appear as random affixes.
 ns.EXTRA_STAT_FMT = {

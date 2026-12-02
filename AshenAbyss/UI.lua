@@ -1641,7 +1641,7 @@ function UI:Render(dt)
                 text = Items.Name(d.item)
                 r, g, b = Items.Color(d.item)
                 self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.7 + rar * 0.15, 0, r, g, b, 0.55, "ADD", true)
-                self:DrawLoot(d.item.base, d.x, d.y, hop)
+                self:DrawLoot(ns.BASES[d.item.base].charm and "scroll" or d.item.base, d.x, d.y, hop)
                 if rar >= 3 then
                     local bob = 0.5 + 0.5 * sin(clock * 3 + d.uid)
                     local t = self:DrawPart(self.pFx, "trace", d.x, d.y, 1.6, 3.2, 0, r, g, b, 0.55 + 0.25 * bob)
