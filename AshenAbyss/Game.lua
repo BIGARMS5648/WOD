@@ -1214,6 +1214,8 @@ function G:Hit(src, tgt, pkt)
         local v = pkt[el]
         if v then
             local res = toPlayer and p.st.res[el] or (tgt.res and tgt.res[el] or 0)
+            -- A condemning aura strips the hero's resistances.
+            if toPlayer and (p.doomUntil or 0) > self.time then res = res - 40 end
             if not toPlayer and res > 0 and src == p then res = max(0, res - p.st.pen) end
             v = v * mul * (1 - res / 100)
             total = total + v
@@ -1222,6 +1224,7 @@ function G:Hit(src, tgt, pkt)
     end
     if pkt.poison then
         local res = toPlayer and p.st.res.poison or (tgt.res and tgt.res.poison or 0)
+        if toPlayer and (p.doomUntil or 0) > self.time then res = res - 40 end
         if not toPlayer and res > 0 and src == p then res = max(0, res - p.st.pen) end
         local dps = pkt.poison * (1 - res / 100) / (pkt.poisonDur or 3)
         if dps > 0 and (not tgt.poison or tgt.poison.dps <= dps or tgt.poison.untilT < self.time) then

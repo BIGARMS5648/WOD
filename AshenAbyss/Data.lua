@@ -586,8 +586,18 @@ ns.ELITE_MODS = {
     vampiric  = { name = { "흡혈", "Vampiric" } },
     stoneskin = { name = { "바위피부", "Stoneskin" } },
     frenzied  = { name = { "광란", "Frenzied" } },
+    -- Auras (Diablo II's "aura enchanted"): the leader and the pack around it share them, or the
+    -- hero suffers them within reach. Pack leaders only.
+    aura_wrath   = { name = { "분노의 오라", "Wrathful" }, aura = "wrath", color = { 1, 0.35, 0.2 } },
+    aura_zeal    = { name = { "광신의 오라", "Zealous" }, aura = "zeal", color = { 1, 0.8, 0.3 } },
+    aura_doom    = { name = { "단죄의 오라", "Condemning" }, aura = "doom", color = { 0.7, 0.3, 1 } },
+    aura_pyre    = { name = { "화염 오라", "Pyre-wreathed" }, aura = "pyre", color = { 1, 0.5, 0.15 } },
+    aura_rime    = { name = { "서리 오라", "Rime-wreathed" }, aura = "rime", color = { 0.5, 0.8, 1 } },
+    aura_storm   = { name = { "전격 오라", "Storm-wreathed" }, aura = "storm", color = { 1, 0.95, 0.4 } },
 }
 ns.ELITE_MOD_LIST = { "swift", "burning", "chilling", "shocking", "thorned", "vampiric", "stoneskin", "frenzied" }
+ns.ELITE_AURA_LIST = { "aura_wrath", "aura_zeal", "aura_doom", "aura_pyre", "aura_rime", "aura_storm" }
+ns.AURA_RADIUS = 6
 
 ---------------------------------------------------------------------------
 -- Items

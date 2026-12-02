@@ -1425,6 +1425,8 @@ function Map.Generate(opts, seed)
                     local second = rng:pick(ns.ELITE_MOD_LIST)
                     if second ~= mods[1] then mods[2] = second end
                 end
+                -- From the second act on, a third of the leaders carry an aura.
+                if (opts.level or 1) >= 9 and rng:chance(0.33) then mods[#mods + 1] = rng:pick(ns.ELITE_AURA_LIST) end
                 addPack(x, y, mtype, count, { rarity = 2, mods = mods })
             elseif p % eliteEvery == 3 then
                 packId = packId + 1

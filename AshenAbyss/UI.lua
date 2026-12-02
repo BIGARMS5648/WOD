@@ -1526,6 +1526,12 @@ function UI:Render(dt)
                 if m.hitFlash > 0 then r, g, b = min(1, r * 1.25 + 0.12), g * 0.85, b * 0.8 end
                 if (m.frozenUntil or 0) > G.time then r, g, b = r * 0.45 + 0.25, g * 0.6 + 0.35, min(1, b * 0.8 + 0.5)
                 elseif m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
+                -- An aura shows as a wide, faint ring of its colour around its bearer.
+                if m.aura and m.awake then
+                    local ac = m.auraColor
+                    self:DrawFlip(self.pDecal, "ring", floor(clock * 8) % 16, m.x, m.y, 0, ns.AURA_RADIUS * 2.2,
+                        ac[1], ac[2], ac[3], 0.4 + 0.1 * sin(clock * 3), "ADD", true)
+                end
                 if m.rarity > 0 then
                     local c = RARITY_AURA[m.rarity]
                     self:DrawFlip(self.pDecal, "ring", floor(clock * 12) % 16, m.x, m.y, 0, m.r * 5.5, c[1], c[2], c[3], 0.8, "ADD", true)
@@ -1788,14 +1794,14 @@ end
 function UI:CreateOverlay()
     local o = self.overlay
     o.banner = UI.TitleFont(o, 28)
-    o.banner:SetPoint("TOP", o, "TOP", 0, -70)
+    o.banner:SetPoint("TOP", o, "TOP", 0, -92)          -- below the target bar and its lines
     o.bannerSub = UI.TitleFont(o, 15)
     o.bannerSub:SetPoint("TOP", o.banner, "BOTTOM", 0, -4)
     o.bannerSub:SetTextColor(0.9, 0.85, 0.7)
 
     o.target = CreateFrame("Frame", nil, o)
     o.target:SetSize(300, 42)
-    o.target:SetPoint("TOP", o, "TOP", 0, -4)
+    o.target:SetPoint("TOP", o, "TOP", 0, -20)        -- room above for the name
     -- A foe's life: the bar between two bronze skulls (256 x 64 art, the trough at 30..226 x 34..58).
     o.target.bg = o.target:CreateTexture(nil, "BACKGROUND")
     o.target.bg:SetTexture(File("ui_foe"))
@@ -1820,9 +1826,12 @@ function UI:CreateOverlay()
     o.zone:SetTextColor(0.95, 0.85, 0.6)
     o.zone:SetJustifyH("LEFT")
     o.status = UI.Font(o, 12)
-    o.status:SetPoint("TOPLEFT", o, "TOPLEFT", 8, -26)
+    o.status:SetPoint("TOPLEFT", o.zone, "BOTTOMLEFT", 0, -4)
     o.status:SetTextColor(0.5, 1, 0.5)
     o.status:SetJustifyH("LEFT")
+    -- Both wrap within the room left of the target bar, so a long line never runs under it.
+    o.zone:SetWordWrap(true)
+    o.status:SetWordWrap(true)
 
     o.log = {}
     for i = 1, 7 do
@@ -2028,7 +2037,9 @@ function UI:UpdateOverlay(dt)
             local r = tgt.res and tgt.res[el] or 0
             if r > 0 then
                 local ec = ns.ELEMENT_COLORS[el]
-                parts[#parts + 1] = string.format("|cff%02x%02x%02x%s %d%%|r", ec[1] * 255, ec[2] * 255, ec[3] * 255, T(ns.ELEMENT_NAMES[el]), r)
+                -- At 100 or more it is immune: said in words, as in Diablo II.
+                local what = (r >= 100) and ns.tr(" 면역", " Immune") or string.format(" %d%%", r)
+                parts[#parts + 1] = string.format("|cff%02x%02x%02x%s%s|r", ec[1] * 255, ec[2] * 255, ec[3] * 255, T(ns.ELEMENT_NAMES[el]), what)
             end
         end
         o.target.kind:SetText(table.concat(parts, "  "))
@@ -2046,6 +2057,12 @@ function UI:UpdateOverlay(dt)
         GameTooltip:Hide()
     end
 
+    local room = max(120, ((self.viewport:GetWidth() or 760) - 300) / 2 - 18)
+    if o.zone.room ~= room then
+        o.zone.room = room
+        o.zone:SetWidth(room)
+        o.status:SetWidth(room)
+    end
     local zname = T(zone.name)
     if not zone.isTown then zname = zname .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
     o.zone:SetText(zname .. "  ·  " .. T(G:Diff().name)

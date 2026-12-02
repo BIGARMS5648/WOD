@@ -166,4 +166,18 @@ assert((m.frozenUntil or 0) > G.time and m.stunUntil > G.time, "a frozen monster
 m.life = 1
 G:Hit(p, m, { phys = 10, attack = true, acc = 1e9 })
 assert(m.dead and m.gibbed, "a frozen monster shatters when it dies")
+-- Auras: a wrathful leader makes its pack hit harder; a pyre aura burns the hero in reach.
+local lead
+for _, x in ipairs(G.zone.monsters) do if x.rarity == 2 and not x.dead then lead = x; break end end
+if not lead then lead = G:SpawnMonster({ type = G.zone.def.monsters and G.zone.def.monsters[1] or "zombie", x = p.x + 2, y = p.y, pack = 999, rarity = 2, mods = { "aura_wrath" } }) end
+lead.aura, lead.awake, lead.auraColor = "wrath", true, { 1, 0, 0 }
+G:AuraTick(lead)
+assert((lead.auraUntil or 0) > G.time and lead.auraKind == "wrath", "the bearer shares its own aura")
+lead.aura = "pyre"
+lead.x, lead.y = p.x + 1, p.y
+local life = p.life
+p.life = p.st.maxLife
+life = p.life
+G:AuraTick(lead)
+assert(p.life < life, "a pyre aura burns the hero in reach")
 print("item rules ok")

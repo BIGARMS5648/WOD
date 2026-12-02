@@ -39,27 +39,44 @@ function G:SpawnMonster(s, extra)
     m.eva = 20 + 9 * level
     m.res = {}
     m.kind = ns.MONSTER_KIND[ns.LOOT_FAMILY[def.sprite] or ""] or "beast"
-    -- Creatures of an element shrug off their own (all but immune on Torment and below it).
-    if def.element and def.element ~= "phys" then m.res[def.element] = (char.diff >= 3) and 80 or 50 end
+    -- Creatures of an element shrug off their own: half on Normal, most on Veteran, and on Torment
+    -- and in the Abyss they are immune to it, as Diablo II's Hell monsters are.
+    -- (Act lords are never immune: they must be slain to go on.)
+    if def.element and def.element ~= "phys" then
+        m.res[def.element] = (char.diff >= 3 and rarity ~= 3) and 100 or ((char.diff >= 2) and 75 or 50)
+    end
     if rarity == 3 then
         for _, k in ipairs({ "fire", "cold", "light", "poison" }) do m.res[k] = max(m.res[k] or 0, 25) end
     end
     if s.mods then
         m.mods = {}
-        local ko, en = "", ""
+        local ko, en, aura = "", "", nil
         for _, id in ipairs(s.mods) do
             m.mods[id] = true
-            local mn = ns.ELITE_MODS[id].name
-            ko, en = ko .. mn[1] .. " ", en .. mn[2] .. " "
+            local md = ns.ELITE_MODS[id]
+            if md.aura then
+                aura = md.name
+            else
+                ko, en = ko .. md.name[1] .. " ", en .. md.name[2] .. " "
+            end
         end
         m.name = s.customName or { ko .. def.name[1], en .. def.name[2] }
+        -- The aura follows the name, as Diablo II lists it under the name.
+        if aura then m.name = { m.name[1] .. " (" .. aura[1] .. ")", aura[2] .. " " .. m.name[2] } end
         if m.mods.swift then m.speed = m.speed * 1.35; m.atkTime = m.atkTime * 0.75 end
         if m.mods.stoneskin then m.physRes = 0.5 end
         if m.mods.frenzied then m.dmg = m.dmg * 1.35 end
         if m.mods.thorned then m.thorns = m.dmg * 0.35 end
-        if m.mods.burning then m.res.fire = max(m.res.fire or 0, 60) end
-        if m.mods.chilling then m.res.cold = max(m.res.cold or 0, 60) end
-        if m.mods.shocking then m.res.light = max(m.res.light or 0, 60) end
+        -- An enchanted leader shrugs off its element; on Torment and in the Abyss it is immune.
+        local enchanted = (char.diff >= 3) and 100 or 60
+        if m.mods.burning then m.res.fire = max(m.res.fire or 0, enchanted) end
+        if m.mods.chilling then m.res.cold = max(m.res.cold or 0, enchanted) end
+        if m.mods.shocking then m.res.light = max(m.res.light or 0, enchanted) end
+        if m.mods.stoneskin and char.diff >= 3 then m.physRes = 0.75 end
+        for id in pairs(m.mods) do
+            local def = ns.ELITE_MODS[id]
+            if def and def.aura then m.aura, m.auraColor = def.aura, def.color end
+        end
     elseif rarity == 1 then
         m.name = { "정예 " .. def.name[1], "Veteran " .. def.name[2] }
     end
@@ -109,6 +126,13 @@ local function monsterPacket(m, mult, melee, element)
     else
         pkt.phys = base
         pkt.attack = true
+    end
+    -- Wrath: half again as hard.
+    if (m.auraUntil or 0) > G.time and m.auraKind == "wrath" then
+        for _, k in ipairs({ "phys", "fire", "cold", "light", "poison" }) do
+            if pkt[k] then pkt[k] = pkt[k] * 1.5 end
+        end
+        base = base * 1.5
     end
     local mods = m.mods
     if mods then
@@ -390,7 +414,47 @@ local function knockback(self, m, dt)
     return true
 end
 
+-- An aura reaches the pack (and the hero) around its bearer. wrath: harder blows; zeal: faster
+-- steps and blows; doom: the hero's resistances fall; pyre, rime, storm: a burst of the element
+-- every second on the hero (rime also chills).
+local AURA_ELEMENT = { pyre = "fire", rime = "cold", storm = "light" }
+function G:AuraTick(m)
+    local t, R = self.time, ns.AURA_RADIUS
+    local a = m.aura
+    if a == "wrath" or a == "zeal" then
+        for _, o in ipairs(self.zone.monsters) do
+            if not o.dead and o.pack == m.pack then
+                local dx, dy = o.x - m.x, o.y - m.y
+                if dx * dx + dy * dy <= R * R then
+                    o.auraUntil, o.auraKind = t + 1.2, a
+                end
+            end
+        end
+        return
+    end
+    local p = self.player
+    if p.dead or not m.awake then return end
+    local dx, dy = p.x - m.x, p.y - m.y
+    if dx * dx + dy * dy > R * R then return end
+    if a == "doom" then
+        p.doomUntil = t + 1.2
+    elseif AURA_ELEMENT[a] then
+        local el = AURA_ELEMENT[a]
+        local pkt = { [el] = m.dmg * 0.22, level = m.level, proc = true }
+        if el == "cold" then pkt.chill = 1.2 end
+        self:Fx({ type = "shock", x = m.x, y = m.y, size = R * 2, color = m.auraColor, dur = 0.5 })
+        self:Hit(m, p, pkt)
+    end
+end
+
 function G:UpdateMonster(m, dt)
+    if m.aura and not m.dead and m.awake then
+        m.auraT = (m.auraT or 0) - dt
+        if m.auraT <= 0 then
+            m.auraT = 1
+            self:AuraTick(m)
+        end
+    end
     -- Frozen: still as a statue until it thaws.
     if (m.frozenUntil or 0) <= self.time then m.animT = m.animT + dt end
     if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
@@ -438,6 +502,8 @@ function G:UpdateMonster(m, dt)
     local slow = 1
     if m.chillUntil > t then slow = 0.65 end
     if m.slowUntil > t then slow = slow * 0.5 end
+    -- Zeal: a third faster in step and blow.
+    if (m.auraUntil or 0) > t and m.auraKind == "zeal" then slow = slow * 1.35 end
     local sdt = dt * slow
     m.atkCd = m.atkCd - sdt
     local act = m.act
