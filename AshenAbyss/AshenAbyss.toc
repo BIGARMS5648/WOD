@@ -18,6 +18,7 @@ Creatures.lua
 Actors.lua
 UIArt.lua
 BeastIcons.lua
+PotionArt.lua
 UISkin.lua
 TitleArt.lua
 Tiles.lua

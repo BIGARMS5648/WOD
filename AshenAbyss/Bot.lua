@@ -59,6 +59,12 @@ function Bot:Potions()
     local p, char = G.player, G.char
     if p.life < p.st.maxLife * self.opts.lifePct / 100 and char.potions.life > 0 then G:UsePotion("life") end
     if p.mana < p.st.maxMana * self.opts.manaPct / 100 and char.potions.mana > 0 then G:UsePotion("mana") end
+    -- A rejuvenation when life is low and a healing potion is not at hand or already working.
+    local rejuvs = (char.potions.rejuv or 0) + (char.potions.full or 0)
+    if self.opts.potion and rejuvs > 0 and p.life < p.st.maxLife * 0.3
+        and (char.potions.life == 0 or p.potionCd.life > G.time) then
+        G:UseRejuv()
+    end
 end
 
 ---------------------------------------------------------------------------

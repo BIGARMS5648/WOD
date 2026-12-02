@@ -268,6 +268,12 @@ UI.frame:GetScript("OnSizeChanged")(UI.frame, 760, 540)
 grip:GetScript("OnMouseUp")(grip, "LeftButton")
 frames(30)
 assert(math.abs(UI.vw - (760 - 18)) < 1, "viewport should follow the window width")
+do
+    -- At the smallest width the last slot (recall) must stay clear of the mana orb.
+    local rl, _, rw = M.rect(UI.hud.recall)
+    local ol, _, ow = M.rect(UI.hud.manaOrb.back)
+    assert(rl + rw <= ol + ow * (0.5 - 0.449) + 2, "the HUD slots run into the mana orb at the smallest width")
+end
 for _, name in ipairs({ "char", "inv" }) do UI:ShowPanel(name) end
 frames(20)
 shot("10_small")
@@ -564,7 +570,7 @@ do
     frames(3)
     G:Pickup(G.zone.drops[#G.zone.drops])
     assert(G:StoneCount("shade", 3) == 1, "a stone picked up should be counted")
-    print("  crucible: fused, socketed, inscribed " .. ns.Items.Name(plain) .. "; ten recipes; "
+    print("  crucible: fused, socketed, inscribed " .. ns.Items.Name(plain) .. "; " .. #ns.RECIPES .. " recipes; "
         .. #ns.INSCRIPTIONS .. " inscriptions, " .. #ns.LEGENDARIES .. " legendaries, " .. #ns.SET_ORDER .. " sets")
 end
 

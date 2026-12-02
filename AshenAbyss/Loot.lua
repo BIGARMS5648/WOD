@@ -399,6 +399,9 @@ ns.INSCRIPTIONS = {
 ns.CRUCIBLE_ITEMS, ns.CRUCIBLE_STONES = 3, 3
 ns.REFORGE_COST = { [2] = { 1, 1 }, [3] = { 2, 2 }, [4] = { 3, 3 } }      -- rarity -> { stones, lowest rank }
 ns.RECIPES = {
+    { id = "brew", name = { "물약 조합", "Brew" },
+      desc = { "조각 1개 + 생명 물약 3개 + 마나 물약 3개 → 활력 물약 1개. 같은 종류 조각 2개 + 활력 물약 3개 → 대량의 활력 물약 1개",
+               "One chip + three life and three mana potions → a rejuvenation potion. Two chips of a kind + three rejuvenations → a full rejuvenation" } },
     { id = "fuse", name = { "응축", "Fuse" },
       desc = { "같은 종류·등급의 각인석 3개 → 다음 등급 1개", "Three stones of one kind and rank → one of the next rank" } },
     { id = "split", name = { "쪼개기", "Split" },
@@ -426,6 +429,7 @@ ns.RECIPES = {
 }
 ns.RECIPE_BY_ID = {}
 for _, r in ipairs(ns.RECIPES) do ns.RECIPE_BY_ID[r.id] = r end
+ns.RECIPE_BY_ID.brewFull = ns.RECIPE_BY_ID.brew          -- one entry describes both brews
 
 -- Affixes a stone's kind can guarantee when something is reforged or forged with it.
 ns.STONE_THEME = {

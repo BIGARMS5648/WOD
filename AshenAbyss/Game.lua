@@ -148,7 +148,7 @@ function G:NewChar(classId, name)
     local c = {
         name = name or T(cls.name), class = classId, level = 1, xp = 0, statPts = 0, skillPts = 0,
         stats = {}, skills = {}, slots = {}, equip = {}, inv = {}, gold = 0,
-        potions = { life = 4, mana = 2 },
+        potions = { life = 4, mana = 2, rejuv = 0, full = 0 },
         diff = 1, maxDiff = 1, act = 1, rank = 0, rankXp = 0, ver = 2,
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
         kills = 0, deaths = 0, played = 0,
@@ -413,8 +413,10 @@ function G:Start(char)
     self.player = {
         kind = "player", uid = self:NextUid(), x = 0, y = 0, r = 0.35, side = 1, face = 6, fx = 0, fy = 1,
         anim = "stance", animT = 0, cds = {}, buffs = {}, stunUntil = 0, chillUntil = 0, hitFlash = 0,
-        potionCd = { life = 0, mana = 0 }, sprite = CLASSES[char.class].sprite,
+        potionCd = { life = 0, mana = 0, rejuv = 0 }, sprite = CLASSES[char.class].sprite,
     }
+    -- Heroes from before rejuvenation potions.
+    char.potions.rejuv, char.potions.full = char.potions.rejuv or 0, char.potions.full or 0
     self.allies = {}
     self:Recalc()
     self.player.life, self.player.mana = self.player.st.maxLife, self.player.st.maxMana
@@ -870,8 +872,33 @@ function G:CmdStop()
     p.intent, p.path = nil, nil
 end
 
+-- Rejuvenation (Diablo II's purple potions): a third of life and mana at once, the full one all of
+-- both. Key 3 drinks a full one when life or mana is low (under 30%) and one is carried, else a
+-- plain one, else a full one. Merchants never sell them.
+function G:UseRejuv()
+    local p, char = self.player, self.char
+    if p.dead or (p.potionCd.rejuv or 0) > self.time then return false end
+    if p.life >= p.st.maxLife and p.mana >= p.st.maxMana then return false end
+    local low = p.life < p.st.maxLife * 0.3 or p.mana < p.st.maxMana * 0.3
+    local kind
+    if (char.potions.full or 0) > 0 and (low or (char.potions.rejuv or 0) <= 0) then kind = "full"
+    elseif (char.potions.rejuv or 0) > 0 then kind = "rejuv" end
+    if not kind then return false end
+    local share = (kind == "full") and 1 or 0.35
+    p.life = min(p.st.maxLife, p.life + p.st.maxLife * share)
+    p.mana = min(p.st.maxMana, p.mana + p.st.maxMana * share)
+    char.potions[kind] = char.potions[kind] - 1
+    self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = (kind == "full") and 2.4 or 1.8,
+        color = { 0.8, 0.4, 1 } })
+    self:Sound("potion")
+    p.potionCd.rejuv = self.time + 1
+    self.dirty.hud = true
+    return true
+end
+
 function G:UsePotion(kind)
     local p, char = self.player, self.char
+    if kind == "rejuv" or kind == "full" then return self:UseRejuv() end
     if p.dead or (char.potions[kind] or 0) <= 0 or p.potionCd[kind] > self.time then return false end
     if kind == "life" then
         if p.life >= p.st.maxLife then return false end
@@ -1564,7 +1591,12 @@ function G:RollTreasure(x, y, tc, ilvl, fam, picks, rar)
             self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
                 tier = tier, group = equipGroup, drop = true }) })
         elseif r < wGold + wEquip + wJunk then
-            if rng:chance(0.5) then self:SpawnDrop(x, y, { potion = rng:chance(0.6) and "life" or "mana" }) end
+            -- Of the potions, one in ten or so is a rejuvenation, and a few of those full ones.
+            if rng:chance(0.5) then
+                local roll = rng:next()
+                local kind = (roll < 0.02) and "full" or (roll < 0.11) and "rejuv" or (roll < 0.62) and "life" or "mana"
+                self:SpawnDrop(x, y, { potion = kind })
+            end
         elseif rng:chance(jewelShare) then
             self:SpawnDrop(x, y, { item = Items.Generate(rng, ilvl, { class = char.class, mf = mf, qb = tc.qb,
                 tier = tier, base = rng:chance(0.65) and "ring" or "amulet", drop = true }) })
@@ -2152,6 +2184,17 @@ function G:CrucibleRecipe(items, stones)
         for j = 1, i - 1 do if stones[j][1] == sn[1] then distinct = false end end
     end
     if nI == 0 then
+        -- Potion brewing, as Diablo II's cube makes rejuvenations: one chip with three healing and
+        -- three mana potions makes a rejuvenation; two chips of a kind with three rejuvenations a
+        -- full one.
+        local pots = char.potions
+        if nS == 1 and stones[1][2] == 1 and pots.life >= 3 and pots.mana >= 3 and (pots.rejuv or 0) < ns.MAX_POTIONS then
+            return "brew"
+        end
+        if nS == 2 and sameKind and sameRank and stones[1][2] == 1 and (pots.rejuv or 0) >= 3
+            and (pots.full or 0) < ns.MAX_POTIONS then
+            return "brewFull"
+        end
         if nS == 3 and sameKind and sameRank and stones[1][2] < maxRank then return "fuse" end
         if nS == 3 and sameRank and distinct then return "shift" end
         if nS == 1 and stones[1][2] >= 2 then return "split" end
@@ -2210,7 +2253,15 @@ function G:Combine(items, stones)
     local it = items[1] and char.inv[items[1]]
     for _, sn in ipairs(stones) do char.stones[sn[1] .. sn[2]] = char.stones[sn[1] .. sn[2]] - 1 end
     local out
-    if id == "fuse" then
+    if id == "brew" then
+        char.potions.life, char.potions.mana = char.potions.life - 3, char.potions.mana - 3
+        char.potions.rejuv = (char.potions.rejuv or 0) + 1
+        out = ns.tr("활력 물약", "Rejuvenation Potion")
+    elseif id == "brewFull" then
+        char.potions.rejuv = char.potions.rejuv - 3
+        char.potions.full = (char.potions.full or 0) + 1
+        out = ns.tr("대량의 활력 물약", "Full Rejuvenation Potion")
+    elseif id == "fuse" then
         give(stones[1][1], stones[1][2] + 1)
         out = ns.StoneName(stones[1][1], stones[1][2] + 1)
     elseif id == "split" then

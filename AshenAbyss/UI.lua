@@ -1043,9 +1043,11 @@ function UI:DrawLoot(key, x, y, lift, r, g, b)
     local it = L.items[key] or L.items.quiver
     local depth = x + y
     local t = pget(self:Row(depth).sprites)
-    setFile(t, ART.File(L.file))
+    -- A few lie in an atlas of their own (it.file).
+    local LW, LH = it.W or L.W, it.H or L.H
+    setFile(t, ART.File(it.file or L.file))
     setBlend(t, "BLEND")
-    t:SetTexCoord(it[1] / L.W, (it[1] + it[3]) / L.W, it[2] / L.H, (it[2] + it[4]) / L.H)
+    t:SetTexCoord(it[1] / LW, (it[1] + it[3]) / LW, it[2] / LH, (it[2] + it[4]) / LH)
     local w, h = it[7] * self.SPX, it[8] * self.SPX
     t:SetSize(w, h)
     t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - it[5] * w,
@@ -1622,12 +1624,17 @@ function UI:Render(dt)
                 self:DrawLoot("amulet", d.x, d.y, hop + 0.1, def.color[1], def.color[2], def.color[3])
                 self:DrawPart(self.pFx, "glint2", d.x, d.y, 0.35, 0.7 + 0.2 * sin(clock * 4 + d.uid), clock, 1, 1, 1, 0.9)
             elseif d.potion then
+                local look = d.potion
                 if d.potion == "life" then
                     text, r, g, b = ns.tr("생명 물약", "Life Potion"), 1, 0.35, 0.35
+                elseif d.potion == "rejuv" then
+                    text, r, g, b = ns.tr("활력 물약", "Rejuvenation Potion"), 0.8, 0.45, 1
+                elseif d.potion == "full" then
+                    text, r, g, b, look = ns.tr("대량의 활력 물약", "Full Rejuvenation Potion"), 0.85, 0.5, 1, "rejuvFull"
                 else
                     text, r, g, b = ns.tr("마나 물약", "Mana Potion"), 0.4, 0.6, 1
                 end
-                self:DrawLoot(d.potion, d.x, d.y, hop)
+                self:DrawLoot(look, d.x, d.y, hop)
                 self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.6, 0, r, g, b, 0.5, "ADD", true)
             else
                 rar = d.item.rarity
@@ -2396,19 +2403,36 @@ function UI:CreateHUD()
     hud.xp:SetPoint("TOPLEFT", hud.xpBg, "TOPLEFT", 0, 0)
     hud.xp:SetHeight(4)
 
-    hud.levelText = UI.Font(hud, 12)
-    hud.levelText:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 46, -15)
-    hud.levelText:SetTextColor(1, 0.85, 0.5)
-    hud.coin = UI.Icon(hud, 14, "ARTWORK")
-    hud.coin:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 45, -34)
-    UI.SetIcon(hud.coin, "gold")
-    hud.gold = UI.Font(hud, 12)
-    hud.gold:SetPoint("LEFT", hud.coin, "RIGHT", 4, 0)
-    hud.gold:SetTextColor(1, 0.85, 0.2)
+    -- Level and gold are not written on the bar (Diablo II keeps them off it too): the level shows
+    -- over the experience line and in the character sheet, gold in the bags, at the merchant and
+    -- at the stash.
+    hud.xpHit = CreateFrame("Frame", nil, hud)
+    hud.xpHit:SetPoint("TOPLEFT", hud.xpBg, "TOPLEFT", 0, 4)
+    hud.xpHit:SetPoint("BOTTOMRIGHT", hud.xpBg, "BOTTOMRIGHT", 0, -4)
+    hud.xpHit:EnableMouse(true)
+    hud.xpHit:SetScript("OnEnter", function(self2)
+        local c = G.char
+        if not c then return end
+        local lines
+        if c.level >= ns.MAX_LEVEL then
+            local need = max(1, G:RankNeed())
+            lines = { { ns.tr("레벨 ", "Level ") .. c.level .. ns.tr("  ·  초월 등급 ", "  ·  Ascension rank ") .. c.rank, 0.75, 0.63, 1 },
+                { ns.tr("다음 등급까지 ", "To the next rank: ") .. ns.comma(c.rankXp) .. " / " .. ns.comma(need)
+                    .. string.format(" (%d%%)", floor(c.rankXp * 100 / need)) } }
+        else
+            local need = ns.XpForLevel(c.level)
+            lines = { { ns.tr("레벨 ", "Level ") .. c.level, 1, 0.85, 0.5 },
+                { ns.tr("경험치 ", "Experience ") .. ns.comma(floor(c.xp)) .. " / " .. ns.comma(need)
+                    .. string.format(" (%d%%)", floor(c.xp * 100 / need)) },
+                { ns.tr("다음 레벨까지 ", "To the next level: ") .. ns.comma(max(0, need - floor(c.xp))), 0.7, 0.7, 0.7 } }
+        end
+        UI.ShowTip(self2, lines, "ANCHOR_TOP")
+    end)
+    hud.xpHit:SetScript("OnLeave", UI.HideTip)
 
-    -- Skill sockets.
+    -- Skill sockets, right after the band's left end piece.
     local SLOT, GAP = 42, 3
-    local x0 = CUP_W + 122
+    local x0 = CUP_W - 22 + endW - 2
     hud.slots = {}
     for i = 1, 6 do
         local b = UI.Socket(hud, SLOT)
@@ -2460,15 +2484,55 @@ function UI:CreateHUD()
         b:SetScript("OnLeave", UI.HideTip)
         return b
     end
-    hud.knot:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", x0 + 6 * (SLOT + GAP) - 6, 0)
+    -- The rejuvenation slot takes the place of the iron knot that parted skills from potions.
+    hud.knot:Hide()
+    local cx0 = x0 + 6 * (SLOT + GAP) + 2
+    local function at(b, n) b:ClearAllPoints(); b:SetPoint("LEFT", hud, "LEFT", cx0 + (n - 1) * (SLOT + GAP), -3) end
     hud.potLife = consumable(1, "potion_life", "k_1", ns.tr("생명 물약 (1)", "Life Potion (1)"), function() G:UsePotion("life") end)
     hud.potMana = consumable(2, "potion_mana", "k_2", ns.tr("마나 물약 (2)", "Mana Potion (2)"), function() G:UsePotion("mana") end)
-    hud.recall = consumable(3, "recall", "k_t", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
+    hud.potRejuv = consumable(3, "potion_rejuv", "k_3", "", function() G:UseRejuv() end)
+    hud.potRejuv:SetScript("OnEnter", function(self2)
+        local c = G.char
+        UI.ShowTip(self2, {
+            { ns.tr("활력 물약 (3)", "Rejuvenation (3)"), 0.8, 0.45, 1 },
+            { ns.tr("활력 물약 ", "Rejuvenation ") .. (c.potions.rejuv or 0) .. ns.tr("개: 생명력·마나 35% 즉시", ": 35% life and mana at once") },
+            { ns.tr("대량의 활력 물약 ", "Full rejuvenation ") .. (c.potions.full or 0) .. ns.tr("개: 생명력·마나 100% 즉시", ": all life and mana at once") },
+            { ns.tr("생명력이나 마나가 30% 아래면 대량부터 마십니다. 상점에서는 팔지 않습니다.",
+                "Below 30% life or mana a full one is drunk first. Merchants never sell them."), 0.6, 0.6, 0.6 },
+        }, "ANCHOR_TOP")
+    end)
+    hud.recall = consumable(4, "recall", "k_t", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
+    at(hud.potLife, 1); at(hud.potMana, 2); at(hud.potRejuv, 3); at(hud.recall, 4)
 
-    -- Unspent points float just above the bar.
-    hud.pointsText = UI.Font(textHost, 12)
-    hud.pointsText:SetPoint("BOTTOM", hud, "TOP", 0, 6)
-    hud.pointsText:SetTextColor(0.45, 1, 0.45)
+    -- Unspent points: a glowing button beside each orb, as Diablo II's "new stats" and "new skill"
+    -- buttons; a click opens the sheet to spend them.
+    local function pointsButton(icon, right, panel, tipKo, tipEn, field)
+        local b = UI.Socket(hud, 34)
+        if right then
+            b:SetPoint("BOTTOMRIGHT", hud, "TOPRIGHT", -(CUP_W + 2), 2)
+        else
+            b:SetPoint("BOTTOMLEFT", hud, "TOPLEFT", CUP_W + 2, 2)
+        end
+        UI.SetIcon(b.icon, icon)
+        b.glow = b:CreateTexture(nil, "OVERLAY")
+        b.glow:SetTexture(File("ui_slot_on"))
+        b.glow:SetAllPoints(b)
+        b.glow:SetBlendMode("ADD")
+        b.count = UI.Font(b, 12)
+        b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+        b.count:SetTextColor(0.6, 1, 0.6)
+        b:RegisterForClicks("LeftButtonUp")
+        b:SetScript("OnClick", function() UI:TogglePanel(panel) end)
+        b:SetScript("OnEnter", function(self2)
+            UI.ShowTip(self2, { { ns.tr(tipKo, tipEn) .. " " .. (G.char and G.char[field] or 0), 0.6, 1, 0.6 },
+                { ns.tr("눌러서 나누기", "Click to spend them"), 0.7, 0.7, 0.7 } }, "ANCHOR_TOP")
+        end)
+        b:SetScript("OnLeave", UI.HideTip)
+        b:Hide()
+        return b
+    end
+    hud.statBtn = pointsButton("m_char", false, "char", "남은 능력치 점수", "Unspent attribute points", "statPts")
+    hud.skillBtn = pointsButton("m_skills", true, "skills", "남은 기술 점수", "Unspent skill points", "skillPts")
 end
 
 function UI:UpdateHUD()
@@ -2486,13 +2550,12 @@ function UI:UpdateHUD()
     local frac
     if char.level >= ns.MAX_LEVEL then
         frac = min(1, char.rankXp / max(1, G:RankNeed()))
-        hud.levelText:SetText("|cffc0a0ff" .. ns.tr("초월 ", "Asc ") .. char.rank .. "|r")
+        hud.xp:SetVertexColor(0.75, 0.63, 1, 1)         -- Ascension: the line turns violet
     else
         frac = char.xp / ns.XpForLevel(char.level)
-        hud.levelText:SetText(ns.tr("레벨 ", "Lv ") .. char.level)
+        hud.xp:SetVertexColor(0.92, 0.72, 0.25, 1)
     end
     hud.xp:SetWidth(max(1, hud.xpBg:GetWidth() * min(1, frac)))
-    hud.gold:SetText(ns.comma(char.gold))
     for i = 1, 6 do
         local b = hud.slots[i]
         local id = char.slots[i]
@@ -2523,10 +2586,23 @@ function UI:UpdateHUD()
     end
     hud.potLife.count:SetText(char.potions.life)
     hud.potMana.count:SetText(char.potions.mana)
-    local pts = ""
-    if char.statPts > 0 then pts = ns.tr("능력치 점수 +", "Attribute points +") .. char.statPts end
-    if char.skillPts > 0 then pts = pts .. ((pts ~= "") and "    " or "") .. ns.tr("기술 점수 +", "Skill points +") .. char.skillPts end
-    hud.pointsText:SetText(pts)
+    -- Plain rejuvenations, and full ones after a plus; the picture is the full one's when only those are left.
+    local rj, fu = char.potions.rejuv or 0, char.potions.full or 0
+    hud.potRejuv.count:SetText((fu > 0) and (rj .. "+" .. fu) or rj)
+    local pic = (rj == 0 and fu > 0) and "potion_full" or "potion_rejuv"
+    if hud.potRejuv.pic ~= pic then hud.potRejuv.pic = pic; UI.SetIcon(hud.potRejuv.icon, pic) end
+    hud.potRejuv.icon:SetVertexColor(1, 1, 1, (rj + fu > 0) and 1 or 0.35)
+    local pulse = 0.45 + 0.35 * sin(self.clock * 4)
+    for _, e in ipairs({ { hud.statBtn, char.statPts }, { hud.skillBtn, char.skillPts } }) do
+        local b, n = e[1], e[2]
+        if n > 0 then
+            b:Show()
+            b.count:SetText(n)
+            b.glow:SetAlpha(pulse)
+        else
+            b:Hide()
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -2625,6 +2701,7 @@ function UI:OnKey(key)
             handled = true
         elseif key == "1" then G:UsePotion("life"); handled = true
         elseif key == "2" then G:UsePotion("mana"); handled = true
+        elseif key == "3" then G:UseRejuv(); handled = true
         elseif key == "T" then self:UserActed(); G:CastRecall(); handled = true
         elseif key == "F" then self:ToggleBot(); handled = true
         elseif key == "M" or key == "TAB" then

@@ -180,4 +180,22 @@ p.life = p.st.maxLife
 life = p.life
 G:AuraTick(lead)
 assert(p.life < life, "a pyre aura burns the hero in reach")
+-- Rejuvenation potions: drunk with key 3, brewed in the crucible.
+G:EnterTown(1)
+local pots = char.potions
+pots.life, pots.mana, pots.rejuv, pots.full = 6, 6, 0, 0
+char.stones.ember1 = 3
+assert(G:CrucibleRecipe({}, { { "ember", 1 } }) == "brew", "one chip and potions: a brew")
+assert(G:Combine({}, { { "ember", 1 } }) == "brew" and pots.rejuv == 1 and pots.life == 3 and pots.mana == 3,
+    "three life and three mana potions make a rejuvenation")
+pots.rejuv = 3
+assert(G:Combine({}, { { "ember", 1 }, { "ember", 1 } }) == "brewFull" and pots.full == 1 and pots.rejuv == 0,
+    "three rejuvenations make a full one")
+p.life, p.mana = p.st.maxLife * 0.5, p.st.maxMana * 0.5
+pots.rejuv = 1
+assert(G:UseRejuv() and pots.rejuv == 0 and pots.full == 1, "a plain one first when not low")
+assert(p.life > p.st.maxLife * 0.8, "a third of life at once")
+p.life = p.st.maxLife * 0.1
+p.potionCd.rejuv = 0
+assert(G:UseRejuv() and pots.full == 0 and p.life == p.st.maxLife, "a full one fills life")
 print("item rules ok")
