@@ -40,6 +40,13 @@ for i = 1, 3 do
     UI.panels.start.cards[i].btn:Click()
     frames(5)
     assert(G.char and G.char.class == ns.CLASS_ORDER[i], "hero creation failed")
+    -- A new hero's first step into town opens the prologue: page through it.
+    local st = UI.panels.story
+    assert(st:IsShown() and #st.pages >= 4, "the prologue should open for a new hero")
+    if i == 1 then frames(6); shot("01b_story") end
+    for _ = 1, #st.pages do st.next:Click() end
+    assert(not st:IsShown(), "the prologue should close after its last page")
+    assert(G.char.seen.intro and G.char.seen.act1, "the prologue should be remembered")
     if i < 3 then UI:ShowPanel("start"); frames(2) end
 end
 assert(#AshenAbyssDB.chars == 3)
@@ -52,6 +59,8 @@ for _, name in ipairs({ "char", "inv", "skills", "quests", "auto", "help" }) do
     UI:TogglePanel(name); frames(12)
     assert(UI.panels[name]:IsShown(), name .. " panel should show")
 end
+UI:ShowPanel("help"); frames(6)
+shot("03c_help")
 UI:ShowPanel("char"); UI:ShowPanel("inv"); frames(12)
 shot("03_panels")
 UI:CloseAllPanels()
@@ -110,11 +119,36 @@ local function walkTo(kind)
     return o
 end
 walkTo("npc_quest")
-assert(UI.panels.quests:IsShown(), "quest panel should open at the quest giver")
-UI.panels.quests.blocks[1].btn:Click()
-assert(G:QuestState("a1q1") == 1, "quest should be accepted")
-frames(12)
-shot("04_quests")
+do
+    -- The quest giver speaks: offer, accept, progress, report, closing words.
+    local talk = UI.panels.talk
+    assert(talk:IsShown() and talk.q and talk.q.id == "a1q1" and talk.state == 0, "the quest giver should offer the first quest")
+    frames(6)
+    shot("04_talk")
+    talk.act:Click()
+    assert(G:QuestState("a1q1") == 1, "quest should be accepted")
+    assert(not talk:IsShown(), "accepting should close the conversation")
+    walkTo("npc_quest")
+    assert(talk:IsShown() and talk.state == 1 and not talk.act:IsShown(), "an accepted quest should show as in progress")
+    G.char.quests[1].a1q1 = 2
+    talk:Refresh()
+    assert(talk.state == 2 and talk.act:IsShown(), "a finished quest should be reportable")
+    talk.act:Click()
+    assert(G:QuestState("a1q1") == 3 and talk.spoken, "reporting should complete the quest and show the closing words")
+    frames(6)
+    shot("04b_talk_done")
+    talk.act:Click()
+    assert(talk.q and talk.q.id == "a1q2" and talk.state == 0, "the next quest should be offered afterwards")
+    G.char.quests[1].a1q1 = nil
+    talk:Refresh()
+    talk.act:Click()
+    assert(G:QuestState("a1q1") == 1, "the first quest should be accepted again")
+    walkTo("npc_quest")
+    talk.log:Click()
+    assert(UI.panels.quests:IsShown() and not talk:IsShown(), "the quest log should open from the conversation")
+    frames(12)
+    shot("04_quests")
+end
 walkTo("npc_vendor")
 assert(UI.panels.vendor:IsShown() and UI.panels.inv:IsShown(), "vendor and bags should open")
 G.char.gold = 5000

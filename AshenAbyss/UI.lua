@@ -10,7 +10,7 @@ ns.UI = UI
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 local MIN_W, MIN_H = 760, 540
-local TITLE_H, HUD_H = 26, 58
+local TITLE_H, HUD_H = 30, 58
 local EDGE = 9          -- thickness of the window frame art
 local SPRITE = 1.15     -- character sprite size relative to the art's native scale
 local STEP = 1 / 30
@@ -226,19 +226,41 @@ function UI.Icon(parent, size, layer)
 end
 
 -- Shows one icon of the icon atlas (skills, items, potions). Returns false if there is none.
-local ICON_FILE
 function UI.SetIcon(tex, key)
     local ic = key and ART.icons[key]
     if not ic then
         tex:Hide()
         return false
     end
-    ICON_FILE = ICON_FILE or File("ui_icons")
-    tex:SetTexture(ICON_FILE)
+    local at = ART.iconAtlas[ic[4]]
+    tex:SetTexture(ART.File(at[1]))
     local x, y, sz = ic[1], ic[2], ic[3]
-    tex:SetTexCoord((x + 1) / 1024, (x + sz - 1) / 1024, (y + 1) / 1024, (y + sz - 1) / 1024)
+    tex:SetTexCoord((x + 0.5) / at[2], (x + sz - 0.5) / at[2], (y + 0.5) / at[3], (y + sz - 0.5) / at[3])
     tex:Show()
     return true
+end
+
+-- A picture button: one icon of the atlas, lit on hover, with a tooltip.
+function UI.IconButton(parent, size, icon, tip, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.icon = UI.Icon(b, size, "ARTWORK")
+    b.icon:SetAllPoints(b)
+    UI.SetIcon(b.icon, icon)
+    b.hl = UI.Solid(b, "HIGHLIGHT", 1, 0.9, 0.6, 0.22)
+    b.hl:SetAllPoints(b)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function(self, button) if onClick then onClick(self, button) end end)
+    b:SetScript("OnMouseDown", function(self) self.icon:SetPoint("TOPLEFT", self, "TOPLEFT", 1, -1) end)
+    b:SetScript("OnMouseUp", function(self) self.icon:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0) end)
+    b.tip = tip
+    b:SetScript("OnEnter", function(self)
+        local t = self.tip
+        if type(t) == "function" then t = t(self) end
+        if t then UI.ShowTip(self, (type(t) == "string") and { { t } } or t, "ANCHOR_BOTTOM") end
+    end)
+    b:SetScript("OnLeave", UI.HideTip)
+    return b
 end
 
 -- A framed socket holding an icon (skill bar, potions).
@@ -351,28 +373,44 @@ function UI:Create()
     title.text = UI.Font(title, 14)
     title.text:SetPoint("LEFT", title, "LEFT", 10, 0)
     title.text:SetText("|cffe8c070" .. ns.tr("잿빛 심연", "Ashen Abyss") .. "|r")
-    local close = UI.Button(title, 28, 20, "X", function() f:Hide() end, ns.tr("닫기", "Close"))
-    close:SetPoint("RIGHT", title, "RIGHT", -4, 0)
-    self.autoBtn = UI.Button(title, 118, 20, "", function() UI:ToggleBot() end,
-        ns.tr("자동사냥 켜기/끄기 (F)", "Toggle auto-play (F)"))
-    self.autoBtn:SetPoint("RIGHT", close, "LEFT", -6, 0)
-    self.speedBtn = UI.Button(title, 52, 20, "x1", function() UI:CycleSpeed() end,
-        ns.tr("게임 속도", "Game speed"))
-    self.speedBtn:SetPoint("RIGHT", self.autoBtn, "LEFT", -6, 0)
-    local help = UI.Button(title, 30, 20, "?", function() UI:TogglePanel("help") end, ns.tr("도움말 (H)", "Help (H)"))
-    help:SetPoint("RIGHT", self.speedBtn, "LEFT", -6, 0)
-    -- Panel buttons.
+    -- Menu bar: picture buttons, each named with its key in the tooltip.
+    local MB = TITLE_H - 4
+    local close = UI.IconButton(title, MB, "k_esc", ns.tr("창 닫기", "Close the window"), function() f:Hide() end)
+    close:SetPoint("RIGHT", title, "RIGHT", -3, 0)
+    self.autoBtn = UI.IconButton(title, MB, "m_auto", function()
+        return { { ns.tr("자동사냥 (F)", "Auto-play (F)"), 1, 0.85, 0.4 },
+            { Bot.enabled and ns.tr("켜짐 - 클릭하면 멈춥니다", "On - click to stop") or ns.tr("꺼짐 - 클릭하면 시작합니다", "Off - click to start"),
+              Bot.enabled and 0.4 or 0.8, Bot.enabled and 1 or 0.8, Bot.enabled and 0.4 or 0.8 } }
+    end, function() UI:ToggleBot() end)
+    self.autoBtn:SetPoint("RIGHT", close, "LEFT", -10, 0)
+    self.autoBtn.glow = self.autoBtn:CreateTexture(nil, "OVERLAY")
+    self.autoBtn.glow:SetTexture(File("glow"))
+    self.autoBtn.glow:SetBlendMode("ADD")
+    self.autoBtn.glow:SetVertexColor(0.3, 1, 0.3, 0.55)
+    self.autoBtn.glow:SetPoint("TOPLEFT", self.autoBtn, "TOPLEFT", -7, 7)
+    self.autoBtn.glow:SetPoint("BOTTOMRIGHT", self.autoBtn, "BOTTOMRIGHT", 7, -7)
+    self.autoBtn.glow:Hide()
+    self.speedBtn = UI.IconButton(title, MB, "m_speed", ns.tr("게임 속도 (클릭해서 변경)", "Game speed (click to change)"),
+        function() UI:CycleSpeed() end)
+    self.speedBtn:SetPoint("RIGHT", self.autoBtn, "LEFT", -4, 0)
+    self.speedBtn.label = UI.Font(self.speedBtn, 10)
+    self.speedBtn.label:SetPoint("BOTTOMRIGHT", self.speedBtn, "BOTTOMRIGHT", 0, 0)
+    self.speedBtn.label:SetTextColor(1, 0.9, 0.4)
     local menu = {
-        { "auto", ns.tr("자동설정", "Auto"), ns.tr("자동사냥 설정", "Auto-play settings") },
-        { "quests", ns.tr("퀘스트", "Quests"), ns.tr("퀘스트 (J)", "Quests (J)") },
-        { "skills", ns.tr("기술", "Skills"), ns.tr("기술 (K)", "Skills (K)") },
-        { "inv", ns.tr("가방", "Bags"), ns.tr("가방과 장비 (I)", "Bags and gear (I)") },
-        { "char", ns.tr("캐릭터", "Hero"), ns.tr("캐릭터 (C)", "Character (C)") },
+        { "m_help", ns.tr("도움말 (H)", "Help (H)"), function() UI:TogglePanel("help") end },
+        { "m_setup", ns.tr("자동사냥 설정", "Auto-play settings"), function() UI:TogglePanel("auto") end },
+        { "m_map", ns.tr("지도 켜기/끄기 (M)", "Toggle the map (M)"), function()
+            AshenAbyssDB.hideMap = not AshenAbyssDB.hideMap
+        end },
+        { "m_quests", ns.tr("퀘스트 (J)", "Quests (J)"), function() UI:TogglePanel("quests") end },
+        { "m_skills", ns.tr("기술 (K)", "Skills (K)"), function() UI:TogglePanel("skills") end },
+        { "m_inv", ns.tr("가방과 장비 (I)", "Bags and gear (I)"), function() UI:TogglePanel("inv") end },
+        { "m_char", ns.tr("캐릭터 (C)", "Character (C)"), function() UI:TogglePanel("char") end },
     }
-    local prev = help
-    for _, m in ipairs(menu) do
-        local mb = UI.Button(title, 66, 20, m[2], function() UI:TogglePanel(m[1]) end, m[3])
-        mb:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+    local prev = self.speedBtn
+    for i, m in ipairs(menu) do
+        local mb = UI.IconButton(title, MB, m[1], m[2], m[3])
+        mb:SetPoint("RIGHT", prev, "LEFT", (i == 1) and -10 or -4, 0)
         prev = mb
     end
 
@@ -514,11 +552,11 @@ function UI:UpdateBotButton()
     local b = self.autoBtn
     if not b then return end
     if Bot.enabled then
-        b.label:SetText("|cff40ff40" .. ns.tr("자동사냥 ON", "AUTO ON") .. "|r")
-        UI.TintButton(b, 0.55, 1, 0.55)
+        b.icon:SetVertexColor(0.6, 1, 0.6)
+        b.glow:Show()
     else
-        b.label:SetText(ns.tr("자동사냥 OFF", "AUTO OFF"))
-        UI.TintButton(b, 1, 1, 1)
+        b.icon:SetVertexColor(1, 1, 1)
+        b.glow:Hide()
     end
     self.speedBtn.label:SetText("x" .. (G.speed or 1))
 end
@@ -1471,7 +1509,15 @@ end
 ---------------------------------------------------------------------------
 -- HUD
 ---------------------------------------------------------------------------
-local SLOT_KEYS = { "LMB", "RMB", "Q", "W", "E", "R" }
+local SLOT_KEYS = { "k_lmb", "k_rmb", "k_q", "k_w", "k_e", "k_r" }
+
+-- The key that works a socket, as a small key cap on its corner.
+local function keyCap(b, icon)
+    local t = UI.Icon(b, 18, "OVERLAY")
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 4)
+    UI.SetIcon(t, icon)
+    return t
+end
 
 local function skillTip(id)
     local s = SKILLS[id]
@@ -1669,10 +1715,7 @@ function UI:CreateHUD()
         b.dim:SetWidth(floor(SLOT * 0.72))
         b.dim:SetHeight(1)
         b.dim:Hide()
-        b.key = UI.Font(b, 9)
-        b.key:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -2)
-        b.key:SetText(SLOT_KEYS[i])
-        b.key:SetTextColor(1, 0.9, 0.6)
+        b.key = keyCap(b, SLOT_KEYS[i])
         b.cd = UI.Font(b, 13)
         b.cd:SetPoint("CENTER", b, "CENTER", 0, 0)
         b.index = i
@@ -1705,10 +1748,7 @@ function UI:CreateHUD()
         local b = UI.Socket(hud, SLOT)
         b:SetPoint("LEFT", hud, "LEFT", x0 + 6 * (SLOT + GAP) + 10 + (n - 1) * (SLOT + GAP), -3)
         UI.SetIcon(b.icon, icon)
-        b.key = UI.Font(b, 9)
-        b.key:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -2)
-        b.key:SetText(key)
-        b.key:SetTextColor(1, 0.9, 0.6)
+        b.key = keyCap(b, key)
         b.count = UI.Font(b, 12)
         b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
         b:RegisterForClicks("LeftButtonUp")
@@ -1717,9 +1757,9 @@ function UI:CreateHUD()
         b:SetScript("OnLeave", UI.HideTip)
         return b
     end
-    hud.potLife = consumable(1, "potion_life", "1", ns.tr("생명 물약 (1)", "Life Potion (1)"), function() G:UsePotion("life") end)
-    hud.potMana = consumable(2, "potion_mana", "2", ns.tr("마나 물약 (2)", "Mana Potion (2)"), function() G:UsePotion("mana") end)
-    hud.recall = consumable(3, "recall", "T", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
+    hud.potLife = consumable(1, "potion_life", "k_1", ns.tr("생명 물약 (1)", "Life Potion (1)"), function() G:UsePotion("life") end)
+    hud.potMana = consumable(2, "potion_mana", "k_2", ns.tr("마나 물약 (2)", "Mana Potion (2)"), function() G:UsePotion("mana") end)
+    hud.recall = consumable(3, "recall", "k_t", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
 
     -- Unspent points float just above the bar.
     hud.pointsText = UI.Font(textHost, 12)
@@ -1959,12 +1999,11 @@ function UI:StartChar(index)
     db.current = index
     Bot:SetEnabled(false)
     G.vault = db.vault
+    -- Panels close before the game starts: a new hero's first step opens the prologue.
+    if self.frame and self.CloseAllPanels then self:CloseAllPanels() end
     G:Start(G:Sanitize(char))
     self.camZone = nil
-    if self.frame then
-        self:UpdateBotButton()
-        if self.CloseAllPanels then self:CloseAllPanels() end
-    end
+    if self.frame then self:UpdateBotButton() end
     G:Log(ns.tr("잿빛 심연에 오신 것을 환영합니다. 도움말: H 또는 ? 버튼",
         "Welcome to the Ashen Abyss. Press H or the ? button for help."), 1, 0.85, 0.4)
 end

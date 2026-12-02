@@ -149,7 +149,7 @@ def draw_text(canvas, it, H):
         x = l + w - width + 3
     else:
         x = l + w / 2 - width / 2
-    y = H - (b + h) + (h - height) / 2 if not wrap else H - (b + h) - 2
+    y = H - (b + h) + (h - height) / 2 if (not wrap or it.get("middle")) else H - (b + h) - 2
     clip = it.get("clip")
     clipr = None
     if clip:

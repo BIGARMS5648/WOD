@@ -8,13 +8,14 @@ Usage: python3 tools/build_ui.py <ui packs dir> <gui kit sheet> <flare-game chec
   x_healthorb   Health Orb 1.1 (itsmars)
   x_bankstash   RPG BankStash (itsmars)
   x_waypoint    Waypoint Screen (itsmars)
-  x_painterly1..4  Painterly Spell Icons parts 1-4 (J. W. Bjerk)
+  x_lorc        700+ RPG Icons (Lorc)
+  x_xelu        FREE Keyboard and controllers prompts pack (xelu)
+  x_pdportraits public domain portraits (qubodup): the 200x200 PNG files
 <gui kit sheet> is rpg_gui_v1.png from the RPG GUI construction kit (Lamoot).
 Nothing is drawn here: pieces are cropped, masked, resized and packed.
 
 Needs Pillow, numpy and psd-tools (pip install psd-tools) to read single layers of the PSD sources.
 """
-import glob
 import os
 import sys
 
@@ -265,33 +266,36 @@ def build_doll():
 # ---------------------------------------------------------------------------
 # Icons
 # ---------------------------------------------------------------------------
-SKILL_ICONS = {  # key -> painterly icon (motif-colour)
+# Skill, class and menu icons: glyphs from Lorc's icon set (set.number), cut into a metal plate.
+GLYPHS = {
     # Vanguard
-    "v_strike": "slice-orange", "v_mastery": "enchant-orange", "v_twin": "rip-sky", "v_whirl": "wind-red",
-    "v_bleed": "rip-magenta", "v_execute": "enchant-red", "v_frenzy": "wild-orange", "v_storm": "wind-magenta",
-    "v_bash": "protect-orange", "v_charge": "haste-fire", "v_heavy": "rock-plain", "v_slam": "rock-orange",
-    "v_leap": "air-burst-air", "v_quake": "rock-royal", "v_avalanche": "rock-sky",
-    "v_hide": "protect-royal", "v_roar": "horror-red", "v_taunt": "horror-eerie", "v_thorn": "vines-plain",
-    "v_guard": "shielding-spirit", "v_break": "horror-acid", "v_undying": "heal-royal", "v_last": "protect-sky",
+    "v_strike": "1.3", "v_mastery": "7.96", "v_twin": "1.2", "v_whirl": "4.97", "v_bleed": "5.12", "v_execute": "1.81",
+    "v_frenzy": "2.96", "v_storm": "5.79",
+    "v_bash": "8.36", "v_charge": "8.87", "v_heavy": "2.24", "v_slam": "6.3", "v_leap": "2.56", "v_quake": "5.94",
+    "v_avalanche": "3.54",
+    "v_hide": "6.94", "v_roar": "2.57", "v_taunt": "1.22", "v_thorn": "5.65", "v_guard": "1.51", "v_break": "1.78",
+    "v_undying": "8.9", "v_last": "3.17",
     # Emberweaver
-    "e_bolt": "fireball-red", "e_attune": "runes-orange", "e_wave": "fire-arrows", "e_ground": "fog-orange",
-    "e_star": "explosion-red", "e_pyre": "beam-orange", "e_rain": "fire-arrows-royal", "e_sun": "light-royal",
-    "e_shard": "ice-sky", "e_ring": "air-burst-sky", "e_ward": "protect-blue", "e_lance": "ice-blue",
-    "e_blizzard": "fire-arrows-sky", "e_rime": "beam-blue", "e_orb": "light-blue", "e_zero": "explosion-sky",
-    "e_dart": "lighting-sky", "e_arc": "lightning-blue", "e_step": "air-burst-magenta", "e_overload": "link-blue",
-    "e_cell": "fog-blue", "e_tempest": "lightning-magenta", "e_thunder": "lighting-royal", "e_maelstrom": "wind-blue",
+    "e_bolt": "1.24", "e_attune": "6.88", "e_wave": "3.66", "e_ground": "7.10", "e_star": "2.27", "e_pyre": "3.80",
+    "e_rain": "1.46", "e_sun": "1.98",
+    "e_shard": "4.86", "e_ring": "2.66", "e_ward": "2.13", "e_lance": "6.76", "e_blizzard": "8.86", "e_rime": "2.39",
+    "e_orb": "4.61", "e_zero": "3.98",
+    "e_dart": "1.12", "e_arc": "2.84", "e_step": "3.2", "e_overload": "5.52", "e_cell": "5.91", "e_tempest": "3.20",
+    "e_thunder": "5.75", "e_maelstrom": "8.30",
     # Stalker
-    "s_shot": "needles-royal", "s_keen": "evil-eye-eerie", "s_fan": "fire-arrows-jade", "s_pierce": "beam-jade",
-    "s_rain": "needles-blue", "s_rapid": "haste-sky", "s_snipe": "beam-red", "s_storm": "wind-sky",
-    "s_caltrop": "shielding-acid", "s_venom": "needles-acid", "s_snare": "vines-jade", "s_cloud": "fog-acid",
-    "s_toxin": "leaf-acid", "s_turret": "enchant-jade", "s_blast": "explosion-royal", "s_plague": "fireball-acid",
-    "s_step": "wind-grasp-eerie", "s_light": "haste-royal", "s_mark": "link-eerie", "s_veil": "fog-sky",
-    "s_smoke": "fog-air", "s_blades": "slice-acid", "s_predator": "wild-eerie", "s_focus": "enchant-eerie",
-    "s_doom": "evil-eye-red",
+    "s_shot": "4.81", "s_keen": "1.11", "s_fan": "1.42", "s_pierce": "2.38", "s_rain": "1.45", "s_rapid": "7.89",
+    "s_snipe": "2.22", "s_storm": "8.43",
+    "s_caltrop": "7.94", "s_venom": "8.14", "s_snare": "5.98", "s_cloud": "8.24", "s_toxin": "1.83", "s_turret": "7.2",
+    "s_blast": "3.45", "s_plague": "8.16",
+    "s_step": "6.8", "s_light": "6.84", "s_mark": "6.16", "s_veil": "2.30", "s_smoke": "3.30", "s_blades": "7.35",
+    "s_predator": "2.11", "s_focus": "3.91", "s_doom": "8.7",
     # Shared
-    "basic_melee": "slice-spirit", "basic_ranged": "needles-sky", "basic_magic": "fireball-sky",
-    "class_vanguard": "protect-red", "class_ember": "explosion-orange", "class_stalker": "wild-jade",
-    "recall": "runes-blue",
+    "basic_melee": "7.50", "basic_ranged": "7.95", "basic_magic": "2.1",
+    "class_vanguard": "1.80", "class_ember": "4.51", "class_stalker": "4.60",
+    "recall": "3.67",
+    # Menu bar
+    "m_char": "2.67", "m_inv": "6.37", "m_skills": "2.81", "m_quests": "5.85", "m_auto": "7.55", "m_setup": "3.89",
+    "m_help": "3.19", "m_speed": "3.1", "m_map": "6.38",
 }
 # Flare icon sheet indices (8 per row, 64 px). Lists run from plain to grand.
 ITEM_ICONS = {
@@ -303,45 +307,95 @@ ITEM_ICONS = {
     "amulet": [212, 213, 214, 215], "ring": [198, 199, 200, 201, 202, 203, 204, 205, 206, 207],
 }
 MISC_ICONS = {"potion_life": 64, "potion_mana": 65, "gold": 88}
-SKILL_PX, ITEM_PX = 80, 64
+# Key prompts (xelu's pack, dark set): icon key -> file stem.
+KEYS = {
+    "k_lmb": "Mouse_Left", "k_rmb": "Mouse_Right", "k_q": "Q", "k_w": "W", "k_e": "E", "k_r": "R", "k_1": "1", "k_2": "2",
+    "k_t": "T", "k_c": "C", "k_i": "I", "k_k": "K", "k_j": "J", "k_m": "M", "k_f": "F", "k_h": "H", "k_esc": "Esc",
+    "k_space": "Space", "k_alt": "Alt", "k_shift": "Shift", "k_tab": "Tab",
+}
+# NPC portraits (details of old oil paintings, public domain): key -> file stem.
+FACES = {
+    "maren": "frederic_yates1", "tobin": "richard_bergh2",
+    "ivar": "nikolai_alexandrowitsch_jaroschenko1", "helga": "alice_pike_barney1",
+    "nell": "antonello_messina1", "gurum": "giovanni_battista_tiepolo1",
+    "oren": "francisco_zurbaran1", "kara": "velazquez_diego1",
+    "ilsa": "alessandro_allori1", "doran": "francesco_hayez1",
+}
+SKILL_PX, ITEM_PX, KEY_PX, FACE_PX = 64, 64, 48, 160
 
 
-def find_painterly(name):
-    for n in (1, 2, 3, 4):
-        hits = sorted(glob.glob(os.path.join(PACKS, "x_painterly%d" % n, "**", name + "-*.png"), recursive=True))
-        hits = [h for h in hits if "/._" not in h and os.path.basename(h)[len(name) + 1:-4].isdigit()]
-        if hits:
-            return hits[-1]         # the highest numbered version is the most elaborate
-    raise FileNotFoundError(name)
+def lorc(code):
+    s, n = code.split(".")
+    name = ("Icons8_%02d.png" % int(n)) if s == "8" else ("Icon.%s_%02d.png" % (s, int(n)))
+    return os.path.join(PACKS, "x_lorc", "789_Lorc_RPG_icons", name)
+
+
+def carve(code, plate, size):
+    """A glyph cut into the plate: lit along its upper edge, shadowed along its lower one."""
+    g = Image.open(lorc(code)).convert("L")
+    w = g.size[0]
+    g = g.crop((int(w * 0.06), int(w * 0.06), int(w * 0.94), int(w * 0.94)))
+    inner = int(size * 0.74)
+    g = g.resize((inner, inner), Image.LANCZOS)
+    alpha = Image.new("L", (size, size), 0)
+    alpha.paste(g, ((size - inner) // 2, (size - inner) // 2))
+    out = plate.resize((size, size), Image.LANCZOS).convert("RGBA")
+    k = max(1, size // 32)
+
+    def lay(colour, strength, dx, dy):
+        layer = Image.new("RGBA", (size, size), colour + (0,))
+        a = Image.new("L", (size, size), 0)
+        a.paste(alpha.point(lambda v: int(v * strength)), (dx, dy))
+        layer.putalpha(a)
+        out.alpha_composite(layer)
+
+    lay((0, 0, 0), 0.9, k, k)
+    lay((255, 246, 220), 0.5, -1, -1)
+    lay((214, 198, 160), 1.0, 0, 0)
+    return out
+
+
+class Atlas:
+    def __init__(self, w, h):
+        self.im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        self.x = self.y = self.rowh = 0
+
+    def add(self, im):
+        w, h = im.size
+        if self.x + w > self.im.size[0]:
+            self.x, self.y, self.rowh = 0, self.y + self.rowh, 0
+        assert self.y + h <= self.im.size[1], "icon atlas is full"
+        self.im.paste(im, (self.x, self.y))
+        at = (self.x, self.y)
+        self.x += w
+        self.rowh = max(self.rowh, h)
+        return at
+
+    def newline(self):
+        self.x, self.y, self.rowh = 0, self.y + self.rowh, 0
 
 
 def build_icons():
-    atlas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    lines = []
-    x = y = 0
-    for key in sorted(SKILL_ICONS):
-        im = Image.open(find_painterly(SKILL_ICONS[key])).convert("RGBA")
-        atlas.paste(resize(im, (SKILL_PX, SKILL_PX)), (x, y))
-        lines.append('    %s = { %d, %d, %d },' % (key, x, y, SKILL_PX))
-        x += SKILL_PX
-        if x + SKILL_PX > 1024:
-            x, y = 0, y + SKILL_PX
-    x, y = 0, y + SKILL_PX
     flare = Image.open(os.path.join(FLARE, "mods/fantasycore/images/icons/icons.png")).convert("RGBA")
+
+    def cell(idx):
+        return flare.crop(((idx % 8) * 64, (idx // 8) * 64, (idx % 8) * 64 + 64, (idx // 8) * 64 + 64))
+
+    plate = cell(47)                       # an empty plate from Flare's own icon sheet
+    lines = []
+    a1 = Atlas(1024, 1024)                 # skills and items
+    for key in sorted(GLYPHS):
+        if not key.startswith("m_"):
+            x, y = a1.add(carve(GLYPHS[key], plate, SKILL_PX))
+            lines.append('    %s = { %d, %d, %d, 1 },' % (key, x, y, SKILL_PX))
+    a1.newline()
     placed = {}
 
     def place(idx):
-        nonlocal x, y
         if idx not in placed:
-            cell = flare.crop(((idx % 8) * 64, (idx // 8) * 64, (idx % 8) * 64 + 64, (idx // 8) * 64 + 64))
-            # Item cells have a transparent or black backing; put them on solid black.
             backed = Image.new("RGBA", (64, 64), (0, 0, 0, 255))
-            backed.paste(cell, (0, 0), cell)
-            atlas.paste(backed, (x, y))
-            placed[idx] = (x, y)
-            x += ITEM_PX
-            if x + ITEM_PX > 1024:
-                x, y = 0, y + ITEM_PX
+            backed.alpha_composite(cell(idx))
+            placed[idx] = a1.add(backed)
         return placed[idx]
 
     item_lines = []
@@ -350,13 +404,39 @@ def build_icons():
         for n, idx in enumerate(ITEM_ICONS[base], 1):
             px, py = place(idx)
             key = "%s_%d" % (base, n)
-            lines.append('    %s = { %d, %d, %d },' % (key, px, py, ITEM_PX))
+            lines.append('    %s = { %d, %d, %d, 1 },' % (key, px, py, ITEM_PX))
             keys.append('"%s"' % key)
         item_lines.append("    %s = { %s }," % (base, ", ".join(keys)))
     for key in sorted(MISC_ICONS):
         px, py = place(MISC_ICONS[key])
-        lines.append('    %s = { %d, %d, %d },' % (key, px, py, ITEM_PX))
-    save(atlas, "ui_icons")
+        lines.append('    %s = { %d, %d, %d, 1 },' % (key, px, py, ITEM_PX))
+    save(a1.im, "ui_icons")
+
+    a2 = Atlas(1024, 512)                  # menu glyphs, key prompts, portraits
+    for key in sorted(GLYPHS):
+        if key.startswith("m_"):
+            x, y = a2.add(carve(GLYPHS[key], plate, SKILL_PX))
+            lines.append('    %s = { %d, %d, %d, 2 },' % (key, x, y, SKILL_PX))
+    a2.newline()
+    kdir = os.path.join(PACKS, "x_xelu", "Keyboard & Mouse", "Dark")
+    for key in sorted(KEYS):
+        im = Image.open(os.path.join(kdir, KEYS[key] + "_Key_Dark.png")).convert("RGBA")
+        x, y = a2.add(bleed(resize(im, (KEY_PX, KEY_PX)), 2))
+        lines.append('    %s = { %d, %d, %d, 2 },' % (key, x, y, KEY_PX))
+    a2.newline()
+    pdir = os.path.join(PACKS, "x_pdportraits")
+    # The paintings sink into shadow towards the frame, so they sit in the dark panels.
+    yy, xx = np.mgrid[0:FACE_PX, 0:FACE_PX].astype(np.float32)
+    rad = np.hypot((xx - FACE_PX / 2 + 0.5) / (FACE_PX / 2), (yy - FACE_PX / 2 + 0.5) / (FACE_PX / 2))
+    shade = np.clip(1.08 - 0.42 * np.clip(rad - 0.55, 0, 1) ** 1.3 * 2.2, 0.35, 1.0)[..., None]
+    for key in sorted(FACES):
+        im = resize(Image.open(os.path.join(pdir, FACES[key] + ".png")).convert("RGBA"), (FACE_PX, FACE_PX))
+        arr = np.asarray(im).astype(np.float32)
+        arr[..., :3] = np.clip(arr[..., :3] * shade, 0, 255)
+        im = Image.fromarray(arr.astype(np.uint8), "RGBA")
+        x, y = a2.add(bleed(im, 2))
+        lines.append('    face_%s = { %d, %d, %d, 2 },' % (key, x, y, FACE_PX))
+    save(a2.im, "ui_icons2")
     return lines, item_lines
 
 
@@ -372,7 +452,8 @@ def main():
             "A.ui = { frameMargin = %.4f, cupU = %.4f }" % (margin, cup_u),
             "", "-- Empty equipment slots: x, y of a 64 px cell in ui_doll (512 x 128).",
             "A.doll = {"] + doll + ["}",
-            "", "-- Icons: x, y, size inside ui_icons (1024 x 1024).",
+            "", "-- Icons: x, y, size and which atlas (1 = ui_icons 1024 x 1024, 2 = ui_icons2 1024 x 512).",
+            'A.iconAtlas = { { "ui_icons", 1024, 1024 }, { "ui_icons2", 1024, 512 } }',
             "A.icons = {"] + icons + ["}",
             "", "-- Item icons per base type, from plain to grand.",
             "A.itemIcons = {"] + items + ["}", ""]

@@ -8,6 +8,7 @@
 
 Core.lua
 Data.lua
+Story.lua
 Art.lua
 UIArt.lua
 Tiles.lua

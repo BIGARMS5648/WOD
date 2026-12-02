@@ -5,9 +5,9 @@ local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 local tr = ns.tr
 
-local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true }
+local LEFT = { char = true, skills = true, quests = true, vendor = true, waygate = true, vault = true, talk = true }
 local RIGHT = { inv = true, auto = true }
-local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash" }
+local SERVICE = { quests = "npc_quest", vendor = "npc_vendor", waygate = "waygate", vault = "stash", talk = "npc_quest" }
 
 ---------------------------------------------------------------------------
 -- Panel framework
@@ -593,31 +593,18 @@ end
 ---------------------------------------------------------------------------
 -- Skills
 ---------------------------------------------------------------------------
--- Three trees per class, one tab each. A tree is a grid of three columns and six tiers;
--- lines run from a skill to the ones that need it.
+-- Three trees per class. The grid of the open tree (three columns, six tiers) fills the left of
+-- the panel; the trees are chosen from tabs stacked on the right, under the points still to spend.
 local function buildSkills()
-    local p = makePanel("skills", 356, 560, tr("기술", "Skills"))
+    local p = makePanel("skills", 420, 560, tr("기술", "Skills"))
     p.tab = 1
-    p.tabs = {}
-    for t = 1, 3 do
-        local b = UI.Button(p, 110, 24, "", function() p.tab = t; p:Refresh() end)
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", 10 + (t - 1) * 113, -36)
-        p.tabs[t] = b
-    end
-    local GX, GY, COLW, ROWH, NODE = 10, 66, 112, 71, 52
+    local GX, GY, COLW, ROWH, NODE = 10, 36, 96, 84, 58
     p.grid = CreateFrame("Frame", nil, p)
-    p.grid:SetSize(336, 6 * ROWH + 12)
+    p.grid:SetSize(3 * COLW + 12, 6 * ROWH + 8)
     p.grid:SetPoint("TOPLEFT", p, "TOPLEFT", GX, -GY)
     UI.Inset(p.grid)
-    -- Tier labels down the left edge.
-    for row = 1, 6 do
-        local fs = UI.Font(p.grid, 9)
-        fs:SetPoint("TOPLEFT", p.grid, "TOPLEFT", 4, -(8 + (row - 1) * ROWH))
-        fs:SetTextColor(0.55, 0.5, 0.4)
-        fs:SetText(ns.SKILL_TIER_LEVEL[row])
-    end
     local function nodeXY(s)
-        return 30 + (s.col - 1) * COLW, 10 + (s.row - 1) * ROWH
+        return 6 + (s.col - 1) * COLW + (COLW - NODE) / 2, 8 + (s.row - 1) * ROWH
     end
     p.lines = {}
     local function line(i)
@@ -630,16 +617,24 @@ local function buildSkills()
     end
     p.nodes = {}
     for i = 1, 9 do
-        local b = UI.Socket(p.grid, NODE)
+        local b = CreateFrame("Button", nil, p.grid)
+        b:SetSize(NODE, NODE)
         b:SetFrameLevel(p.grid:GetFrameLevel() + 2)
-        b.rank = UI.Font(b, 11)
-        b.rank:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -4, 4)
+        b.icon = UI.Icon(b, NODE, "ARTWORK")
+        b.icon:SetAllPoints(b)
+        b.edges = UI.Border(b, 0, 0, 0, 1, 2)
+        b.hl = UI.Solid(b, "HIGHLIGHT", 1, 0.9, 0.6, 0.2)
+        b.hl:SetAllPoints(b)
+        -- Points in the skill, in a small box on its corner.
+        b.box = CreateFrame("Frame", nil, b)
+        b.box:SetSize(24, 17)
+        b.box:SetPoint("TOPLEFT", b, "BOTTOMRIGHT", -12, 9)
+        UI.NineSlice(b.box, "ui_inset", 5, "BACKGROUND", 0.125)
+        b.rank = UI.Font(b.box, 11)
+        b.rank:SetPoint("CENTER", b.box, "CENTER", 0, 0)
         b.nameText = UI.Font(b, 10)
-        b.nameText:SetPoint("TOP", b, "BOTTOM", 0, 1)
-        b.nameText:SetWidth(COLW - 4)
-        b.glow = UI.Solid(b, "OVERLAY", 0.4, 1, 0.4, 0.22)
-        b.glow:SetPoint("TOPLEFT", b, "TOPLEFT", 7, -7)
-        b.glow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -7, 7)
+        b.nameText:SetPoint("TOP", b, "BOTTOM", -8, -1)
+        b.nameText:SetWidth(COLW - 2)
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         b:SetScript("OnClick", function(self)
             if not self.id then return end
@@ -661,13 +656,51 @@ local function buildSkills()
         b:SetScript("OnLeave", UI.HideTip)
         p.nodes[i] = b
     end
-    p.pts = UI.Font(p, 13)
-    p.pts:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 28)
-    p.pts:SetTextColor(0.4, 1, 0.4)
+
+    -- Right column: points left, then one tab per tree.
+    local RX = GX + 3 * COLW + 20
+    local RW = 420 - RX - 10
+    p.ptsCap = CreateFrame("Frame", nil, p)
+    p.ptsCap:SetSize(RW, 18)
+    p.ptsCap:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -GY)
+    local strip = UI.Strip(p.ptsCap)
+    strip:SetAllPoints(p.ptsCap)
+    strip:SetTexCoord(0.05, 0.4, 0, 1)
+    p.ptsCapText = UI.Font(p.ptsCap, 10)
+    p.ptsCapText:SetPoint("CENTER", p.ptsCap, "CENTER", 0, 0)
+    p.ptsCapText:SetTextColor(0.93, 0.8, 0.5)
+    p.ptsCapText:SetText(tr("남은 점수", "Points"))
+    p.ptsBox = CreateFrame("Frame", nil, p)
+    p.ptsBox:SetSize(RW, 34)
+    p.ptsBox:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 18))
+    UI.NineSlice(p.ptsBox, "ui_inset", 6, "BACKGROUND", 0.125)
+    p.pts = UI.Font(p.ptsBox, 18)
+    p.pts:SetPoint("CENTER", p.ptsBox, "CENTER", 0, 0)
+    p.tabs = {}
+    for t = 1, 3 do
+        local b = UI.Button(p, RW, 64, "", function() p.tab = t; p:Refresh() end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 66 + (t - 1) * 70))
+        b.label:ClearAllPoints()
+        b.label:SetPoint("CENTER", b, "CENTER", 0, 9)
+        b.spent = UI.Font(b, 11)
+        b.spent:SetPoint("CENTER", b, "CENTER", 0, -11)
+        b.spent:SetTextColor(0.75, 0.75, 0.75)
+        p.tabs[t] = b
+    end
     p.hint = UI.Font(p, 10, "OVERLAY", "")
-    p.hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 14, 11)
+    p.hint:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 286))
+    p.hint:SetWidth(RW)
+    p.hint:SetJustifyH("LEFT")
     p.hint:SetTextColor(0.65, 0.65, 0.65)
-    p.hint:SetText(tr("하단 기술 칸을 우클릭하면 사용할 기술을 바꿀 수 있습니다.", "Right-click a skill slot on the bar to change it."))
+    if p.hint.SetSpacing then p.hint:SetSpacing(3) end
+    p.hint:SetText(tr("왼쪽 숫자는 그 단의 기술을 배울 수 있는 레벨입니다.\n\n하단 기술 칸을 우클릭하면 쓸 기술을 바꿉니다.",
+        "Each tier needs the level shown on the left.\n\nRight-click a slot on the skill bar to change what it holds."))
+    for row = 1, 6 do
+        local fs = UI.Font(p.grid, 9)
+        fs:SetPoint("TOPLEFT", p.grid, "TOPLEFT", 3, -(10 + (row - 1) * ROWH))
+        fs:SetTextColor(0.6, 0.55, 0.42)
+        fs:SetText(ns.SKILL_TIER_LEVEL[row])
+    end
 
     function p:Refresh()
         local char = G.char
@@ -675,9 +708,11 @@ local function buildSkills()
         for t = 1, 3 do
             local spent = 0
             for _, id in ipairs(cls.trees[t].skills) do spent = spent + (char.skills[id] or 0) end
-            self.tabs[t].label:SetText(T(cls.trees[t].name) .. ((spent > 0) and ("  " .. spent) or ""))
-            if t == self.tab then UI.TintButton(self.tabs[t], 1, 0.8, 0.45) else UI.TintButton(self.tabs[t], 1, 1, 1) end
+            self.tabs[t].label:SetText(T(cls.trees[t].name))
+            self.tabs[t].spent:SetText(spent .. tr(" 점", " pts"))
+            if t == self.tab then UI.TintButton(self.tabs[t], 1, 0.8, 0.45) else UI.TintButton(self.tabs[t], 0.75, 0.75, 0.75) end
         end
+        self.pts:SetText((char.skillPts > 0) and ("|cff40ff40" .. char.skillPts .. "|r") or "0")
         local ids = cls.trees[self.tab].skills
         local nl = 0
         for i, b in ipairs(self.nodes) do
@@ -691,19 +726,23 @@ local function buildSkills()
                 UI.SetIcon(b.icon, id)
                 local rank = char.skills[id] or 0
                 local can = G:CanLearn(id)
-                local dark = (rank == 0) and not can
-                b.icon:SetVertexColor(dark and 0.32 or 1, dark and 0.32 or 1, dark and 0.34 or 1)
+                -- Learned skills are lit, ones within reach dimmer, the rest dark.
+                local v = (rank > 0) and 1 or (can and 0.7 or 0.34)
+                b.icon:SetVertexColor(v, v, v * ((rank > 0) and 1 or 1.05))
+                local er, eg, eb = 0.08, 0.08, 0.08
+                if rank > 0 then er, eg, eb = 0.85, 0.68, 0.3 elseif can then er, eg, eb = 0.3, 0.8, 0.3 end
+                for _, e in ipairs(b.edges) do e:SetVertexColor(er, eg, eb, 1) end
                 b.rank:SetText((rank > 0) and rank or "")
+                if rank > 0 then b.box:Show() else b.box:Hide() end
                 b.nameText:SetText(T(s.name))
                 b.nameText:SetTextColor((rank > 0) and 1 or 0.6, (rank > 0) and 0.85 or 0.6, (rank > 0) and 0.45 or 0.6)
-                if can then b.glow:Show() else b.glow:Hide() end
                 b:Show()
                 -- Connectors from each prerequisite: across at its height, then down.
                 for _, pre in ipairs(s.pre or {}) do
                     local ps = SKILLS[pre]
                     local px, py = nodeXY(ps)
                     local on = (char.skills[pre] or 0) > 0
-                    local r, g, bl = on and 0.85 or 0.3, on and 0.68 or 0.28, on and 0.3 or 0.26
+                    local r, g, bl = on and 0.85 or 0.28, on and 0.68 or 0.26, on and 0.3 or 0.24
                     local cx, pcx = x + NODE / 2, px + NODE / 2
                     if s.col ~= ps.col then
                         nl = nl + 1
@@ -711,18 +750,18 @@ local function buildSkills()
                         h:ClearAllPoints()
                         h:SetVertexColor(r, g, bl, 1)
                         local x0, x1 = min(pcx, cx), max(pcx, cx)
-                        h:SetPoint("TOPLEFT", self.grid, "TOPLEFT", x0 - 1, -(py + NODE / 2 - 1))
-                        h:SetSize(x1 - x0 + 3, 3)
+                        h:SetPoint("TOPLEFT", self.grid, "TOPLEFT", x0 - 2, -(py + NODE / 2 - 2))
+                        h:SetSize(x1 - x0 + 4, 4)
                         h:Show()
                     end
                     nl = nl + 1
-                    local v = line(nl)
-                    v:ClearAllPoints()
-                    v:SetVertexColor(r, g, bl, 1)
+                    local v2 = line(nl)
+                    v2:ClearAllPoints()
+                    v2:SetVertexColor(r, g, bl, 1)
                     local top = (s.col ~= ps.col) and (py + NODE / 2) or (py + NODE)
-                    v:SetPoint("TOPLEFT", self.grid, "TOPLEFT", cx - 1, -top)
-                    v:SetSize(3, max(1, y - top))
-                    v:Show()
+                    v2:SetPoint("TOPLEFT", self.grid, "TOPLEFT", cx - 2, -top)
+                    v2:SetSize(4, max(1, y - top))
+                    v2:Show()
                 end
             else
                 b.id = nil
@@ -730,7 +769,6 @@ local function buildSkills()
             end
         end
         for i = nl + 1, #self.lines do self.lines[i]:Hide() end
-        self.pts:SetText(tr("남은 기술 점수: ", "Skill points left: ") .. char.skillPts)
     end
 end
 
@@ -887,6 +925,169 @@ local function buildQuests()
             end
         end
     end
+end
+
+---------------------------------------------------------------------------
+-- Story: the quest giver speaks, and narration pages
+---------------------------------------------------------------------------
+local function portrait(parent, size)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(size, size)
+    f.bg = UI.Solid(f, "BACKGROUND", 0.05, 0.05, 0.06, 1)
+    f.bg:SetAllPoints(f)
+    f.face = UI.Icon(f, size - 6, "ARTWORK")
+    f.face:SetPoint("CENTER", f, "CENTER", 0, 0)
+    f.frame = UI.NineSlice(f, "ui_panel", 9, "OVERLAY", ns.ART.ui.frameMargin)
+    f.frame.mid:Hide()
+    return f
+end
+
+local function buildTalk()
+    local p = makePanel("talk", 400, 316, "")
+    p.face = portrait(p, 118)
+    p.face:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -38)
+    p.who = UI.Font(p, 15)
+    p.who:SetPoint("TOPLEFT", p, "TOPLEFT", 140, -42)
+    p.who:SetTextColor(0.95, 0.8, 0.45)
+    p.topic = UI.Font(p, 12)
+    p.topic:SetPoint("TOPLEFT", p, "TOPLEFT", 140, -64)
+    p.topic:SetWidth(246)
+    p.topic:SetJustifyH("LEFT")
+    p.reward = UI.Font(p, 10, "OVERLAY", "")
+    p.reward:SetPoint("TOPLEFT", p, "TOPLEFT", 140, -84)
+    p.reward:SetWidth(246)
+    p.reward:SetJustifyH("LEFT")
+    p.reward:SetTextColor(0.6, 0.85, 1)
+    slab(p, 10, 164, 380, 106)
+    p.text = UI.Font(p, 13, "OVERLAY", "")
+    p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 20, -172)
+    p.text:SetWidth(360)
+    p.text:SetJustifyH("LEFT")
+    if p.text.SetSpacing then p.text:SetSpacing(4) end
+    p.act = UI.Button(p, 130, 26, "", function()
+        if p.q then
+            if p.state == 2 then
+                p.spoken = { q = p.q, done = true }
+                G:QuestTurnIn(p.q.id)
+            elseif p.state == 0 then
+                G:QuestAccept(p.q.id)
+                UI:HidePanel("talk")
+                return
+            end
+        elseif p.spoken then
+            p.spoken = nil
+        end
+        p:Refresh()
+    end)
+    p.act:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 10)
+    p.log = UI.Button(p, 110, 26, tr("퀘스트 목록", "Quest log"), function() UI:ShowPanel("quests") end)
+    p.log:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 10)
+    p:SetScript("OnShow", function(self) self.spoken = nil end)
+
+    function p:Refresh()
+        local zone = G.zone
+        local act = ns.ACTS[zone.act or 1]
+        local story = ns.STORY.acts[zone.act or 1]
+        self.title:SetText(T(act.town.name))
+        self.who:SetText(T(act.questNpc))
+        UI.SetIcon(self.face.face, "face_" .. story.quest)
+        -- Just handed in: the giver's closing words stay up until the player moves on.
+        if self.spoken then
+            local q = self.spoken.q
+            self.q = nil
+            self.topic:SetText("|cff66ff66" .. T(q.name) .. " - " .. tr("완료", "Complete") .. "|r")
+            self.reward:SetText("")
+            self.text:SetText(T(ns.STORY.quests[q.id].done))
+            self.act.label:SetText(tr("계속", "Continue"))
+            self.act:Show()
+            return
+        end
+        local q, state
+        for _, cand in ipairs(act.quests) do
+            if G:QuestState(cand.id) == 2 then q, state = cand, 2; break end
+        end
+        if not q then
+            for _, cand in ipairs(act.quests) do
+                if G:QuestState(cand.id) == 0 and G:QuestAvailable(cand.id) then q, state = cand, 0; break end
+            end
+        end
+        if not q then
+            for _, cand in ipairs(act.quests) do
+                if G:QuestState(cand.id) == 1 then q, state = cand, 1; break end
+            end
+        end
+        self.q, self.state = q, state
+        if not q then
+            self.topic:SetText("")
+            self.reward:SetText("")
+            self.text:SetText(T(story.idle))
+            self.act:Hide()
+        elseif state == 2 then
+            self.topic:SetText("|cff66ff66" .. T(q.name) .. "|r")
+            self.reward:SetText(tr("보상: ", "Reward: ") .. rewardText(q))
+            self.text:SetText(tr("(목표를 달성했습니다.)", "(The objective is complete.)"))
+            self.act.label:SetText(tr("보고하기", "Report"))
+            self.act:Show()
+        elseif state == 0 then
+            self.topic:SetText("|cffffd060" .. T(q.name) .. "|r")
+            self.reward:SetText(tr("보상: ", "Reward: ") .. rewardText(q))
+            self.text:SetText(T(ns.STORY.quests[q.id].offer))
+            self.act.label:SetText(tr("수락", "Accept"))
+            self.act:Show()
+        else
+            self.topic:SetText("|cffffd060" .. T(q.name) .. "|r  " .. tr("(진행 중)", "(in progress)"))
+            self.reward:SetText("")
+            local desc = T(q.desc)
+            if q.type == "kill" then desc = desc .. "  (" .. G:QuestProgress(q.id) .. " / " .. q.count .. ")" end
+            self.text:SetText(desc)
+            self.act:Hide()
+        end
+    end
+end
+
+local function buildStory()
+    local p = makePanel("story", 580, 260, "")
+    slab(p, 10, 34, 560, 176)
+    p.text = UI.Font(p, 15, "OVERLAY", "")
+    p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 34, -42)
+    p.text:SetSize(512, 160)
+    p.text:SetJustifyH("CENTER")
+    if p.text.SetJustifyV then p.text:SetJustifyV("MIDDLE") end
+    if p.text.SetSpacing then p.text:SetSpacing(7) end
+    p.text:SetTextColor(0.93, 0.9, 0.82)
+    p.page = UI.Font(p, 11)
+    p.page:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 16, 16)
+    p.page:SetTextColor(0.6, 0.6, 0.6)
+    p.next = UI.Button(p, 130, 26, "", function()
+        p.index = p.index + 1
+        if p.index > #p.pages then
+            UI:HidePanel("story")
+        else
+            p:Refresh()
+        end
+    end)
+    p.next:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 10)
+    p.pages, p.index = {}, 1
+
+    function p:Refresh()
+        local pg = self.pages[self.index]
+        if not pg then return end
+        self.text:SetText(T(pg))
+        self.page:SetText(self.index .. " / " .. #self.pages)
+        self.next.label:SetText((self.index < #self.pages) and tr("다음", "Next") or tr("닫기", "Close"))
+    end
+end
+
+-- Narration from the game. While auto-play runs nobody is reading: it goes to the log instead.
+function UI:ShowStory(title, pages)
+    if Bot.enabled then
+        for _, pg in ipairs(pages) do G:Log(T(pg), 0.93, 0.9, 0.82) end
+        return
+    end
+    local p = self.panels.story
+    p.title:SetText(T(title))
+    p.pages, p.index = pages, 1
+    self:ShowPanel("story")
 end
 
 ---------------------------------------------------------------------------
@@ -1401,62 +1602,79 @@ end
 -- Help
 ---------------------------------------------------------------------------
 local function buildHelp()
-    local p = makePanel("help", 560, 500, tr("도움말", "Help"))
-    slab(p, 10, 34, 540, 456)
+    local p = makePanel("help", 600, 520, tr("도움말", "Help"))
+    slab(p, 10, 34, 580, 212)
+    -- Controls: key caps with what they do.
+    local function row(x, y, keys, text)
+        local kx = x
+        for _, k in ipairs(keys) do
+            local wide = (k == "k_space" or k == "k_shift" or k == "k_alt" or k == "k_tab" or k == "k_esc")
+            local t = UI.Icon(p, 24, "ARTWORK")
+            t:SetPoint("TOPLEFT", p, "TOPLEFT", kx, -y)
+            UI.SetIcon(t, k)
+            kx = kx + (wide and 26 or 25)
+        end
+        local fs = UI.Font(p, 12, "OVERLAY", "")
+        fs:SetPoint("TOPLEFT", p, "TOPLEFT", max(kx + 6, x + 108), -(y + 6))
+        fs:SetText(text)
+    end
+    local L, R = 20, 310
+    row(L, 42, { "k_lmb" }, tr("이동 / 공격 / 줍기 / 대화", "Move / attack / pick up / talk"))
+    row(L, 70, { "k_rmb" }, tr("두 번째 기술", "Second skill"))
+    row(L, 98, { "k_shift", "k_lmb" }, tr("제자리 공격", "Attack in place"))
+    row(L, 126, { "k_q", "k_w", "k_e", "k_r" }, tr("기술", "Skills"))
+    row(L, 154, { "k_1", "k_2" }, tr("생명 / 마나 물약", "Life / mana potion"))
+    row(L, 182, { "k_t" }, tr("마을 귀환", "Recall to town"))
+    row(L, 210, { "k_space" }, tr("정지", "Stop"))
+    row(R, 42, { "k_c" }, tr("캐릭터", "Character"))
+    row(R, 70, { "k_i" }, tr("가방과 장비", "Bags and gear"))
+    row(R, 98, { "k_k" }, tr("기술", "Skill trees"))
+    row(R, 126, { "k_j" }, tr("퀘스트", "Quests"))
+    row(R, 154, { "k_m" }, tr("지도", "Map"))
+    row(R, 182, { "k_f" }, tr("자동사냥", "Auto-play"))
+    row(R, 210, { "k_alt" }, tr("모든 아이템 이름 표시", "Show all item names"))
+
+    slab(p, 10, 252, 580, 258)
     p.text = UI.Font(p, 12, "OVERLAY", "")
-    p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
-    p.text:SetWidth(528)
+    p.text:SetPoint("TOPLEFT", p, "TOPLEFT", 20, -260)
+    p.text:SetWidth(560)
     p.text:SetJustifyH("LEFT")
     if p.text.SetSpacing then p.text:SetSpacing(4) end
     p.text:SetText(tr(
-        "|cffffd060조작|r\n"
-        .. "좌클릭: 이동 / 공격 / 줍기 / 대화 (누르고 있으면 계속)\n"
-        .. "우클릭: 두 번째 기술   Shift+좌클릭: 제자리 공격\n"
-        .. "Q W E R: 기술   1 2: 물약   T: 마을 귀환   Space: 정지\n"
-        .. "C 캐릭터   I 가방   K 기술   J 퀘스트   M 지도   F 자동사냥   Alt: 모든 아이템 이름 표시\n"
-        .. "마우스 휠: 확대/축소   창 가장자리 드래그: 창 크기 조절   제목 표시줄 드래그: 창 이동\n\n"
+        "마우스 휠: 확대/축소.  창 가장자리 드래그: 창 크기 조절.  제목 표시줄 드래그: 창 이동.\n\n"
         .. "|cffffd060진행|r\n"
-        .. "마을의 퀘스트 주는 이(!)에게 말을 걸어 퀘스트를 받고, 차원문으로 사냥터에 갑니다.\n"
-        .. "막은 다섯 개, 막마다 지역 여덟 곳과 퀘스트 여섯 개가 있습니다. 우두머리를 처치하고 보고하면 다음 막이 열립니다.\n"
-        .. "다섯 번째 막을 끝내면 숙련, 고난 난이도가 차례로 열립니다. 최고 레벨은 99입니다.\n"
-        .. "기술(K): 직업마다 세 갈래의 기술 나무가 있습니다. 윗단 기술은 레벨과 선행 기술이 필요하고, 시너지가 걸린 기술에 점수를 주면 서로 강해집니다.\n\n"
+        .. "마을의 퀘스트 주는 이(!)와 이야기해 퀘스트를 받고, 차원문으로 사냥터에 갑니다. 막은 다섯 개이고 "
+        .. "막마다 지역 여덟 곳과 퀘스트 여섯 개가 있습니다. 다섯 번째 막을 끝내면 숙련, 고난 난이도가 차례로 열립니다.\n"
+        .. "기술은 직업마다 세 갈래이고, 윗단 기술은 레벨과 선행 기술이 필요합니다. 시너지로 연결된 기술은 서로를 강하게 합니다.\n\n"
         .. "|cffffd060끝없는 파밍|r\n"
-        .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다.\n"
-        .. "심연에서는 전설과 세트가 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 세트는 여러 부위를 모으면 추가 효과가 붙습니다.\n"
-        .. "99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r으로 쌓여 능력치 점수를 끝없이 줍니다.\n"
-        .. "상인: 금화로 착용 장비를 |cffffd060강화|r(+1마다 4%)하거나 |cffffd060도박|r으로 장비를 노립니다. 보관함은 모든 영웅이 함께 씁니다.\n\n"
+        .. "고난을 끝내면 |cffc0a0ff심연|r이 열립니다. 단계에는 끝이 없고, 깊을수록 몬스터가 강해지고 아이템 레벨과 발견 확률이 오릅니다. "
+        .. "심연의 전설·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
+        .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
-        .. "제목 표시줄의 [자동사냥] 버튼(F)을 누르면 전투, 줍기, 장비 교체, 잡템 판매,\n"
-        .. "물약 구매, 퀘스트, 액트 진행까지 전부 알아서 합니다. 세부 항목은 [자동] 버튼에서 고르세요.\n"
-        .. "직접 클릭하면 4초 동안 자동사냥이 잠시 멈춥니다. x1~x4 버튼으로 게임 속도를 바꿉니다.",
-        "|cffffd060Controls|r\n"
-        .. "Left click: move / attack / pick up / talk (hold to repeat)\n"
-        .. "Right click: second skill   Shift+left click: attack in place\n"
-        .. "Q W E R: skills   1 2: potions   T: recall to town   Space: stop\n"
-        .. "C hero   I bags   K skills   J quests   M map   F auto-play   Alt: show all item names\n"
-        .. "Mouse wheel: zoom   Drag any window edge: resize   Drag the title bar: move\n\n"
+        .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
+        .. "직접 클릭하면 4초 동안 양보합니다. 세부 항목은 위쪽 메뉴의 스패너 버튼에서 고릅니다.",
+        "Mouse wheel: zoom.  Drag a window edge: resize.  Drag the title bar: move.\n\n"
         .. "|cffffd060Progress|r\n"
-        .. "Talk to the quest giver (!) in town, then use the Waygate to reach the wilds.\n"
-        .. "There are five acts of eight areas and six quests each. Slay an act's boss and report back to open the next.\n"
-        .. "Finishing the fifth act unlocks Veteran, then Torment. The level cap is 99.\n"
-        .. "Skills (K): each class has three skill trees. Higher skills need a level and earlier skills, and points in linked skills strengthen each other.\n\n"
+        .. "Talk to the quest giver (!) in town, then use the Waygate to reach the wilds. There are five acts of eight areas "
+        .. "and six quests each. Finishing the fifth act opens Veteran, then Torment.\n"
+        .. "Each class has three skill trees. Higher skills need a level and earlier skills, and linked skills strengthen each other.\n\n"
         .. "|cffffd060Endless farming|r\n"
-        .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels and better finds.\n"
-        .. "In the Abyss legendaries and set pieces can drop as |cffc0a0ffAbyssal|r gear (+30% stats). Sets grant bonuses for wearing several pieces.\n"
-        .. "Experience past level 99 fills |cffc0a0ffAscension ranks|r, which grant attribute points without end.\n"
-        .. "Merchant: spend gold to |cffffd060enhance|r worn gear (+4% per level) or |cffffd060gamble|r for items. The stash is shared by all heroes.\n\n"
+        .. "Finishing Torment opens the |cffc0a0ffAbyss|r. Its tiers never end: deeper means tougher monsters, higher item levels "
+        .. "and better finds. Legendaries and sets found there can be |cffc0a0ffAbyssal|r (+30% stats). Experience past level 99 "
+        .. "becomes |cffc0a0ffAscension ranks|r.\n"
+        .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n\n"
         .. "|cffffd060Auto-play|r\n"
-        .. "The [AUTO] button (F) makes the hero fight, loot, swap gear, sell junk, buy potions,\n"
-        .. "run quests and advance acts unattended. Fine-tune it under the [Auto] button.\n"
-        .. "Clicking yourself pauses auto-play for 4 seconds. The x1-x4 button changes game speed."))
+        .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
+        .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))
 end
 
 function UI:CreatePanels()
-    buildChar(); buildInv(); buildSkills(); buildQuests(); buildVendor(); buildVault(); buildWaygate()
-    buildAuto(); buildStart(); buildHelp()
+    buildChar(); buildInv(); buildSkills(); buildQuests(); buildTalk(); buildStory(); buildVendor(); buildVault()
+    buildWaygate(); buildAuto(); buildStart(); buildHelp()
+    G.onStory = function(title, pages) UI:ShowStory(title, pages) end
     G.onService = function(kind)
         if kind == "npc_quest" then
-            UI:ShowPanel("quests")
+            UI:ShowPanel("talk")
         elseif kind == "npc_vendor" then
             UI:ShowPanel("vendor")
             UI:ShowPanel("inv")

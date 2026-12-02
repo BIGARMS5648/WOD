@@ -97,6 +97,7 @@ function G:NewChar(classId, name)
         diff = 1, maxDiff = 1, act = 1, rank = 0, rankXp = 0, ver = 2,
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
         kills = 0, deaths = 0, played = 0,
+        seen = {},      -- story moments already shown
     }
     for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
     c.skills[cls.first] = 1
@@ -341,6 +342,18 @@ function G:EnterTown(actIndex, viaRecall)
     end
     for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
     char.act = actIndex
+    -- Story: the prologue on a hero's first step, then each act's opening on first arrival.
+    local story = ns.STORY
+    if story and not char.seen["act" .. actIndex] then
+        char.seen["act" .. actIndex] = true
+        local pages = {}
+        if actIndex == 1 and not char.seen.intro then
+            char.seen.intro = true
+            for _, pg in ipairs(story.intro) do pages[#pages + 1] = pg end
+        end
+        pages[#pages + 1] = story.acts[actIndex].intro
+        self:Story(act.name, pages)
+    end
     self.zone = zone
     resetTransient(self)
     p.buffs = {}
@@ -402,6 +415,13 @@ function G:UpdateVision(force)
         if map:computeFOV(p.x, p.y, VISION) then self.dirty.map = true end
         if not self.zone.isTown then map:buildFlow(p.x, p.y, FLOW_RADIUS) end
         self.dirty.view = true
+    end
+end
+
+-- Hands a piece of narration to the interface (title and pages of { Korean, English } text).
+function G:Story(title, pages)
+    if self.onStory then
+        self.onStory(title, pages)
     end
 end
 
@@ -1127,7 +1147,13 @@ function G:KillMonster(m, pkt)
     end
     if m.rarity == 3 then
         self:Log(T(m.name) .. ns.tr(" 처치!", " has been slain!"), 1, 0.6, 0.1)
-        self:Fx({ type = "banner", text = T(m.name), sub = ns.tr("처치했습니다", "Slain") })
+        local words = ns.STORY and ns.STORY.bosses[m.def.id]
+        if words and not m.noReward then
+            self:Log(T(m.name) .. ': "' .. T(words.die) .. '"', 0.85, 0.75, 1)
+            self:Fx({ type = "banner", text = T(m.name), sub = '"' .. T(words.die) .. '"' })
+        else
+            self:Fx({ type = "banner", text = T(m.name), sub = ns.tr("처치했습니다", "Slain") })
+        end
         char.bossKills = (char.bossKills or 0) + 1
         -- Beating the last boss on the highest Abyss tier reached opens the next one. There is no last tier.
         if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward then
@@ -1259,6 +1285,11 @@ function G:QuestTurnIn(id)
                 self:Log(ns.tr("심연은 끝이 없습니다. 마지막 우두머리를 쓰러뜨릴 때마다 다음 단계가 열립니다.",
                     "The Abyss has no bottom. Each time the last boss falls, the next tier opens."), 0.75, 0.6, 1)
             end
+        end
+        -- The campaign's end on this difficulty.
+        if q.act == #ns.ACTS and ns.STORY and ns.STORY.endings[char.diff] and not char.seen["end" .. char.diff] then
+            char.seen["end" .. char.diff] = true
+            self:Story({ "새벽", "Dawn" }, ns.STORY.endings[char.diff])
         end
     end
     self.dirty.quests, self.dirty.inv, self.dirty.stats = true, true, true
@@ -1587,6 +1618,11 @@ function G:Sanitize(c)
     c.slots = c.slots or {}
     c.inv, c.equip = c.inv or {}, c.equip or {}
     c.rank, c.rankXp = c.rank or 0, c.rankXp or 0
+    if not c.seen then
+        -- A hero from before the story was added has already been through these places.
+        c.seen = { intro = true }
+        for i = 1, #ns.ACTS do c.seen["act" .. i] = true end
+    end
     if (c.ver or 1) < 2 then
         -- The world was rebuilt (five acts of eight zones): the hero keeps level and gear
         -- and starts the campaign again.

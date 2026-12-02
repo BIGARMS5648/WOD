@@ -64,6 +64,13 @@ end
 function G:Wake(m)
     if m.awake then return end
     m.awake = true
+    -- An act's boss has something to say on noticing the hero.
+    if m.rarity == 3 and not m.spoke and ns.STORY and ns.STORY.bosses[m.def.id] then
+        m.spoke = true
+        local line = ns.T(ns.STORY.bosses[m.def.id].wake)
+        self:Log(ns.T(m.name) .. ': "' .. line .. '"', 0.85, 0.75, 1)
+        self:Fx({ type = "banner", text = ns.T(m.name), sub = '"' .. line .. '"' })
+    end
     if m.pack and m.pack ~= 0 then
         local list = self.zone.monsters
         for i = 1, #list do

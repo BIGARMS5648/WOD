@@ -381,6 +381,7 @@ function M.displayList()
                     elseif r.text and r.text ~= "" then
                         item.text, item.size, item.justify = r.text, (r.size or 12) * M.effScale(r), r.justify
                         item.wrapW = (r.w and r.w > 0) and (r.w * M.effScale(r)) or nil
+                        if r.justifyV == "MIDDLE" and r.h and r.h > 0 then item.middle = true end
                         out[#out + 1] = item
                     end
                 end
