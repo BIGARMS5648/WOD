@@ -30,10 +30,10 @@ PX = 288             # cell width in the render (1.5 x the tile's 192), as for p
 # style: side texture, top texture, top brightness, height (cells), relief (cells), texture repeat
 # (cells per image), side colour multiplier
 STYLES = {
-    "cave": ("rock_face_03", "rocks_ground_02", 0.12, 2.4, 0.14, 2.0, 0.8),
+    "cave": ("rock_face_03", "rocks_ground_02", 0.12, 2.4, 0.7, 2.0, 0.8),
     "dungeon": ("castle_wall_slates", "medieval_blocks_05", 0.13, 2.6, 0.0, 2.0, 0.85),
-    "cliff": ("cliff_side", "forrest_ground_01", 0.9, 2.2, 0.08, 2.5, 0.85),
-    "snowcliff": ("rock_face_04", "snow_02", 0.95, 2.2, 0.08, 2.5, 0.8),
+    "cliff": ("cliff_side", "forrest_ground_01", 0.9, 2.2, 0.45, 2.5, 0.85),
+    "snowcliff": ("rock_face_04", "snow_02", 0.95, 2.2, 0.45, 2.5, 0.8),
 }
 
 
@@ -114,29 +114,34 @@ def block(i, j, height, relief, side, top):
     sub.subdivision_type = "SIMPLE"
     sub.levels = sub.render_levels = 5
     if relief > 0:
-        # The relief swells the sides between a flat top and a flat foot: neighbouring tops then
-        # meet in one level surface, and the wall sits square on the floor.
+        # Rock: every vertex is pushed in 3D by a noise read at its world position, so that where
+        # two blocks meet they are pushed alike and no crack opens; only the foot stays put, on
+        # the floor. Tops become lumpy and the run of blocks an uneven rock face.
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier="sub")
-        vg = ob.vertex_groups.new(name="relief")
+        # Sideways the whole block moves, the foot a little less (it may not open a gap onto the
+        # dark under the wall); up and down only above the foot, which stays on the floor.
+        side = ob.vertex_groups.new(name="side")
+        up = ob.vertex_groups.new(name="up")
         for v in ob.data.vertices:
             t = max(0.0, min(1.0, v.co.z / height))
-            w = math.sin(math.pi * t) ** 0.6 if v.co.z < height - 1e-4 else 0.0
-            vg.add([v.index], w, "REPLACE")
-        # Large lumps, the same wherever they are sampled, so neighbouring blocks agree.
-        tx = bpy.data.textures.new("lumps", "CLOUDS")
-        tx.noise_scale = 0.55
-        tx.noise_depth = 2
-        dsp = ob.modifiers.new("lumps", "DISPLACE")
-        dsp.texture = tx
-        dsp.texture_coords = "GLOBAL"
-        dsp.strength = relief
-        dsp.mid_level = 0.5
-        dsp.vertex_group = "relief"
+            side.add([v.index], 0.35 + 0.65 * min(1.0, t * 3.0), "REPLACE")
+            up.add([v.index], min(1.0, t * 4.0), "REPLACE")
+        for axis, basis, scale, group in (("X", "BLENDER_ORIGINAL", 0.45, "side"), ("Y", "ORIGINAL_PERLIN", 0.41, "side"),
+                                          ("Z", "IMPROVED_PERLIN", 0.5, "up")):
+            tx = bpy.data.textures.new("lumps" + axis, "CLOUDS")
+            tx.noise_basis = basis
+            tx.noise_scale = scale
+            tx.noise_depth = 3
+            dsp = ob.modifiers.new("lumps" + axis, "DISPLACE")
+            dsp.texture = tx
+            dsp.texture_coords = "GLOBAL"
+            dsp.direction = axis
+            dsp.strength = relief
+            dsp.mid_level = 0.5
+            dsp.vertex_group = group
     if relief > 0:
         bpy.ops.object.shade_smooth()
-        ob.data.use_auto_smooth = True          # the top keeps a crisp edge
-        ob.data.auto_smooth_angle = math.radians(40)
     return ob
 
 
@@ -150,7 +155,7 @@ def render_style(key):
             top = material(top_tex, top_mul, repeat, "top")
             block(i, j, height, relief, side, top)
             px_per = PX / math.sqrt(2)
-            reach = 0.75 + relief
+            reach = 0.75 + relief * 0.6
             res_x = int(math.ceil((2 * reach * PX + 40) / 2)) * 2
             up = (height + relief) * math.cos(math.radians(30)) * px_per + reach * PX / 2 + 20
             down = reach * PX / 2 + 20

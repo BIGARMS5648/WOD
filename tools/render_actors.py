@@ -77,7 +77,7 @@ JOBS = {
     "hero_wild": dict(model="79321179bafb4d558f0cd6a4a014ba9a", clips=STAFF, height=1.85),
     "hero_night": dict(model="b5327e9137a04468a8d1ebce48383470", clips=TWIN, height=1.8),
     # The Wildcaller's companions, with their own clips. Heights are at the shoulder or the head.
-    "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.45, lift=1.3, seq=SEQ_PET,
+    "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.9, lift=1.3, seq=SEQ_PET, half_width=1.3,
                       icon=("stance", 0.5), icon_view="top",
                       clips=dict(stance=("Fly_Flap",), run=("Fly_Glide",), attack=("Fly_Dive",), die=("Fly_Flap",), hit=("Fly_Flap",))),
     "pet_boar": dict(model="30e7851e9ab14d51aff4bcd7d93836bb", height=0.9, seq=SEQ_PET, turn=45,
