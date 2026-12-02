@@ -556,6 +556,14 @@ def render_job(key, job):
         f0, f1 = (rest[0], rest[1]) if rest else (0.0, 1.0)
         return skel, act, uid, a + (b - a) * f0, a + (b - a) * f1
 
+    drift, rest_mid = [Vector((0, 0, 0))], [None]
+
+    def mid_in_root(pose):
+        """Mean of the skeleton's joints, in the actor root's frame (rotation-free)."""
+        inv = bpy.data.objects["actor_root"].matrix_world.inverted() @ arm.matrix_world
+        pts = [inv @ (pb.head if pose else pb.bone.head_local) for pb in arm.pose.bones]
+        return sum(pts, Vector((0, 0, 0))) / max(1, len(pts))
+
     def pose(part, i, n, loop):
         spec = job["clips"][part]
         clips = [resolve(c) for c in (spec if isinstance(spec, list) else [spec])]
@@ -571,6 +579,14 @@ def render_job(key, job):
         if uid:
             retargets[uid].apply()
         bpy.context.view_layer.update()
+        # A model's own clips may carry it forward (root motion): a run that travels four metres
+        # would leave the picture. Its skeleton's middle is held over where it stands at rest;
+        # retargeted clips are already held at the hips.
+        drift[0] = Vector((0, 0, 0))
+        if not uid and rest_mid[0] is not None:
+            m = mid_in_root(pose=True) - rest_mid[0]
+            m.z = 0
+            drift[0] = m
         if os.environ.get("DEBUG"):
             lo, hi = mesh_bounds(meshes)
             print("DEBUG", part, i, act.name, "t=%.1f" % t, "lo", tuple(round(x, 2) for x in lo), "hi", tuple(round(x, 2) for x in hi), flush=True)
@@ -590,6 +606,8 @@ def render_job(key, job):
             o.parent = root
     root.scale = (k, k, k)
     root.location.z = job.get("lift", 0.0)
+    bpy.context.view_layer.update()
+    rest_mid[0] = mid_in_root(pose=False)
     # Sources follow the target's scale and place so that world-space deltas stay comparable.
     bpy.context.view_layer.update()
 
@@ -649,6 +667,9 @@ def render_job(key, job):
                 if QUICK and row not in QUICK_ROWS:
                     continue
                 root.rotation_euler = (0, 0, math.atan2(dy, dx) - base_yaw + math.radians(job.get("turn", 0)))
+                root.location = Vector((0, 0, job.get("lift", 0.0)))
+                bpy.context.view_layer.update()
+                root.location -= root.matrix_world.to_3x3() @ drift[0]
                 sc.render.filepath = os.path.join(out, "%d_%02d.png" % (row, frame))
                 bpy.ops.render.render(write_still=True)
             frame += 1
