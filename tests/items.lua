@@ -277,4 +277,18 @@ G.swapT = 0
 assert(G:SwapWeapons() and char.weaponSet == 2 and char.equip.weapon == nil and char.equip2.weapon == w1, "set II is empty")
 G.swapT = 0
 assert(G:SwapWeapons() and char.weaponSet == 1 and char.equip.weapon == w1, "and back to set I")
+-- Corpses: the Gravecaller's dead rise from them, and Grave Feast devours them.
+G:Start(G:NewChar("grave"))
+G:EnterZone("a1z2", nil)
+local gp = G.player
+for _, x in ipairs(G.zone.monsters) do x.dead, x.gibbed = true, true end
+local ok, why = G:SkillReady("g_shade")
+assert(not ok and why == "corpse", "no corpse, no shade")
+local body = G:SpawnMonster({ type = (next(ns.MONSTERS)), x = gp.x + 1, y = gp.y, pack = 0 })
+body.dead, body.deadT, body.gibbed = true, 1, nil
+assert(G:SkillReady("g_shade"), "a corpse nearby: a shade can rise")
+local before = #G.allies
+G:Summon(ns.SKILLS.g_shade, 1)
+assert(#G.allies == before + 1 and body.consumed, "it rises from the corpse, which is used up")
+assert(not G:SkillReady("g_shade"), "the corpse is gone")
 print("item rules ok")

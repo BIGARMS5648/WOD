@@ -963,13 +963,42 @@ function G:SkillCooldown(s, rank)
     return s.cd * k
 end
 
+local CORPSE_REACH = 9          -- how far from the hero a corpse can be used
+ns.CORPSE_REACH = CORPSE_REACH
+
 function G:SkillReady(id)
     local p, s = self.player, SKILLS[id]
     local rank = self:SkillRank(id)
     if rank <= 0 then return false, "unlearned" end
     if (p.cds[id] or 0) > self.time then return false, "cd" end
     if p.mana < s.mana(rank) then return false, "mana" end
+    if s.corpse and #self:Corpses(p.x, p.y, CORPSE_REACH) == 0 then return false, "corpse" end
     return true
+end
+
+-- Corpses (Diablo II's): the fallen lie where they fell for half a minute; some skills of the
+-- dead raise or devour them. Shattered or blown-apart bodies leave none.
+function G:Corpses(x, y, radius)
+    local out = {}
+    local list = self.zone and self.zone.monsters or {}
+    for i = 1, #list do
+        local m = list[i]
+        if m.dead and not m.gibbed and not m.consumed and (m.deadT or 0) < 28 then
+            local dx, dy = m.x - x, m.y - y
+            local d2 = dx * dx + dy * dy
+            if d2 <= radius * radius then out[#out + 1] = { m, d2 } end
+        end
+    end
+    table.sort(out, function(a, b) return a[2] < b[2] end)
+    for i = 1, #out do out[i] = out[i][1] end
+    return out
+end
+
+-- Takes a corpse away (raised or devoured): it sinks out of sight.
+function G:ConsumeCorpse(m)
+    m.consumed = true
+    m.deadT = 29.5
+    self:Fx({ type = "burst", key = "void_burst", x = m.x, y = m.y, lift = 0.2, size = 1.8, color = { 0.6, 0.85, 0.7 } })
 end
 
 -- Distance at which the skill can be used on its target (nil = no range needed).
@@ -1166,7 +1195,11 @@ function G:UpdatePlayer(dt)
         p.path = nil
         local ok, why = self:BeginSkill(s, tgt, tx, ty)
         if not ok then
-            if why == "mana" or why == "cd" then
+            if why == "corpse" and (self.corpseWarnT or 0) < self.time then
+                self.corpseWarnT = self.time + 3
+                self:Log(ns.tr("가까이에 쓸 시체가 없습니다.", "There is no corpse near enough."), 0.8, 0.75, 0.6)
+            end
+            if why == "mana" or why == "cd" or why == "corpse" then
                 -- Fall back to the free basic attack so the fight keeps going.
                 local basic = SKILLS[CLASSES[char.class].basic]
                 if s.id ~= basic.id and tgt then

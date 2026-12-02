@@ -186,7 +186,15 @@ function G:FireSkill(act)
             if s.shield then b.shield = floor(p.st.maxLife * s.shield(rank) / 100) end
         end
         if s.heal then
-            local n = floor(p.st.maxLife * s.heal(rank) / 100)
+            local share = 1
+            -- Devouring the dead: up to three corpses, the second and third half as much again.
+            if s.corpse == "feast" then
+                local bodies = self:Corpses(p.x, p.y, ns.CORPSE_REACH)
+                local eaten = min(3, #bodies)
+                for j = 1, eaten do self:ConsumeCorpse(bodies[j]) end
+                share = 1 + 0.5 * max(0, eaten - 1)
+            end
+            local n = floor(p.st.maxLife * s.heal(rank) / 100 * share)
             p.life = min(p.st.maxLife, p.life + n)
             self:Text(p.x, p.y, "+" .. n, 0.3, 1, 0.4, false, 1.3)
             self:Fx({ type = "burst", key = "mend", x = p.x, y = p.y, size = 2.6, dur = 0.7 })
@@ -560,7 +568,13 @@ function G:Summon(s, rank)
     end
     local limit = self:MinionCap(s, rank)
     local n = min(s.summon or 1, limit)
-    for _ = 1, n do
+    -- Raised from the dead: each one needs a corpse near the hero, and rises where it lay.
+    local corpses
+    if s.corpse then
+        corpses = self:Corpses(p.x, p.y, ns.CORPSE_REACH)
+        n = min(n, #corpses)
+    end
+    for i = 1, n do
         -- At the limit the oldest gives way.
         if self:MinionCount(s) >= limit then
             for i, a in ipairs(self.allies) do
@@ -568,9 +582,15 @@ function G:Summon(s, rank)
             end
         end
         local x, y = p.x, p.y
-        for _ = 1, 10 do
-            local nx, ny = p.x + rng:range(-1.6, 1.6), p.y + rng:range(-1.6, 1.6)
-            if map:canFit(nx, ny, 0.3) then x, y = nx, ny; break end
+        if corpses then
+            local body = corpses[i]
+            x, y = body.x, body.y
+            self:ConsumeCorpse(body)
+        else
+            for _ = 1, 10 do
+                local nx, ny = p.x + rng:range(-1.6, 1.6), p.y + rng:range(-1.6, 1.6)
+                if map:canFit(nx, ny, 0.3) then x, y = nx, ny; break end
+            end
         end
         local a = {
             kind = "ally", uid = self:NextUid(), x = x, y = y, r = 0.3, skill = s, rank = rank,
