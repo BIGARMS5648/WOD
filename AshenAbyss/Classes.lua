@@ -24,13 +24,13 @@ ns.CLASS_ORDER = { "vanguard", "oath", "ember", "grave", "stalker", "wild", "nig
 -- Born with: fighting at arm's length means taking every blow, so the melee classes shrug off part
 -- of what hits them, and each blow they land gives back a little of what skills cost.
 CLASSES.vanguard.innate = { dr = 20, manaOnHit = 1.5 }
-CLASSES.vanguard.power = 1.3
+CLASSES.vanguard.power = 1.55
 
 CLASSES.oath = {
     name = { "서약기사", "Oathknight" },
     desc = { "서약으로 자신과 무기를 벼리는 성기사. 오라와 신성한 불로 싸웁니다.",
              "A knight who tempers body and steel with oaths. Fights with auras and hallowed fire." },
-    sprite = "hero_oath", gear = "vanguard", innate = { dr = 20, manaOnHit = 1.5 }, power = 1.12,
+    sprite = "hero_oath", gear = "vanguard", innate = { dr = 20, manaOnHit = 1.5 }, power = 1.18,
     base = { might = 22, agility = 12, vigor = 20, spirit = 12 },
     baseLife = 66, lifePerLevel = 17, lifePerVigor = 3.8,
     baseMana = 30, manaPerLevel = 2, manaPerSpirit = 1.8,
@@ -81,7 +81,7 @@ CLASSES.night = {
     name = { "밤칼", "Nightblade" },
     desc = { "칼 두 자루와 독, 연기로 싸우는 암살자. 빠르고 날카롭지만 한 대가 아픕니다.",
              "A killer of twin blades, venom and smoke. Fast and sharp, and hurt by every blow." },
-    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2 }, power = 1.2,
+    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2, leech = 2 }, power = 1.45,
     base = { might = 14, agility = 26, vigor = 18, spirit = 8 },
     baseLife = 62, lifePerLevel = 16, lifePerVigor = 3.8,
     baseMana = 28, manaPerLevel = 1.8, manaPerSpirit = 1.6,
@@ -103,7 +103,7 @@ local function add(t) for id, s in pairs(t) do SKILLS[id] = s end end
 add({
     -- Vanguard: Steel
     v_cleave = { class = "vanguard", tree = 1, row = 2, col = 2, name = { "넓게 베기", "Wide Arc" }, ai = "single",
-        kind = "melee", mana = lin(4, 0.1), mult = lin(0.95, 0.08), element = "phys", reach = 2.0, arc = 1.0,
+        kind = "melee", mana = lin(4, 0.1), mult = lin(1.15, 0.095), element = "phys", reach = 2.0, arc = 1.0,
         pre = { "v_strike" }, syn = { v_strike = 2, v_whirl = 2 },
         desc = { "앞쪽의 모든 적을 같은 힘으로 벱니다.", "A sweep that cuts every foe in front of you just as hard." } },
     v_rend = { class = "vanguard", tree = 1, row = 5, col = 1, name = { "피의 소용돌이", "Bloodletting" }, ai = "aoeSelf",
@@ -456,11 +456,11 @@ add({
         kind = "passive", passive = function(r) return { elemPct = 4 * r, manaRegenPct = 6 * r } end,
         desc = { "원소 피해와 마나 재생이 영구히 증가합니다.", "Permanently raises elemental damage and mana regeneration." } },
     w_hail = { class = "wild", tree = 1, row = 2, col = 1, name = { "우박", "Hailstones" }, ai = "aoeTarget",
-        kind = "barrage", mana = lin(8, 0.3), cd = 2, range = 9, area = 2.4, radius = 1.4, over = 0.9, mult = lin(0.6, 0.05),
+        kind = "barrage", mana = lin(8, 0.3), cd = 2, range = 9, area = 2.4, radius = 1.4, over = 0.9, mult = lin(0.55, 0.046),
         count = function(r) return 4 + floor(r / 4) end, element = "cold", chill = 2, pre = { "w_gust" }, syn = { w_gust = 3 },
         desc = { "대상 주위에 우박을 쏟아 적을 얼리고 느리게 합니다.", "Pelt the area around the target with hail that chills." } },
     w_bolt = { class = "wild", tree = 1, row = 2, col = 2, name = { "벼락", "Skybolt" }, ai = "nuke",
-        kind = "meteor", mana = lin(8, 0.3), cd = 2, range = 10, radius = 1.6, delay = 0.3, mult = lin(1.8, 0.15), element = "light",
+        kind = "meteor", mana = lin(8, 0.3), cd = 2, range = 10, radius = 1.6, delay = 0.3, mult = lin(1.7, 0.14), element = "light",
         syn = { w_fork = 3, w_thunderhead = 2 },
         desc = { "대상에게 벼락을 내리꽂습니다.", "Call a bolt out of the sky onto the target." } },
     w_twister = { class = "wild", tree = 1, row = 3, col = 1, name = { "회오리", "Twisters" }, ai = "line",
@@ -472,7 +472,7 @@ add({
         buff = function(r) return { evaPct = 20 + 3 * r, moveSpeed = 10 + r } end, pre = { "w_skybreath" },
         desc = { "20초 동안 바람이 몸을 감싸 회피와 이동 속도가 증가합니다.", "Wind wraps you for 20 seconds: more evasion and movement speed." } },
     w_fork = { class = "wild", tree = 1, row = 4, col = 2, name = { "갈래 번개", "Forked Lightning" }, ai = "multi",
-        kind = "chain", mana = lin(9, 0.3), mult = lin(1.0, 0.085), element = "light", range = 9,
+        kind = "chain", mana = lin(9, 0.3), mult = lin(0.95, 0.08), element = "light", range = 9,
         jumps = function(r) return 4 + floor(r / 4) end, pre = { "w_bolt" }, syn = { w_bolt = 3 },
         desc = { "적에서 적으로 갈라지며 튀는 번개를 쏩니다.", "Lightning that forks from one enemy to the next." } },
     w_eye = { class = "wild", tree = 1, row = 5, col = 1, name = { "태풍의 눈", "Eye of the Storm" }, ai = "aoeSelf",
@@ -530,7 +530,7 @@ add({
     -- Pack
     w_brood = { class = "wild", tree = 3, row = 1, col = 1, name = { "거미 떼", "Broodlings" }, ai = "summon",
         kind = "minion", mana = lin(8, 0.2), cd = 1, count = cap(2, 4, 6), summon = 1,
-        sprite = "spider", tint = { 0.75, 1, 0.75 }, alpha = 0.9, scale = 0.6, mult = lin(0.4, 0.035), rate = 0.8, reach = 1.5,
+        sprite = "spider", tint = { 0.75, 1, 0.75 }, alpha = 0.9, scale = 0.6, mult = lin(0.36, 0.032), rate = 0.8, reach = 1.5,
         speed = 6, element = "phys", poison = lin(0.5, 0.05),
         desc = { "독니로 무는 새끼 거미를 부릅니다. 기술 레벨이 오르면 더 많이 거느립니다.",
                  "Call a venomous broodling to fight beside you. Higher ranks command more." } },
@@ -543,7 +543,7 @@ add({
         desc = { "가시덤불을 돋워 안의 적을 느리게 하고 상처를 입힙니다.", "Raise a thicket that slows and wounds enemies inside it." } },
     w_bearpal = { class = "wild", tree = 3, row = 3, col = 1, name = { "곰 동료", "Bear Companion" }, ai = "summon",
         kind = "minion", mana = lin(16, 0.3), cd = 10, count = function() return 1 end, summon = 1,
-        sprite = "bear", tint = { 0.85, 0.75, 0.6 }, alpha = 1, scale = 0.85, mult = lin(1.3, 0.11), rate = 1.2, reach = 2.0, splash = 1.5,
+        sprite = "bear", tint = { 0.85, 0.75, 0.6 }, alpha = 1, scale = 0.85, mult = lin(1.15, 0.10), rate = 1.2, reach = 2.0, splash = 1.5,
         speed = 5.2, element = "phys", pre = { "w_brood" },
         desc = { "곁에서 싸우는 곰을 부릅니다.", "Call a bear to fight at your side." } },
     w_mend = { class = "wild", tree = 3, row = 3, col = 3, name = { "생명의 숨결", "Verdant Mend" }, ai = "heal",
@@ -594,7 +594,7 @@ add({
         count = function(r) return min(9, 5 + floor(r / 5)) end, fx = "knife", syn = { n_cut = 2 },
         desc = { "단검을 부채꼴로 던집니다.", "Throw a spread of knives." } },
     n_dance = { class = "night", tree = 1, row = 3, col = 1, name = { "칼춤", "Bladedance" }, ai = "aoeSelf",
-        kind = "spin", mana = lin(6, 0.25), mult = lin(0.82, 0.07), element = "phys", radius = 2.4,
+        kind = "spin", mana = lin(6, 0.25), mult = lin(0.95, 0.08), element = "phys", radius = 2.6,
         pre = { "n_flurry" }, syn = { n_flurry = 2, n_thousand = 3 },
         desc = { "춤추듯 돌며 주위의 모든 적을 벱니다.", "Turn like a dancer, cutting every enemy around you." } },
     n_gash = { class = "night", tree = 1, row = 3, col = 3, name = { "깊이 긋기", "Lacerate" }, ai = "dot",

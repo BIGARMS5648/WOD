@@ -62,6 +62,7 @@ function G:SpawnMonster(s, extra)
 end
 
 function G:Wake(m)
+    if not m.awake and m.rarity >= 2 then self:Sound((m.rarity == 3) and "boss" or "roar") end
     if m.awake then return end
     m.awake = true
     -- An act's boss has something to say on noticing the hero.

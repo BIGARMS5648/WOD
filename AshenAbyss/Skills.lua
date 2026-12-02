@@ -47,6 +47,7 @@ local function scaled(pkt, f)
 end
 
 local BURST = { fire = "fire_burst", cold = "cold_burst", light = "void_burst", poison = "poison_burst", phys = "hit" }
+local BLAST_SOUND = { fire = "boom", cold = "frost", light = "shock", poison = "curse", phys = "quake" }
 
 function G:NearestMonster(x, y, radius, pred)
     local best, bd
@@ -143,8 +144,9 @@ function G:FireSkill(act)
             end
         end
         local r = s.radius
-        self:Fx({ type = "burst", key = "explosion", x = p.x, y = p.y, size = r * 2.4, color = { 1, 0.85, 0.6 } })
+        self:Fx({ type = "burst", key = "quake", x = p.x, y = p.y, size = r * 2.6, dur = 0.55 })
         self:Fx({ type = "shock", x = p.x, y = p.y, size = r * 2.2, color = { 1, 0.8, 0.5 } })
+        self:Sound("quake")
         self:AreaHit(p.x, p.y, r, nil, function()
             local pkt = self:SkillPacket(s, rank)
             pkt.melee = true
@@ -176,7 +178,7 @@ function G:FireSkill(act)
             local n = floor(p.st.maxLife * s.heal(rank) / 100)
             p.life = min(p.st.maxLife, p.life + n)
             self:Text(p.x, p.y, "+" .. n, 0.3, 1, 0.4, false, 1.3)
-            self:Fx({ type = "burst", key = "leaf_hit", x = p.x, y = p.y, lift = 0.6, size = 3.2, color = { 0.5, 1, 0.6 } })
+            self:Fx({ type = "burst", key = "mend", x = p.x, y = p.y, size = 2.6, dur = 0.7 })
         end
         self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 3.5 })
         self:Fx({ type = "loop", key = "ring", follow = p, dur = 1.2, size = 2.6,
@@ -220,9 +222,19 @@ function G:FireSkill(act)
         end
         local c = vuln and { 0.85, 0.4, 1 } or { 0.6, 0.6, 0.65 }
         self:Fx({ type = "shock", x = x, y = y, size = s.radius * 2.2, color = c })
-        self:Fx({ type = "burst", key = "void_burst", x = x, y = y, lift = 0.3, size = s.radius * 1.6, color = c })
+        self:Fx({ type = "burst", key = "sigil", x = x, y = y, size = s.radius * 2.2, color = c, dur = 0.7 })
 
     elseif kind == "nova" then
+        self:Sound(BLAST_SOUND[el] or "boom")
+        if el == "fire" then
+            self:Fx({ type = "burst", key = "blast", x = p.x, y = p.y, size = s.radius * 2.6, dur = 0.6 })
+        elseif el == "cold" then
+            for n = 0, 5 do
+                local a = n * 1.047
+                self:Fx({ type = "burst", key = "frost", x = p.x + cos(a) * s.radius * 0.6, y = p.y + sin(a) * s.radius * 0.6,
+                    size = 1.8, dur = 0.7 })
+            end
+        end
         self:Fx({ type = "burst", key = BURST[el] or "hit", x = p.x, y = p.y, lift = 0.3, size = s.radius * 2.6 })
         self:Fx({ type = "shock", x = p.x, y = p.y, size = s.radius * 2.2, color = color })
         self:AreaHit(p.x, p.y, s.radius, nil, function()
@@ -428,7 +440,19 @@ function G:UpdateEffects(dt)
             e.t = e.t - dt
             if e.t <= 0 then
                 done = true
+                local bel = packetElement(e.pkt)
                 self:Fx({ type = "burst", key = e.fxKey, x = e.x, y = e.y, lift = 0.2, size = e.r * 2.7 })
+                -- What it is made of shows: a bolt from the sky, spikes of ice, a ring of fire, broken ground.
+                if bel == "light" then
+                    self:Fx({ type = "burst", key = "strike", x = e.x, y = e.y, size = 2.4, dur = 0.4 })
+                elseif bel == "cold" then
+                    self:Fx({ type = "burst", key = "frost", x = e.x, y = e.y, size = max(1.6, e.r * 1.3), dur = 0.7 })
+                elseif bel == "fire" and not e.quiet then
+                    self:Fx({ type = "burst", key = "blast", x = e.x, y = e.y, size = e.r * 2.6, dur = 0.55 })
+                elseif bel == "phys" and not e.quiet and e.side == 1 then
+                    self:Fx({ type = "burst", key = "spikes", x = e.x, y = e.y, size = max(1.2, e.r * 0.9), dur = 0.6 })
+                end
+                self:Sound(BLAST_SOUND[bel] or "boom")
                 if not e.quiet then self:Fx({ type = "shock", x = e.x, y = e.y, size = e.r * 2.1, color = e.color }) end
                 if e.side == 1 then
                     self:AreaHit(e.x, e.y, e.r, e.pkt)

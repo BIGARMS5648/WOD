@@ -68,6 +68,7 @@ function UI:ShowPanel(name)
             end
         end
     end
+    if not p:IsShown() then ns.Sound.Play((name == "story" or name == "talk" or name == "quests") and "page" or "open") end
     p:Show()
     self:ClosePicker()
     if p.Refresh then p:Refresh() end
@@ -1410,9 +1411,9 @@ end
 -- Auto-play settings
 ---------------------------------------------------------------------------
 local function buildAuto()
-    local p = makePanel("auto", 300, 536, tr("자동사냥 설정", "Auto-play"))
-    slab(p, 10, 34, 280, 292)
-    slab(p, 10, 330, 280, 136)
+    local p = makePanel("auto", 300, 558, tr("자동사냥과 설정", "Auto-play and settings"))
+    slab(p, 10, 34, 280, 314)
+    slab(p, 10, 352, 280, 136)
     local o = function() return Bot.opts end
     local y = -38
     p.checks = {}
@@ -1446,8 +1447,12 @@ local function buildAuto()
     p.checks[#p.checks + 1] = bg
     local kb = checkBox(p, tr("창 위에서 키보드 단축키 사용", "Keyboard shortcuts over the window"),
         function() return AshenAbyssDB.keys ~= false end, function(v) AshenAbyssDB.keys = v end)
-    kb:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 28
+    kb:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 22
     p.checks[#p.checks + 1] = kb
+    local snd = checkBox(p, tr("효과음", "Sound effects"),
+        function() return not AshenAbyssDB.mute end, function(v) AshenAbyssDB.mute = not v end)
+    snd:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 28
+    p.checks[#p.checks + 1] = snd
 
     p.cycles = {}
     local function addCycle(label, values, get, set, fmt)

@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Converts the sound effects listed below to OGG and writes AshenAbyss/Sounds.lua.
+
+Usage: python3 tools/build_sounds.py <sound packs dir>
+
+<sound packs dir> holds the extracted packs listed in CREDITS.md under these folder names:
+  x_rpg_sound_pack  RPG Sound Pack (HaelDB)
+  x_rpg80           80 CC0 RPG SFX (NoirPhantom89)
+  x_creature80      80 CC0 creature SFX (Chasersgaming)
+  x_fantasy         Fantasy Sound Effects Library (WolfTech)
+  x_kenney50        50 RPG sound effects (Kenney)
+Needs ffmpeg with libvorbis. Nothing is synthesised: files are trimmed, levelled and re-encoded.
+"""
+import os
+import subprocess
+import sys
+
+PACKS = sys.argv[1]
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "AshenAbyss", "Sound")
+LUA = os.path.join(ROOT, "AshenAbyss", "Sounds.lua")
+
+R = "x_rpg_sound_pack/RPG Sound Pack/"
+F = "x_fantasy/Fantasy Sound Library/Wav/"
+N = "x_rpg80/"
+C = "x_creature80/"
+K = "x_kenney50/OGG/"
+
+# key -> (variants, longest length kept in seconds, level in dB relative to the rest)
+SOUNDS = {
+    # the hero's own actions
+    "swing":    ([R + "battle/swing.wav", R + "battle/swing2.wav", R + "battle/swing3.wav"], 0.6, -3),
+    "hit":      ([K + "chop.ogg", K + "knifeSlice.ogg", K + "knifeSlice2.ogg", N + "blade_01.ogg"], 0.6, -2),
+    "shoot":    ([K + "drawKnife1.ogg", K + "drawKnife2.ogg", K + "drawKnife3.ogg"], 0.6, -4),
+    "cast":     ([R + "battle/magic1.wav", N + "spell_01.ogg", N + "spell_02.ogg"], 1.2, -4),
+    "fire":     ([N + "spell_fire_01.ogg", N + "spell_fire_02.ogg", N + "spell_fire_03.ogg", N + "spell_fire_04.ogg"], 1.2, -4),
+    "frost":    ([F + "Spell_01.wav", F + "Spell_04.wav"], 1.4, -5),
+    "shock":    ([F + "Spell_00.wav", F + "Spell_03.wav"], 1.4, -5),
+    "boom":     ([N + "spell_fire_05.ogg", N + "spell_fire_06.ogg", N + "spell_fire_07.ogg"], 1.4, -2),
+    "quake":    ([N + "stones_01.ogg", N + "stones_02.ogg", N + "stones_03.ogg", N + "stones_04.ogg"], 1.2, -1),
+    "buff":     ([F + "Spell_02.wav"], 1.6, -6),
+    "curse":    ([R + "NPC/shade/shade3.wav", R + "NPC/shade/shade7.wav"], 1.4, -6),
+    "heal":     ([R + "inventory/bubble2.wav", R + "inventory/bubble3.wav"], 1.2, -4),
+    "blink":    ([R + "battle/spell.wav"], 0.9, -7),
+    "summon":   ([R + "NPC/shade/shade1.wav", R + "NPC/shade/shade12.wav"], 1.4, -6),
+    "trap":     ([F + "Trap_00.wav", F + "Trap_01.wav", F + "Trap_02.wav"], 1.0, -4),
+    "block":    ([N + "metal_01.ogg", N + "metal_02.ogg", N + "metal_03.ogg"], 0.7, -4),
+    "hurt":     ([C + "hurt_01.ogg", C + "hurt_02.ogg", C + "hurt_03.ogg"], 0.7, -3),
+    "death":    ([F + "Jingle_Lose_00.wav"], 4.0, -5),
+    # monsters
+    "die_beast":  ([N + "creature_die_01.ogg", N + "creature_hurt_01.ogg", N + "creature_hurt_02.ogg"], 1.1, -5),
+    "die_undead": ([R + "NPC/shade/shade2.wav", R + "NPC/shade/shade5.wav", R + "NPC/shade/shade9.wav"], 1.2, -7),
+    "die_slime":  ([R + "NPC/slime/slime1.wav", R + "NPC/slime/slime4.wav", R + "NPC/slime/slime7.wav"], 1.0, -5),
+    "die_goblin": ([F + "Goblin_00.wav", F + "Goblin_02.wav", F + "Goblin_04.wav"], 1.0, -5),
+    "die_brute":  ([R + "NPC/ogre/ogre1.wav", R + "NPC/ogre/ogre3.wav", R + "NPC/giant/giant2.wav"], 1.3, -5),
+    "die_bug":    ([C + "bug_01.ogg", C + "bug_03.ogg", R + "NPC/beetle/bite-small2.wav"], 0.9, -5),
+    "roar":       ([C + "roar_01.ogg", C + "roar_02.ogg", C + "roar_03.ogg", N + "creature_roar_01.ogg"], 1.4, -3),
+    "boss":       ([F + "Dragon_Growl_00.wav", F + "Dragon_Growl_01.wav"], 3.0, -2),
+    # loot and gear
+    "coins":    ([R + "inventory/coin.wav", R + "inventory/coin2.wav", R + "inventory/coin3.wav", N + "item_coins_01.ogg"], 0.7, -5),
+    "pick":     ([R + "inventory/cloth.wav", R + "inventory/wood-small.wav", R + "inventory/metal-small1.wav"], 0.7, -5),
+    "gem":      ([N + "item_gem_01.ogg", N + "item_gem_02.ogg"], 0.9, -3),
+    "prize":    ([N + "item_gem_03.ogg", N + "item_gem_04.ogg"], 1.2, 0),
+    "potion":   ([R + "inventory/bottle.wav", R + "inventory/bubble.wav"], 0.9, -4),
+    "equip":    ([R + "inventory/chainmail1.wav", R + "inventory/chainmail2.wav", R + "inventory/armor-light.wav"], 0.9, -4),
+    "anvil":    ([R + "inventory/metal-ringing.wav"], 1.2, -4),
+    "trade":    ([K + "handleCoins.ogg", K + "handleCoins2.ogg"], 0.9, -4),
+    "chest":    ([N + "lock_01.ogg", N + "lock_02.ogg", K + "doorOpen_1.ogg"], 0.9, -3),
+    # the wider game
+    "level":    ([F + "Jingle_Achievement_00.wav"], 3.6, -4),
+    "quest":    ([F + "Jingle_Win_00.wav"], 3.5, -6),
+    "portal":   ([N + "misc_01.ogg", N + "misc_02.ogg"], 1.4, -5),
+    "click":    ([R + "interface/interface1.wav", R + "interface/interface2.wav"], 0.4, -8),
+    "open":     ([F + "Inventory_Open_00.wav", F + "Inventory_Open_01.wav"], 0.8, -7),
+    "page":     ([K + "bookFlip1.ogg", K + "bookFlip2.ogg", K + "bookFlip3.ogg"], 0.7, -5),
+    "learn":    ([K + "bookOpen.ogg", N + "book_01.ogg"], 0.9, -4),
+    "deny":     ([R + "interface/interface6.wav"], 0.5, -8),
+}
+
+
+def convert(src, dst, keep, gain):
+    # Mono, levelled to a common loudness and then offset, with a short fade so a trimmed tail does not click.
+    fade = max(0.05, min(0.25, keep * 0.3))
+    af = "aformat=channel_layouts=mono,atrim=0:%.2f,loudnorm=I=-18:TP=-2:LRA=11,volume=%ddB,afade=t=out:st=%.2f:d=%.2f" % (
+        keep, gain, max(0, keep - fade), fade)
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af, "-ar", "44100", "-c:a", "libvorbis", "-q:a", "3", dst]
+    subprocess.run(cmd, check=True)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        os.remove(os.path.join(OUT, f))
+    lines = ["-- Generated by tools/build_sounds.py. Do not edit by hand.",
+             "-- Sound effects: key = number of variants (files are Sound\\\\<key><n>.ogg).",
+             "local ADDON, ns = ...", "ns.SOUNDS = {"]
+    total = 0
+    for key in sorted(SOUNDS):
+        files, keep, gain = SOUNDS[key]
+        for i, rel in enumerate(files, 1):
+            src = os.path.join(PACKS, rel)
+            dst = os.path.join(OUT, "%s%d.ogg" % (key, i))
+            convert(src, dst, keep, gain)
+            total += os.path.getsize(dst)
+        lines.append("    %s = %d," % (key, len(files)))
+    lines += ["}", ""]
+    with open(LUA, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print("%d sounds, %d files, %.0f KB" % (len(SOUNDS), sum(len(v[0]) for v in SOUNDS.values()), total / 1024))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,7 @@
 -- Ashen Abyss: the game window, world rendering, HUD and input.
 local ADDON, ns = ...
 local G, Bot, Items, T, ART = ns.Game, ns.Bot, ns.Items, ns.T, ns.ART
-local floor, ceil, min, max, sqrt, abs, sin = math.floor, math.ceil, math.min, math.max, math.sqrt, math.abs, math.sin
+local floor, ceil, min, max, sqrt, abs, sin, cos = math.floor, math.ceil, math.min, math.max, math.sqrt, math.abs, math.sin, math.cos
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 
 local UI = { T = 40, cam = { x = 0, y = 0 }, panels = {}, fxList = {}, clock = 0 }
@@ -188,7 +188,8 @@ function UI.Button(parent, w, h, text, onClick, tip)
     b.label:SetTextColor(1, 0.88, 0.6)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnClick", function(self, button)
-        if self.disabled then return end
+        if self.disabled then ns.Sound.Play("deny"); return end
+        ns.Sound.Play("click")
         if onClick then onClick(self, button) end
     end)
     b:SetScript("OnMouseDown", function(self)
@@ -776,6 +777,51 @@ function UI:DrawFlip(pool, key, frame, x, y, lift, size, r, g, b, a, blend, grou
     return t
 end
 
+-- One frame of an effect that plays out on the ground or stands up from it (see ART.ground).
+-- width is in the same units as DrawPart sizes; the frame's ground point is put on the spot.
+function UI:DrawGround(key, frame, x, y, width, r, g, b, a, lift)
+    local F = ART.ground[key]
+    if not F then return end
+    if frame >= F.frames then frame = F.frames - 1 end
+    local t = pget(self.pFx)
+    setFile(t, ART.File(F.file))
+    setBlend(t, F.add and "ADD" or "BLEND")
+    setRot(t, 0)
+    local col = frame % F.cols
+    local rw = (frame - col) / F.cols
+    local l, tp = (col * F.cw + 1) / F.W, (rw * F.ch + 1) / F.H
+    t:SetTexCoord(l, l + F.sw / F.W, tp, tp + F.sh / F.H)
+    local w = (width or F.size * 1.3) * self.U
+    local h = w * F.sh / F.sw
+    t:SetSize(w, h)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - F.ax * w,
+        -((x + y) * self.HH - F.ay * h - (lift or 0) * self.U))
+    t:SetVertexColor(r or 1, g or 1, b or 1, a or 1)
+    t:Show()
+    return t
+end
+
+-- Something in flight, drawn for its heading (row: the same eight facings sprites use).
+function UI:DrawProj(kind, row, frame, x, y, lift, scale, r, g, b)
+    local P = ART.proj
+    local K = P.kinds[kind]
+    if not K then return end
+    local idx = K.index * 24 + row * 3 + frame % 3
+    local col = idx % P.cols
+    local rw = (idx - col) / P.cols
+    local t = pget(self.pFx)
+    setFile(t, ART.File(P.file))
+    setBlend(t, "BLEND")
+    setRot(t, 0)
+    t:SetTexCoord((col * P.cell + 1) / P.W, ((col + 1) * P.cell - 1) / P.W, (rw * P.cell + 1) / P.H, ((rw + 1) * P.cell - 1) / P.H)
+    local w = K.size * self.SPX * (scale or 1)
+    t:SetSize(w, w)
+    t:SetPoint("TOPLEFT", self.world, "TOPLEFT", (x - y) * self.HW - w / 2, -((x + y) * self.HH - (lift or 0) * self.U - w / 2))
+    t:SetVertexColor(r or 1, g or 1, b or 1, 1)
+    t:Show()
+    return t
+end
+
 function UI:DrawText(x, y, lift, text, size, r, g, b, a)
     local fs = pget(self.pText)
     if fs.curSize ~= size then
@@ -984,17 +1030,20 @@ end
 
 local RARITY_AURA = { { 0.35, 0.6, 1 }, { 1, 0.75, 0.2 }, { 1, 0.3, 0.2 } }
 
+-- How things in flight look: proj = a kind from the projectile art (drawn for its heading),
+-- flip = a flipbook; glow is the light it carries.
 local PROJ_LOOK = {
-    arrow    = { part = "trace", size = 1.5, r = 1, g = 0.95, b = 0.8, glow = 0.5 },
-    venom    = { part = "trace", size = 1.5, r = 0.5, g = 1, b = 0.3, glow = 0.8 },
-    spark    = { flip = "fire_orb", size = 0.9, r = 1, g = 0.8, b = 0.5, glow = 0.9 },
-    firebolt = { flip = "fire_orb", size = 1.5, r = 1, g = 1, b = 1, glow = 1.6 },
-    fire_orb = { flip = "fire_orb", size = 1.2, r = 1, g = 0.9, b = 0.8, glow = 1.2 },
-    ice      = { part = "star", size = 1.1, r = 0.55, g = 0.85, b = 1, glow = 1.1 },
-    bone     = { part = "trace", size = 1.5, r = 0.95, g = 0.93, b = 0.85, glow = 0.35 },
-    knife    = { part = "trace", size = 1.2, r = 0.8, g = 0.88, b = 1, glow = 0.3 },
-    axe      = { part = "twirl", size = 1.0, r = 0.9, g = 0.85, b = 0.75, glow = 0.3, spin = 14 },
-    hammer   = { part = "star", size = 1.3, r = 1, g = 0.85, b = 0.4, glow = 1.3, spin = 9 },
+    arrow    = { proj = "arrow", scale = 1, r = 1, g = 1, b = 1, glow = 0.25 },
+    venom    = { proj = "spit", scale = 1.1, r = 0.6, g = 1, b = 0.45, glow = 0.7 },
+    spark    = { proj = "bolt", scale = 1.2, r = 1, g = 1, b = 1, glow = 0.9 },
+    firebolt = { proj = "fire", scale = 1.15, r = 1, g = 1, b = 1, glow = 1.5 },
+    fire_orb = { proj = "fire", scale = 1, r = 1, g = 1, b = 1, glow = 1.2 },
+    ice      = { proj = "ice", scale = 1, r = 1, g = 1, b = 1, glow = 0.9 },
+    bone     = { proj = "spear", scale = 0.9, r = 1, g = 0.98, b = 0.9, glow = 0.3 },
+    knife    = { proj = "knife", scale = 1, r = 1, g = 1, b = 1, glow = 0.2 },
+    axe      = { proj = "axe", scale = 1, r = 1, g = 1, b = 1, glow = 0.2 },
+    bola     = { proj = "bola", scale = 1, r = 1, g = 1, b = 1, glow = 0.2 },
+    hammer   = { proj = "axe", scale = 1.15, r = 1, g = 0.85, b = 0.45, glow = 1.3 },
     twister  = { flip = "tornado", size = 2.6, r = 0.8, g = 0.9, b = 1, glow = 0.6 },
 }
 
@@ -1045,6 +1094,10 @@ function UI:Render(dt)
                     self:DrawFlip(self.pFx, "fire_big", floor(clock * 20) % 16, e.x, e.y, hgt + 0.6, 2.6, 1, 1, 1, 1)
                     self:DrawPart(self.pFx, "glow", e.x, e.y, hgt + 0.6, 4, 0, 1, 0.6, 0.2, 0.7)
                 end
+            elseif e.kind == "sentry" and e.skill and (e.skill.fx == "knife" or e.skill.fx == "arrow") then
+                -- A sprung trap or a mounted bow: the iron itself, on the ground.
+                local a = min(1, (e.untilT - G.time) * 2)
+                self:DrawGround("trap", 2 + floor(clock * 2 + e.uid) % 2, e.x, e.y, 1.7, 1, 1, 1, a)
             elseif e.kind == "sentry" then
                 -- A hovering orb with a rune under it.
                 local left = e.untilT - G.time
@@ -1056,8 +1109,29 @@ function UI:Render(dt)
             elseif e.kind == "zone" then
                 local left = e.untilT - G.time
                 local a = min(1, left * 2) * 0.7
-                self:DrawPart(self.pDecal, "rune2", e.x, e.y, 0, e.r * 2.1, -clock * 0.6, c[1], c[2], c[3], a, "ADD", true)
+                local el = e.skill and e.skill.element or "phys"
                 self:DrawPart(self.pDecal, "glow", e.x, e.y, 0, e.r * 2, 0, c[1], c[2], c[3], 0.2, "ADD", true)
+                if el == "poison" then
+                    -- A bank of fog that rolls and thins.
+                    for n = 0, 2 do
+                        local ang = n * 2.094 + e.uid
+                        self:DrawGround("mist", 2 + floor(clock * 3 + n * 1.7) % 4, e.x + cos(ang) * e.r * 0.4, e.y + sin(ang) * e.r * 0.4,
+                            e.r * 1.9, 0.75, 1, 0.6, a)
+                    end
+                elseif el == "phys" then
+                    -- Iron or thorns strewn over the ground.
+                    for n = 0, 6 do
+                        local ang, d = n * 0.898 + e.uid, (n == 0) and 0 or e.r * 0.62
+                        self:DrawGround("caltrops", 3, e.x + cos(ang) * d, e.y + sin(ang) * d, 1.5, 1, 1, 1, min(1, left * 2))
+                    end
+                else
+                    self:DrawPart(self.pDecal, "rune2", e.x, e.y, 0, e.r * 2.1, -clock * 0.6, c[1], c[2], c[3], a, "ADD", true)
+                    for n = 0, 4 do
+                        local ang, d = n * 1.257 + e.uid, e.r * 0.55
+                        self:DrawFlip(self.pFx, "flame", floor(clock * 18 + n * 5) % 16, e.x + cos(ang) * d, e.y + sin(ang) * d, 0.5,
+                            1.6, c[1], c[2], c[3], a)
+                    end
+                end
             end
         end
     end
@@ -1183,7 +1257,7 @@ function UI:Render(dt)
         -- A barrier shows as a shell of light.
         for _, bf in pairs(p.buffs) do
             if bf.shield and bf.shield > 0 then
-                self:DrawPart(self.pFx, "ringsoft", p.x, p.y, 0.75, 2.1, 0, 0.5, 0.75, 1, 0.5 + 0.15 * sin(clock * 5))
+                self:DrawGround("barrier", floor(clock * 8) % 4, p.x, p.y, 3.0, 0.7, 0.85, 1, 0.8 + 0.2 * sin(clock * 5))
             end
         end
         if p.hitFlash > 0 then r, g, b = 1, 0.4, 0.35 end
@@ -1251,16 +1325,24 @@ function UI:Render(dt)
             local look = PROJ_LOOK[pr.fx] or PROJ_LOOK.arrow
             local c = ns.ELEMENT_COLORS[pr.element or "phys"]
             local r, g, b = look.r, look.g, look.b
-            if pr.side == 2 then r, g, b = c[1], c[2], c[3] end
-            self:DrawPart(self.pFx, "glow", pr.x, pr.y, 0.8, look.glow * 1.4, 0, r, g, b, 0.75)
+            -- What monsters throw takes the colour of its element.
+            if pr.side == 2 and (pr.element or "phys") ~= "phys" then r, g, b = c[1], c[2], c[3] end
+            if look.glow > 0.3 or pr.side == 2 then
+                self:DrawPart(self.pFx, "glow", pr.x, pr.y, 0.8, max(0.5, look.glow) * 1.4, 0, c[1], c[2], c[3], 0.6)
+            end
             if look.flip then
                 self:DrawFlip(self.pFx, look.flip, floor(clock * 24 + pr.uid) % 16, pr.x, pr.y, 0.8, look.size, r, g, b, 1)
             else
-                local rot = -math.atan2((pr.vx + pr.vy) * 0.5, pr.vx - pr.vy) - 1.5708
-                if look.spin then rot = clock * look.spin + pr.uid end
-                self:DrawPart(self.pFx, look.part, pr.x, pr.y, 0.8, look.size, rot, r, g, b, 1)
+                self:DrawProj(look.proj, G.FaceRow(pr.vx - pr.vy, (pr.vx + pr.vy) * 0.5), floor(clock * 12 + pr.uid), pr.x, pr.y,
+                    0.55, look.scale, r, g, b)
             end
         end
+    end
+
+    -- Sounds the game named since the last frame.
+    if #G.snd > 0 then
+        ns.Sound.Flush(G.snd)
+        G.snd = {}
     end
 
     -- Queued visual events become timed effects.
@@ -1293,7 +1375,11 @@ function UI:Render(dt)
             if e.follow then x, y = e.follow.x, e.follow.y end
             local lift = e.lift or 0
             local ty = e.type
-            if ty == "burst" then
+            if ty == "burst" and ART.ground[e.key] then
+                local F = ART.ground[e.key]
+                local c = e.color
+                self:DrawGround(e.key, floor(k * F.frames), x, y, e.size, c and c[1], c and c[2], c and c[3], min(1, (1 - k) * 4))
+            elseif ty == "burst" then
                 local c = e.color
                 self:DrawFlip(self.pFx, e.key, floor(k * 16), x, y, lift, e.size or 2, c and c[1], c and c[2], c and c[3], 1)
             elseif ty == "text" then

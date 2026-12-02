@@ -31,15 +31,28 @@ project.
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
 | Item, potion and gold icons (in `ui_icons3`), the blank icon plate (under every glyph in `ui_icons`), empty equipment slot outlines (`ui_doll`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Townsfolk (`spr_npcs`) and the items that lie on the ground (`obj_loot`) | [Flare](https://github.com/flareteam/flare-game) NPC and loot renders | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| Things in flight and effects on the ground (`fx_proj`, `fx_strike`, `fx_quake`, `fx_frost`, `fx_blast`, `fx_mend`, `fx_barrier`, `fx_spikes`, `fx_mist`, `fx_gore`, `fx_sigil`, `fx_caltrops`, `fx_trap`) | [Flare](https://github.com/flareteam/flare-game) power effects | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
+
+## Sound effects (`AshenAbyss/Sound/*.ogg`)
+
+Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the source file of every sound.
+
+| Sounds | Source | Author | License |
+| --- | --- | --- | --- |
+| Swings, spells, coins, gear, potions, interface clicks, shades, slimes, ogres, giants | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | HaelDB | CC0 |
+| Fire spells, stones, blades, metal, locks, gems, books, creatures | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | NoirPhantom89 | CC0 |
+| Roars, hurts, bugs | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
+| Jingles, frost and lightning spells, traps, goblins, growls, bag opening | [Fantasy Sound Effects Library](https://opengameart.org/content/fantasy-sound-effects-library) | WolfTech (Little Robot Sound Factory, www.littlerobotsoundfactory.com) | CC-BY 3.0 |
+| Knives, chops, coins, doors, pages | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (kenney.nl) | CC0 |
 
 License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/),
 [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/),
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
+`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.

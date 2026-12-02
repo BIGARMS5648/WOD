@@ -130,6 +130,37 @@ ns.ART.loot = { file = "obj_loot", W = 512, H = 512, items = {
     wand = { 321, 193, 42, 15, 0.405, 0.467, 0.389, 0.139 },
 } }
 
+-- Things in flight: three frames for each of eight headings, in 64 px cells. A kind starts at
+-- cell index * 24; w and h are a cell's size in tiles.
+ns.ART.proj = { file = "fx_proj", W = 1024, H = 1024, cell = 64, cols = 16, kinds = {
+    arrow = { index = 0, size = 1.290 },
+    knife = { index = 1, size = 1.300 },
+    axe = { index = 2, size = 1.386 },
+    ice = { index = 3, size = 1.720 },
+    fire = { index = 4, size = 1.587 },
+    spear = { index = 5, size = 1.835 },
+    bola = { index = 6, size = 1.434 },
+    spit = { index = 7, size = 1.070 },
+    bolt = { index = 8, size = 0.984 },
+    stone = { index = 9, size = 1.032 },
+} }
+
+-- Effects on the ground: frames laid out in cells of cw x ch, of which sw x sh is drawn.
+ns.ART.ground = {
+    strike = { file = "fx_strike", W = 1024, H = 512, cw = 120, ch = 344, sw = 118, sh = 341, cols = 6, frames = 6, ax = 0.502, ay = 0.874, size = 2.083, add = true },
+    quake = { file = "fx_quake", W = 1024, H = 256, cw = 256, ch = 140, sw = 250, sh = 138, cols = 4, frames = 4, ax = 0.513, ay = 0.607, size = 3.537, add = false },
+    frost = { file = "fx_frost", W = 512, H = 256, cw = 128, ch = 134, sw = 114, sh = 132, cols = 4, frames = 4, ax = 0.581, ay = 0.756, size = 1.083, add = false },
+    blast = { file = "fx_blast", W = 1024, H = 512, cw = 256, ch = 166, sw = 254, sh = 136, cols = 4, frames = 6, ax = 0.510, ay = 0.617, size = 6.324, add = true },
+    mend = { file = "fx_mend", W = 1024, H = 128, cw = 128, ch = 126, sw = 116, sh = 124, cols = 6, frames = 6, ax = 0.475, ay = 1.000, size = 1.639, add = true },
+    barrier = { file = "fx_barrier", W = 512, H = 128, cw = 112, ch = 128, sw = 110, sh = 125, cols = 4, frames = 4, ax = 0.496, ay = 0.761, size = 2.500, add = true },
+    spikes = { file = "fx_spikes", W = 512, H = 128, cw = 68, ch = 128, sw = 66, sh = 123, cols = 4, frames = 4, ax = 0.385, ay = 0.897, size = 1.444, add = false },
+    mist = { file = "fx_mist", W = 1024, H = 512, cw = 192, ch = 161, sw = 180, sh = 159, cols = 5, frames = 10, ax = 0.500, ay = 0.875, size = 3.444, add = false },
+    gore = { file = "fx_gore", W = 1024, H = 128, cw = 128, ch = 111, sw = 105, sh = 109, cols = 6, frames = 6, ax = 0.483, ay = 0.706, size = 1.361, add = false },
+    sigil = { file = "fx_sigil", W = 1024, H = 128, cw = 192, ch = 94, sw = 190, sh = 91, cols = 4, frames = 4, ax = 0.500, ay = 0.500, size = 1.778, add = true },
+    caltrops = { file = "fx_caltrops", W = 256, H = 64, cw = 64, ch = 63, sw = 62, sh = 52, cols = 4, frames = 4, ax = 0.400, ay = 0.776, size = 1.481, add = false },
+    trap = { file = "fx_trap", W = 512, H = 64, cw = 96, ch = 62, sw = 94, sh = 59, cols = 4, frames = 4, ax = 0.496, ay = 0.605, size = 1.120, add = false },
+}
+
 function ns.ART.File(name)
     return PATH .. name .. ".tga"
 end

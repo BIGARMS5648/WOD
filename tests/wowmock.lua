@@ -448,6 +448,17 @@ function M.install(w, h, locale)
     _G.IsAltKeyDown = function() return M.alt end
     _G.InCombatLockdown = function() return false end
     _G.GetTime = function() return M.now end
+    -- Sounds are only counted: which files were asked for, and that each is a real file.
+    M.sounds = {}
+    _G.PlaySoundFile = function(path, channel)
+        assert(type(path) == "string" and channel == "SFX", "PlaySoundFile(path, \"SFX\")")
+        local rel = path:gsub("\\", "/"):gsub("^Interface/AddOns/", "")
+        local f = io.open(rel, "rb")
+        assert(f, "missing sound file " .. rel)
+        f:close()
+        M.sounds[#M.sounds + 1] = rel
+        return true
+    end
     _G.UnitName = function() return "시험용사" end
     _G.SlashCmdList = {}
     _G.UISpecialFrames = {}

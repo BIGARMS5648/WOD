@@ -380,6 +380,85 @@ def pack_loot():
     return lines
 
 
+# Things in flight, drawn for each of the eight headings: key -> Flare power animation.
+PROJECTILES = [("arrow", "arrows"), ("knife", "throw_knife"), ("axe", "throw_axe"), ("ice", "icicle"),
+               ("fire", "fireball"), ("spear", "spear"), ("bola", "bolas"), ("spit", "spit"), ("bolt", "lightning"),
+               ("stone", "stone")]
+
+
+def pack_projectiles():
+    W = H = 1024
+    cell = 64
+    atlas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lines = ["-- Things in flight: three frames for each of eight headings, in 64 px cells. A kind starts at",
+             "-- cell index * 24; w and h are a cell's size in tiles.",
+             "ns.ART.proj = { file = \"fx_proj\", W = %d, H = %d, cell = %d, cols = %d, kinds = {" % (W, H, cell, W // cell)]
+    for t, (key, name) in enumerate(PROJECTILES):
+        img, frames = flare_anim("animations/powers/%s.txt" % name)
+        count = max(k[1] for k in frames) + 1
+        pieces = []
+        for d in range(8):
+            for i in range(3):
+                x, y, w, h, ox, oy = frames[("power", (i * count) // 3, d)]
+                pieces.append(img.crop((x, y, x + w, y + h)))
+        bw, bh = max(p.width for p in pieces), max(p.height for p in pieces)
+        sc = min(1.0, (cell - 2) / bw, (cell - 2) / bh)
+        for i, piece in enumerate(pieces):
+            w, h = max(1, round(piece.width * sc)), max(1, round(piece.height * sc))
+            if sc < 1.0:
+                piece = resize(piece, (w, h))
+            idx = t * 24 + i
+            cx, cy = (idx % (W // cell)) * cell, (idx // (W // cell)) * cell
+            atlas.paste(piece, (cx + (cell - w) // 2, cy + (cell - h) // 2))
+        lines.append("    %s = { index = %d, size = %.3f }," % (key, t, cell / sc / FLARE_PPT))
+    save_tga(bleed(atlas, 3), "fx_proj")
+    lines.append("} }")
+    return lines
+
+
+# Effects that play out on the ground or stand up from it: key, Flare power animation, cell size,
+# additive (light) or painted.
+GROUND_FX = [
+    ("strike", "thunderstrike", (120, 344), True), ("quake", "quake", (256, 140), False),
+    ("frost", "freeze", (128, 134), False), ("blast", "blast", (256, 166), True), ("mend", "heal", (128, 126), True),
+    ("barrier", "shield", (112, 128), True), ("spikes", "spikes", (68, 128), False), ("mist", "dark_mist", (192, 161), False),
+    ("gore", "rupture", (128, 111), False), ("sigil", "runes", (192, 94), True), ("caltrops", "caltrops", (64, 63), False),
+    ("trap", "bear_trap", (96, 62), False),
+]
+
+
+def pack_ground_fx():
+    out = []
+    for key, name, (cw, ch), additive in GROUND_FX:
+        img, frames = flare_anim("animations/powers/%s.txt" % name)
+        count = max(k[1] for k in frames if k[2] == 0) + 1
+        cells = []
+        for f in range(count):
+            cells.append(flare_cell(img, frames[("power", f, 0)], 900, (450, 760)))
+        alpha = np.max(np.stack([np.array(c)[:, :, 3] for c in cells]), axis=0)
+        ys, xs = np.where(alpha > 6)
+        x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+        bw, bh = x1 - x0, y1 - y0
+        sc = min(1.0, (cw - 2) / bw, (ch - 2) / bh)
+        w, h = max(1, round(bw * sc)), max(1, round(bh * sc))
+        cols = min(count, 1024 // cw)
+        rows = math.ceil(count / cols)
+        W = 2 ** math.ceil(math.log2(cols * cw))
+        H = 2 ** math.ceil(math.log2(rows * ch))
+        atlas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        for i, c in enumerate(cells):
+            c = resize(c.crop((x0, y0, x1, y1)), (w, h))
+            atlas.paste(c, ((i % cols) * cw + 1, (i // cols) * ch + 1))
+        save_tga(bleed(atlas, 3), "fx_" + key)
+        # ax, ay: where the ground point sits inside a frame; size: frame width in tiles.
+        out.append('    %s = { file = "fx_%s", W = %d, H = %d, cw = %d, ch = %d, sw = %d, sh = %d, cols = %d, frames = %d, '
+                   'ax = %.3f, ay = %.3f, size = %.3f, add = %s },'
+                   % (key, key, W, H, cw, ch, w, h, cols, count, (450 - x0) / bw, (760 - y0) / bh, bw / FLARE_PPT,
+                      "true" if additive else "false"))
+    return ["-- Effects on the ground: frames laid out in cells of cw x ch, of which sw x sh is drawn.",
+            "ns.ART.ground = {"] + out + ["}"]
+
+
 # ---------------------------------------------------------------------------
 # Effect flipbooks (16 frames, 4x4)
 # ---------------------------------------------------------------------------
@@ -499,7 +578,7 @@ def main():
         out.append(pack_particle(key, name, size))
     out += pack_gui()
     out += ["}", ""]
-    out += pack_npcs() + [""] + pack_loot()
+    out += pack_npcs() + [""] + pack_loot() + [""] + pack_projectiles() + [""] + pack_ground_fx()
     out += ["",
             "function ns.ART.File(name)", '    return PATH .. name .. ".tga"', "end", ""]
     with open(LUA, "w", encoding="utf-8") as f:

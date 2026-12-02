@@ -4,7 +4,30 @@ local floor, min, max, sqrt = math.floor, math.min, math.max, math.sqrt
 local T, Items, Map, rng = ns.T, ns.Items, ns.Map, ns.rng
 local SKILLS, CLASSES = ns.SKILLS, ns.CLASSES
 
-local G = { time = 0, fx = {}, msgs = {}, dirty = {}, uid = 0, speed = 1, hasUI = false }
+-- What a kind of monster sounds like when it falls.
+local DIE_SOUND = {
+    zombie = "die_undead", skeleton = "die_undead", cultist = "die_undead", slime = "die_slime", goblin = "die_goblin",
+    orc_archer = "die_goblin", orc_heavy = "die_brute", minotaur = "die_brute", bear = "die_brute", demon = "die_brute",
+    ant = "die_bug", spider = "die_bug",
+}
+local CAST_SOUND = { fire = "fire", cold = "frost", light = "shock", poison = "curse" }
+
+-- The sound of beginning a skill.
+function ns.SkillSound(s)
+    local k = s.kind
+    if k == "melee" or k == "spin" or k == "charge" or k == "slam" or k == "leap" then return "swing" end
+    if k == "buff" then return s.heal and "heal" or "buff" end
+    if k == "aura" then return "buff" end
+    if k == "curse" then return "curse" end
+    if k == "blink" then return "blink" end
+    if k == "minion" then return "summon" end
+    if k == "sentry" then return "trap" end
+    local el = s.element or "phys"
+    if el == "phys" then return (k == "proj" or k == "chain" or k == "barrage") and "shoot" or "swing" end
+    return CAST_SOUND[el] or "cast"
+end
+
+local G = { time = 0, fx = {}, snd = {}, msgs = {}, dirty = {}, uid = 0, speed = 1, hasUI = false }
 ns.Game = G
 
 local VISION = 11
@@ -29,6 +52,14 @@ function G:Fx(t)
     if self.hasUI then
         local q = self.fx
         if #q < 200 then q[#q + 1] = t end
+    end
+end
+
+-- Names a sound for the interface to play (see Sound.lua).
+function G:Sound(key)
+    if self.hasUI then
+        local q = self.snd
+        if #q < 40 then q[#q + 1] = key end
     end
 end
 
@@ -486,6 +517,7 @@ function G:Interact(o)
         end
     elseif o.kind == "chest" then
         o.used = true
+        self:Sound("chest")
         self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
         if o.quest then
             self:QuestEvent("fetch")
@@ -508,10 +540,12 @@ function G:WaygateTravel(target)
     if type(target) == "number" then
         if target < 1 or target > self:MaxAct() then return false end
         self:EnterTown(target)
+        self:Sound("portal")
         return true
     end
     if not self:Ways()[target] then return false end
     self:EnterZone(target, nil)
+    self:Sound("portal")
     return true
 end
 
@@ -593,6 +627,7 @@ function G:UsePotion(kind)
         self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = 1.6 })
     end
     char.potions[kind] = char.potions[kind] - 1
+    self:Sound("potion")
     p.potionCd[kind] = self.time + 5
     self.dirty.hud = true
     return true
@@ -667,6 +702,7 @@ function G:BeginSkill(s, target, tx, ty)
     setAnim(p, "attack")
     p.animT = 0
     self.dirty.hud = true
+    self:Sound(ns.SkillSound(s))
     return true
 end
 
@@ -870,6 +906,7 @@ function G:Hit(src, tgt, pkt)
         end
         if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
             self:Text(tgt.x, tgt.y, ns.tr("방어", "Block"), 0.6, 0.8, 1, false, 1)
+            self:Sound("block")
             return 0
         end
     end
@@ -940,7 +977,10 @@ function G:Hit(src, tgt, pkt)
 
     if toPlayer then
         p.hitFlash = 0.15
-        if total > 0 then self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3) end
+        if total > 0 then
+            self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3)
+            if total > p.st.maxLife * 0.06 then self:Sound("hurt") end
+        end
         if pkt.melee and p.st.thorns > 0 and src and src ~= p and not src.dead then
             self:Hit(p, src, { phys = p.st.thorns, proc = true })
         end
@@ -952,6 +992,7 @@ function G:Hit(src, tgt, pkt)
     else
         tgt.hitFlash = 0.12
         if not tgt.awake then self:Wake(tgt) end
+        if pkt.melee and total > 0 then self:Sound("hit") end
         if total > 0 then
             local c = ns.ELEMENT_COLORS[topEl]
             if crit then
@@ -1009,6 +1050,7 @@ function G:PlayerDie(src)
     p.dead = true
     p.life = 0
     p.act, p.intent, p.path = nil, nil, nil
+    self:Sound("death")
     p.deathT = self.time
     setAnim(p, "die")
     char.deaths = char.deaths + 1
@@ -1060,6 +1102,7 @@ function G:GainXp(n)
     while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
         char.xp = char.xp - ns.XpForLevel(char.level)
         char.level = char.level + 1
+        self:Sound("level")
         char.statPts = char.statPts + 5
         char.skillPts = char.skillPts + 1
         self:Recalc()
@@ -1083,6 +1126,7 @@ function G:SpawnDrop(x, y, drop)
     drop.t = self.time
     self.zone.drops[#self.zone.drops + 1] = drop
     if drop.item and drop.item.rarity >= 4 then
+        self:Sound("prize")
         self:Fx({ type = "burst", key = "gold_burst", x = dx, y = dy, size = 3 })
     end
     return drop
@@ -1120,9 +1164,11 @@ function G:Pickup(drop)
     if drop.gold then
         char.gold = char.gold + drop.gold
         self:Text(drop.x, drop.y, "+" .. drop.gold, 1, 0.85, 0.2, false, 0.5)
+        self:Sound("coins")
     elseif drop.potion then
         if char.potions[drop.potion] >= ns.MAX_POTIONS then return false end
         char.potions[drop.potion] = char.potions[drop.potion] + 1
+        self:Sound("potion")
     elseif drop.item then
         if #char.inv >= ns.INV_SIZE then
             if not self.fullWarned or self.time - self.fullWarned > 5 then
@@ -1135,6 +1181,7 @@ function G:Pickup(drop)
         if drop.item.rarity >= 4 then
             self:Log(ns.tr("획득: ", "Looted: ") .. Items.ColoredName(drop.item))
         end
+        self:Sound((drop.item.rarity >= 4) and "gem" or "pick")
         self.dirty.inv = true
     end
     drop.taken = true
@@ -1154,6 +1201,7 @@ function G:KillMonster(m, pkt)
     m.deadT = 0
     m.act = nil
     setAnim(m, "die")
+    self:Sound((m.rarity == 3) and "boss" or (DIE_SOUND[m.sprite] or "die_beast"))
     zone.alive = zone.alive - 1
     char.kills = char.kills + 1
     if m.parent then m.parent.kids = max(0, (m.parent.kids or 1) - 1) end
@@ -1281,6 +1329,7 @@ function G:QuestTurnIn(id)
     local goldMul = ns.QUEST_GOLD_MUL[char.diff]
     self:GainXp(ns.XpForLevel(zl) * ns.QUEST_XP)
     self:Log(ns.tr("퀘스트 완료: ", "Quest complete: ") .. T(q.name), 0.4, 1, 0.4)
+    self:Sound("quest")
     if rw.gold then
         char.gold = char.gold + rw.gold * goldMul
         self:Log("  + " .. ns.comma(rw.gold * goldMul) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.3)
@@ -1365,6 +1414,7 @@ function G:Equip(index, ringSlot)
     char.equip[slot] = item
     for _, o in ipairs(out) do char.inv[#char.inv + 1] = o end
     self:Recalc()
+    self:Sound("equip")
     self.dirty.inv = true
     return true
 end
@@ -1396,6 +1446,7 @@ function G:SellItem(index)
     if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
     table.remove(char.inv, index)
     char.gold = char.gold + Items.SellPrice(item)
+    self:Sound("trade")
     self.dirty.inv, self.dirty.hud = true, true
     return true
 end
@@ -1434,6 +1485,7 @@ function G:BuyItem(index)
     char.gold = char.gold - price
     table.remove(self.vendor.items, index)
     char.inv[#char.inv + 1] = item
+    self:Sound("trade")
     self.dirty.inv, self.dirty.vendor, self.dirty.hud = true, true, true
     return true
 end
@@ -1464,6 +1516,7 @@ function G:Enhance(where, key)
     Items.Invalidate(item)
     char.goldSpent = (char.goldSpent or 0) + cost
     if where == "equip" then self:Recalc() end
+    self:Sound("anvil")
     self:Fx({ type = "burst", key = "sparkle", x = p.x, y = p.y, lift = 0.6, size = 2 })
     self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
     return true
@@ -1488,6 +1541,7 @@ function G:Gamble(base)
     local item = Items.Gamble(rng, ilvl, base, char.class, self:Tier())
     char.inv[#char.inv + 1] = item
     if item.rarity >= 4 then self:Log(ns.tr("도박 성공: ", "Gamble paid off: ") .. Items.ColoredName(item)) end
+    self:Sound((item.rarity >= 4) and "prize" or "trade")
     self.dirty.inv, self.dirty.hud = true, true
     return item
 end
@@ -1611,6 +1665,7 @@ function G:AddSkill(id)
         end
     end
     self:Recalc()
+    self:Sound("learn")
     self.dirty.skills, self.dirty.hud = true, true
     return true
 end

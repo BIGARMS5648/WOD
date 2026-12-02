@@ -360,4 +360,14 @@ local function plain(v, path, seen)
     end
 end
 plain(AshenAbyssDB, "AshenAbyssDB")
+-- Sounds were asked for along the way, each an existing file, of several different kinds.
+do
+    local kinds = {}
+    for _, f in ipairs(M.sounds) do kinds[f:match("([%a_]+)%d+%.ogg$") or "?"] = true end
+    local n = 0
+    for _ in pairs(kinds) do n = n + 1 end
+    assert(#M.sounds > 50 and n >= 12, "sounds should play during a session (" .. #M.sounds .. " plays, " .. n .. " kinds)")
+    print(string.format("  sounds: %d plays of %d kinds", #M.sounds, n))
+end
+
 print(string.format("UI test passed: %d regions created, %d screenshots, locale %s", M.created, shots, locale))
