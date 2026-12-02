@@ -30,6 +30,16 @@ local function initDB()
     Bot.opts = db.bot
     G.hasUI = true
     G.feel = true
+    -- Walking up to a townsman, the stash or the waygate opens its window; the story asks for pages.
+    G.onService = function(kind, o)
+        Web.service = kind
+        if o and ns.TOWNSFOLK[kind] then Web.speaker = o.uid end
+    end
+    G.onStory = function(title, pages)
+        local out = {}
+        for i, pg in ipairs(pages) do out[i] = T(pg) end
+        Web.story = { title = T(title), pages = out }
+    end
 end
 
 function Web.Boot(saved, lang)
@@ -295,6 +305,8 @@ function Web.Snap()
     for k, v in pairs(G.dirty) do if v then dirty[#dirty + 1] = k end end
     if #dirty > 0 then out.dirty = dirty end
     G.dirty = {}
+    if Web.service then out.service = Web.service; out.speaker = Web.speaker or false; Web.service, Web.speaker = nil, nil end
+    if Web.story then out.story = Web.story; Web.story = nil end
     if (G.shake or 0) > 0 then out.shake = r2(G.shake); G.shake = 0 end
     if (G.hurtFlash or 0) > 0 then out.hurt = r2(G.hurtFlash); G.hurtFlash = 0 end
     out.fog = Web.FogDelta(fogFull)

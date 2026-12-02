@@ -13,20 +13,44 @@ function hash(x, y, s = 0) {
 
 // Model sets: [model name, scale range, sink below ground]. Names are files in assets/models.
 const SETS = {
-  trees_coast: [['pine_tree_01', 0.8, 1.15], ['tree_small_02', 0.9, 1.2], ['dead_tree_trunk', 0.9, 1.1], ['shrub_01', 0.9, 1.3]],
-  trees_snow: [['fir_tree_01', 0.8, 1.2], ['dead_fir', 0.8, 1.1], ['pine_tree_01', 0.8, 1.0]],
-  trees_moss: [['tree_small_02', 0.9, 1.3], ['oak_tree', 0.8, 1.1], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2]],
-  trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_trees', 0.9, 1.1]],
-  trees_peak: [['fir_tree_01', 0.7, 1.0], ['dead_fir', 0.8, 1.1]],
-  rocks: [['namaqualand_boulder_02', 0.5, 0.8], ['namaqualand_boulder_04', 0.5, 0.8], ['rock_07', 0.7, 1.1], ['rock_09', 0.7, 1.1], ['stone_01', 0.8, 1.2]],
-  ruins: [['gothic_statue', 0.8, 1.0], ['angel_statue', 0.8, 1.0], ['tombstone', 0.8, 1.1], ['marble_bust_01', 1.4, 1.8], ['horse_statue_01', 1.0, 1.2]],
-  clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 1.0, 1.2]],
+  trees_coast: [['tree_small_02', 0.9, 1.25], ['noble_fir', 0.8, 1.1], ['dead_conifer', 0.9, 1.1], ['conifer_shrub', 0.8, 1.1], ['shrub_01', 0.9, 1.3]],
+  trees_snow: [['noble_fir', 0.85, 1.2], ['dead_fir', 0.85, 1.1], ['dead_fir_2', 0.8, 1.0], ['conifer_sapling', 0.9, 1.3], ['dead_conifer', 0.8, 1.0]],
+  trees_moss: [['tree_small_02', 0.9, 1.3], ['conifer_shrub', 0.9, 1.2], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2], ['fern_02', 1.0, 1.6]],
+  trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_trees', 0.9, 1.1], ['dead_conifer_2', 0.8, 1.0]],
+  trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
+  rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
+    ['plain_boulder', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
+  ruins: [['gothic_statue', 0.85, 1.0], ['angel_statue', 0.9, 1.05], ['angel_statue_2', 0.9, 1.05], ['tombstone', 0.85, 1.1],
+    ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
+  clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
+    ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
 const TOWN = {
   tent: ['wooden_barrels_01'], crate: ['wooden_crate_01', 'wooden_crate_02'], cart: ['wooden_picnic_table'], anvil: ['wine_barrel_01'],
-  fire: ['stone_fire_pit'], logs: ['tree_stump_01'], tree: ['pine_tree_01'], rock: ['namaqualand_boulder_02'], stump: ['tree_stump_02'],
+  fire: ['stone_fire_pit'], logs: ['conifer_log'], tree: ['noble_fir'], rock: ['mossy_boulder_m'], stump: ['tree_stump_02'],
   sign: ['wooden_lantern_01'],
 };
+// Models the game's objects are drawn with (world.js).
+const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone'];
+
+// The widest a model may be, in tiles (models normalised by height can sprawl: a fallen trunk,
+// a spreading shrub, a stack of barrels).
+const CAP = {
+  dead_tree_trunk: 4, dead_tree_trunk_02: 4, dead_trees: 4.5, shrub_01: 1.8, shrub_02: 1.5, shrub_03: 1.4, fern_02: 1.4,
+  wooden_barrels_01: 1.8, rock_moss_set_01: 1.8, root_cluster_01: 2.2, conifer_log: 2.6, wicker_basket_01: 0.6,
+  wooden_crate_01: 1.0, wooden_crate_02: 1.0, rock_09: 1.2, rock_07: 1.1, namaqualand_boulder_02: 1.9, namaqualand_boulder_04: 1.8,
+  namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, plain_boulder: 1.8, wooden_picnic_table: 1.8,
+  GothicCabinet_01: 1.4, stone_fire_pit: 1.4, tree_stump_01: 1.0, tree_stump_02: 1.0, noble_fir: 3.6, conifer_shrub: 2.6,
+  tree_small_02: 2.6, dead_fir: 3.2, dead_fir_2: 3.2, dead_conifer: 2.4, dead_conifer_2: 2.2, stone_01: 0.9,
+};
+function capScale(name) {
+  const e = ready.get(name);
+  const cap = CAP[name];
+  return e && cap && e.width > cap ? cap / e.width : 1;
+}
+
+// Things that burn: a flame and a light where they stand (height of the flame).
+const FLAMES = { stone_fire_pit: 0.35, brass_candleholders: 1.25, wooden_candlestick: 1.0, wooden_lantern_01: 0.5 };
 
 function treesFor(look) {
   switch (look.mood) {
@@ -65,7 +89,8 @@ function loadModel(name) {
           parts.push({ geometry: g, material: mat });
         }
       });
-      const entry = { parts, height: box.max.y - box.min.y, minY: box.min.y };
+      const entry = { parts, height: box.max.y - box.min.y, minY: box.min.y,
+        width: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
       ready.set(name, entry);
       resolve(entry);
     }, undefined, () => { ready.set(name, null); resolve(null); });
@@ -100,7 +125,24 @@ export const Models = {
     else if (look.kind === 'cave') { add(SETS.rocks); }
     else { add(SETS.ruins); add(SETS.clutter); }
     Object.values(TOWN).forEach((l) => l.forEach((n) => names.add(n)));
+    if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
+    OBJECT_MODELS.forEach((n) => names.add(n));
     return [...names];
+  },
+
+  // A single copy of a model (objects: chests, statues, gates), or null while it has not loaded.
+  mesh(name, scale = 1) {
+    const e = ready.get(name);
+    if (!e) return null;
+    const g = new THREE.Group();
+    for (const part of e.parts) {
+      const m = new THREE.Mesh(part.geometry, part.material);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    g.scale.setScalar(scale * capScale(name));
+    return g;
   },
 
   async ensure(look) {
@@ -138,11 +180,13 @@ export const Models = {
         }
       }
     }
-    // Instances by model name.
+    // Instances by model name and by 12-tile block, so that each block is culled on its own (what
+    // is off screen, or outside a light's shadow, is not drawn at all).
     const byModel = new Map();
     const put = (name, x, z, scale, rot) => {
-      if (!byModel.has(name)) byModel.set(name, []);
-      byModel.get(name).push([x, z, scale, rot]);
+      const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(z / 12);
+      if (!byModel.has(key)) byModel.set(key, []);
+      byModel.get(key).push([x, z, scale, rot]);
     };
     for (const s of spots) {
       const i = s.y * terrain.w + s.x;
@@ -150,30 +194,72 @@ export const Models = {
       const townKind = townAt.get(i);
       if (townKind) {
         const list = TOWN[townKind] || TOWN.crate;
-        put(list[Math.floor(r * list.length) % list.length], s.x + 0.5, s.y + 0.5, 1, r * Math.PI * 2);
-        if (townKind === 'fire') terrain.lights.push({ x: s.x + 0.5, y: s.y + 0.5, h: 0.8, color: 0xff8a3a, power: 1, flicker: 1 });
+        const name = list[Math.floor(r * list.length) % list.length];
+        put(name, s.x + 0.5, s.y + 0.5, capScale(name), r * Math.PI * 2);
+        if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5, y: s.y + 0.5, h: FLAMES[name], color: 0xff8a3a, power: name === 'stone_fire_pit' ? 1.6 : 0.6, flame: name === 'stone_fire_pit' ? 1 : 0.3 });
         continue;
       }
       const set = clusterSet.get(i) || SETS.rocks;
       const [name, s0, s1] = set[Math.floor(hash(s.x, s.y, 22) * set.length) % set.length];
       const ox = (hash(s.x, s.y, 23) - 0.5) * 0.5, oz = (hash(s.x, s.y, 24) - 0.5) * 0.5;
-      put(name, s.x + 0.5 + ox, s.y + 0.5 + oz, s0 + (s1 - s0) * r, hash(s.x, s.y, 25) * Math.PI * 2);
+      const sc = (s0 + (s1 - s0) * r) * capScale(name);
+      put(name, s.x + 0.5 + ox, s.y + 0.5 + oz, sc, hash(s.x, s.y, 25) * Math.PI * 2);
+      if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: FLAMES[name] * sc, color: 0xffa050, power: 0.6, flame: 0.3 });
     }
+    instance(group, byModel);
+    return group;
+  },
+
+  // Rock walls for caves and the edges of open ground: boulders heaped along every wall tile that
+  // faces open ground, overlapping into a natural cliff.
+  rockWall(terrain, tiles, look) {
+    const group = new THREE.Group();
+    const set = look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast);
+    const byModel = new Map();
+    for (const [x, y] of tiles) {
+      const r = hash(x, y, 31);
+      const [name, s0, s1] = set[Math.floor(hash(x, y, 32) * set.length) % set.length];
+      // The ranges are footprints in tiles: a boulder covers its tile and a little of the next.
+      const entry = ready.get(name);
+      const sc = (s0 + (s1 - s0) * r) / Math.max(0.5, entry ? entry.width : 1.5);
+      const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(y / 12);
+      if (!byModel.has(key)) byModel.set(key, []);
+      byModel.get(key).push([x + 0.5 + (hash(x, y, 33) - 0.5) * 0.5, y + 0.5 + (hash(x, y, 34) - 0.5) * 0.5, sc, hash(x, y, 35) * Math.PI * 2, -0.12]);
+    }
+    instance(group, byModel, look.wallTint);
+    return group;
+  },
+};
+
+const WALL_ROCKS = {
+  coast: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0], ['namaqualand_boulder_04', 1.5, 2.1]],
+  snow: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0]],
+  moss: [['mossy_boulder', 1.5, 2.1], ['mossy_boulder_m', 1.4, 1.9], ['namaqualand_boulder_02', 1.5, 2.0]],
+  ash: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.1]],
+  peak: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
+  town: [['plain_boulder', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
+  cave: [['plain_boulder', 1.7, 2.3], ['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
+};
+
+function instance(group, byModel, tint) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
-    for (const [name, list] of byModel) {
+    for (const [key, list] of byModel) {
+      const name = key.split('|')[0];
       const entry = ready.get(name);
       let parts;
       if (entry && entry.parts.length) {
         parts = entry.parts;
       } else {
-        const k = /tree|fir|pine|oak|shrub|root|dead/.test(name) ? 'tree' : (/rock|boulder|stone/.test(name) ? 'rock' : 'block');
+        const k = /tree|_fir|noble|conifer|shrub|root|dead|fern/.test(name) ? 'tree' : (/rock|boulder|stone_01/.test(name) ? 'rock' : 'block');
         parts = standGeo[k].map((g, j) => ({ geometry: g, material: standMat[k][j] }));
       }
       for (const part of parts) {
-        const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
-        list.forEach(([x, z, s, rot], i) => {
-          p.set(x, entry ? -entry.minY * s * 0 : 0, z);
+        let mat = part.material;
+        if (tint) { mat = mat.clone(); mat.color.multiply(tint); patchWorldMaterial(mat, { cut: true }); }
+        const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
+        list.forEach(([x, z, s, rot, sink], i) => {
+          p.set(x, sink || 0, z);
           q.setFromAxisAngle(up, rot);
           sc.set(s, s, s);
           m4.compose(p, q, sc);
@@ -181,9 +267,8 @@ export const Models = {
         });
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        mesh.computeBoundingSphere();
         group.add(mesh);
       }
     }
-    return group;
-  },
-};
+}

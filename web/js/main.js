@@ -3,6 +3,8 @@ import { startLua } from './engine/lua.js';
 import { World } from './render/world.js';
 import { Hud } from './ui/hud.js';
 import { Title } from './ui/title.js';
+import { Panels } from './ui/panels.js';
+import { iconStyle } from './ui/icons.js';
 import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 
@@ -49,6 +51,8 @@ class Game {
     this.hud = new Hud(this);
     this.hud.show(false);
     this.title = new Title(this);
+    this.panels = new Panels(this);
+    this.buildMenu();
     this.bindInput();
     this.progress(1, '');
     document.getElementById('loading').remove();
@@ -77,7 +81,39 @@ class Game {
     this.playing = true;
     this.zoneSerial = -1;
     this.hud.show(true);
+    document.getElementById('topmenu').classList.remove('hidden');
     this.save();
+  }
+
+  toTitle() {
+    this.save();
+    this.web.Bot(false);
+    this.playing = false;
+    this.panels.closeTop();
+    this.hud.show(false);
+    document.getElementById('topmenu').classList.add('hidden');
+    this.title.show();
+  }
+
+  // Picture buttons along the top, as in the addon's title bar.
+  buildMenu() {
+    const bar = document.createElement('div');
+    bar.id = 'topmenu';
+    bar.className = 'hidden';
+    const items = [['m_char', '캐릭터 (C)', 'char'], ['m_inv', '가방과 장비 (I)', 'inv'], ['m_skills', '기술 (K)', 'skills'],
+      ['m_quests', '퀘스트 (J)', 'quests'], ['m_forge', '도가니 (U)', 'forge'], ['m_auto', '자동사냥 (F)', 'auto'], ['m_setup', '자동사냥 설정', 'auto'],
+      ['m_help', '도움말 (H)', 'help']];
+    for (const [icon, tip, panel] of items) {
+      const b = document.createElement('button');
+      const i = document.createElement('i');
+      Object.assign(i.style, iconStyle(icon, 26));
+      b.appendChild(i);
+      b.title = tip;
+      b.addEventListener('mousedown', (e) => e.stopPropagation());
+      b.addEventListener('click', () => { if (icon === 'm_auto') this.web.Bot(); else this.panels.toggle(panel); });
+      bar.appendChild(b);
+    }
+    document.getElementById('game').appendChild(bar);
   }
 
   // ------------------------------------------------------------ loop
@@ -113,6 +149,7 @@ class Game {
 
   consume(snap) {
     if (snap.log) this.hud.addLog(snap.log);
+    this.panels.update(snap);
     if (snap.snd) {
       const p = snap.p;
       for (const key of snap.snd) this.audio.play(key);
@@ -192,6 +229,8 @@ class Game {
     if (!this.playing) return;
     const k = e.key.toLowerCase();
     this.audio.unlock();
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (this.panels.key(k)) { e.preventDefault(); return; }
     if (KEY_SLOT[k]) {
       const h = this.world.pick(this.mouse.x, this.mouse.y);
       this.web.UserActed();

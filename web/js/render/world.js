@@ -40,16 +40,25 @@ const GradeShader = {
     }`,
 };
 
+// Graphics quality: high (lantern shadows, full bloom), medium (moon shadows only), low (no shadows,
+// lower resolution). ?q=low|medium|high, else remembered, else high.
+function quality() {
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) return q;
+  try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
+}
+
 export class World {
   constructor(container, data) {
     this.data = data;
+    this.q = quality();
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : 1) * (this.q === 'low' ? 0.75 : 1));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = this.q !== 'low';
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
 
@@ -71,7 +80,7 @@ export class World {
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
     this.lantern = new THREE.PointLight(0xffb46a, 55, 16, 1.6);
-    this.lantern.castShadow = true;
+    this.lantern.castShadow = this.q === 'high';
     this.lantern.shadow.mapSize.set(1024, 1024);
     this.lantern.shadow.bias = -0.004;
     this.lantern.shadow.camera.near = 0.3;
@@ -105,7 +114,7 @@ export class World {
     this.composer = new EffectComposer(r);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.78);
-    this.composer.addPass(this.bloom);
+    if (this.q !== 'low') this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     this.composer.addPass(this.grade);
     this.composer.addPass(new OutputPass());
@@ -257,8 +266,18 @@ export class World {
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
     this.moon.target.position.set(this.heroPos.x, 0, this.heroPos.y);
     if (this.terrain) for (const l of this.terrain.lights) {
-      if (Math.abs(l.x - this.heroPos.x) < 24 && Math.abs(l.y - this.heroPos.y) < 24) {
-        this.fx.lights.want(l.x, l.y, l.h, l.color, l.power * (0.9 + 0.1 * Math.sin(this.clock * 11 + l.x)), 9);
+      if (Math.abs(l.x - this.heroPos.x) < 24 && Math.abs(l.y - this.heroPos.y) < 24 && this.fogAt(l.x, l.y) > 0) {
+        const flick = 0.85 + 0.1 * Math.sin(this.clock * 11 + l.x) + 0.05 * Math.sin(this.clock * 23 + l.y);
+        this.fx.lights.want(l.x, l.y, l.h + 0.4, l.color, l.power * flick, l.power > 1 ? 11 : 6);
+        // The flame itself: rising embers and a hot core, smoke above a fire.
+        if (l.flame && Math.random() < dt * 60 * l.flame) {
+          const s = l.flame;
+          this.fx.add.spawn(l.x + (Math.random() - 0.5) * 0.35 * s, l.h + 0.05, l.y + (Math.random() - 0.5) * 0.35 * s,
+            (Math.random() - 0.5) * 0.3, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 0.3, 0.45 + Math.random() * 0.4,
+            0.35 * (0.5 + s), 1, 0.45 + Math.random() * 0.25, 0.12, 0.9, -0.6, -0.7);
+          if (s >= 1 && Math.random() < 0.25) this.fx.smoke.spawn(l.x, l.h + 0.8, l.y, (Math.random() - 0.5) * 0.2, 0.6, (Math.random() - 0.5) * 0.2,
+            2.2, 0.6, 0.12, 0.1, 0.09, 0.35, -0.1, 2.5);
+        }
       }
     }
     this.fx.camForward.copy(this.camForward);
@@ -437,36 +456,68 @@ export class World {
       v.mats.push(m);
       return m;
     };
-    if (kind === 'waygate' || kind === 'portal') {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.12, 8, 40), std(0x2a2520, { metalness: 0.6 }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06;
-      root.add(ring);
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(1.0, 40), new THREE.MeshBasicMaterial({
-        color: kind === 'portal' ? 0xffb050 : 0x4a8aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const model = (name, sc = 1, rot = 0) => {
+      const m = Models.mesh(name, sc);
+      if (m) { m.rotation.y = rot; root.add(m); }
+      return m;
+    };
+    const rnd = ((uid * 2654435761) >>> 0) / 4294967295;
+    if (kind === 'waygate') {
+      // A ring of standing stones round a well of blue light.
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const st = Models.mesh('stone_01', 1.1);
+        if (st) { st.position.set(Math.cos(a) * 1.35, 0, Math.sin(a) * 1.35); st.rotation.y = a * 3; root.add(st); }
+      }
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 48), new THREE.MeshBasicMaterial({
+        color: 0x4a8aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.06;
+      root.add(glow);
+      v.glow = glow;
+      v.motes = { color: [0.45, 0.7, 1], rate: 0.6, r: 1.0 };
+      v.light = { color: 0x5a8aff, power: 1.6, radius: 10, h: 1.2 };
+    } else if (kind === 'portal') {
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), new THREE.MeshBasicMaterial({
+        color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.07;
       root.add(glow);
       v.glow = glow;
-      v.light = { color: kind === 'portal' ? 0xffa040 : 0x5a8aff, power: 1.4, radius: 9, h: 1.2 };
+      v.motes = { color: [1, 0.7, 0.3], rate: 1.2, r: 0.8, rise: 2.4 };
+      v.light = { color: 0xffa040, power: 1.6, radius: 9, h: 1.2 };
     } else if (kind === 'chest') {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.6).translate(0, 0.28, 0), std(info.quest ? 0x6a4a1a : 0x3a2616));
-      box.castShadow = true;
-      root.add(box);
+      if (!model('treasure_chest', info.quest ? 1.15 : 0.95, rnd * 6.28)) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.6).translate(0, 0.28, 0), std(info.quest ? 0x6a4a1a : 0x3a2616));
+        box.castShadow = true;
+        root.add(box);
+      }
+      if (info.quest) v.motes = { color: [1, 0.8, 0.3], rate: 0.25, r: 0.5 };
     } else if (kind === 'stash') {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.4, 0), std(0x2a2016, { metalness: 0.3 }));
-      box.castShadow = true;
-      root.add(box);
+      if (!model('treasure_chest', 1.6, 0.6)) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.4, 0), std(0x2a2016, { metalness: 0.3 }));
+        root.add(box);
+      }
     } else if (kind === 'urn') {
-      const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.7, 10).translate(0, 0.35, 0), std(0x4a3a2a));
-      urn.castShadow = true;
-      root.add(urn);
+      const pick = ['ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01'][Math.floor(rnd * 3)];
+      if (!model(pick, 1, rnd * 6.28)) {
+        const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.7, 10).translate(0, 0.35, 0), std(0x4a3a2a));
+        root.add(urn);
+      }
     } else if (kind === 'shrine') {
-      const stone = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.35).translate(0, 0.9, 0), std(0x3a3a40));
-      stone.castShadow = true;
-      root.add(stone);
-      v.light = { color: 0xbfd0ff, power: 0.8, radius: 6, h: 1.6 };
+      if (!model('gothic_statue', 0.9, rnd * 6.28)) {
+        const stone = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.35).translate(0, 0.9, 0), std(0x3a3a40));
+        root.add(stone);
+      }
+      v.motes = { color: [0.75, 0.82, 1], rate: 0.4, r: 0.6, rise: 2.2 };
+      v.light = { color: 0xbfd0ff, power: 0.9, radius: 6, h: 2.0 };
     } else if (kind === 'exit') {
+      // Stairs and doors: an iron gate; a road off the edge: only a faint light on the ground.
+      if (info.style === 'up' || info.style === 'down') {
+        const gate = model('large_iron_gate', 0.8, Math.PI / 4);
+        if (gate) gate.position.y = info.style === 'down' ? -0.2 : 0;
+        v.light = { color: info.style === 'down' ? 0x7a8aa8 : 0xa8b0c0, power: 0.5, radius: 5, h: 1.6 };
+      }
       const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({
-        color: 0x9ab0d0, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+        color: 0x9ab0d0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05;
       root.add(glow);
     } else if (this.data.townsfolk[kind]) {
@@ -493,7 +544,8 @@ export class World {
       const v = this.objectVisual(row);
       seen.add(uid);
       const vis = this.fogAt(x, y);
-      v.root.visible = vis > 0 && !(kind === 'chest' && used && false);
+      v.root.visible = vis > 0;
+      if (kind === 'urn' && used) v.root.visible = false;
       if (v.card) {
         const person = (story && story[this.data.townsfolk[kind].key]) || 'maren';
         const look = NPC_LOOK[person] || NPC_LOOK.maren;
@@ -509,6 +561,12 @@ export class World {
       }
       if (v.glow) v.glow.material.opacity = 0.4 + 0.15 * Math.sin(this.clock * 3 + x);
       if (v.light && vis > 0) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
+      // Motes of light rising from waygates, portals, shrines and quest chests.
+      if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
+        const a = Math.random() * Math.PI * 2, d = Math.random() * v.motes.r, c = v.motes.color;
+        this.fx.add.spawn(x + Math.cos(a) * d, 0.1, y + Math.sin(a) * d, 0, 0.6 + Math.random() * (v.motes.rise || 1.2), 0,
+          1.2 + Math.random(), 0.14, c[0], c[1], c[2], 0.9, -0.2, -0.5);
+      }
       if (vis > 0 && !v.card && (kind === 'waygate' || kind === 'portal' || kind === 'stash' || kind === 'herocorpse'
         || (kind === 'chest' && !used) || kind === 'exit')) {
         const near = Math.hypot(x - this.heroPos.x, y - this.heroPos.y) < 10;

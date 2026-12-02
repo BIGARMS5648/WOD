@@ -26,7 +26,7 @@ server.listen(0, async () => {
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.goto(`http://localhost:${port}/web/index.html`);
+  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   await page.screenshot({ path: path.join(out, 'web_title.png') });
   const t0 = Date.now();
@@ -34,10 +34,12 @@ server.listen(0, async () => {
     await page.evaluate(() => window.game.newHero('vanguard', '', false));
   });
   await page.evaluate(() => window.game.title.hide());
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.game.panels.closeTop());
   await page.waitForTimeout(secs * 1000);
   await page.screenshot({ path: path.join(out, 'web_town.png') });
   // Into the first area with auto-play on.
-  await page.evaluate(() => { window.game.web.Call('EnterZone', 'a1z1'); window.game.web.Bot(true); });
+  await page.evaluate(() => { window.game.web.Call('EnterZone', 'a1z1'); window.game.web.Bot(true); window.game.panels.closeTop(); });
   await page.waitForTimeout(secs * 1000);
   await page.screenshot({ path: path.join(out, 'web_field.png') });
   const info = await page.evaluate(() => ({ fps: window.game.snap && window.game.snap.t, zone: window.game.zoneInfo }));

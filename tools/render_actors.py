@@ -502,7 +502,9 @@ def mesh_bounds(meshes):
     return lo, hi
 
 
-def render_job(key, job):
+def prepare_job(key, job):
+    """Imports a job's model and its clips' sources, stands it on the origin at its height, and
+    returns what posing it needs (see render_job, and tools/web_models_blender.py)."""
     sc = reset()
     objs, arm, acts = import_model(job["model"])
     meshes = [o for o in objs if o.type == "MESH"]
@@ -611,6 +613,13 @@ def render_job(key, job):
     # Sources follow the target's scale and place so that world-space deltas stay comparable.
     bpy.context.view_layer.update()
 
+    return dict(sc=sc, arm=arm, meshes=meshes, root=root, pose=pose, front=front, drift=drift,
+                source_objs=source_objs, joints=jt)
+
+
+def render_job(key, job):
+    ctx = prepare_job(key, job)
+    sc, meshes, root, pose, front, drift = ctx["sc"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
     if SILHOUETTE:
         silhouette(key, job, sc, root, meshes, pose)
         return
@@ -731,4 +740,6 @@ def main():
         render_job(key, job)
 
 
-main()
+# Also imported by tools/web_models_blender.py, which reuses the jobs and the retargeting.
+if __name__ == "__main__":
+    main()

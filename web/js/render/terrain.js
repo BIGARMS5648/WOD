@@ -206,6 +206,19 @@ export class Terrain {
       if (open) list.push([x, y]);
     }
     if (!list.length) return;
+    // Caves and open ground: heaped boulders (3D models) over a low dark core that closes the gaps.
+    if (kind !== 'dungeon') {
+      const rocks = Models.rockWall(this, list, this.look);
+      this.group.add(rocks);
+      const core = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+        patchWorldMaterial(new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 1 }), { cut: true }), list.length);
+      const m4 = new THREE.Matrix4();
+      list.forEach(([x, y], i) => { m4.makeScale(1, 1.2, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
+      core.receiveShadow = true;
+      this.group.add(core);
+      this.walls = core;
+      return;
+    }
     const outdoor = kind === 'outdoor';
     const H = kind === 'dungeon' ? 3.2 : (outdoor ? 2.4 : 3.0);
     const geo = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1);

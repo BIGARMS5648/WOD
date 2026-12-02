@@ -1,0 +1,33 @@
+// Opens every window in the browser version and screenshots each. Usage: node web/tests/panels.js <out dir>
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.resolve(__dirname, '..', '..');
+const out = process.argv[2] || '/tmp/shots';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png',
+  '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.woff2': 'font/woff2' };
+const server = http.createServer((req, res) => {
+  const p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
+  fs.readFile(p, (err, buf) => { if (err) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); res.end(buf); });
+});
+server.listen(0, async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
+  await page.goto(`http://localhost:${server.address().port}/web/index.html?q=low`);
+  await page.waitForSelector('#title .menu .btn', { timeout: 60000 });
+  await page.evaluate(() => { window.game.title.hide(); window.game.newHero('vanguard', '', false); });
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { const w = window.game.web; w.Call('GainXp', 2000); w.Call('QuestAccept', 'a1q1'); });
+  const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
+    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']]];
+  for (const [name, list] of shots) {
+    await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) P.show(n); P.tickT = 1; }, list);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(out, 'panel_' + name + '.png') });
+  }
+  console.log(errors.slice(0, 20).join('\n') || 'no errors');
+  await browser.close(); server.close();
+});

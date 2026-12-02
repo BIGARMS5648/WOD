@@ -24,7 +24,7 @@ WEB = os.path.join(ROOT, "web")
 LUA_FILES = ["Core", "Sounds", "Data", "Classes", "Loot", "Story", "Art", "Creatures", "Actors", "UIArt",
              "BeastIcons", "MiscArt", "UISkin", "TitleArt", "Tiles", "Props", "Map", "Items", "Game", "Monsters",
              "Skills", "Bot"]
-WEB_LUA = ["json", "bridge", "data"]
+WEB_LUA = ["json", "bridge", "data", "view"]
 
 # Art kept as 2D in the browser (everything else is 3D there now).
 ART_PREFIXES = ("ui_icons", "obj_loot", "obj_shrine", "spr_", "cr_", "fx_", "p_", "title_", "ui_", "hud_")

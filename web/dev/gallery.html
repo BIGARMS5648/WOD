@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Model gallery</title>
+<style>body{margin:0;background:#222;overflow:hidden} #l{position:fixed;inset:0;pointer-events:none;font:12px sans-serif;color:#fff}
+#l div{position:absolute;transform:translate(-50%,0);text-shadow:0 0 3px #000;white-space:nowrap}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head><body><div id="l"></div>
+<script type="module">
+// Development aid: every web model on a grid of 1-metre tiles beside a 1.85 m hero, to check
+// their sizes. Open web/dev/gallery.html?m=a,b,c (or no list for all).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const names = (new URLSearchParams(location.search).get('m') || '').split(',').filter(Boolean);
+const all = names.length ? names : (await (await fetch('list.json')).json());
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x303030);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(5, 10, 3); scene.add(sun);
+const cols = Math.ceil(Math.sqrt(all.length)), gap = 7;
+const grid = new THREE.GridHelper(cols * gap + 10, cols * gap + 10, 0x555555, 0x444444); grid.position.set(cols * gap / 2 - gap / 2, 0, cols * gap / 2 - gap / 2); scene.add(grid);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 1000);
+const c = cols * gap / 2;
+cam.position.set(c + cols * gap * 0.75, cols * gap * 0.9, c + cols * gap * 0.75); cam.lookAt(c - gap / 2, 0, c - gap / 2);
+const loader = new GLTFLoader();
+const labels = document.getElementById('l');
+let done = 0;
+all.forEach((n, i) => {
+  const x = (i % cols) * gap, z = Math.floor(i / cols) * gap;
+  const hero = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.85), new THREE.MeshStandardMaterial({ color: 0xff3030 })); hero.position.set(x + 1.8, 0.925, z + 1.8); scene.add(hero);
+  loader.load(`../assets/models/${n}.glb`, (g) => {
+    g.scene.position.set(x, 0, z); scene.add(g.scene);
+    const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
+    const d = document.createElement('div'); d.textContent = `${n} ${s.x.toFixed(1)}x${s.y.toFixed(1)}x${s.z.toFixed(1)}`;
+    d.dataset.x = x; d.dataset.z = z; labels.appendChild(d);
+    if (++done === all.length) window.ready = true;
+  }, undefined, () => { if (++done === all.length) window.ready = true; });
+});
+function frame() {
+  r.render(scene, cam);
+  for (const d of labels.children) { const v = new THREE.Vector3(+d.dataset.x, -0.5, +d.dataset.z).project(cam); d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
+  requestAnimationFrame(frame);
+}
+frame();
+</script></body></html>

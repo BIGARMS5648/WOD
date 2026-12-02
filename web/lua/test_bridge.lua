@@ -34,3 +34,11 @@ print(s:sub(1, 300))
 assert(loadfile("web/lua/data.lua"))(ns, Json)
 local st = Web.Static()
 print("static bytes", #st)
+assert(loadfile("web/lua/view.lua"))(ns, Json)
+ns.Game:EnterTown(1)
+for _, f in ipairs({ "Inv", "Char", "Skills", "Quests", "Talk", "Vendor", "Smith", "Captain", "Vault", "Waygate", "Options" }) do
+    local s = Web[f]()
+    assert(type(s) == "string" and #s > 2, f)
+end
+print("views ok", #Web.Inv(), #Web.Skills())
+print(Web.ItemTip("equip", "weapon", true):sub(1, 200))

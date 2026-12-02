@@ -1,0 +1,379 @@
+"""Makes the browser version's 3D models (glTF binary) with Blender.
+
+Usage: blender -b --factory-startup -P tools/web_models_blender.py -- <packs dir> <out dir> [name ...]
+(run by tools/build_web_assets.py --models)
+
+- Heroes and companions (Sketchfab, CC-BY): the jobs of tools/render_actors.py, posed by the same
+  retargeting, baked into five clips named as the game names them (stance, run, attack, die, hit),
+  facing +Z, feet on the origin, scaled to their height. Textures shrunk to 1024 pixels.
+- Scenery (Poly Haven CC0; some Sketchfab CC-BY packs): decimated to a triangle budget, standing
+  on the origin, scaled to a height that suits the game's scale (1 unit = 1 tile = 1 metre).
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+PACKS, OUT = ARGS[0], ARGS[1]
+ONLY = set(a for a in ARGS[2:] if not a.startswith("--"))
+# Shrunk textures are written here before export (WEB_MODELS_TMP, default: the system's temp dir).
+TMP = os.environ.get("WEB_MODELS_TMP") or os.path.join(__import__("tempfile").gettempdir(), "web_models_tmp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# Scenery: name -> (source, target height in metres, triangle budget, texture size).
+# A source is a Poly Haven id, or ("sketchfab", uid, object index or None for the largest).
+CONIFER = "240ce9cf0ad3474f809a59f9446e63cd"      # Coniferous Forest Assets Pack (Dari)
+FIRS = "e844586b21d04da9a7bfded2e1b55a10"         # 4 Dead Firs Trees pack (Sereib)
+ANGELS = "8ac9f760bc7e4931a491d56a57986199"       # Scanned Angel Statue Collection (That's Cool Jack)
+SCENERY = {
+    "noble_fir": (("sketchfab", CONIFER, {"parent": "NobleFirTree_2"}), 5.4, 9000, 1024),
+    "conifer_shrub": (("sketchfab", CONIFER, {"parent": "ConiferousShrub_3"}), 3.2, 6000, 1024),
+    "conifer_sapling": (("sketchfab", CONIFER, {"parent": "Coniferous Sapling_4"}), 2.0, 2000, 512),
+    "dead_conifer": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Tree_6"}), 5.2, 2000, 1024),
+    "dead_conifer_2": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Tree 2_7"}), 4.4, 1500, 1024),
+    "conifer_log": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Log_5"}), 0.6, 800, 512),
+    "mossy_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropMossyLarge_9"}), 1.8, 4000, 1024),
+    "mossy_boulder_m": (("sketchfab", CONIFER, {"parent": "BoulderOutcropMossyMedium_10"}), 1.4, 3000, 1024),
+    "plain_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropPlainLarge_11"}), 1.8, 4000, 1024),
+    "dead_fir": (("sketchfab", FIRS, {"objects": ["Object_2"]}), 4.8, 6000, 1024),
+    "dead_fir_2": (("sketchfab", FIRS, {"objects": ["Object_4"]}), 5.4, 6000, 1024),
+    "angel_statue": (("sketchfab", ANGELS, {"objects": ["Object_3"]}), 2.1, 3000, 1024),
+    "angel_statue_2": (("sketchfab", ANGELS, {"objects": ["Object_6"]}), 1.7, 3000, 1024),
+    "dead_trees": (("sketchfab", "0b36646f7e824d3b954052be91e7459a", None), 4.2, 6000, 1024),
+    "tombstone": (("sketchfab", "805187f02f8e424cb11b4f7c3a63a1c3", None), 1.3, 3000, 1024),
+    "tree_small_02": ("tree_small_02", 3.6, 8000, 1024),
+    "dead_tree_trunk": ("dead_tree_trunk", 3.4, 4000, 1024),
+    "dead_tree_trunk_02": ("dead_tree_trunk_02", 3.6, 4000, 1024),
+    "dead_quiver_trunk": ("dead_quiver_trunk", 3.0, 4000, 1024),
+    "quiver_tree_01": ("quiver_tree_01", 3.2, 6000, 1024),
+    "shrub_01": ("shrub_01", 1.0, 3000, 512),
+    "shrub_02": ("shrub_02", 0.9, 3000, 512),
+    "shrub_03": ("shrub_03", 0.9, 3000, 512),
+    "root_cluster_01": ("root_cluster_01", 1.4, 4000, 1024),
+    "fern_02": ("fern_02", 0.7, 2000, 512),
+    "namaqualand_boulder_02": ("namaqualand_boulder_02", 1.2, 2500, 1024),
+    "namaqualand_boulder_04": ("namaqualand_boulder_04", 1.1, 2500, 1024),
+    "namaqualand_boulder_05": ("namaqualand_boulder_05", 1.3, 2500, 1024),
+    "rock_07": ("rock_07", 0.8, 1500, 512),
+    "rock_09": ("rock_09", 0.7, 1500, 512),
+    "stone_01": ("stone_01", 0.6, 1500, 512),
+    "rock_moss_set_01": ("rock_moss_set_01", 0.9, 2500, 1024),
+    "gothic_statue": ("gothic_statue", 2.3, 5000, 1024),
+    "horse_statue_01": ("horse_statue_01", 1.8, 4000, 1024),
+    "marble_bust_01": ("marble_bust_01", 0.7, 3000, 512),
+    "lion_head": ("lion_head", 0.9, 3000, 512),
+    "wooden_barrels_01": ("wooden_barrels_01", 1.1, 4000, 1024),
+    "wine_barrel_01": ("wine_barrel_01", 1.0, 2000, 512),
+    "barrel_03": ("barrel_03", 1.0, 2000, 512),
+    "wooden_crate_01": ("wooden_crate_01", 0.8, 1500, 512),
+    "wooden_crate_02": ("wooden_crate_02", 0.8, 1500, 512),
+    "GothicCabinet_01": ("GothicCabinet_01", 2.0, 3000, 512),
+    "brass_candleholders": ("brass_candleholders", 1.3, 3000, 512),
+    "wooden_candlestick": ("wooden_candlestick", 1.0, 2000, 512),
+    "stone_fire_pit": ("stone_fire_pit", 0.45, 3000, 1024),
+    "tree_stump_01": ("tree_stump_01", 0.6, 2000, 512),
+    "tree_stump_02": ("tree_stump_02", 0.6, 2000, 512),
+    "wooden_picnic_table": ("wooden_picnic_table", 0.9, 2500, 512),
+    "wooden_lantern_01": ("wooden_lantern_01", 0.7, 1500, 512),
+    "Lantern_01": ("Lantern_01", 0.5, 1500, 512),
+    "treasure_chest": ("treasure_chest", 0.8, 3000, 1024),
+    "ceramic_pot": ("ceramic_pot", 0.7, 1500, 512),
+    "antique_ceramic_vase_01": ("antique_ceramic_vase_01", 0.8, 1500, 512),
+    "wicker_basket_01": ("wicker_basket_01", 0.5, 1500, 512),
+    "wooden_bucket_02": ("wooden_bucket_02", 0.5, 1500, 512),
+    "large_iron_gate": ("large_iron_gate", 3.2, 3000, 1024),
+}
+ACTORS = ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
+          "pet_wolf", "pet_bear", "pet_boar", "pet_tiger", "pet_eagle", "pet_gorilla"]
+
+
+def clear():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def shrink_images(size, tmp):
+    os.makedirs(tmp, exist_ok=True)
+    for i, img in enumerate(list(bpy.data.images)):
+        if img.size[0] == 0:
+            continue
+        w, h = img.size
+        if max(w, h) > size:
+            k = size / max(w, h)
+            img.scale(max(4, int(w * k)), max(4, int(h * k)))
+        # Re-encoded as JPEG unless it carries transparency (leaves, cut-outs).
+        px = img.pixels[:] if img.channels == 4 else ()
+        alpha = any(px[j] < 0.99 for j in range(3, len(px), 4 * 97))
+        ext = "png" if alpha else "jpg"
+        path = os.path.join(tmp, "img%03d.%s" % (i, ext))
+        img.filepath_raw = path
+        img.file_format = "PNG" if alpha else "JPEG"
+        img.save()
+        img.source = "FILE"
+
+
+def normalize_materials(objs):
+    """Rebuilds each material as a plain Principled BSDF from its pictures (diffuse, normal), so the
+    glTF exporter writes them: some packs come in older forms (specular-glossiness) whose textures
+    it would leave out. Pictures with transparency (leaves) are cut out (alpha clip)."""
+    seen = set()
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        for slot in o.material_slots:
+            m = slot.material
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            seen.add(m.name)
+            imgs = [n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+            if not imgs:
+                continue
+            def is_normal(img):
+                return any(k in img.name.lower() for k in ("normal", "nrm", "_nor", "bump"))
+            def is_rough(img):
+                return any(k in img.name.lower() for k in ("rough", "gloss", "spec", "metal", "ao", "occlusion", "height", "disp"))
+            diffuse = next((i for i in imgs if not is_normal(i) and not is_rough(i)), None)
+            normal = next((i for i in imgs if is_normal(i)), None)
+            if not diffuse:
+                continue
+            has_alpha = False
+            try:
+                px = diffuse.pixels[:] if diffuse.channels == 4 else ()
+                has_alpha = any(px[j] < 0.5 for j in range(3, len(px), 4 * 61))
+            except Exception:
+                pass
+            nt = m.node_tree
+            nt.nodes.clear()
+            out = nt.nodes.new("ShaderNodeOutputMaterial")
+            bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+            bsdf.inputs["Roughness"].default_value = 0.85
+            nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = diffuse
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            if has_alpha:
+                nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+                m.blend_method = "CLIP"
+                m.alpha_threshold = 0.5
+            else:
+                m.blend_method = "OPAQUE"
+            if normal:
+                nt2 = nt.nodes.new("ShaderNodeTexImage")
+                nt2.image = normal
+                normal.colorspace_settings.name = "Non-Color"
+                nm = nt.nodes.new("ShaderNodeNormalMap")
+                nt.links.new(nt2.outputs["Color"], nm.inputs["Color"])
+                nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def tris(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def export(path, objects, animations=False):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
+                              export_yup=True, export_image_format="AUTO", export_animations=animations,
+                              export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=1,
+                              export_skins=animations, export_morph=False, export_lights=False, export_cameras=False)
+
+
+def import_any(src):
+    before = set(bpy.data.objects)
+    if isinstance(src, tuple):
+        _, uid, index = src
+        d = os.path.join(PACKS, "sketchfab", uid)
+        files = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".glb")]
+        if not files:
+            files = [os.path.join(dp, f) for dp, _, fs in os.walk(d) for f in fs if f.endswith(".gltf")]
+        bpy.ops.import_scene.gltf(filepath=files[0])
+    else:
+        d = os.path.join(PACKS, "polyhaven", src)
+        files = [f for f in os.listdir(d) if f.endswith(".gltf")]
+        bpy.ops.import_scene.gltf(filepath=os.path.join(d, files[0]))
+    objs = [o for o in bpy.data.objects if o not in before]
+    for o in list(objs):
+        if o.type in ("LIGHT", "CAMERA"):
+            bpy.data.objects.remove(o, do_unlink=True)
+            objs.remove(o)
+    return objs
+
+
+def scenery(name, spec):
+    src, height, budget, tex = spec
+    clear()
+    objs = import_any(src)
+    meshes = [o for o in objs if o.type == "MESH" and len(o.data.polygons)]
+    sel = src[2] if isinstance(src, tuple) else None
+    if sel:
+        # One piece of a pack: by its parent's name, or by object names.
+        if "parent" in sel:
+            keep = [o for o in meshes if o.parent is not None and o.parent.name == sel["parent"]]
+        else:
+            keep = [o for o in meshes if o.name in sel["objects"]]
+        for o in meshes:
+            if o not in keep:
+                bpy.data.objects.remove(o, do_unlink=True)
+        meshes = keep
+    elif isinstance(src, tuple) and len(meshes) > 1 and False:
+        # A pack: keep the biggest piece (one tree of a set, one statue of a collection), with its
+        # siblings sharing its parent when they are parts of it.
+        def size(o):
+            lo, hi = bounds([o])
+            return (hi - lo).length
+        big = max(meshes, key=size)
+        keep = [o for o in meshes if o is big or (o.parent is not None and o.parent == big.parent and size(o) > size(big) * 0.6
+                                                  and (o.matrix_world.translation - big.matrix_world.translation).length < 0.5)]
+        for o in meshes:
+            if o not in keep:
+                bpy.data.objects.remove(o, do_unlink=True)
+        meshes = keep
+    if isinstance(src, tuple):
+        normalize_materials(meshes)
+    for o in meshes:
+        if o.data.shape_keys:
+            with bpy.context.temp_override(object=o, active_object=o):
+                o.shape_key_clear()
+    # Flatten into world space and join.
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+    with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+    obj = meshes[0]
+    for o in list(bpy.data.objects):
+        if o is not obj:
+            bpy.data.objects.remove(o, do_unlink=True)
+    t = tris(obj)
+    if t > budget:
+        md = obj.modifiers.new("dec", "DECIMATE")
+        md.ratio = budget / t
+        with bpy.context.temp_override(object=obj, active_object=obj):
+            bpy.ops.object.modifier_apply(modifier="dec")
+    lo, hi = bounds([obj])
+    k = height / max(0.01, hi.z - lo.z)
+    centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    for v in obj.data.vertices:
+        v.co = (v.co - centre) * k
+    obj.data.update()
+    shrink_images(tex, os.path.join(TMP, name))
+    export(os.path.join(OUT, name + ".glb"), [obj])
+    print("scenery", name, "tris", tris(obj), flush=True)
+
+
+def bounds(objs):
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = Vector((-1e9, -1e9, -1e9))
+    for o in objs:
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            lo = Vector((min(lo.x, w.x), min(lo.y, w.y), min(lo.z, w.z)))
+            hi = Vector((max(hi.x, w.x), max(hi.y, w.y), max(hi.z, w.z)))
+    return lo, hi
+
+
+# ------------------------------------------------------------------------ heroes and companions
+CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
+
+
+def actor(key):
+    import render_actors as RA
+    job = RA.JOBS[key]
+    ctx = RA.prepare_job(key, job)
+    sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
+    # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
+    base_yaw = math.atan2(front.y, front.x)
+    root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))
+    bpy.context.view_layer.update()
+    seq = dict((p, n) for p, n, _ in job.get("seq", RA.SEQ))
+    actions = []
+    sc.render.fps = 30
+    for part in ("stance", "run", "attack", "die", "hit"):
+        loop = part in ("stance", "run")
+        n = CLIP_FRAMES[part]
+        if seq.get(part, 0) <= 1 and part in ("die", "hit"):
+            n = 2
+        act = bpy.data.actions.new(part)
+        samples = []
+        for i in range(n):
+            pose(part, i, n, loop)
+            # Hold the model over its feet (root motion out), as the sprites were.
+            root.location = Vector((0, 0, job.get("lift", 0.0)))
+            bpy.context.view_layer.update()
+            root.location -= root.matrix_world.to_3x3() @ drift[0]
+            bpy.context.view_layer.update()
+            frame = []
+            for pb in arm.pose.bones:
+                m = arm.convert_space(pose_bone=pb, matrix=pb.matrix, from_space="POSE", to_space="LOCAL")
+                frame.append((pb.name, m.to_translation(), m.to_quaternion(), m.to_scale()))
+            samples.append((frame, root.location.copy()))
+        # Write the samples as keyframes on the target's own skeleton.
+        ad = arm.animation_data or arm.animation_data_create()
+        for t in ad.nla_tracks:
+            t.mute = True
+        ad.action = act
+        for i, (frame, rl) in enumerate(samples):
+            for name, loc, rot, scl in frame:
+                pb = arm.pose.bones[name]
+                pb.location, pb.rotation_mode, pb.rotation_quaternion, pb.scale = loc, "QUATERNION", rot, scl
+                pb.keyframe_insert("location", frame=i + 1, group=name)
+                pb.keyframe_insert("rotation_quaternion", frame=i + 1, group=name)
+                pb.keyframe_insert("scale", frame=i + 1, group=name)
+        act.use_fake_user = True
+        actions.append(act)
+        print("baked", key, part, n, flush=True)
+    # Only the target's own clips go out; the sources' skeletons are dropped.
+    for a in list(bpy.data.actions):
+        if a not in actions:
+            bpy.data.actions.remove(a)
+    for o in list(bpy.data.objects):
+        if o.name in ctx["source_objs"] or (o.type == "ARMATURE" and o is not arm):
+            bpy.data.objects.remove(o, do_unlink=True)
+    ad = arm.animation_data
+    ad.action = None
+    for a in actions:
+        tr = ad.nla_tracks.new()
+        tr.name = a.name
+        tr.strips.new(a.name, 1, a)
+        tr.mute = True
+    root.location = Vector((0, 0, job.get("lift", 0.0)))
+    for m in meshes:
+        t = tris(m)
+        if t > 30000:
+            md = m.modifiers.new("dec", "DECIMATE")
+            md.ratio = 30000 / t
+    shrink_images(1024, os.path.join(TMP, key))
+    keep = [root, arm] + [m for m in meshes if m.name in bpy.data.objects]
+    keep += [o for o in bpy.data.objects if o.parent in keep and o not in keep]
+    export(os.path.join(OUT, key + ".glb"), keep, animations=True)
+    print("actor", key, "exported", flush=True)
+
+
+def main():
+    names = list(SCENERY) + ACTORS
+    if "--list" in ARGS:
+        print("NAMES " + " ".join(names), flush=True)
+        return
+    for name in names:
+        if ONLY and name not in ONLY:
+            continue
+        if os.path.exists(os.path.join(OUT, name + ".glb")) and not ONLY:
+            continue
+        try:
+            if name in SCENERY:
+                scenery(name, SCENERY[name])
+            else:
+                actor(name)
+        except Exception as e:      # one bad model should not stop the rest
+            print("FAILED", name, repr(e), flush=True)
+
+
+main()

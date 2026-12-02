@@ -1,0 +1,127 @@
+// Ashen Abyss (web): building blocks of the windows: elements, item cells, tooltips, colour codes.
+import { iconStyle } from './icons.js';
+
+export function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    for (const k in attrs) {
+      const v = attrs[k];
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'html') e.innerHTML = v;
+      else e.setAttribute(k, v);
+    }
+  }
+  for (const c of kids.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  return e;
+}
+
+// The game's colour codes (|cffRRGGBB ... |r) as HTML.
+export function rich(text) {
+  const esc = String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let out = '', open = 0;
+  const re = /\|c([0-9a-fA-F]{2})([0-9a-fA-F]{6})|\|r|\n/g;
+  let last = 0, m;
+  while ((m = re.exec(esc))) {
+    out += esc.slice(last, m.index);
+    if (m[0] === '|r') { if (open) { out += '</span>'; open--; } }
+    else if (m[0] === '\n') out += '<br>';
+    else { out += `<span style="color:#${m[2]}">`; open++; }
+    last = re.lastIndex;
+  }
+  out += esc.slice(last);
+  while (open--) out += '</span>';
+  return out;
+}
+
+// ---------------------------------------------------------------- tooltip
+const tip = () => document.getElementById('tooltip');
+export function showTip(x, y, lines, worn) {
+  const t = tip();
+  t.innerHTML = '';
+  const block = (ls, cls) => {
+    const d = h('div', { class: cls });
+    ls.forEach((l, i) => {
+      const [text, color] = Array.isArray(l) ? l : [l, '#fff'];
+      const row = h('div', { class: i === 0 ? 't1' : '', html: rich(text) || '&nbsp;' });
+      if (color) row.style.color = color;
+      d.appendChild(row);
+    });
+    return d;
+  };
+  t.appendChild(block(lines, 'tipmain'));
+  if (worn && worn.length) {
+    t.appendChild(h('div', { class: 'dim', style: { marginTop: '8px', borderTop: '1px solid #3a2c1c', paddingTop: '6px' } }, '현재 착용'));
+    t.appendChild(block(worn, 'tipworn'));
+  }
+  t.classList.remove('hidden');
+  const r = t.getBoundingClientRect();
+  let px = x + 18, py = y + 12;
+  if (px + r.width > window.innerWidth - 8) px = x - r.width - 18;
+  if (py + r.height > window.innerHeight - 8) py = Math.max(8, window.innerHeight - r.height - 8);
+  t.style.left = px + 'px';
+  t.style.top = py + 'px';
+}
+export function hideTip() { tip().classList.add('hidden'); }
+
+// Hover tooltip whose lines come from a function (called on each hover).
+export function withTip(el, fn) {
+  el.addEventListener('mouseenter', (e) => { const r = fn(); if (r) showTip(e.clientX, e.clientY, r.lines || r, r.worn); });
+  el.addEventListener('mousemove', (e) => {
+    const t = tip();
+    if (t.classList.contains('hidden')) return;
+    const rr = t.getBoundingClientRect();
+    let px = e.clientX + 18, py = e.clientY + 12;
+    if (px + rr.width > window.innerWidth - 8) px = e.clientX - rr.width - 18;
+    if (py + rr.height > window.innerHeight - 8) py = Math.max(8, window.innerHeight - rr.height - 8);
+    t.style.left = px + 'px'; t.style.top = py + 'px';
+  });
+  el.addEventListener('mouseleave', hideTip);
+  return el;
+}
+
+// ---------------------------------------------------------------- item cells
+const PIP = { ember: '#ff7a30', frost: '#7ac8ff', storm: '#c0c8ff', venom: '#80ff60', dawn: '#ffe080', dusk: '#b080ff',
+  stone: '#c8b090', blood: '#ff4040', jewel: '#ff60c0' };
+
+export function itemCell(view, { size = 48, onClick, onRight, tipFn, mark, placeholder } = {}) {
+  const c = h('div', { class: 'cell', style: { width: size + 'px', height: size + 'px' } });
+  const ic = h('div', { class: 'ic' });
+  c.appendChild(ic);
+  const q = h('div', { class: 'q' });
+  c.appendChild(q);
+  if (view) {
+    Object.assign(ic.style, iconStyle(view.icon, size - 8));
+    if (view.broken || view.unusable) ic.style.filter = 'sepia(1) hue-rotate(-40deg) saturate(4) brightness(0.8)';
+    if (view.rarity !== 1) q.style.borderColor = view.color;
+    else q.style.borderColor = '#555';
+    if (view.plus) c.appendChild(h('div', { class: 'n', style: { color: '#ffd966' } }, '+' + view.plus));
+    if (view.sockets) {
+      const pips = h('div', { style: { position: 'absolute', left: '3px', bottom: '3px', display: 'flex', gap: '2px' } });
+      for (const s of view.stones) pips.appendChild(h('i', { style: { width: '5px', height: '5px', background: s ? (PIP[s] || '#aaa') : '#181818', border: '1px solid #000' } }));
+      c.appendChild(pips);
+    }
+    if (view.abyssal) c.appendChild(h('i', { style: { position: 'absolute', left: '3px', top: '3px', width: '6px', height: '6px', background: '#b070ff' } }));
+  } else if (placeholder) {
+    c.appendChild(h('div', { class: 'ph' }, placeholder));
+  }
+  if (mark) c.appendChild(h('div', { style: { position: 'absolute', right: '3px', top: '1px', color: '#66ff66', fontWeight: 700 } }, mark));
+  if (onClick) c.addEventListener('click', (e) => { hideTip(); onClick(e); });
+  if (onRight) c.addEventListener('contextmenu', (e) => { e.preventDefault(); hideTip(); onRight(e); });
+  if (tipFn) withTip(c, tipFn);
+  return c;
+}
+
+export function button(label, onClick, { off, tipFn, width } = {}) {
+  const b = h('button', { class: 'btn' + (off ? ' off' : ''), style: width ? { width: width + 'px' } : null }, label);
+  b.addEventListener('click', (e) => { if (!b.classList.contains('off') && onClick) onClick(e); });
+  if (tipFn) withTip(b, tipFn);
+  return b;
+}
+
+export function comma(n) { return Math.floor(n).toLocaleString('en-US'); }

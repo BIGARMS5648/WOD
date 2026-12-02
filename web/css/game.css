@@ -1,5 +1,8 @@
 /* Ashen Abyss (web): page and interface styles. Blackened iron and dark leather; gold only for
    accents. The skin textures are the addon's (Poly Haven renders, see CREDITS.md). */
+/* Kodia (Emigre Inc. & YoonDesign Inc.): the game's lettering when its file is present (it is a
+   commercial font and is not in the public repository); the Nanum faces stand in otherwise. */
+@font-face { font-family: "Kodia"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: "Myeongjo"; src: url("../assets/fonts/NanumMyeongjoBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothicBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
@@ -25,7 +28,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; }
-body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
+body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; }
 #view { position: absolute; inset: 0; }
 #view canvas { display: block; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M2 2 L20 9 L12 12 L9 20 Z' fill='%23d8b878' stroke='%23140f0a' stroke-width='1.5'/></svg>") 2 2, default; }
@@ -36,10 +39,10 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 100%; font-weight: 700;
   text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); will-change: transform; }
 .lbl.name { font-size: 12px; }
-.lbl.boss { font-size: 15px; font-family: "Myeongjo", serif; }
+.lbl.boss { font-size: 15px; font-family: "Kodia", "Myeongjo", serif; }
 .lbl.drop { font-size: 12px; padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: pointer; text-shadow: none; }
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
-.lbl.dmg { font-size: 15px; font-family: "Myeongjo", serif; }
+.lbl.dmg { font-size: 15px; font-family: "Kodia", "Myeongjo", serif; }
 .lbl.dmg.crit { font-size: 22px; color: #ffcf40; }
 .lbl.speech { white-space: normal; max-width: 230px; font-size: 13px; font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
   border: 1px solid rgba(232,192,112,.25); border-radius: 3px; text-shadow: none; line-height: 1.45; text-align: center; }
@@ -48,7 +51,7 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
 /* Loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #050403; z-index: 50; }
-#loading .logo { font-family: "Myeongjo", serif; font-size: 54px; color: var(--gold); letter-spacing: 6px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
+#loading .logo { font-family: "Kodia", "Myeongjo", serif; font-size: 54px; color: var(--gold); letter-spacing: 6px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
 #loading .bar { position: relative; width: 320px; height: 6px; border: 1px solid #4a3a26; background: #0c0a08; }
 #loading .bar > i { width: 0; background: linear-gradient(90deg, #8a5a20, #e8c070); transition: width .2s; }
 #loading .msg { color: var(--ink-dim); font-size: 13px; }
@@ -59,7 +62,7 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   box-shadow: 0 10px 40px rgba(0,0,0,.8); color: var(--ink); }
 .panel .head { display: flex; align-items: center; justify-content: space-between; height: 28px; margin: -8px -6px 8px;
   padding: 0 6px 0 10px; background: url("../assets/img/ui_header.webp") center/100% 100%; }
-.panel .head h2 { margin: 0; font-family: "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
+.panel .head h2 { margin: 0; font-family: "Kodia", "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
 .panel .x { width: 22px; height: 22px; border: 0; cursor: pointer; background: url("../assets/img/ui_close.webp") 0 0/22px 88px; }
 .panel .x:hover { background-position: 0 -22px; }
 .panel.left { left: 14px; top: 14px; }
@@ -68,7 +71,7 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 .slab { background: rgba(0,0,0,.35); border: 1px solid rgba(0,0,0,.6); box-shadow: inset 0 0 8px rgba(0,0,0,.8); padding: 8px; border-radius: 2px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px; border: 0; cursor: pointer;
-  color: #ffe0a0; font: 700 13px "Barun", sans-serif; background: url("../assets/img/ui_button.webp") center/100% 100%; text-shadow: 0 1px 2px #000; }
+  color: #ffe0a0; font: 700 13px "Kodia", "Barun", sans-serif; background: url("../assets/img/ui_button.webp") center/100% 100%; text-shadow: 0 1px 2px #000; }
 .btn:hover { background-image: url("../assets/img/ui_button_hi.webp"); }
 .btn:active { background-image: url("../assets/img/ui_button_down.webp"); }
 .btn.off { background-image: url("../assets/img/ui_button_off.webp"); color: #777064; cursor: default; }
@@ -101,7 +104,7 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 .orb .glass { background-image: url("../assets/img/hud_orb_glass.webp"); }
 .orb .ring { background-image: url("../assets/img/hud_orb_ring.webp"); }
 .orb .num { position: absolute; inset: auto 0 44px 0; text-align: center; font-weight: 700; font-size: 14px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-.belt { position: absolute; left: 150px; right: 150px; bottom: 8px; height: 64px; display: flex; gap: 6px; align-items: center; justify-content: center;
+.belt { position: absolute; left: 150px; right: 150px; bottom: 8px; height: 64px; display: flex; gap: 6px; align-items: center; justify-content: flex-start; padding-left: 16px;
   background: linear-gradient(#17120e, #0b0907); border: 1px solid #3a2c1c; box-shadow: inset 0 0 0 1px #000, 0 -4px 14px rgba(0,0,0,.6); }
 .belt .cell { width: 52px; height: 52px; }
 .belt .key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: var(--gold); text-shadow: 0 0 2px #000; }
@@ -115,10 +118,10 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 #log div { transition: opacity 1s; }
 #zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none; }
 #banner { position: absolute; left: 0; right: 0; top: 17%; text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
-#banner .b1 { font-family: "Myeongjo", serif; font-size: 34px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
+#banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 34px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 #banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
 #target { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 320px; z-index: 9; text-align: center; pointer-events: none; }
-#target .nm { font-family: "Myeongjo", serif; font-size: 15px; text-shadow: 0 0 3px #000; }
+#target .nm { font-family: "Kodia", "Myeongjo", serif; font-size: 15px; text-shadow: 0 0 3px #000; }
 #target .tb { height: 10px; margin: 4px 0; background: #140b08; border: 1px solid #000; box-shadow: 0 0 0 1px #4a3020; }
 #target .tb > i { display: block; height: 100%; background: linear-gradient(#c02a1a, #6a120a); }
 #target .info { font-size: 12px; color: var(--ink-dim); text-shadow: 0 0 2px #000; }
@@ -133,14 +136,94 @@ body { font-family: "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 #title { position: absolute; inset: 0; z-index: 40; background: #000 url("../assets/img/title_bg.webp") center/cover; display: flex; flex-direction: column; align-items: center; }
 #title .logo { margin-top: 6vh; width: min(620px, 80vw); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
-#title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Myeongjo", serif; }
+#title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
 .heroes { display: grid; grid-template-columns: repeat(7, 128px); gap: 10px; }
 .hero-card { height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 6px;
   background: rgba(0,0,0,.45); border: 1px solid #3a2c1c; cursor: pointer; }
 .hero-card:hover, .hero-card.on { border-color: var(--gold-dim); background: rgba(40,28,14,.6); }
-.hero-card .nm { font-family: "Myeongjo", serif; color: var(--gold); }
+.hero-card .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); }
 .roll { display: flex; flex-direction: column; gap: 4px; min-width: 520px; }
 .roll .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(0,0,0,.4); border: 1px solid #2a2016; cursor: pointer; }
 .roll .row:hover { border-color: var(--gold-dim); }
 .roll .row .del { margin-left: auto; color: var(--ink-faint); }
 .roll .row .del:hover { color: var(--red); }
+
+/* Windows' inner pieces */
+.panel { max-height: calc(100vh - 150px); overflow: hidden; }
+.panel .scroll { overflow-y: auto; }
+.panel .scroll::-webkit-scrollbar { width: 8px; } .panel .scroll::-webkit-scrollbar-thumb { background: #3a2c1c; }
+.panel .dim, .dim { color: var(--ink-faint); }
+.panel .note { font-size: 12px; line-height: 1.55; margin: 8px 2px; }
+.panel .sub { color: var(--gold); margin: 10px 2px 6px; font-weight: 700; }
+.panel .btnrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; }
+.panel .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.panel .tabs .btn { height: 26px; padding: 0 10px; }
+.panel .cell .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #554; font-size: 11px; }
+.invtop { display: flex; gap: 10px; align-items: flex-start; }
+.doll { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(4, 58px); gap: 2px; padding: 6px; background: rgba(0,0,0,.35); border: 1px solid #000; }
+.invtop .side { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.invtop .who .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 15px; }
+.wset { display: flex; gap: 6px; } .wset .btn { width: 48px; }
+.bag { display: grid; grid-template-columns: repeat(8, 42px); gap: 2px; margin-top: 10px; padding: 6px; background: rgba(0,0,0,.35); border: 1px solid #000; }
+.vaultgrid { grid-template-columns: repeat(10, 39px); }
+.invfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.invfoot .gold { flex: 1; color: var(--gold); font-weight: 700; }
+.charsheet .cap { color: #edc880; font-size: 12px; background: rgba(13,9,5,.55); border-top: 1px solid rgba(174,143,82,.25); border-bottom: 1px solid #000; padding: 3px 6px; text-align: center; }
+.charsheet .fld { background: rgba(0,0,0,.55); border: 1px solid #2a2016; box-shadow: inset 0 0 6px #000; padding: 3px 6px; text-align: center; font-size: 13px; }
+.charsheet .big { font-size: 15px; }
+.charsheet .row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 4px; margin-bottom: 6px; }
+.charsheet .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 4px; margin-bottom: 8px; }
+.charsheet .attr { display: grid; grid-template-columns: 64px 54px 30px 1fr; gap: 4px; align-items: center; margin-bottom: 6px; }
+.charsheet .attr .cap.big, .charsheet .attr .fld.big { height: 46px; display: flex; align-items: center; justify-content: center; }
+.charsheet .attr .plus { width: 28px; height: 28px; padding: 0; }
+.charsheet .der { display: flex; flex-direction: column; gap: 2px; }
+.charsheet .pair { display: grid; grid-template-columns: 76px 1fr; gap: 2px; }
+.charsheet .pair.wide { grid-template-columns: 120px 40px 76px 1fr; margin: 4px 0 8px; }
+.charsheet .grid2 { display: grid; grid-template-columns: 72px 1fr 72px 1fr; gap: 2px 2px; }
+.charsheet .res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.charsheet .foot { white-space: pre-line; font-size: 12px; margin-top: 8px; }
+.tree { display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 64px; gap: 10px 46px; justify-content: center; padding: 12px;
+  background: rgba(0,0,0,.35); border: 1px solid #000; }
+.cell.skill { width: 56px; height: 56px; }
+.cell.skill.can { box-shadow: 0 0 10px rgba(255,200,80,.45); }
+.cell.skill .n { color: #fff; font-size: 13px; }
+.pts b { margin-left: 4px; }
+.picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, 70px); gap: 4px; padding: 8px; background: rgba(10,8,6,.96); border: 1px solid #5a4630; }
+.acttitle { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
+.quest { padding: 6px 8px; margin-bottom: 6px; background: rgba(0,0,0,.35); border: 1px solid #1e1710; }
+.quest .qn { font-weight: 700; display: flex; justify-content: space-between; } .quest .st { font-weight: 400; font-size: 12px; }
+.quest .qd { font-size: 13px; margin-top: 2px; } .quest .qr { font-size: 12px; margin-top: 2px; }
+.talktop { display: flex; gap: 12px; align-items: flex-start; }
+.talk .face { width: 112px; height: 112px; border: 2px solid #3a2c1c; box-shadow: 0 0 0 1px #000; flex: none; }
+.talk .who { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }
+.talk .reward { color: #99d9ff; font-size: 12px; margin-top: 4px; }
+.talk .words { margin-top: 12px; min-height: 110px; font-family: "Kodia", "Myeongjo", serif; font-size: 15px; line-height: 1.75; }
+.story .storytext { min-height: 180px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: "Kodia", "Myeongjo", serif;
+  font-size: 17px; line-height: 1.9; padding: 22px 34px; }
+.stock { display: grid; grid-template-columns: repeat(5, 62px); gap: 6px; justify-content: center; }
+.grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } .grid2b .btn { font-size: 12px; padding: 0 6px; }
+.gamble { display: flex; flex-wrap: wrap; gap: 3px; }
+.enh { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.enhcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.enhcell .dur { font-size: 10px; }
+.merc { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.merc .md { flex: 1; font-size: 13px; line-height: 1.5; } .merc .md .nm { color: var(--gold); font-weight: 700; }
+.merc .mb { display: flex; flex-direction: column; gap: 3px; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; } .ways .btn { font-size: 12px; justify-content: flex-start; }
+.way .btn { width: 100%; margin-bottom: 4px; }
+.opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+.help { line-height: 1.75; font-size: 14px; }
+.nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
+#topmenu button:hover { filter: brightness(1.3); }
+
+.panel { display: flex; flex-direction: column; }
+.panel .pbody { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+.panel .pbody::-webkit-scrollbar { width: 8px; } .panel .pbody::-webkit-scrollbar-thumb { background: #3a2c1c; }
+.panel .x { display: block; padding: 0; flex: none; background-size: 22px 88px; background-position: 0 0; }
+#topmenu { left: 50%; right: auto; transform: translateX(-50%); top: 6px; z-index: 30; }
+.charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
+.charsheet .grid2 .cap { font-size: 11px; white-space: nowrap; padding: 3px 2px; }
+.btn { min-width: 64px; }
+/* The menu sits in the belt (as Diablo II keeps its buttons on the bottom panel), never over the world. */
+#topmenu { left: auto; right: 160px; top: auto; bottom: 14px; transform: none; z-index: 12; gap: 2px; }
+#topmenu button { width: 30px; height: 30px; }

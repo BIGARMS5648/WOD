@@ -54,12 +54,88 @@ def build_textures(packs):
     print("textures:", n, "written to", dst)
 
 
+def shrink_glb(path, size):
+    """Re-encodes the pictures inside a .glb at most `size` pixels on a side: JPEG (quality 84), or
+    PNG where there is transparency. Blender's exporter keeps the sources' own 2k-4k files."""
+    import io
+    import json
+    import struct
+    data = open(path, "rb").read()
+    magic, version, total = struct.unpack("<4sII", data[:12])
+    jlen, jtype = struct.unpack("<II", data[12:20])
+    doc = json.loads(data[20:20 + jlen])
+    off = 20 + jlen
+    blen, btype = struct.unpack("<II", data[off:off + 8])
+    bin_ = data[off + 8:off + 8 + blen]
+    views = doc.get("bufferViews", [])
+    image_views = {}
+    for img in doc.get("images", []):
+        if "bufferView" in img:
+            image_views[img["bufferView"]] = img
+    out = bytearray()
+    for i, v in enumerate(views):
+        chunk = bin_[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
+        if i in image_views:
+            im = Image.open(io.BytesIO(chunk))
+            im.load()
+            if max(im.size) <= size and im.format in ("JPEG", "PNG"):
+                # Already small: left as it is (no second round of JPEG loss).
+                while len(out) % 4:
+                    out.append(0)
+                v["byteOffset"] = len(out)
+                out += chunk
+                continue
+            if max(im.size) > size:
+                k = size / max(im.size)
+                im = im.resize((max(4, int(im.size[0] * k)), max(4, int(im.size[1] * k))), Image.LANCZOS)
+            alpha = im.mode in ("RGBA", "LA") and im.getchannel("A").getextrema()[0] < 250
+            buf = io.BytesIO()
+            if alpha:
+                im.save(buf, "PNG", optimize=True)
+                image_views[i]["mimeType"] = "image/png"
+            else:
+                im.convert("RGB").save(buf, "JPEG", quality=84, optimize=True)
+                image_views[i]["mimeType"] = "image/jpeg"
+            chunk = buf.getvalue()
+        while len(out) % 4:
+            out.append(0)
+        v["byteOffset"] = len(out)
+        v["byteLength"] = len(chunk)
+        out += chunk
+    while len(out) % 4:
+        out.append(0)
+    doc["buffers"][0]["byteLength"] = len(out)
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    while len(js) % 4:
+        js += b" "
+    res = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(out))
+    res += struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(out), 0x004E4942) + bytes(out)
+    open(path, "wb").write(res)
+
+
 def build_models(packs):
     blender = "blender"
     script = os.path.join(ROOT, "tools", "web_models_blender.py")
     out = os.path.join(WEB, "assets", "models")
     os.makedirs(out, exist_ok=True)
-    subprocess.run([blender, "-b", "--factory-startup", "-P", script, "--", packs, out] + sys.argv[3:], check=True)
+    names = [a for a in sys.argv[3:] if not a.startswith("--")]
+    if not names:
+        r = subprocess.run([blender, "-b", "--factory-startup", "-P", script, "--", packs, out, "--list"],
+                           capture_output=True, text=True)
+        line = [ln for ln in r.stdout.splitlines() if ln.startswith("NAMES ")][0]
+        names = [n for n in line.split()[1:] if not os.path.exists(os.path.join(out, n + ".glb"))]
+    # One Blender per model: a heavy source cannot take the others down with it.
+    for name in names:
+        r = subprocess.run([blender, "-b", "--factory-startup", "-P", script, "--", packs, out, name],
+                           capture_output=True, text=True)
+        p = os.path.join(out, name + ".glb")
+        if r.returncode != 0 or not os.path.exists(p):
+            tail = "\n".join((r.stdout + r.stderr).splitlines()[-4:])
+            print("  FAILED", name, r.returncode, tail, flush=True)
+            continue
+        before = os.path.getsize(p)
+        shrink_glb(p, 1024)
+        print("  ", name, before // 1024, "->", os.path.getsize(p) // 1024, "KB", flush=True)
 
 
 def main():

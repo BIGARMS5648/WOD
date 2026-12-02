@@ -68,6 +68,9 @@ export const LOOKS = {
   summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.95, 0.95, 1.05] }),
 };
 
+// Rock walls take a little of each look's tint.
+for (const k in LOOKS) { const t = LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
+
 export function lookFor(key, gen) {
   if (LOOKS[key]) return LOOKS[key];
   if (gen === 'cave') return LOOKS.grotto;
