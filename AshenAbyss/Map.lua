@@ -45,7 +45,25 @@ end
 
 function Map:opaque(x, y)
     if x < 0 or y < 0 or x >= self.w or y >= self.h then return true end
-    return self.tiles[y * self.w + x + 1] == WALL
+    local i = y * self.w + x + 1
+    if self.tiles[i] == WALL then return true end
+    -- A shut door hides what is behind it.
+    local d = self.doorAt and self.doorAt[i]
+    return d ~= nil and not d.used
+end
+
+-- Is there a shut door on this tile?
+function Map:doorShut(x, y)
+    local d = self.doorAt and self.doorAt[floor(y) * self.w + floor(x) + 1]
+    return d ~= nil and not d.used
+end
+
+-- canFit for those that cannot open doors (monsters, companions): a shut door stops them.
+function Map:canPass(x, y, m)
+    if not self:canFit(x, y, m) then return false end
+    if not self.doorAt then return true end
+    m = m or 0.3
+    return not (self:doorShut(x - m, y - m) or self:doorShut(x + m, y - m) or self:doorShut(x - m, y + m) or self:doorShut(x + m, y + m))
 end
 
 -- Can a point-sized entity stand at this continuous position?
@@ -76,7 +94,7 @@ end
 -- Exact grid traversal: every tile the segment crosses is tested, so a projectile
 -- flying along the same segment can never hit a wall the check missed.
 function Map:los(x0, y0, x1, y1)
-    local w, h, tiles = self.w, self.h, self.tiles
+    local w, h, tiles, doors = self.w, self.h, self.tiles, self.doorAt
     local tx, ty = floor(x0), floor(y0)
     local ex, ey = floor(x1), floor(y1)
     if tx == ex and ty == ey then return true end
@@ -102,6 +120,8 @@ function Map:los(x0, y0, x1, y1)
         end
         if tx == ex and ty == ey then return true end
         if tx < 0 or ty < 0 or tx >= w or ty >= h or tiles[ty * w + tx + 1] == WALL then return false end
+        local d = doors and doors[ty * w + tx + 1]
+        if d and not d.used then return false end
     end
     return true
 end
@@ -979,6 +999,8 @@ end
 -- Sides are the map's edges: x0 and y0 are the far edges (the top of the screen), x1 and y1 the near.
 ---------------------------------------------------------------------------
 local OPP = { x0 = "x1", x1 = "x0", y0 = "y1", y1 = "y0" }
+-- What the traps of each act are made of.
+local TRAP_ELEMENT = { "phys", "cold", "poison", "fire", "light" }
 Map.OPP = OPP
 
 local function idHash(str)
@@ -1451,6 +1473,31 @@ function Map.Generate(opts, seed)
         end
     end
     for _, c in ipairs(marks.guards) do taken[#taken + 1] = { c[1], c[2] } end
+    -- Doors (open as the hero comes up to them) and dart traps in the walls.
+    if marks.doors and #marks.doors > 0 then
+        m.doors, m.doorAt = {}, {}
+        for _, d in ipairs(marks.doors) do
+            local x, y, axis, n = d[1], d[2], d[3], d[4]
+            local o = { kind = "door", axis = axis, span = n, name = { "문", "Door" },
+                x = x + ((axis == "x") and n / 2 or 0.5), y = y + ((axis == "x") and 0.5 or n / 2) }
+            objects[#objects + 1] = o
+            m.doors[#m.doors + 1] = o
+            for k = 0, n - 1 do
+                local tx, ty = (axis == "x") and (x + k) or x, (axis == "x") and y or (y + k)
+                m.doorAt[ty * w + tx + 1] = o
+            end
+        end
+    end
+    local actEl = TRAP_ELEMENT[zone.act or 1] or "phys"
+    if marks.traps and #marks.traps > 0 then
+        m.traps = {}
+        for _, t in ipairs(marks.traps) do
+            local o = { kind = "trap", x = t[1] + 0.5, y = t[2] + 0.5, dx = t[3], dy = t[4], cd = rng:range(0, 1.5),
+                element = actEl, name = { "화살 함정", "Dart Trap" } }
+            objects[#objects + 1] = o
+            m.traps[#m.traps + 1] = o
+        end
+    end
 
     if opts.questChest then
         local x, y = pickSpot(deep, 6)
@@ -1463,7 +1510,9 @@ function Map.Generate(opts, seed)
         local x, y = pickSpot(anywhere, 8)
         if x then
             objects[#objects + 1] = { kind = "chest", x = x + 0.5, y = y + 0.5,
-                name = { "보물 상자", "Treasure Chest" }, sprite = "obj_chest" }
+                name = { "보물 상자", "Treasure Chest" }, sprite = "obj_chest",
+                -- Now and then a chest is trapped: it bursts as it opens.
+                trap = rng:chance(outdoor and 0.08 or 0.16) and actEl or nil }
         end
     end
 

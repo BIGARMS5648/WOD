@@ -118,21 +118,23 @@ G.SetAnim = setAnim
 -- Moves an entity up to `step` toward a point, sliding along walls. Returns true on arrival.
 function G:MoveEntity(e, tx, ty, step)
     local map = self.zone.map
+    -- Only the hero opens doors; everyone else is stopped by a shut one.
+    local fit = (e == self.player or not map.doorAt) and map.canFit or map.canPass
     local dx, dy = tx - e.x, ty - e.y
     local d = sqrt(dx * dx + dy * dy)
     if d <= step or d < 0.0001 then
-        if map:canFit(tx, ty, 0.25) then e.x, e.y = tx, ty end
+        if fit(map, tx, ty, 0.25) then e.x, e.y = tx, ty end
         return true
     end
     local ux, uy = dx / d, dy / d
     e.face = G.FaceRow(dx, dy)
     e.fx, e.fy = ux, uy
     local nx, ny = e.x + ux * step, e.y + uy * step
-    if map:canFit(nx, ny, 0.25) then
+    if fit(map, nx, ny, 0.25) then
         e.x, e.y = nx, ny
-    elseif map:canFit(nx, e.y, 0.25) then
+    elseif fit(map, nx, e.y, 0.25) then
         e.x = nx
-    elseif map:canFit(e.x, ny, 0.25) then
+    elseif fit(map, e.x, ny, 0.25) then
         e.y = ny
     else
         return false, true
@@ -718,6 +720,14 @@ function G:Interact(o)
     elseif o.kind == "chest" then
         o.used = true
         self:Sound("chest")
+        if o.trap then
+            -- A trapped chest bursts as it opens.
+            local pkt = { level = self.zone.level }
+            pkt[o.trap] = ns.MonsterDamage(self.zone.level) * 2.4 * self:Diff().dmg
+            self:AddBlast(o.x, o.y, 2.8, 0.35, pkt, nil)
+            self:Sound("trap")
+            self:Text(o.x, o.y, ns.tr("함정!", "Trap!"), 1, 0.45, 0.3, false, 1.2)
+        end
         self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
         if o.quest then
             self:QuestEvent("fetch")
@@ -3004,6 +3014,51 @@ end
 ---------------------------------------------------------------------------
 -- Main update
 ---------------------------------------------------------------------------
+-- Doors swing open as the hero comes up to them (monsters and companions cannot open them; a shut
+-- door also hides what is behind it).
+function G:UpdateDoors()
+    local doors = self.zone.map and self.zone.map.doors
+    if not doors then return end
+    local p = self.player
+    if p.dead then return end
+    for _, d in ipairs(doors) do
+        if not d.used then
+            local dx, dy = d.x - p.x, d.y - p.y
+            if dx * dx + dy * dy < 2.4 * 2.4 then
+                d.used = true
+                self:Sound("open")
+                self:UpdateVision(true)
+            end
+        end
+    end
+end
+
+local TRAP_FX = { fire = "fire_orb", cold = "ice", light = "spark", poison = "venom" }
+-- Dart traps shoot along their line at the hero crossing it.
+function G:UpdateTraps(dt)
+    local traps = self.zone.map and self.zone.map.traps
+    if not traps then return end
+    local p, map = self.player, self.zone.map
+    if p.dead then return end
+    for _, t in ipairs(traps) do
+        t.cd = t.cd - dt
+        if t.cd <= 0 then
+            local rx, ry = p.x - t.x, p.y - t.y
+            local along = rx * t.dx + ry * t.dy
+            local side = math.abs(rx * t.dy - ry * t.dx)
+            if along > 0.6 and along < 9 and side < 0.8 and map:los(t.x + t.dx * 0.6, t.y + t.dy * 0.6, p.x, p.y) then
+                t.cd = 1.7
+                local el = t.element or "phys"
+                local pkt = { level = self.zone.level }
+                pkt[el] = ns.MonsterDamage(self.zone.level) * 0.9 * self:Diff().dmg
+                self:SpawnProjectile({ x = t.x + t.dx * 0.6, y = t.y + t.dy * 0.6, vx = t.dx * 12, vy = t.dy * 12, r = 0.2,
+                    life = 1.0, side = 2, pkt = pkt, fx = TRAP_FX[el] or "arrow", element = el })
+                self:Sound("shoot")
+            end
+        end
+    end
+end
+
 function G:Update(dt)
     if not self.char then return end
     if dt > 0.1 then dt = 0.1 end
@@ -3043,6 +3098,8 @@ function G:Update(dt)
     if bot and bot.enabled then bot:Update(dt) end
     self:UpdatePlayer(dt)
     if not self.zone.isTown then
+        self:UpdateDoors()
+        self:UpdateTraps(dt)
         self:UpdateMonsters(dt)
         self:UpdateProjectiles(dt)
         self:UpdateEffects(dt)

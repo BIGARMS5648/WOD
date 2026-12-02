@@ -229,6 +229,7 @@ author chose):
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
 | `ruined_tower` | [Ruined Tower](https://sketchfab.com/3d-models/ruined-tower-a345f230525a43749f97927b3429e734) | Cianon | CC-BY 4.0 |
 | `stone_arch` | [Old broken stone arch](https://sketchfab.com/3d-models/old-broken-stone-arch-4a9698dc1922414bae070ad6ad9c4591) | halkiridze | CC-BY 4.0 |
+| `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |
 | `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
 | `old_boat` | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC-BY 4.0 |
 | `shipwreck` | [shipwreck low poly](https://sketchfab.com/3d-models/shipwreck-low-poly-dc14bf79a89042b097f04ab83102e856) | compost the second | CC-BY 4.0 |

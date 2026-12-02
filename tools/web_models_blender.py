@@ -121,6 +121,7 @@ SCENERY = {
     "stone_altar": (("sketchfab", "3d4f2edb18e4424cabb41b60aa160cb5", None), 1.0, 3200, 1024),
     "ruined_tower": (("sketchfab", "a345f230525a43749f97927b3429e734", None), 6.5, 1700, 1024),
     "stone_arch": (("sketchfab", "4a9698dc1922414bae070ad6ad9c4591", {"objects": ["lp_Material_0"]}), 4.2, 2000, 1024),
+    "door_panel": (("sketchfab", "c31f74412c884fe0b3d92faadaec3356", None), 2.3, 1500, 1024),
     "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
     "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
     "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),

@@ -3,6 +3,7 @@
 // dust hanging in caves and halls. Thousands of points moved in the vertex shader (nothing per point
 // on the CPU), in a box that travels with the hero.
 import * as THREE from 'three';
+import { worldUniforms } from './shaders.js';
 
 // kind: count, box size (x, y, z), fall velocity (x, y, z), size in pixels at 20 m, colour, alpha,
 // streak (rain), glow (additive), sway.
@@ -44,6 +45,7 @@ uniform float uScale;
 attribute vec4 seed;
 varying float vAlpha;
 varying float vFade;
+varying vec2 vWorld;
 void main() {
   // Where the point is now: its start moved by the wind, wrapped in the box round the hero.
   vec3 p = seed.xyz * uBox + uVel * uTime;
@@ -51,6 +53,7 @@ void main() {
   p.z += cos(uTime * 0.6 + seed.w * 31.0) * uSway * 0.7;
   vec3 lo = uCenter - uBox * 0.5;
   p = lo + mod(p - lo, uBox);
+  vWorld = p.xz;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float depth = -mv.z;
@@ -65,8 +68,12 @@ const FRAG = `
 uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uStreak;
+uniform sampler2D uFogTex;
+uniform vec2 uFogSize;
+uniform float uFogFloor;
 varying float vAlpha;
 varying float vFade;
+varying vec2 vWorld;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float a;
@@ -76,7 +83,10 @@ void main() {
   } else {
     a = 1.0 - smoothstep(0.15, 0.5, length(c));
   }
-  a *= uAlpha * vAlpha * vFade;
+  // Only over ground that has been seen (outdoors, weather shows a little over the rest).
+  vec2 fuv = vWorld / uFogSize;
+  float fog = (fuv.x < 0.0 || fuv.y < 0.0 || fuv.x > 1.0 || fuv.y > 1.0) ? 0.0 : texture2D(uFogTex, fuv).r;
+  a *= uAlpha * vAlpha * vFade * max(uFogFloor, fog);
   if (a < 0.01) discard;
   gl_FragColor = vec4(uColor, a);
 }`;
@@ -88,7 +98,7 @@ export class Weather {
     this.time = 0;
   }
 
-  set(lookKey, quality) {
+  set(lookKey, quality, outdoor) {
     this.clear();
     const kinds = BY_LOOK[lookKey] || [];
     const scale = quality === 'low' ? 0.5 : 1;
@@ -108,7 +118,8 @@ export class Weather {
           uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...d.box) },
           uVel: { value: new THREE.Vector3(...d.vel) }, uSize: { value: d.size }, uSway: { value: d.sway || 0 },
           uScale: { value: 1 }, uColor: { value: new THREE.Vector3(c.r, c.g, c.b) }, uAlpha: { value: d.alpha },
-          uStreak: { value: d.streak || 0 },
+          uStreak: { value: d.streak || 0 }, uFogTex: worldUniforms.uFogTex, uFogSize: worldUniforms.uFogSize,
+          uFogFloor: { value: outdoor ? 0.3 : 0 },
         },
         vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
         blending: d.glow ? THREE.AdditiveBlending : THREE.NormalBlending,

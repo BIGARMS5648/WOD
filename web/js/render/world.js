@@ -176,7 +176,7 @@ export class World {
     }
     this.map = map;
     // Rain, snow, spores, ash or dust in the air.
-    this.weather.set(look.key, this.q);
+    this.weather.set(look.key, this.q, look.kind === 'outdoor');
     // Air and light for this place.
     const mood = MOODS[info.town ? 'town' : look.mood] || MOODS.cave;
     // Haze by distance from the camera: none over the ground round the hero, thickening towards
@@ -651,6 +651,34 @@ export class World {
         this.scene.add(card.pivot);
       }
       v.npc = true;
+    } else if (kind === 'door') {
+      // Two leaves hinged at the sides of the doorway; they swing back as it opens.
+      const span = info.span || 3, half = span / 2;
+      const frame = new THREE.Group();
+      if (info.axis === 'y') frame.rotation.y = Math.PI / 2;
+      root.add(frame);
+      v.leaves = [];
+      for (const side of [-1, 1]) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * half, 0, 0);
+        const leaf = Models.mesh('door_panel', 1);
+        if (leaf) {
+          const e = Models.size('door_panel');
+          leaf.scale.set(half / Math.max(0.3, e.width) * 0.98, 1.2, 1.1);
+          leaf.position.set(-side * half / 2, 0, 0);
+          pivot.add(leaf);
+        } else {
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(half, 2.6, 0.14).translate(-side * half / 2, 1.3, 0), std(0x3a2a1a));
+          pivot.add(slab);
+        }
+        frame.add(pivot);
+        v.leaves.push({ pivot, side, open: 0 });
+      }
+    } else if (kind === 'trap') {
+      // A stone lion's head in the wall, spitting darts from its mouth.
+      const a = Math.atan2(info.dx || 0, info.dy || 1);
+      const head = model('lion_head', 0.75, a);
+      if (head) head.position.set((info.dx || 0) * 0.55, 1.05, (info.dy || 0) * 0.55);
     } else if (kind === 'herocorpse') {
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.9, 4, 8), std(0x3a2a22));
       body.rotation.z = Math.PI / 2; body.position.y = 0.25;
@@ -672,6 +700,15 @@ export class World {
       const vis = this.fogAt(x, y);
       v.root.visible = vis > 0;
       if (kind === 'urn' && used) v.root.visible = false;
+      if (v.leaves) {
+        // A door swings open over half a second once it is open.
+        for (const l of v.leaves) {
+          l.open = Math.min(1, l.open + (used ? this.lastDt * 2.2 : -1));
+          if (l.open < 0) l.open = 0;
+          const k = 1 - (1 - l.open) * (1 - l.open);
+          l.pivot.rotation.y = -l.side * k * Math.PI * 0.55;
+        }
+      }
       if (v.card) {
         const person = (story && story[this.data.townsfolk[kind].key]) || 'maren';
         const look = NPC_LOOK[person] || NPC_LOOK.maren;
@@ -835,6 +872,7 @@ export class World {
     }
     let obj = null, od = 46;
     for (const [uid, v] of this.objects) {
+      if (v.kind === 'door' || v.kind === 'trap') continue;
       const [x, y] = [v.root.position.x || v.info.x, v.root.position.z || v.info.y];
       if (!v.root.visible && !(v.card && v.card.pivot.visible)) continue;
       const s = this.labels.project(v.info.x ?? x, v.info.y ?? y, 0.8);

@@ -630,6 +630,60 @@ local function sconces(m, rng, r)
     end
 end
 
+-- Doors where corridors come into a room (a corridor is three tiles wide): a run of open tiles on the
+-- room's wall line with wall at both ends.
+local function roomDoors(m, rng, r, out, taken, ctx)
+    local P = ns.Map
+    local lines = {
+        { axis = "x", fixed = r.y - 1, a = r.x - 1, b = r.x + r.w },
+        { axis = "x", fixed = r.y + r.h, a = r.x - 1, b = r.x + r.w },
+        { axis = "y", fixed = r.x - 1, a = r.y - 1, b = r.y + r.h },
+        { axis = "y", fixed = r.x + r.w, a = r.y - 1, b = r.y + r.h },
+    }
+    for _, L in ipairs(lines) do
+        local function at(k)
+            if L.axis == "x" then return m:get(k, L.fixed) end
+            return m:get(L.fixed, k)
+        end
+        local k = L.a
+        while k <= L.b do
+            if at(k) == P.FLOOR then
+                local s0 = k
+                while k <= L.b and at(k) == P.FLOOR do k = k + 1 end
+                local n = k - s0
+                if n == 3 and at(s0 - 1) == P.WALL and at(k) == P.WALL and rng:chance(0.55) then
+                    local x, y = (L.axis == "x") and s0 or L.fixed, (L.axis == "x") and L.fixed or s0
+                    local key = y * m.w + x
+                    local cx, cy = x + ((L.axis == "x") and 1.5 or 0.5), y + ((L.axis == "x") and 0.5 or 1.5)
+                    if not taken[key] and not tooClose(ctx, cx, cy, 1) then
+                        taken[key] = true
+                        out.doors[#out.doors + 1] = { x, y, L.axis, n }
+                    end
+                end
+            else
+                k = k + 1
+            end
+        end
+    end
+end
+
+-- A dart trap in a side wall, shooting across the room at whoever crosses its line.
+local function roomTrap(m, rng, r, out, taken)
+    local P = ns.Map
+    for _ = 1, 4 do
+        local west = rng:chance(0.5)
+        local x = west and (r.x - 1) or (r.x + r.w)
+        local y = r.y + rng:int(1, r.h - 2)
+        local dx = west and 1 or -1
+        if m:get(x, y) == P.WALL and m:get(x, y - 1) == P.WALL and m:get(x, y + 1) == P.WALL and m:get(x + dx, y) == P.FLOOR
+            and not taken[y * m.w + x] then
+            taken[y * m.w + x] = true
+            out.traps[#out.traps + 1] = { x, y, dx, 0 }
+            return
+        end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Roads: the way through open ground, worn into it.
 ---------------------------------------------------------------------------
@@ -658,7 +712,7 @@ end
 -- avoid: { {x, y, radius}, ... } kept clear. Returns the spots the places hold.
 ---------------------------------------------------------------------------
 function LM.Place(m, rng, zone, avoid)
-    local out = { chests = {}, shrines = {}, guards = {}, urns = {}, places = {} }
+    local out = { chests = {}, shrines = {}, guards = {}, urns = {}, places = {}, doors = {}, traps = {} }
     if not m.townProps then m.townProps = {} end
     local sx, sy = floor(m.spawn.x), floor(m.spawn.y)
     local ctx = { sx = sx, sy = sy, avoid = {}, out = out }
@@ -677,8 +731,11 @@ function LM.Place(m, rng, zone, avoid)
         placePlans(m, rng, ctx, list, floor(rng:int(1, 2) * scale + 0.5))
     elseif m.rooms then
         local themes = ROOMS[look] or { "store", "crypt", "hall", "chapel" }
+        local taken = {}
         for _, r in ipairs(m.rooms) do
             sconces(m, rng, r)
+            roomDoors(m, rng, r, out, taken, ctx)
+            if rng:chance(0.14) then roomTrap(m, rng, r, out, taken) end
             local cx, cy = r.x + r.w / 2, r.y + r.h / 2
             if rng:chance(0.8) and not tooClose(ctx, cx, cy, max(r.w, r.h) / 2) then
                 local theme = themes[rng:int(1, #themes)]

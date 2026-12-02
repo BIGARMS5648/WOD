@@ -32,6 +32,7 @@ server.listen(0, async () => {
   await page.evaluate(() => window.game.title.hide());
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.game.panels.closeTop());
+  await page.waitForTimeout(2500);
   if (process.env.MAP) await page.evaluate((m) => { const a = window.game.automap; while (a.mode !== m) a.cycle(); }, Number(process.env.MAP));
   for (const spec of zones) {
     const [zid, which] = spec.split(':');
@@ -69,6 +70,20 @@ server.listen(0, async () => {
           x, y = i % m.w, math.floor(i / m.w)
         end
         if target then x, y = target.x + 3, target.y + 3 end
+        if "${which || ''}" == "door" or "${which || ''}" == "trap" then
+          -- In front of the first door (closed: it opens within 2.4 tiles) or trap.
+          for _, o in ipairs(m.objects) do
+            if o.kind == "${which || ''}" and not target then
+              target = o
+              if o.kind == "door" then
+                x, y = o.x + ((o.axis == "x") and 0 or 3.4), o.y + ((o.axis == "x") and 3.4 or 0)
+                if not m:walkable(math.floor(x), math.floor(y)) then x, y = o.x - ((o.axis == "x") and 0 or 3.4), o.y - ((o.axis == "x") and 3.4 or 0) end
+              else
+                x, y = o.x + o.dx * 3, o.y + o.dy * 3 + 1.5
+              end
+            end
+          end
+        end
         local nx, ny = m:nearestWalkable(math.floor(x), math.floor(y), 12)
         if nx then G.player.x, G.player.y = nx + 0.5, ny + 0.5 end
         return #list .. " places; at " .. math.floor(G.player.x) .. "," .. math.floor(G.player.y)
