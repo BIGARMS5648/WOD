@@ -101,7 +101,8 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
     const isz = Math.min(W, H) - 8;
     Object.assign(ic.style, iconStyle(view.icon, isz));
     if (W !== H) Object.assign(ic.style, { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
-    if (view.broken || view.unusable) ic.style.filter = 'sepia(1) hue-rotate(-40deg) saturate(4) brightness(0.8)';
+    // As Diablo II: what the hero cannot use (or has broken) lies on a red ground.
+    if (view.broken || view.unusable) c.classList.add('bad');
     if (view.rarity !== 1) q.style.borderColor = view.color;
     else q.style.borderColor = '#555';
     if (view.plus) c.appendChild(h('div', { class: 'n', style: { color: '#ffd966' } }, '+' + view.plus));

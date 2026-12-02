@@ -88,6 +88,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* Tooltip */
 #tooltip { position: absolute; z-index: 60; pointer-events: none; max-width: 340px; padding: 9px 12px; background: rgba(8,6,5,.95);
   border: 1px solid #5a4630; box-shadow: 0 6px 18px rgba(0,0,0,.85), inset 0 0 0 1px rgba(0,0,0,.8); font-size: 13px; line-height: 1.5; }
+#tooltip { text-align: center; }
 #tooltip .t1 { font-size: 15px; font-weight: 700; }
 #tooltip .dim { color: var(--ink-faint); }
 
@@ -196,6 +197,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .bag .slotbg { position: absolute; background: url("../assets/img/ui_slot.webp") center/100% 100%; opacity: .5; }
 .bag > .cell { background: rgba(20, 16, 12, .85); box-shadow: inset 0 0 0 1px rgba(150, 120, 70, .35); }
 .bag > .cell:hover { background: rgba(60, 46, 26, .9); }
+/* What the hero cannot use (or has broken) lies on a red ground, as in Diablo II: the icon's own
+   black lets the red through. */
+.cell.bad, .bag > .cell.bad { background: radial-gradient(ellipse at 50% 50%, rgba(120,18,10,.95), rgba(70,8,4,.95)); }
+.cell.bad:hover, .bag > .cell.bad:hover { background: radial-gradient(ellipse at 50% 50%, rgba(150,26,14,.95), rgba(90,12,6,.95)); }
+.cell.bad > .ic { mix-blend-mode: lighten; }
 .bagover { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px auto 0; width: 380px; padding: 3px; border: 1px dashed rgba(200, 80, 60, .6); }
 .vault .bag { margin-top: 4px; }
 .vault .note { margin-top: 8px; font-size: 12px; }
