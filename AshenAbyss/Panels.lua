@@ -1241,7 +1241,8 @@ local function buildTalk()
             self.reward:SetText("")
             local desc = T(q.desc)
             if q.type == "kill" then desc = desc .. "  (" .. G:QuestProgress(q.id) .. " / " .. q.count .. ")" end
-            self.text:SetText(desc)
+            local words = ns.STORY.quests[q.id].progress
+            self.text:SetText(words and (T(words) .. "\n\n|cffc8b890" .. desc .. "|r") or desc)
             self.act:Hide()
         end
     end

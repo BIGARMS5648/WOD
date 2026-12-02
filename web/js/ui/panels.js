@@ -415,7 +415,7 @@ export class Panels {
       d.quest ? h('div', { class: 'topic', style: { color: d.quest.state === 2 ? '#66ff66' : '#ffd060' } }, d.quest.name + (d.quest.state === 1 ? '  (진행 중)' : '')) : null,
       d.quest && d.quest.state !== 1 ? h('div', { class: 'reward' }, '보상: ' + d.quest.reward) : null)));
     const text = this.spoken ? this.spoken : d.text;
-    el.appendChild(h('div', { class: 'slab words', html: rich(text) }));
+    el.appendChild(h('div', { class: 'slab words', html: rich(text) }, !this.spoken && d.goal ? h('div', { class: 'goal' }, '목표: ' + d.goal) : null));
     const row = h('div', { class: 'btnrow' });
     if (this.spoken) {
       row.appendChild(button('계속', () => { this.spoken = null; this.render('talk'); }));

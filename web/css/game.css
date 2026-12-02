@@ -242,6 +242,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .talk .face { width: 112px; height: 112px; border: 2px solid #3a2c1c; box-shadow: 0 0 0 1px #000; flex: none; }
 .talk .who { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }
 .talk .reward { color: #99d9ff; font-size: 12px; margin-top: 4px; }
+.talk .words .goal { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(150,110,60,.25); font-family: inherit; font-size: 13px; color: #c8b890; }
 .talk .words { margin-top: 12px; min-height: 110px; font-family: "Kodia", "Myeongjo", serif; font-size: 15px; line-height: 1.75; }
 .bag.stock { margin: 2px auto 0; }
 .grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } .grid2b .btn { font-size: 12px; padding: 0 6px; }

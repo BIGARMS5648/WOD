@@ -281,9 +281,11 @@ function Web.Talk()
         out.text = tr("(목표를 달성했습니다.)", "(The objective is complete.)")
         out.done = T(words.done)
     else
+        -- In the middle of it: a word of advice in the giver's voice, and the objective under it.
         local desc = T(q.desc)
         if q.type == "kill" then desc = desc .. "  (" .. G:QuestProgress(q.id) .. " / " .. q.count .. ")" end
-        out.text = desc
+        out.text = words.progress and T(words.progress) or desc
+        if words.progress then out.goal = desc end
     end
     return enc(out)
 end
