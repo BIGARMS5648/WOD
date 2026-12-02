@@ -450,6 +450,11 @@ function G:Start(char)
     }
     -- Heroes from before rejuvenation potions.
     char.potions.rejuv, char.potions.full = char.potions.rejuv or 0, char.potions.full or 0
+    -- A corpse holding gear when the game was left waits in its act's town.
+    if char.corpse and char.corpse.items and not char.corpse.inTown then
+        char.corpse.inTown = true
+        char.corpse.act = ns.ZONES[char.corpse.zone] and ns.ZONES[char.corpse.zone].act or 1
+    end
     self.allies = {}
     self:Recalc()
     self.player.life, self.player.mana = self.player.st.maxLife, self.player.st.maxMana
@@ -519,6 +524,12 @@ function G:EnterTown(actIndex, viaRecall)
         for _, o in ipairs(zone.objects) do
             if from and o.kind == "exit" and o.to == from then p.x, p.y = o.arriveX or o.x, o.arriveY or o.y end
         end
+    end
+    -- A corpse carried back to this town lies by the fire.
+    local cp = char.corpse
+    if cp and cp.inTown and cp.act == actIndex then
+        zone.objects[#zone.objects + 1] = { kind = "herocorpse", x = map.spawn.x + 2.5, y = map.spawn.y + 1.5,
+            name = { "영웅의 시체", "Your corpse" } }
     end
     for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
     char.act = actIndex
@@ -613,7 +624,7 @@ function G:EnterZone(zoneId, fromId)
     }
     for _, o in ipairs(zone.objects) do o.uid = self:NextUid() end
     local cp = char.corpse
-    if cp and cp.zone == zoneId and cp.diff == char.diff then
+    if cp and cp.zone == zoneId and cp.diff == char.diff and not cp.inTown then
         local cx, cy = map.spawn.x, map.spawn.y
         local bx, by = floor(cp.x), floor(cp.y)
         for r = 0, 14 do
@@ -832,6 +843,23 @@ function G:ClaimCorpse(o)
     char.corpse = nil
     char.gold = char.gold + (cp.gold or 0)
     if (cp.xp or 0) > 0 then self:GainXp(cp.xp, true) end
+    -- The gear goes back on where its place is free, else into the bags, else at the hero's feet.
+    local p = self.player
+    for _, e in ipairs(cp.items or {}) do
+        local slot, it, set = e[1], e[2], e[3]
+        local into = (set == 2) and char.equip2 or char.equip
+        if into and not into[slot] then
+            into[slot] = it
+        elseif self:CanCarry(it) then
+            char.inv[#char.inv + 1] = it
+        else
+            self:SpawnDrop(p.x, p.y, { item = it })
+        end
+    end
+    if cp.items then
+        self:Recalc()
+        self.dirty.inv = true
+    end
     self:Sound("coins")
     self:Fx({ type = "burst", key = "gold_burst", x = o.x, y = o.y, size = 2.5 })
     local msg = ns.tr("시체를 되찾았습니다: 금화 +", "Corpse recovered: gold +") .. ns.comma(cp.gold or 0)
@@ -839,6 +867,17 @@ function G:ClaimCorpse(o)
     self:Log(msg, 1, 0.85, 0.4)
     self.dirty.hud = true
     return true
+end
+
+-- A corpse given up for lost (or left when the game was closed) is carried back to its act's town,
+-- as Diablo II puts it there when the game is left: it can be taken back by the fire.
+function G:CorpseToTown()
+    local cp = self.char.corpse
+    if not cp or cp.inTown then return end
+    cp.inTown = true
+    cp.act = ns.ZONES[cp.zone] and ns.ZONES[cp.zone].act or 1
+    self:Log(ns.tr("시체가 마을로 옮겨졌습니다: ", "Your corpse was carried back to town: ")
+        .. T(ns.ACTS[cp.act].town.name), 1, 0.7, 0.45)
 end
 
 -- Seals: whether one of each is held, and the way into the Sealed Chamber they open.
@@ -1724,17 +1763,31 @@ function G:PlayerDie(src)
             end
         end
     end
-    -- The corpse keeps what was lost: walk back to it and take it all again. A second death first
-    -- leaves a new corpse, and what the old one held is gone for good. Nothing is left in a place
-    -- that cannot be entered again (the Sealed Chamber).
-    if not char.hardcore and not self.zone.isTown and not self.zone.def.special and (lost > 0 or lostXp > 0) then
+    -- The corpse keeps what was lost, and everything the hero wore and carried in hand, as in
+    -- Diablo II: the hero rises in town with nothing on and walks back to it to take it all again.
+    -- A second death first leaves a new corpse: the gold and experience of the old one are gone for
+    -- good, but its gear goes along to the new one. Nothing is left in a place that cannot be entered
+    -- again (the Sealed Chamber, the hidden field): there the hero keeps the gear.
+    if not char.hardcore and not self.zone.isTown and not self.zone.def.special then
         local old = char.corpse
-        if old then
-            self:Log(ns.tr("앞서 남긴 시체에 있던 것은 사라졌습니다.", "What the earlier corpse held is gone for good."), 1, 0.45, 0.35)
+        local items = {}
+        for slot, it in pairs(char.equip) do items[#items + 1] = { slot, it, 1 } end
+        for slot, it in pairs(char.equip2 or {}) do items[#items + 1] = { slot, it, 2 } end
+        if old and old.items then
+            for _, e in ipairs(old.items) do items[#items + 1] = e end
         end
-        char.corpse = { zone = self.zone.id, x = p.x, y = p.y, diff = char.diff, gold = lost, xp = lostXp }
-        self:Log(ns.tr("시체가 ", "Your corpse lies in ") .. T(self.zone.name)
-            .. ns.tr("에 남았습니다. 되찾으면 잃은 것이 돌아옵니다.", ". Reach it to take back what was lost."), 1, 0.7, 0.45)
+        if old and ((old.gold or 0) > 0 or (old.xp or 0) > 0) then
+            self:Log(ns.tr("앞서 남긴 시체의 금화와 경험치는 사라졌습니다. 장비는 새 시체로 옮겨졌습니다.",
+                "The earlier corpse's gold and experience are gone for good; its gear went along to the new one."), 1, 0.45, 0.35)
+        end
+        if #items > 0 or lost > 0 or lostXp > 0 then
+            char.equip, char.equip2 = {}, {}
+            char.corpse = { zone = self.zone.id, x = p.x, y = p.y, diff = char.diff, gold = lost, xp = lostXp,
+                items = (#items > 0) and items or nil }
+            self:Log(ns.tr("시체가 ", "Your corpse lies in ") .. T(self.zone.name)
+                .. ns.tr("에 남았습니다. 장비와 잃은 것이 모두 그곳에 있습니다.", ". Your gear and all you lost lie with it."), 1, 0.7, 0.45)
+            self:Recalc()
+        end
     end
     -- A hero sworn to one life does not come back.
     if char.hardcore then

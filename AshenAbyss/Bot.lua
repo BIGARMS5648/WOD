@@ -665,8 +665,14 @@ function Bot:Destination()
     -- A newly opened tier means the last push worked: forget earlier failures.
     if char.maxDiff > (self.topSeen or char.maxDiff) then self.fails = 0 end
     self.topSeen = char.maxDiff
-    -- A corpse to reach first, in a known place and on this difficulty.
+    -- A corpse to reach first, in a known place and on this difficulty. One that holds gear but cannot
+    -- be reached (given up, a lord's lair, another difficulty) is carried back to town instead.
     local cp = char.corpse
+    if cp and cp.items and not cp.inTown and (cp == self.corpseGiveUp or cp.diff ~= char.diff or not ways[cp.zone]
+        or ns.ZONES[cp.zone].boss) then
+        G:CorpseToTown()
+    end
+    if cp and cp.inTown then return cp.act end
     if cp and cp ~= self.corpseGiveUp and cp.diff == char.diff and ways[cp.zone] and cp.zone ~= zone.id
         and not ns.ZONES[cp.zone].boss then
         return cp.zone
@@ -743,6 +749,14 @@ end
 function Bot:Town()
     local char, p, zone = G.char, G.player, G.zone
     local o = self.opts
+
+    -- 0. A corpse carried back here: take it (and the gear on it) first.
+    local hc = G:FindObject("herocorpse")
+    if hc and not hc.used then
+        self.status = ns.tr("마을: 시체 되찾기", "Town: taking back the corpse")
+        if self:Reach(hc, "corpse") then G:Interact(hc) end
+        return
+    end
 
     -- 1. Quest giver: hand in and pick up everything this town offers.
     if o.quest then
