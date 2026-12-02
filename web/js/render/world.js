@@ -594,11 +594,20 @@ export class World {
       v.motes = { color: [0.75, 0.82, 1], rate: 0.4, r: 0.6, rise: 2.2 };
       v.light = { color: 0xbfd0ff, power: 0.9, radius: 6, h: 2.0 };
     } else if (kind === 'exit') {
-      // Stairs and doors: an iron gate; a road off the edge: only a faint light on the ground.
+      // The way down: an old stone arch over a doorway into the dark; the way up: the same arch with
+      // pale light falling through it. A road off the edge: only a faint light on the ground.
       if (info.style === 'up' || info.style === 'down') {
-        const gate = model('large_iron_gate', 0.8, Math.PI / 4);
-        if (gate) gate.position.y = info.style === 'down' ? -0.2 : 0;
-        v.light = { color: info.style === 'down' ? 0x7a8aa8 : 0xa8b0c0, power: 0.5, radius: 5, h: 1.6 };
+        const down = info.style === 'down';
+        const arch = model('stone_arch', 0.52, Math.PI / 4);
+        if (!arch) model('large_iron_gate', 0.8, Math.PI / 4);
+        const door = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.05).translate(0, 1.02, 0), new THREE.MeshBasicMaterial({
+          map: doorwayTexture(down), transparent: true, depthWrite: false, fog: false,
+          blending: down ? THREE.NormalBlending : THREE.AdditiveBlending }));
+        patchWorldMaterial(door.material);
+        door.rotation.y = Math.PI / 4;
+        door.position.set(-0.04, 0, -0.04);
+        root.add(door);
+        v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.45 : 0.5, radius: 5, h: 1.6 };
       }
       const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({
         color: 0x9ab0d0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -681,7 +690,8 @@ export class World {
       if (vis > 0 && !v.card && (kind === 'waygate' || kind === 'portal' || kind === 'stash' || kind === 'herocorpse'
         || (kind === 'chest' && !used) || kind === 'exit')) {
         const near = Math.hypot(x - this.heroPos.x, y - this.heroPos.y) < 10;
-        if (kind !== 'exit' || near) this.labels.text('name', x, y, kind === 'waygate' ? 2.3 : 1.3, v.info.name || '', kind === 'exit' ? '#b8c8e0' : '#a8d8ff');
+        const lh = kind === 'waygate' ? 2.3 : (kind === 'exit' && (v.info.style === 'up' || v.info.style === 'down') ? 2.6 : 1.3);
+        if (kind !== 'exit' || near) this.labels.text('name', x, y, lh, v.info.name || '', kind === 'exit' ? '#b8c8e0' : '#a8d8ff');
       }
     }
     for (const [uid, v] of this.objects) {
@@ -842,4 +852,34 @@ function npcFrame(card, A, person, frame) {
   const col = idx % A.cols, rw = Math.floor(idx / A.cols);
   card.mat.map.repeat.set(A.sw / A.W, A.sh / A.H);
   card.mat.map.offset.set((col * A.cw + 1) / A.W, 1 - (rw * A.ch + 1 + A.sh) / A.H);
+}
+
+// The inside of a doorway: dark falling away into the depths (down), or pale light (up).
+const doorways = {};
+function doorwayTexture(down) {
+  const key = down ? 'down' : 'up';
+  if (doorways[key]) return doorways[key];
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 128;
+  const g = c.getContext('2d');
+  const img = g.createImageData(64, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) {
+    // Rounded at the top as the arch is, soft at the sides.
+    const u = (x + 0.5) / 64 * 2 - 1, v = 1 - (y + 0.5) / 128;
+    const top = v > 0.7 ? Math.sqrt(Math.max(0, 1 - ((v - 0.7) / 0.3) ** 2)) : 1;
+    const side = Math.max(0, Math.min(1, (top - Math.abs(u)) * 6));
+    const o = (y * 64 + x) * 4;
+    if (down) {
+      const a = side * (0.92 - 0.25 * v);
+      img.data[o] = 4; img.data[o + 1] = 4; img.data[o + 2] = 8; img.data[o + 3] = a * 255;
+    } else {
+      const a = side * (0.32 - 0.22 * v) * (0.7 + 0.3 * Math.cos(u * 1.6));
+      img.data[o] = 150; img.data[o + 1] = 170; img.data[o + 2] = 210; img.data[o + 3] = a * 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  doorways[key] = t;
+  return t;
 }
