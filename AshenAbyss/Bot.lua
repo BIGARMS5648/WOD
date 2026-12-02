@@ -823,6 +823,15 @@ function Bot:Upkeep()
     local cls = CLASSES[char.class]
     local plan = cls.skillPlan
     local oath, ow
+    -- Of companions that exclude one another (a group), only the one the build favours most.
+    local best, bw = {}, {}
+    for _, id in ipairs(cls.skills) do
+        local s, r = SKILLS[id], char.skills[id] or 0
+        if r > 0 and s.ai == "summon" and s.group then
+            local w = (plan[id] or 0.01) * 100 + r
+            if not bw[s.group] or w > bw[s.group] then best[s.group], bw[s.group] = id, w end
+        end
+    end
     for _, id in ipairs(cls.skills) do
         local s = SKILLS[id]
         local r = char.skills[id] or 0
@@ -832,7 +841,7 @@ function Bot:Upkeep()
                 if not ow or w > ow then oath, ow = id, w end
             elseif s.ai == "form" then
                 if not p.buffs[id] and G:SkillReady(id) then return self:Use(id, nil, p.x, p.y) or true end
-            elseif s.ai == "summon" then
+            elseif s.ai == "summon" and (not s.group or best[s.group] == id) then
                 if G:MinionCount(s) < G:MinionCap(s, G:SkillRank(id)) and G:SkillReady(id)
                     and (not s.dur or self.target) then
                     return self:Use(id, nil, p.x, p.y) or true

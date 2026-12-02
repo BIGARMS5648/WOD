@@ -1202,16 +1202,29 @@ end
 -- Frame rendering
 ---------------------------------------------------------------------------
 -- Frame within a facing. Pre-rendered creatures have longer animations and a flinch of their own.
+-- Rendered actors carry their own sequence (seq); the creature packs share CREATURE_SEQ. The rates
+-- keep a part's playing time whatever its frame count: a death lasts 0.8 s, a stride cycle 0.73 s.
 local function animFrame(e, attackK)
     local a = e.anim
     local A = ART.sprites[e.sprite]
-    if A and A.nf == 32 then
-        local Q = ns.CREATURE_SEQ
-        if e.dead or a == "die" then return Q.die[1] + min(7, floor((e.deadT or e.animT) * 10)) end
-        if a == "attack" then return Q.attack[1] + min(7, floor((attackK or min(0.999, e.animT / 0.45)) * 8)) end
-        if (e.flinchT or 0) > G.time then return Q.hit[1] + min(3, floor((0.3 - (e.flinchT - G.time)) / 0.075)) end
-        if a == "run" then return Q.run[1] + floor(e.animT * 11) % 8 end
-        return Q.stance[1] + floor(e.animT * 5) % 4
+    local Q = A and (A.seq or (A.nf == 32 and ns.CREATURE_SEQ))
+    if Q then
+        if e.dead or a == "die" then
+            local n = Q.die[2]
+            return Q.die[1] + min(n - 1, floor((e.deadT or e.animT) * n * 1.25))
+        end
+        if a == "attack" then
+            local n = Q.attack[2]
+            return Q.attack[1] + min(n - 1, floor((attackK or min(0.999, e.animT / 0.45)) * n))
+        end
+        if (e.flinchT or 0) > G.time then
+            local n = Q.hit[2]
+            return Q.hit[1] + min(n - 1, floor((0.3 - (e.flinchT - G.time)) / 0.3 * n))
+        end
+        if a == "run" then return Q.run[1] + floor(e.animT * Q.run[2] * 1.375) % Q.run[2] end
+        -- A rendered idle is a whole breath (2.4 s); a creature pack's is a short sway (0.8 s).
+        local fps = A.seq and Q.stance[2] / 2.4 or 5
+        return Q.stance[1] + floor(e.animT * fps) % Q.stance[2]
     end
     if a == "run" then return 2 + floor(e.animT * 9) % 4 end
     if a == "attack" then return 6 + min(3, floor((attackK or min(0.999, e.animT / 0.45)) * 4)) end

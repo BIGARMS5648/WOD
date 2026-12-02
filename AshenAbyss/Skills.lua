@@ -544,6 +544,20 @@ end
 
 function G:Summon(s, rank)
     local p, map = self.player, self.zone.map
+    -- One kind of beast at a time: calling another sends the others home.
+    if s.group then
+        local i = 1
+        while i <= #self.allies do
+            local a = self.allies[i]
+            if a.skill ~= s and a.skill.group == s.group then
+                self:Fx({ type = "burst", key = "void_burst", x = a.x, y = a.y, lift = 0.4, size = 1.8,
+                          color = a.tint })
+                table.remove(self.allies, i)
+            else
+                i = i + 1
+            end
+        end
+    end
     local limit = self:MinionCap(s, rank)
     local n = min(s.summon or 1, limit)
     for _ = 1, n do

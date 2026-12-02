@@ -679,7 +679,9 @@ local function buildSkills()
         return t
     end
     p.nodes = {}
-    for i = 1, 10 do
+    -- As many buttons as the grid has places (six rows of three): most trees hold ten skills, the
+    -- Wildcaller's Pack fifteen.
+    for i = 1, 18 do
         local b = CreateFrame("Button", nil, p.grid)
         b:SetSize(NODE, NODE)
         b:SetFrameLevel(p.grid:GetFrameLevel() + 2)

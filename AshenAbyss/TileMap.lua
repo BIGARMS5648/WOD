@@ -260,6 +260,19 @@ function TM.Build(map, lookKey, seed)
             end
         end
     end
+    -- Rendered wall blocks (Props.lua) stand on every wall square in place of the tileset's own
+    -- walls; the 4 x 4 group repeats, so neighbours always meet.
+    if ts.wallBase then
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                local i = y * w + x + 1
+                if set[i] == WALL_T then
+                    L3[i] = ts.wallBase + (y % 4) * 4 + (x % 4)
+                    L[4][i] = nil
+                end
+            end
+        end
+    end
     -- The two near edges fade into the dark instead of ending in a hard line.
     if map.belt then
         local fade = {}

@@ -15,9 +15,12 @@ Loot.lua
 Story.lua
 Art.lua
 Creatures.lua
+Actors.lua
 UIArt.lua
+BeastIcons.lua
 Tiles.lua
 Floors.lua
+Props.lua
 Map.lua
 TileMap.lua
 Items.lua

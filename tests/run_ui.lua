@@ -51,7 +51,7 @@ for i = 1, NCLASS do
     for _ = 1, #st.pages do st.next:Click() end
     assert(not st:IsShown(), "the prologue should close after its last page")
     assert(G.char.seen.intro and G.char.seen.act1, "the prologue should be remembered")
-    -- Every tree of every class opens with ten skills, all with an icon.
+    -- Every tree of every class opens with all its skills (ten, the Wildcaller's Pack fifteen), each with an icon.
     UI:ShowPanel("skills"); frames(2)
     for t = 1, 3 do
         UI.panels.skills.tabs[t]:Click(); frames(1)
@@ -63,7 +63,8 @@ for i = 1, NCLASS do
                 node:GetScript("OnEnter")(node)
             end
         end
-        assert(n == 10, "a tree should hold ten skills")
+        local want = #ns.CLASSES[ns.CLASS_ORDER[i]].trees[t].skills
+        assert(n == want and n >= 10, "a tree should show all its skills")
     end
     if i == 2 or i == 4 then shot("03d_tree_" .. ns.CLASS_ORDER[i]) end
     UI:CloseAllPanels()
