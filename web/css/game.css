@@ -81,7 +81,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 .cell { position: relative; width: 48px; height: 48px; background: url("../assets/img/ui_slot.webp") center/100% 100%; cursor: pointer; }
 .cell:hover { background-image: url("../assets/img/ui_slot_on.webp"); }
-.cell > .ic { position: absolute; inset: 4px; background-repeat: no-repeat; }
+/* (Item pictures are drawn on black: blended by lightening, the black gives way to the slot behind,
+   so a picture never sits in a black square.) */
+.cell { isolation: isolate; }
+.cell > .ic { position: absolute; inset: 4px; background-repeat: no-repeat; mix-blend-mode: lighten; }
 .cell > .q { position: absolute; inset: 2px; border: 1px solid transparent; pointer-events: none; }
 .cell > .n { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: 700; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 
@@ -201,7 +204,6 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
    black lets the red through. */
 .cell.bad, .bag > .cell.bad { background: radial-gradient(ellipse at 50% 50%, rgba(120,18,10,.95), rgba(70,8,4,.95)); }
 .cell.bad:hover, .bag > .cell.bad:hover { background: radial-gradient(ellipse at 50% 50%, rgba(150,26,14,.95), rgba(90,12,6,.95)); }
-.cell.bad > .ic { mix-blend-mode: lighten; }
 .bagover { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px auto 0; width: 380px; padding: 3px; border: 1px dashed rgba(200, 80, 60, .6); }
 .vault .bag { margin-top: 4px; }
 .vault .note { margin-top: 8px; font-size: 12px; }
