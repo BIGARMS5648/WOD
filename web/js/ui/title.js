@@ -49,6 +49,7 @@ export class Title {
     const logo = document.createElement('div');
     logo.className = 'logo';
     logo.style.height = '18vh';
+    logo.style.marginTop = '3vh';
     this.root.appendChild(logo);
     const p = document.createElement('div');
     p.className = 'panel';
@@ -65,7 +66,12 @@ export class Title {
     const list = document.createElement('div');
     list.className = 'roll';
     p.appendChild(list);
-    if (!roll.heroes.length) list.textContent = '아직 영웅이 없습니다.';
+    if (!roll.heroes.length) {
+      const none = document.createElement('div');
+      none.className = 'dim';
+      none.textContent = '아직 영웅이 없습니다.';
+      list.appendChild(none);
+    }
     for (const h of roll.heroes) {
       const row = document.createElement('div');
       row.className = 'row';
@@ -77,48 +83,107 @@ export class Title {
       if (h.fallen) row.style.color = '#909090';
       row.onclick = (ev) => {
         if (ev.target.classList.contains('del')) {
-          if (confirm('이 영웅을 삭제할까요? 되돌릴 수 없습니다.')) { this.game.web.DeleteHero(h.index); this.game.save(); this.showRoll(JSON.parse(this.game.web.Heroes())); }
+          // Asked in the row itself (not the browser's own dialog).
+          row.className = 'row ask';
+          row.innerHTML = '<span>이 영웅을 삭제할까요? 되돌릴 수 없습니다.</span>';
+          const yes = document.createElement('button'); yes.className = 'btn'; yes.textContent = '삭제';
+          const no = document.createElement('button'); no.className = 'btn'; no.textContent = '취소';
+          yes.onclick = (e) => { e.stopPropagation(); this.game.web.DeleteHero(h.index); this.game.save(); this.showRoll(JSON.parse(this.game.web.Heroes())); };
+          no.onclick = (e) => { e.stopPropagation(); this.showRoll(roll); };
+          row.append(yes, no);
           return;
         }
+        if (row.classList.contains('ask')) return;
         if (!h.fallen) this.start(h.index);
       };
       list.appendChild(row);
     }
+    // As Diablo II's character screen: a new hero can be made from here too.
+    const foot = document.createElement('div');
+    foot.className = 'btnrow';
+    const mk = document.createElement('button'); mk.className = 'btn'; mk.textContent = '새 영웅 만들기';
+    mk.onclick = () => this.showNew();
+    const back = document.createElement('button'); back.className = 'btn'; back.textContent = '뒤로';
+    back.onclick = () => this.show();
+    foot.append(back, mk);
+    p.appendChild(foot);
   }
 
+  // As Diablo II's new-character screen: the classes stand in a row; one is picked (it steps into
+  // the light), named, and begun.
   showNew() {
     const p = this.panel('새 영웅');
+    p.classList.add('newhero');
     const data = this.game.data;
+    const roll = JSON.parse(this.game.web.Heroes());
+    const full = roll.heroes.length >= 8;
     const grid = document.createElement('div');
     grid.className = 'heroes';
     const desc = document.createElement('div');
-    desc.className = 'slab';
-    desc.style.cssText = 'margin-top:10px;min-height:70px;max-width:946px;line-height:1.6';
-    let picked = data.classOrder[0];
+    desc.className = 'slab desc';
+    let picked = null;
+    const cards = [];
     const show = (id) => {
       const c = data.classes[id];
-      desc.textContent = stripCodes(this.T(c.desc) || '');
+      desc.innerHTML = '<b></b><span></span>';
+      desc.firstChild.textContent = this.T(c.name);
+      desc.lastChild.textContent = stripCodes(this.T(c.desc) || '');
     };
-    for (const id of data.classOrder) {
+    const pick = (i) => {
+      picked = data.classOrder[i];
+      cards.forEach((c, j) => c.classList.toggle('on', j === i));
+      show(picked);
+      go.disabled = full;
+      if (this.lineup) this.lineup.setFocus(i);
+    };
+    data.classOrder.forEach((id, i) => {
       const c = data.classes[id];
       const card = document.createElement('div');
       card.className = 'hero-card';
-      card.innerHTML = '<div class="nm"></div><button class="btn">시작</button>';
-      card.querySelector('.nm').textContent = this.T(c.name);
-      card.onmouseenter = () => show(id);
-      card.querySelector('.btn').onclick = () => {
-        const oneLife = p.querySelector('#oneLife').checked;
-        this.hide();
-        this.game.newHero(id, '', oneLife);
+      card.innerHTML = '<div class="nm"></div>';
+      card.firstChild.textContent = this.T(c.name);
+      card.onmouseenter = () => { show(id); if (this.lineup) this.lineup.setFocus(i); };
+      card.onmouseleave = () => {
+        const j = picked ? data.classOrder.indexOf(picked) : -1;
+        if (picked) show(picked);
+        if (this.lineup) this.lineup.setFocus(j);
       };
+      card.onclick = () => pick(i);
+      card.ondblclick = () => { pick(i); begin(); };
+      cards.push(card);
       grid.appendChild(card);
-    }
+    });
     p.appendChild(grid);
     p.appendChild(desc);
-    const opt = document.createElement('label');
-    opt.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:10px;color:#ff8070';
-    opt.innerHTML = '<input type="checkbox" id="oneLife"> 단 하나의 목숨 (죽으면 끝)';
-    p.appendChild(opt);
-    show(picked);
+    const foot = document.createElement('div');
+    foot.className = 'newfoot';
+    foot.innerHTML = '<input class="name" maxlength="12" spellcheck="false" placeholder="이름 (비우면 직업 이름)">'
+      + '<label class="hc"><input type="checkbox" id="oneLife"> 단 하나의 목숨</label><span class="sp"></span>';
+    const back = document.createElement('button'); back.className = 'btn'; back.textContent = '뒤로';
+    back.onclick = () => this.show();
+    const go = document.createElement('button'); go.className = 'btn'; go.textContent = '시작'; go.disabled = true;
+    foot.append(back, go);
+    p.appendChild(foot);
+    if (full) {
+      const note = document.createElement('div');
+      note.className = 'dim';
+      note.textContent = '영웅은 8명까지 둘 수 있습니다. 영웅 선택에서 하나를 지우십시오.';
+      p.appendChild(note);
+    }
+    const name = foot.querySelector('.name');
+    const begin = () => {
+      if (!picked || full) return;
+      const oneLife = foot.querySelector('#oneLife').checked;
+      this.hide();
+      this.game.newHero(picked, name.value.trim(), oneLife);
+    };
+    go.onclick = begin;
+    name.onkeydown = (e) => { if (e.key === 'Enter') begin(); e.stopPropagation(); };
+    desc.textContent = '직업을 고르십시오.';
+    import('./lineup.js').then(({ Lineup }) => {
+      if (!grid.isConnected) return;
+      this.lineup = new Lineup(grid, cards, data.classOrder.map((id) => data.classes[id].sprite));
+      if (picked) this.lineup.setFocus(data.classOrder.indexOf(picked));
+    }).catch(() => {});
   }
 }
