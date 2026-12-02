@@ -154,7 +154,13 @@ class Game {
       this.consume(this.snap);
     }
     const snap = this.snap;
-    if (snap.zone !== this.zoneSerial) { this.enterArea(snap.zone); return; }
+    if (snap.zone !== this.zoneSerial) {
+      // (the new area's name, announced in the snapshot that moved there, waits for it to load)
+      const b = (snap.fx || []).filter((e) => e.type === 'banner');
+      if (b.length) this.world.heldBanners = (this.world.heldBanners || []).concat(b);
+      this.enterArea(snap.zone);
+      return;
+    }
     const alpha = Math.min(1, this.acc / STEP);
     this.world.frame(snap, alpha, dt, this.web);
     if (!this.loadingArea) {

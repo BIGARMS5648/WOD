@@ -12,6 +12,7 @@ export class Labels {
     this.floats = [];
     this.camera = null;
     this.w = 1; this.h = 1;
+    this.plates = [];
   }
 
   setView(camera, w, h) { this.camera = camera; this.w = w; this.h = h; }
@@ -44,7 +45,52 @@ export class Labels {
     return e;
   }
 
+  // A creature's plate: its life bar and, over it, its name. Plates are laid out together at the
+  // end of the frame so that in a crowd none hides another's name: each, from the nearest (or the
+  // one under the pointer) back, rises above those already placed where they would overlap.
+  plate(x, y, z, { bar, name, pri = 0 }) {
+    const s = this.project(x, y, z);
+    if (s) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
+  }
+
+  layoutPlates() {
+    const list = this.plates.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
+    const placed = [];
+    for (const p of list) {
+      const big = p.name && p.name.kind === 'boss';
+      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) + 8 : 0;
+      const w = Math.max(p.bar ? p.bar.w : 0, nameW);
+      const h = (p.bar ? 7 : 0) + (p.name ? (big ? 19 : 16) : 0);
+      let bottom = p.sy;
+      for (let pass = 0; pass < 12; pass++) {
+        let moved = false;
+        for (const q of placed) {
+          if (Math.abs(q.cx - p.sx) * 2 < q.w + w && bottom > q.top && bottom - h < q.bottom) { bottom = q.top - 1; moved = true; }
+        }
+        if (!moved) break;
+      }
+      placed.push({ cx: p.sx, w, top: bottom - h, bottom });
+      if (p.bar) {
+        const e = this.el('bar');
+        e.style.width = p.bar.w + 'px';
+        e.style.transform = `translate(${(p.sx - p.bar.w / 2).toFixed(1)}px, ${(bottom - 6).toFixed(1)}px)`;
+        const i = e.firstChild;
+        i.style.width = (Math.max(0, Math.min(1, p.bar.frac)) * 100).toFixed(1) + '%';
+        if (i._c !== p.bar.color) { i.style.background = p.bar.color; i._c = p.bar.color; }
+      }
+      if (p.name) {
+        const e = this.el(p.name.kind);
+        if (e._text !== p.name.text) { e.textContent = p.name.text; e._text = p.name.text; }
+        if (e._color !== p.name.color) { e.style.color = p.name.color; e._color = p.name.color; }
+        e.style.transform = `translate(${p.sx.toFixed(1)}px, ${(bottom - (p.bar ? 8 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
+        if (e.style.opacity) e.style.opacity = '';
+      }
+    }
+    this.plates.length = 0;
+  }
+
   end() {
+    this.layoutPlates();
     for (const kind in this.pools) {
       const pool = this.pools[kind], n = this.used[kind] || 0;
       for (let i = n; i < pool.length; i++) if (pool[i].style.display !== 'none') pool[i].style.display = 'none';

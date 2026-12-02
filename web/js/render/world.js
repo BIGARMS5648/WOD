@@ -387,9 +387,15 @@ export class World {
     this.updateDrops(snap, web);
     this.updateProjectiles(snap, alpha);
     this.updateEffects(snap);
-    if (snap.fx) for (const e of snap.fx) {
-      if (e.type === 'banner') { this.onBanner && this.onBanner(e); continue; }
-      this.fx.event(e);
+    // Each snapshot's events once (a snapshot is drawn again on frames between steps), after any
+    // banner held over from the snapshot that changed the area.
+    if (snap !== this.fxSnap) {
+      this.fxSnap = snap;
+      if (this.heldBanners) { for (const e of this.heldBanners) this.onBanner && this.onBanner(e); this.heldBanners = null; }
+      if (snap.fx) for (const e of snap.fx) {
+        if (e.type === 'banner') { this.onBanner && this.onBanner(e); continue; }
+        this.fx.event(e);
+      }
     }
     // The lantern hangs at the hero's side; the moon's shadows follow the hero around.
     this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
@@ -553,12 +559,12 @@ export class World {
       if (!dead) {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;
-        if (life < 1 || info.rarity > 0) {
-          this.labels.bar(ix, iy, top, info.rarity === 3 ? 90 : 42, life, info.rarity > 0 ? RARITY_COLOR[info.rarity] : '#c0281a');
-        }
-        if (info.rarity >= 2 || (this.hover && this.hover.uid === uid && info.rarity > 0)) {
-          this.labels.text(info.rarity === 3 ? 'boss' : 'name', ix, iy, top + 0.22, info.name, RARITY_COLOR[info.rarity]);
-        }
+        const hovered = this.hover && this.hover.uid === uid;
+        const bar = (life < 1 || info.rarity > 0)
+          ? { w: info.rarity === 3 ? 90 : 42, frac: life, color: info.rarity > 0 ? RARITY_COLOR[info.rarity] : '#c0281a' } : null;
+        const name = (info.rarity >= 2 || (hovered && info.rarity > 0))
+          ? { kind: info.rarity === 3 ? 'boss' : 'name', text: info.name, color: RARITY_COLOR[info.rarity] } : null;
+        if (bar || name) this.labels.plate(ix, iy, top, { bar, name, pri: (hovered ? 4 : 0) + info.rarity });
         this.hoverCandidates.push({ uid, x: ix, y: iy, top, r: info.r, life, info });
       }
     }
@@ -624,7 +630,7 @@ export class World {
         v.card.setColor(c[0] * (hit ? 1.3 : 1), c[1], c[2], a);
         top = (v.card.height || 1.6) + 0.25;
       }
-      if (hire && life < 0.999) this.labels.bar(ix, iy, top, 40, life, '#3fd84c');
+      if (hire && life < 0.999) this.labels.plate(ix, iy, top, { bar: { w: 40, frac: life, color: '#3fd84c' }, pri: -1 });
     }
     for (const [k, v] of this.allies) if (!seen.has(k)) { this.removeVisual(v); this.allies.delete(k); }
   }
