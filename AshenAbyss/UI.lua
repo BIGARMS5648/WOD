@@ -2185,7 +2185,8 @@ function UI:UpdateOverlay(dt)
         local kind = ns.MONSTER_KINDS[tgt.kind or "beast"]
         local parts = { T(kind.name) }
         if tgt.physRes and tgt.physRes > 0 then
-            parts[#parts + 1] = "|cffc8c8c8" .. T(ns.ELEMENT_NAMES.phys) .. " " .. floor(tgt.physRes * 100) .. "%|r"
+            local what = (tgt.physRes >= 1) and ns.tr(" 면역", " Immune") or (" " .. floor(tgt.physRes * 100) .. "%")
+            parts[#parts + 1] = "|cffc8c8c8" .. T(ns.ELEMENT_NAMES.phys) .. what .. "|r"
         end
         for _, el in ipairs({ "fire", "cold", "light", "poison" }) do
             local r = tgt.res and tgt.res[el] or 0

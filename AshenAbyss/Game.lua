@@ -240,9 +240,13 @@ function G:ComputeStats(char, equip, buffs, free)
             haveA = haveA + (s.agility or 0) + (s.allStats or 0)
         end
     end
-    -- Charms work from the bags (identified, of a level the hero has reached).
+    -- Charms work from the bags (identified, of a level the hero has reached). Of the Sealed
+    -- Chamber's embers only one counts.
+    local ember
     for _, item in ipairs(char.inv or {}) do
-        if not item.off and not item.unid and ns.BASES[item.base].charm and char.level >= Items.ReqLevel(item) then
+        if not item.off and not item.unid and ns.BASES[item.base].charm and char.level >= Items.ReqLevel(item)
+            and not (ember and item.leg == ns.SEAL_EMBER.id) then
+            if item.leg == ns.SEAL_EMBER.id then ember = true end
             addStats(a, Items.Stats(item))
         end
     end
@@ -824,6 +828,10 @@ function G:SealKill(m)
         end
         self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], 4 } })
         self:SpawnDrop(m.x, m.y, { gold = floor((300 + zone.level * 60) * rng:range(0.8, 1.2)) })
+        -- And the chamber's own prize, found nowhere else.
+        local ember = Items.SealEmber(rng, zone.level)
+        ember.unid = true
+        self:SpawnDrop(m.x, m.y, { item = ember })
         self:Fx({ type = "banner", text = ns.tr("봉인이 풀렸습니다", "The seal is broken"),
             sub = ns.tr("봉인의 방 ", "Sealed Chamber ") .. char.sealsBroken .. ns.tr("번째 정복", " cleared") })
         self:Sound("quest")

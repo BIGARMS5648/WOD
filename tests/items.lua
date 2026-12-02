@@ -162,11 +162,19 @@ local p = G.player
 p.st.manaLeech, p.st.freeze = 10, 100
 p.mana = 0
 m.life, m.maxLife = 1e6, 1e6
-G:Hit(p, m, { phys = 500, attack = true, acc = 1e9, melee = true })
+-- (Every attack can miss, 3% at the least: swing until one lands.)
+for _ = 1, 10 do
+    if p.mana > 0 then break end
+    G:Hit(p, m, { phys = 500, attack = true, acc = 1e9, melee = true })
+end
 assert(p.mana > 0, "mana leech fills mana")
 assert((m.frozenUntil or 0) > G.time and m.stunUntil > G.time, "a frozen monster cannot act")
 m.life = 1
-G:Hit(p, m, { phys = 10, attack = true, acc = 1e9 })
+for _ = 1, 10 do
+    if m.dead then break end
+    m.frozenUntil = G.time + 5
+    G:Hit(p, m, { phys = 10, attack = true, acc = 1e9 })
+end
 assert(m.dead and m.gibbed, "a frozen monster shatters when it dies")
 -- Auras: a wrathful leader makes its pack hit harder; a pyre aura burns the hero in reach.
 local lead

@@ -482,7 +482,7 @@ ns.MONSTERS = {
     reaver   = { name = { "난파선 약탈자", "Wreck Reaver" }, sprite = "goblin", scale = 1.15, ai = "ranged", hp = 0.75, dmg = 0.85, speed = 3.2, r = 0.36, atk = 1.9, range = 7, pack = { 2, 4 } },
     hexer    = { name = { "조수 주술사", "Tide Hexer" }, sprite = "cultist", tint = { 0.55, 0.8, 1 }, ai = "ranged", element = "cold", chill = 1.5, hp = 0.7, dmg = 1.0, speed = 3.0, r = 0.36, atk = 2.4, range = 7.5, pack = { 1, 3 } },
     husk     = { name = { "썩은 점액", "Rot Ooze" }, sprite = "slime", scale = 0.8, tint = { 0.85, 1, 0.6 }, ai = "exploder", element = "poison", hp = 0.8, dmg = 2.2, speed = 3.9, r = 0.42, pack = { 2, 3 } },
-    hulk     = { name = { "암초 거수", "Reef Hulk" }, sprite = "bear", scale = 1.05, tint = { 0.55, 0.85, 0.78 }, ai = "melee", hp = 2.6, dmg = 1.7, speed = 2.5, r = 0.56, atk = 1.8, xp = 2.2, pack = { 1, 2 } },
+    hulk     = { name = { "암초 거수", "Reef Hulk" }, hardy = true, sprite = "bear", scale = 1.05, tint = { 0.55, 0.85, 0.78 }, ai = "melee", hp = 2.6, dmg = 1.7, speed = 2.5, r = 0.56, atk = 1.8, xp = 2.2, pack = { 1, 2 } },
     -- Act II: the Rime Highlands
     wolf     = { name = { "서릿발 벌레", "Rimeling" }, sprite = "ant", scale = 0.72, ai = "melee", hp = 0.6, dmg = 0.8, speed = 4.8, r = 0.32, atk = 1.0, xp = 0.7, pack = { 4, 7 } },
     wight    = { name = { "얼음 망령", "Frost Wight" }, sprite = "skeleton", tint = { 0.65, 0.88, 1 }, ai = "melee", element = "cold", chill = 1.5, hp = 1.1, dmg = 1.0, speed = 3.2, r = 0.38, atk = 1.3, pack = { 3, 5 } },
@@ -503,7 +503,7 @@ ns.MONSTERS = {
     voidarcher = { name = { "공허 궁수", "Void Archer" }, sprite = "orc_archer", tint = { 0.78, 0.62, 1 }, ai = "ranged", element = "light", hp = 0.85, dmg = 1.0, speed = 3.2, r = 0.36, atk = 1.7, range = 8.5, pack = { 2, 4 } },
     acolyte    = { name = { "일식 사제", "Eclipse Acolyte" }, sprite = "cultist", tint = { 1, 0.52, 0.45 }, ai = "blaster", element = "fire", hp = 0.8, dmg = 1.4, speed = 3.0, r = 0.36, atk = 2.8, range = 8, pack = { 1, 3 } },
     voidhound  = { name = { "공허 거미", "Void Weaver" }, sprite = "spider", scale = 1.2, tint = { 0.75, 0.55, 1 }, ai = "charger", hp = 1.0, dmg = 1.2, speed = 4.0, r = 0.38, atk = 1.2, pack = { 2, 4 } },
-    colossus   = { name = { "흑요석 거상", "Obsidian Colossus" }, sprite = "minotaur", scale = 1.2, tint = { 0.6, 0.55, 0.7 }, ai = "melee", hp = 3.2, dmg = 2.0, speed = 2.4, r = 0.62, atk = 2.0, xp = 2.6, pack = { 1, 2 } },
+    colossus   = { name = { "흑요석 거상", "Obsidian Colossus" }, hardy = true, sprite = "minotaur", scale = 1.2, tint = { 0.6, 0.55, 0.7 }, ai = "melee", hp = 3.2, dmg = 2.0, speed = 2.4, r = 0.62, atk = 2.0, xp = 2.6, pack = { 1, 2 } },
 
     -- Act V: the Starless Peak
     starwraith   = { name = { "별빛 망령", "Starlit Wraith" }, sprite = "skeleton", tint = { 0.8, 0.7, 1 }, ai = "melee", element = "light", hp = 1.25, dmg = 1.15, speed = 3.5, r = 0.38, atk = 1.2, pack = { 3, 6 } },
@@ -511,7 +511,7 @@ ns.MONSTERS = {
     marksman     = { name = { "봉우리 저격수", "Peak Marksman" }, sprite = "orc_archer", tint = { 0.7, 0.85, 1 }, ai = "ranged", element = "cold", chill = 0.6, hp = 0.9, dmg = 0.9, speed = 3.3, r = 0.36, atk = 1.8, range = 8.5, pack = { 2, 3 } },
     hierophant   = { name = { "심연 사제", "Abyss Hierophant" }, sprite = "cultist", tint = { 0.7, 0.6, 1 }, ai = "summoner", summon = "swarmling", element = "light", hp = 1.1, dmg = 1.0, speed = 3.0, r = 0.38, atk = 2.0, range = 8, xp = 1.8, pack = { 1, 2 } },
     gloomcharger = { name = { "어둠 돌격수", "Gloom Charger" }, sprite = "spider", scale = 1.3, tint = { 0.55, 0.6, 0.9 }, ai = "charger", hp = 1.15, dmg = 1.3, speed = 4.2, r = 0.4, atk = 1.15, pack = { 2, 4 } },
-    titan        = { name = { "별 없는 거상", "Starless Titan" }, sprite = "minotaur", scale = 1.3, tint = { 0.7, 0.75, 1 }, ai = "melee", element = "cold", chill = 1.5, hp = 3.4, dmg = 2.1, speed = 2.5, r = 0.64, atk = 1.9, xp = 2.8, pack = { 1, 2 } },
+    titan        = { name = { "별 없는 거상", "Starless Titan" }, hardy = true, sprite = "minotaur", scale = 1.3, tint = { 0.7, 0.75, 1 }, ai = "melee", element = "cold", chill = 1.5, hp = 3.4, dmg = 2.1, speed = 2.5, r = 0.64, atk = 1.9, xp = 2.8, pack = { 1, 2 } },
 
     -- Act bosses
     brine = { name = { "익사한 선장 브라인", "Captain Brine the Drowned" }, sprite = "skeleton", scale = 1.8, tint = { 0.5, 0.95, 0.9 }, boss = true, ai = "boss", hp = 20, dmg = 1.5, speed = 3.0, r = 0.8, atk = 1.5, xp = 25,
@@ -760,6 +760,12 @@ ns.RARE_NAME_B = {
 }
 
 -- Legendaries: fixed stats = affix formula at the item level * multiplier (no roll).
+-- The Sealed Chamber's own prize, found nowhere else (as Diablo II's Uber Tristram has its torch):
+-- a grand charm with all four attributes, all resistances and one to three to all skills. Its
+-- numbers are rolled each time; only one carried counts.
+ns.SEAL_EMBER = { id = "sealember", base = "charm_g", name = { "봉인의 불씨", "Ember of the Seals" },
+    stats = { might = 0.4, agility = 0.4, vigor = 0.4, spirit = 0.4, resAll = 0.8 } }
+
 ns.LEGENDARIES = {
     { id = "wreckers", base = "sword", name = { "난파선의 약속", "Wreckers' Promise" }, minLvl = 5,
       stats = { dmgPct = 1.4, leech = 1.6, might = 1.5 }, flat = { novaOnHit = 15 } },

@@ -261,6 +261,7 @@ local function plainName(item)
         if piece then return T(piece.name) end
     end
     if item.leg then
+        if item.leg == ns.SEAL_EMBER.id then return T(ns.SEAL_EMBER.name) end
         for _, l in ipairs(ns.LEGENDARIES) do
             if l.id == item.leg then return T(l.name) end
         end
@@ -603,6 +604,7 @@ function Items.Relevel(item, ilvl)
     elseif item.leg then
         for _, l in ipairs(ns.LEGENDARIES) do if l.id == item.leg then def = l; break end end
     end
+    -- The ember's numbers are its own roll: it keeps them.
     if not def then return false end
     local fresh = fixedItem(item.base, ilvl, def.stats, def.flat, item.abyssal)
     item.ilvl, item.ql, item.affixes, item.q = ilvl, ilvl, fresh.affixes, fresh.q
@@ -655,6 +657,18 @@ local function pickNamed(rng, ilvl, opts, kind, base)
         item = fixedItem(c[1].base, ilvl, c[1].stats, c[1].flat, abyssal)
         item.leg = c[1].id
     end
+    return item
+end
+
+-- The Sealed Chamber's ember: rolled anew each time (each attribute and the resistances 70-130%
+-- of their middle, one to three to all skills).
+function Items.SealEmber(rng, ilvl)
+    local def = ns.SEAL_EMBER
+    local item = fixedItem(def.base, ilvl, def.stats)
+    for _, a in ipairs(item.affixes) do a[2] = max(1, floor(a[2] * rng:range(0.7, 1.3) + 0.5)) end
+    item.affixes[#item.affixes + 1] = { "skills", rng:int(1, 3) }
+    table.sort(item.affixes, function(a, b) return a[1] < b[1] end)
+    item.leg = def.id
     return item
 end
 

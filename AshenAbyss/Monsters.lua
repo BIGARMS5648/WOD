@@ -48,6 +48,12 @@ function G:SpawnMonster(s, extra)
     if rarity == 3 then
         for _, k in ipairs({ "fire", "cold", "light", "poison" }) do m.res[k] = max(m.res[k] or 0, 25) end
     end
+    -- The great brutes of stone and coral turn blades: a quarter of it on Normal, half on Veteran,
+    -- and on Torment and in the Abyss they are immune to physical harm, as Diablo II's Hell has
+    -- monsters that are. Only magic, fire, frost, lightning and poison hurt them there. Act lords and
+    -- the named foes of quests are never immune.
+    local hardy = def.hardy and rarity ~= 3 and not s.named
+    if hardy then m.physRes = (char.diff >= 3) and 1 or ((char.diff >= 2) and 0.5 or 0.25) end
     if s.mods then
         m.mods = {}
         local ko, en, aura = "", "", nil
@@ -64,7 +70,7 @@ function G:SpawnMonster(s, extra)
         -- The aura follows the name, as Diablo II lists it under the name.
         if aura then m.name = { m.name[1] .. " (" .. aura[1] .. ")", aura[2] .. " " .. m.name[2] } end
         if m.mods.swift then m.speed = m.speed * 1.35; m.atkTime = m.atkTime * 0.75 end
-        if m.mods.stoneskin then m.physRes = 0.5 end
+        if m.mods.stoneskin then m.physRes = max(m.physRes or 0, hardy and 0.75 or 0.5) end
         if m.mods.frenzied then m.dmg = m.dmg * 1.35 end
         if m.mods.thorned then m.thorns = m.dmg * 0.35 end
         -- An enchanted leader shrugs off its element; on Torment and in the Abyss it is immune.
@@ -72,7 +78,9 @@ function G:SpawnMonster(s, extra)
         if m.mods.burning then m.res.fire = max(m.res.fire or 0, enchanted) end
         if m.mods.chilling then m.res.cold = max(m.res.cold or 0, enchanted) end
         if m.mods.shocking then m.res.light = max(m.res.light or 0, enchanted) end
-        if m.mods.stoneskin and char.diff >= 3 then m.physRes = 0.75 end
+        if m.mods.stoneskin and char.diff >= 3 then m.physRes = max(m.physRes or 0, 0.75) end
+        -- A stone-skinned brute is immune from Veteran on.
+        if m.mods.stoneskin and hardy and char.diff >= 2 then m.physRes = 1 end
         for id in pairs(m.mods) do
             local def = ns.ELITE_MODS[id]
             if def and def.aura then m.aura, m.auraColor = def.aura, def.color end
