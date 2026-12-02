@@ -243,6 +243,34 @@ author chose):
 | idle clips (lucille) | [Lucille / VGDC](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea | CC-BY 4.0 |
 | idle clips (solus) | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira | CC-BY 4.0 |
 
+
+Monsters (`mon_*`): their own clips where they have them; otherwise the clips listed for the heroes and townsfolk
+(Solus, Lucille, Priestess) and the cast below, moved across skeletons. Several kinds of monster share a model,
+told apart by colour and size (`web/js/render/monsters3d.js`).
+
+| Used for | Model | Author | License |
+| --- | --- | --- | --- |
+| `mon_zombie` | [Zombie](https://sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf) | pxltiger | CC-BY 4.0 |
+| `mon_ghoul` | [Nightmare Creature 1#](https://sketchfab.com/3d-models/nightmare-creature-1-9fb509d207d744babeb5d87a486f7de1) | Mr.Prizz | CC-BY 4.0 |
+| `mon_skeleton` | [Skeleton Warrior - Animated Low-Poly Enemy](https://sketchfab.com/3d-models/skeleton-warrior-animated-low-poly-enemy-dfeb342871204ecba0ae25f48c487738) | Arsyuta777 | CC-BY 4.0 |
+| `mon_mummy` | [Ancient Undead Egyptian Warrior Rigged Animated](https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d) | fabip | CC-BY 4.0 |
+| `mon_crab` | [giant crab animation](https://sketchfab.com/3d-models/giant-crab-animation-881ccf6cf2854014808058025e713e70) | blam | CC-BY 4.0 |
+| `mon_scorpion` | [giant scorpion animation](https://sketchfab.com/3d-models/giant-scorpion-animation-651c17e0a3784c0386790e5b7c565f1a) | blam | CC-BY 4.0 |
+| `mon_scorpion2` | [Scorpion](https://sketchfab.com/3d-models/scorpion-4c0fd62d33ab4d2592ee0a1d985a480d) | anthonyvanoo | CC-BY 4.0 |
+| `mon_spider` | [Black giant spider / Araña gigante negra](https://sketchfab.com/3d-models/black-giant-spider-arana-gigante-negra-5ce2a6c5b4ba4b848bdbf915e65916cd) | Josean_3dev | CC-BY 4.0 |
+| `mon_archer` | [Cursed Undead Soldier Rig](https://sketchfab.com/3d-models/cursed-undead-soldier-rig-b2e39de76b834d978adee5716aec814d) | DM-913 | CC-BY 4.0 |
+| `mon_caster` | [Kharon](https://sketchfab.com/3d-models/kharon-850e1fc0ac024525867b890b6a49b863) | Jochon | CC-BY 4.0 |
+| `mon_caster2` | [Skorn](https://sketchfab.com/3d-models/skorn-10f3f71732b444649971826fe526a340) | Jochon | CC-BY 4.0 |
+| `mon_blob` | [Living Flesh Blob - Free Organic Horror Asset](https://sketchfab.com/3d-models/living-flesh-blob-free-organic-horror-asset-6357bbc094d54cf5ba150ef2951b3750) | Yury Misiyuk | CC-BY 4.0 |
+| `mon_troll` | [Troll](https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e) | SJunior3d | CC-BY 4.0 |
+| `mon_orc` | [Low-poly orc](https://sketchfab.com/3d-models/low-poly-orc-62f1637181cb4f6aa38897f5b7ab5edf) | Riltariki | CC-BY 4.0 |
+| `mon_fishman` | [fishman](https://sketchfab.com/3d-models/fishman-26bb758a58b949eb8639e5338b939646) | MakeCrow | CC-BY 4.0 |
+| `mon_hound` | [Hellhound](https://sketchfab.com/3d-models/hellhound-2b661389de024343b17cab26e75c108f) | Kolbaca | CC-BY 4.0 |
+| `mon_minotaur` | [Minotaur Berserker - Free Game-Ready Character](https://sketchfab.com/3d-models/minotaur-berserker-free-game-ready-character-42da47ae59574ed5a6b86b49734294cc) | Yury Misiyuk | CC-BY 4.0 |
+| `mon_warlord` | [Hollow War Lord Demon](https://sketchfab.com/3d-models/hollow-war-lord-demon-ad34cf21d5a94d2594784b65c9c79985) | DemonDogsRevenge666 | CC-BY 4.0 |
+| `mon_revenant` | [Infernal Revenant](https://sketchfab.com/3d-models/infernal-revenant-a781a2803d8e4da9af2a1a1c95077399) | DemonDogsRevenge666 | CC-BY 4.0 |
+| clips for casting (monsters that cast) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio | CC-BY 4.0 |
+
 The typeface Kodia (Emigre and YoonDesign) is commercial and is not in this repository: a copy placed at
 `web/assets/fonts/kodia.woff2` is used if present, else the page falls back to Nanum Barun Gothic and Nanum
 Myeongjo (`web/assets/fonts`, SIL OFL 1.1).

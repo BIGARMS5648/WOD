@@ -142,7 +142,66 @@ NPC_JOBS = {
     "npc_plague": dict(model="41f7a1dfd6984135b876f334908e3ca4", clips=dict(stance=("Take 001",)), height=1.8),
     "npc_templar": dict(model="e57edad1bb8e4dbd8573f85695ceecde", clips=dict(stance=(SOLUS, "anim_idle_shield")), height=1.9),
 }
-ACTORS = list(NPC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
+# The monsters: rigged and animated models from Sketchfab (CC-BY; see CREDITS.md), each with stance,
+# run, attack, die and hit clips: their own where they have them, otherwise a person's clips moved
+# across skeletons. Several kinds of monster share a model, told apart by colour and size (world.js).
+def _own(stance, run, attack, die, hit):
+    return dict(stance=(stance,), run=(run,), attack=(attack,), die=(die,), hit=hit if isinstance(hit, tuple) else (hit,))
+from render_actors import SOLUS, LUCILLE, CASTER, ARCHER  # noqa: E402  (clip sources)
+_MELEE = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"), attack=(LUCILLE, "SwordHeavy_1_g"),
+              die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+_HEAVY = dict(stance=(SOLUS, "anim_idle_heavy_weapon"), run=(SOLUS, "anim_run_heavy_weapon_in_place"),
+              attack=(SOLUS, "anim_heavy_weapon_attack"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+_BOW = dict(stance=(ARCHER, "Draw Idle"), run=(ARCHER, "Run"), attack=[(ARCHER, "Draw"), (ARCHER, "Fire")],
+            die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"))
+_CAST = dict(stance=(LUCILLE, "Idle_g"), run=(LUCILLE, "Jog_g", 0.0, 0.5), attack=(CASTER, "mixamo.com"),
+             die=(LUCILLE, "Death_g"), hit=(LUCILLE, "Stun_Normal_g"))
+_CAST2 = dict(stance=(SOLUS, "anim_idle"), run=(SOLUS, "anim_run_root"), attack=(CASTER, "mixamo.com"),
+              die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+def _ue(pre):
+    """Joints of an Unreal-style skeleton whose bones carry a name prefix (pelvis, upperarm_l, calf_l...)."""
+    j = {"hips": pre + "pelvis", "neck": pre + "neck_01", "head": pre + "head"}
+    for s in ("l", "r"):
+        S = s.upper()
+        j.update({"shoulder." + S: pre + "clavicle_" + s, "arm." + S: pre + "upperarm_" + s, "forearm." + S: pre + "lowerarm_" + s,
+                  "hand." + S: pre + "hand_" + s, "thigh." + S: pre + "thigh_" + s, "shin." + S: pre + "calf_" + s,
+                  "foot." + S: pre + "foot_" + s, "toe." + S: pre + "ball_" + s})
+    return j
+MONSTER_JOBS = {
+    "mon_zombie": dict(model="73ef58af341e46afba1da53366ed79cf", height=1.8,
+                       clips=_own("Idle", "Walk_InPlace", "Attack", "FallingBack", ("FallingBack", 0.0, 0.18))),
+    "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
+                      clips=_own("idle", "Run", "attack_1", "death_1", "hit_1")),
+    "mon_skeleton": dict(model="dfeb342871204ecba0ae25f48c487738", height=1.8, clips=_MELEE),
+    "mon_mummy": dict(model="250d1e5c12ae413884813bb25860ef9d", height=1.85, clips=_MELEE),
+    "mon_crab": dict(model="881ccf6cf2854014808058025e713e70", height=0.9,
+                     clips=_own("idle", "walkRight", "ClawAttackLeft", "death", ("idle", 0.0, 0.12))),
+    "mon_scorpion": dict(model="651c17e0a3784c0386790e5b7c565f1a", height=0.9,
+                         clips=_own("idle", "walkForward", "stingerAttack", "death", ("idle", 0.0, 0.12))),
+    "mon_scorpion2": dict(model="4c0fd62d33ab4d2592ee0a1d985a480d", height=0.75,
+                          clips=_own("Idle", "Walk", "Area Attack", "Death", "Defend")),
+    "mon_spider": dict(model="5ce2a6c5b4ba4b848bdbf915e65916cd", height=0.9,
+                       clips=_own("Idle", "Walk", "Atack", "Dead", ("Idle", 0.0, 0.12))),
+    "mon_archer": dict(model="b2e39de76b834d978adee5716aec814d", height=1.8, clips=_BOW,
+                       drop=("Object_10", "Object_12", "Object_14", "Object_16", "Object_4", "Object_6", "Object_8")),
+    "mon_caster": dict(model="850e1fc0ac024525867b890b6a49b863", height=1.85, clips=_CAST, joints=_ue("Kharon:")),
+    "mon_caster2": dict(model="10f3f71732b444649971826fe526a340", height=1.8, clips=_CAST2, joints=_ue("Skorn:")),
+    "mon_blob": dict(model="6357bbc094d54cf5ba150ef2951b3750", height=1.1,
+                     clips=dict(stance=("ArmatureAction", 0.0, 0.5), run=("ArmatureAction",), attack=("ArmatureAction", 0.5, 1.0),
+                                die=("ArmatureAction", 0.0, 0.3), hit=("ArmatureAction", 0.0, 0.15))),
+    "mon_troll": dict(model="bceb1cb47186457c8571a23e6aff1b8e", height=2.3,
+                      clips=_own("idle", "walk", "attack1", "death", "take_damage")),
+    "mon_orc": dict(model="62f1637181cb4f6aa38897f5b7ab5edf", height=1.95, normalize=True,
+                    clips=_own("ANM_IDLE", "ANM_WALK", "ANM_ORC_LIGHT_ATTACK", "ANM_DEATH", "ANM_DAMAGED")),
+    "mon_fishman": dict(model="26bb758a58b949eb8639e5338b939646", height=1.9, drop=("Object_10",),
+                        clips=_own("@-Idle_01", "@-walk_01", "@-attack_01", "@-death_01", "@-hit_01")),
+    "mon_hound": dict(model="2b661389de024343b17cab26e75c108f", height=1.1,
+                      clips=_own("idle01", "run_fast", "attack01", "death_1_1", "hit01")),
+    "mon_minotaur": dict(model="42da47ae59574ed5a6b86b49734294cc", height=2.5, clips=_HEAVY),
+    "mon_warlord": dict(model="ad34cf21d5a94d2594784b65c9c79985", height=2.5, clips=_HEAVY),
+    "mon_revenant": dict(model="a781a2803d8e4da9af2a1a1c95077399", height=2.5, clips=_CAST2),
+}
+ACTORS = list(MONSTER_JOBS) + list(NPC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
           "pet_wolf", "pet_bear", "pet_boar", "pet_tiger", "pet_eagle", "pet_gorilla"]
 
 
@@ -391,9 +450,12 @@ CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
 
 def actor(key):
     import render_actors as RA
-    job = RA.JOBS.get(key) or NPC_JOBS[key]
+    job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MONSTER_JOBS[key]
     ctx = RA.prepare_job(key, job)
     sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
+    if job.get("normalize"):
+        # Older material forms (specular-glossiness) whose pictures the exporter would leave out.
+        normalize_materials(meshes)
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
     base_yaw = math.atan2(front.y, front.x)
     root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))

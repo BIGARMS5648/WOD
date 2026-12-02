@@ -207,6 +207,24 @@ local function objectRow(o)
     return { o.uid or 0, o.kind, r3(o.x), r3(o.y), o.used and 1 or 0 }
 end
 
+-- Every kind of monster the area may show (for the page to load their models first).
+local function monsterKinds(zone)
+    local list, seen = {}, {}
+    local function add(k)
+        if k and not seen[k] and ns.MONSTERS[k] then
+            seen[k] = true
+            list[#list + 1] = k
+            local d = ns.MONSTERS[k]
+            if d.summon then add(d.summon) end
+            for _, a in ipairs(d.abilities or {}) do if a.type then add(a.type) end end
+        end
+    end
+    for _, k in ipairs(zone.def and zone.def.monsters or {}) do add(k) end
+    if zone.def and zone.def.boss then add(zone.def.boss) end
+    for _, m in ipairs(zone.monsters or {}) do add(m.def and m.def.id) end
+    return list
+end
+
 local function zoneInfo(zone)
     local cp = G.char.corpse
     return {
@@ -214,6 +232,7 @@ local function zoneInfo(zone)
         level = zone.level or 0, blight = zone.blight or false, look = zone.tiles or (zone.def and zone.def.tiles) or "",
         gen = zone.def and zone.def.gen or "town", boss = zone.def and zone.def.boss or false,
         corpse = (cp and cp.diff == G.char.diff) and T(ns.ZONES[cp.zone].name) or false,
+        monsters = monsterKinds(zone),
     }
 end
 
@@ -416,7 +435,7 @@ function Web.Monster(uid)
         rarity = m.rarity or 0, name = T(m.name), level = m.level, maxLife = m.maxLife, atkTime = m.atkTime or 1.4,
         aura = m.aura or false, auraColor = m.auraColor or false, res = res, physRes = m.physRes or 0,
         kind = m.kind, type = m.def and m.def.id or false, boss = (m.rarity == 3), ai = m.def and m.def.ai or false,
-        element = m.element or false, named = m.named and true or false,
+        element = m.element or false, named = m.named and true or false, speed = m.speed or 3.2,
     })
 end
 

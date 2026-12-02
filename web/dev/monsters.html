@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Monster models</title>
+<style>body{margin:0;background:#222;overflow:hidden} #l{position:fixed;inset:0;pointer-events:none;font:12px sans-serif;color:#fff}
+#l div{position:absolute;transform:translate(-50%,0);text-shadow:0 0 3px #000;white-space:nowrap}</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head><body><div id="l"></div>
+<script type="module">
+// Development aid: the monster models side by side, each playing one clip (?clip=stance|run|attack|die|hit,
+// ?t=0..1 to hold a moment of it), facing the camera as the game's quarter view sees them, beside a 1.85 m hero.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const q = new URLSearchParams(location.search);
+const names = (q.get('m') || 'mon_zombie,mon_ghoul,mon_skeleton,mon_mummy,mon_crab,mon_scorpion,mon_scorpion2,mon_spider,mon_archer,mon_caster,mon_caster2,mon_blob,mon_troll,mon_orc,mon_fishman,mon_hound,mon_minotaur,mon_warlord,mon_revenant').split(',');
+const clip = q.get('clip') || 'stance', hold = q.get('t');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x303030);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(8, 12, 6); scene.add(sun);
+const cols = 5, gap = 4.2;
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 1000);
+const rows = Math.ceil(names.length / cols);
+const cx = (cols - 1) * gap / 2, cz = (rows - 1) * gap / 2;
+// The game's camera: 42 degrees up, looking down the (-1,-1) diagonal.
+const D = 34, P = 42 * Math.PI / 180;
+cam.position.set(cx + Math.cos(P) * D / Math.SQRT2, Math.sin(P) * D, cz + Math.cos(P) * D / Math.SQRT2); cam.lookAt(cx, 0.8, cz);
+const grid = new THREE.GridHelper(60, 60, 0x555555, 0x444444); grid.position.set(cx, 0, cz); scene.add(grid);
+const loader = new GLTFLoader(); const labels = document.getElementById('l'); const mixers = [];
+let done = 0;
+names.forEach((n, i) => {
+  const x = (i % cols) * gap, z = Math.floor(i / cols) * gap;
+  const hero = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.85), new THREE.MeshStandardMaterial({ color: 0xff3030 })); hero.position.set(x - 1.3, 0.925, z - 1.3); scene.add(hero);
+  loader.load(`../assets/models/${n}.glb`, (g) => {
+    const root = SkeletonUtils.clone(g.scene);
+    // Turned to face the camera (models face +z).
+    root.rotation.y = Math.PI / 4; root.position.set(x, 0, z); scene.add(root);
+    const mx = new THREE.AnimationMixer(root);
+    const c = g.animations.find((a) => a.name === clip);
+    if (c) { const a = mx.clipAction(c); a.play(); if (hold !== null) { a.paused = true; a.time = Number(hold) * c.duration; } }
+    mixers.push(mx);
+    mx.update(0.001); root.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(root, true), s = b.getSize(new THREE.Vector3());
+    const d = document.createElement('div'); d.textContent = `${n} h${s.y.toFixed(2)} w${Math.max(s.x, s.z).toFixed(1)}`;
+    d.dataset.x = x; d.dataset.z = z; labels.appendChild(d);
+    if (++done === names.length) setTimeout(() => { window.ready = true; }, 300);
+  }, undefined, () => { const d = document.createElement('div'); d.textContent = n + ' MISSING'; d.dataset.x = x; d.dataset.z = z; labels.appendChild(d); if (++done === names.length) window.ready = true; });
+});
+let last = performance.now();
+function frame(t) {
+  const dt = (t - last) / 1000; last = t;
+  if (hold === null) for (const m of mixers) m.update(dt); else for (const m of mixers) m.update(0);
+  r.render(scene, cam);
+  for (const d of labels.children) { const v = new THREE.Vector3(+d.dataset.x, -0.4, +d.dataset.z).project(cam); d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

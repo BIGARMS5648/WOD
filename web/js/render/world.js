@@ -10,6 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Terrain } from './terrain.js';
 import { Models } from './models.js';
 import { lookFor, MOODS } from './biomes.js';
+import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.js';
 import { worldUniforms, patchWorldMaterial } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
 import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
@@ -145,7 +146,7 @@ export class World {
     this.info = info;
     const look = lookFor(info.look, info.gen);
     this.look = look;
-    await Models.ensure(look);
+    await Promise.all([Models.ensure(look), preloadMonsters(info.monsters || [])]);
     // The townsfolk of this town and the guards stand as rigged models: load them first.
     if (info.town) {
       const story = this.data.story.acts[(info.act || 1) - 1] || {};
@@ -385,12 +386,20 @@ export class World {
       if (!info) return null;
       this.monInfo.set(uid, info);
     }
-    const sheet = this.data.art.sprites[info.sprite];
-    if (!sheet) return null;
-    const card = new SheetCard(sheet, this.data.art.creatureSeq);
-    const root = card.pivot;
-    this.scene.add(root);
-    v = { root, card, info, pos: { x: 0, y: 0 } };
+    // A 3D model where the kind has one (still loading: drawn once it has come), else a card.
+    const st = info.type ? monsterModelState(info.type) : false;
+    if (st === null) return null;
+    if (st) {
+      const model = new MonsterModel(info.type, st, info, this.q !== 'low');
+      this.scene.add(model.root);
+      v = { root: model.root, model, info, pos: { x: 0, y: 0 } };
+    } else {
+      const sheet = this.data.art.sprites[info.sprite];
+      if (!sheet) return null;
+      const card = new SheetCard(sheet, this.data.art.creatureSeq);
+      this.scene.add(card.pivot);
+      v = { root: card.pivot, card, info, pos: { x: 0, y: 0 } };
+    }
     // Champions and leaders stand in a ring of their colour; an aura, wider and fainter.
     if (info.rarity > 0) {
       const c = RARITY_RGB[info.rarity];
@@ -431,23 +440,28 @@ export class World {
       const e = { anim, animT, deadT, dead };
       let k;
       if (anim === 'attack') k = Math.min(0.999, animT / Math.max(0.2, info.atkTime * 0.7));
-      const row = faceRow(fx, fy);
-      const frame = animFrame(v.card.A, this.data.art.creatureSeq, e, k);
-      v.card.show(row, frame, info.scale, camQ);
-      v.root.position.set(ix, 0, iy);
-      // Pull the card a little toward the camera so its lower edge does not sink into the ground.
-      v.root.position.addScaledVector(this.camForward, -0.35);
-      let cr = 1, cg = 1, cb = 1;
-      if (info.tint) { cr = info.tint[0]; cg = info.tint[1]; cb = info.tint[2]; }
-      if (flags & 16) { cr = Math.min(1.6, cr * 1.5 + 0.2); cg *= 0.85; cb *= 0.8; }
-      if (flags & 4) { cr = cr * 0.45 + 0.25; cg = cg * 0.6 + 0.35; cb = Math.min(1.4, cb * 0.8 + 0.6); }
-      else if (flags & 8) { cr *= 0.6; cg *= 0.8; }
-      const a = dead ? Math.max(0, Math.min(1, (30 - deadT) / 3)) : 1;
-      v.card.setColor(cr, cg, cb, a);
+      if (v.model) {
+        v.root.position.set(ix, 0, iy);
+        v.model.update({ anim, k, dead, deadT, flags, fx, fy, rate: Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)) }, this.lastDt || 0.016);
+      } else {
+        const row = faceRow(fx, fy);
+        const frame = animFrame(v.card.A, this.data.art.creatureSeq, e, k);
+        v.card.show(row, frame, info.scale, camQ);
+        v.root.position.set(ix, 0, iy);
+        // Pull the card a little toward the camera so its lower edge does not sink into the ground.
+        v.root.position.addScaledVector(this.camForward, -0.35);
+        let cr = 1, cg = 1, cb = 1;
+        if (info.tint) { cr = info.tint[0]; cg = info.tint[1]; cb = info.tint[2]; }
+        if (flags & 16) { cr = Math.min(1.6, cr * 1.5 + 0.2); cg *= 0.85; cb *= 0.8; }
+        if (flags & 4) { cr = cr * 0.45 + 0.25; cg = cg * 0.6 + 0.35; cb = Math.min(1.4, cb * 0.8 + 0.6); }
+        else if (flags & 8) { cr *= 0.6; cg *= 0.8; }
+        const a = dead ? Math.max(0, Math.min(1, (30 - deadT) / 3)) : 1;
+        v.card.setColor(cr, cg, cb, a);
+      }
       if (v.ring) { v.ring.position.set(ix, 0.05, iy); v.ring.rotation.y = this.clock * 0.8; }
       if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; }
       if (!dead) {
-        const top = (v.card.height || 1.5) + 0.25;
+        const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;
         if (life < 1 || info.rarity > 0) {
           this.labels.bar(ix, iy, top, info.rarity === 3 ? 90 : 42, life, info.rarity > 0 ? RARITY_COLOR[info.rarity] : '#c0281a');

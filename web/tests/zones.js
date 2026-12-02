@@ -37,7 +37,7 @@ server.listen(0, async () => {
     const [zid, which] = spec.split(':');
     const t0 = Date.now();
     // Into the area, everything seen, the monsters asleep; the hero stood at a place of it.
-    const placed = await page.evaluate(async ([zid, which]) => {
+    const placed = await page.evaluate(async ([zid, which, mons]) => {
       const lua = window.game.lua;
       window.game.web.Call('EnterZone', zid);
       const r = await lua.doString(`
@@ -45,7 +45,16 @@ server.listen(0, async () => {
         local G = ns.Game
         local z = G.zone
         local m = z.map
-        for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
+        local keep = ${mons ? 'true' : 'false'}
+        local target
+        if keep then
+          -- Beside a pack (of the kind named after "m=", or the first one).
+          for _, mo in ipairs(z.monsters) do
+            if not target and ("${which || ''}" == "" or "${which || ''}" == "m=" .. (mo.def and mo.def.id or "") or "${which || ''}" == "m") then target = mo end
+          end
+        else
+          for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
+        end
         local list = m.places or {}
         local p = list[${which === undefined || which === 'r' || isNaN(Number(which)) ? 0 : Number(which)}]
         for _, q in ipairs(list) do if q.name == "${which}" and not p then p = q end end
@@ -59,12 +68,13 @@ server.listen(0, async () => {
           local i = ks[math.floor(#ks / 2)] - 1
           x, y = i % m.w, math.floor(i / m.w)
         end
+        if target then x, y = target.x + 3, target.y + 3 end
         local nx, ny = m:nearestWalkable(math.floor(x), math.floor(y), 12)
         if nx then G.player.x, G.player.y = nx + 0.5, ny + 0.5 end
         return #list .. " places; at " .. math.floor(G.player.x) .. "," .. math.floor(G.player.y)
       `);
       return r;
-    }, [zid, which]).catch((e) => 'eval failed ' + e.message);
+    }, [zid, which, !!process.env.MONS]).catch((e) => 'eval failed ' + e.message);
     await page.waitForTimeout(Number(process.env.WAIT || 6000));
     const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
     await page.screenshot({ path: file });
