@@ -446,6 +446,11 @@ function G:EnterTown(actIndex, viaRecall)
     else
         self.away = nil
         p.x, p.y = map.spawn.x, map.spawn.y
+        -- Walked back in along the road.
+        local from = self.zone and not self.zone.isTown and self.zone.act == actIndex and self.zone.id
+        for _, o in ipairs(zone.objects) do
+            if from and o.kind == "exit" and o.to == from then p.x, p.y = o.arriveX or o.x, o.arriveY or o.y end
+        end
     end
     for _, o in ipairs(zone.objects) do o.uid = o.uid or self:NextUid() end
     char.act = actIndex
@@ -563,9 +568,10 @@ function G:EnterZone(zoneId, fromId)
         end
     end
     p.x, p.y = map.spawn.x, map.spawn.y
-    if fromId and fromId ~= prev then
+    -- Coming from a neighbouring area: at the end of the road or the foot of the stairs that lead there.
+    if fromId then
         for _, o in ipairs(zone.objects) do
-            if o.kind == "exit" and o.to == fromId then p.x, p.y = o.x, o.y end
+            if o.kind == "exit" and o.to == fromId then p.x, p.y = o.arriveX or o.x, o.arriveY or o.y end
         end
     end
     if char.diff <= 3 and not def.special then char.ways[char.diff][zoneId] = true end
@@ -2328,6 +2334,19 @@ function G:Update(dt)
     self.time = self.time + dt
     self.char.played = self.char.played + dt
     if floor(self.char.played / ns.BLIGHT_TIME) ~= self.blightSlot then self:Blight() end
+    -- Walking off the edge of an area along its road leads into the next one.
+    local p = self.player
+    if p and not p.dead and self.zone then
+        for _, o in ipairs(self.zone.objects) do
+            if o.kind == "exit" and o.style == "edge" then
+                local dx, dy = o.x - p.x, o.y - p.y
+                if dx * dx + dy * dy < 2.4 then
+                    self:Interact(o)
+                    break
+                end
+            end
+        end
+    end
     local bot = ns.Bot
     if bot and bot.enabled then bot:Update(dt) end
     self:UpdatePlayer(dt)

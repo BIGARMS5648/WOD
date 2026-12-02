@@ -101,9 +101,17 @@ def disc_only(piece):
     return Image.fromarray(arr.astype("uint8"), "RGBA")
 
 
+# Stairs from the dungeon set, lent to every set: up (two facings), then down into the ground.
+STAIRS = {910: ("dungeon", 284), 911: ("dungeon", 285), 912: ("dungeon", 286), 913: ("dungeon", 287)}
+
+
 def build(name, spec):
     mod = os.path.join(FLARE, "mods", "fantasycore")
     tiles = ft.load_tileset_def(os.path.join(mod, "tilesetdefs", "tileset_%s.txt" % name))
+    spec = dict(spec)
+    spec["borrow"] = dict(spec.get("borrow", {}))
+    spec["borrow"].update(STAIRS)
+    spec["stairs"] = sorted(STAIRS)
     for new_id, (other, tid) in spec.get("borrow", {}).items():
         tiles[new_id] = ft.load_tileset_def(os.path.join(mod, "tilesetdefs", "tileset_%s.txt" % other))[tid]
     set_types, rules = ft.load_rules(os.path.join(FLARE, "tiled", name, "rules.txt"))
@@ -117,7 +125,7 @@ def build(name, spec):
     for key in ("floors", "decor", "props", "small"):
         lists[key] = [t for t in spec[key] if t in tiles]
         used.update(lists[key])
-    for key in ("chest", "boss", "gate", "urn", "urn_open"):
+    for key in ("chest", "boss", "gate", "urn", "urn_open", "stairs"):
         lists[key] = [t for t in spec[key] if t in tiles]
         used.update(lists[key])
     town = {k: [t for t in v if t in tiles] for k, v in spec["town"].items()}
@@ -190,6 +198,7 @@ def build(name, spec):
            "    small = %s," % lua_list(lists["small"]),
            "    chest = %s, boss = %s, gate = %s," % (lua_list(lists["chest"]), lua_list(lists["boss"]), lua_list(lists["gate"])),
            "    urn = %s, urnOpen = %s," % (lua_list(lists["urn"]), lua_list(lists["urn_open"])),
+           "    stairs = %s," % lua_list(lists["stairs"]),
            "    town = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(town.items())),
            "    themes = { %s }," % ", ".join("%s = %s" % (k, lua_list(v)) for k, v in sorted(themes.items())),
            "    themeList = { %s }," % ", ".join('"%s"' % k for k in sorted(themes)),

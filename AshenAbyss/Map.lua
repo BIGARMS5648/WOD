@@ -860,7 +860,9 @@ local function buildTown(act, rng)
         { kind = "npc_quest", x = 8.5, y = 14.5, name = act.questNpc, sprite = "npc_quest" },
         { kind = "npc_vendor", x = 16.5, y = 6.5, name = act.vendorNpc, sprite = "npc_vendor" },
         { kind = "waygate", x = 10.0, y = 8.0, name = { "차원문", "Waygate" }, sprite = "obj_waygate" },
-        { kind = "exit", x = 24.5, y = 22.5, to = act.zones[1].id, name = act.zones[1].name, sprite = "obj_exit" },
+        -- The road out of camp: walked off, not stepped through.
+        { kind = "exit", style = "edge", x = 24.5, y = 22.5, to = act.zones[1].id, name = act.zones[1].name,
+          arriveX = 22.6, arriveY = 20.6 },
         { kind = "stash", x = 20.5, y = 11.5, name = { "보관함", "Stash" }, sprite = "obj_chest" },
     }
     -- Camp furniture and trees: block movement, drawn from the tileset's town props. A tent is two
@@ -888,57 +890,374 @@ end
 
 -- opts: { town = act } or { zone = zoneDef, prev = id, next = id, questChest = bool, named = questDef, level = n,
 --         packs = extra monster packs }
+---------------------------------------------------------------------------
+-- How areas join, as in the old games: outdoor areas meet at their edges and are walked from one
+-- into the next; dungeons are entered and left by stairs, and their levels are joined by stairs.
+-- Sides are the map's edges: x0 and y0 are the far edges (the top of the screen), x1 and y1 the near.
+---------------------------------------------------------------------------
+local OPP = { x0 = "x1", x1 = "x0", y0 = "y1", y1 = "y0" }
+Map.OPP = OPP
+
+local function idHash(str)
+    local hsh = 7
+    for i = 1, #str do hsh = (hsh * 31 + str:byte(i)) % 1000003 end
+    return hsh
+end
+
+-- The edge an outdoor area is left by (towards the next area), given the edge it is entered by.
+local function exitSide(zoneId, entry)
+    local choices = {}
+    for _, sd in ipairs({ "x1", "y1", "x0", "y0" }) do
+        if sd ~= entry then choices[#choices + 1] = sd end
+    end
+    return choices[idHash(zoneId) % #choices + 1]
+end
+
+-- Entry and exit edges of an outdoor area (entry is nil when it is reached by stairs). The town's
+-- road leaves by its near edge, so the first area is entered by its far edge.
+function Map.Sides(zone)
+    local act = ns.ACTS[zone.act]
+    local entry = "x0"
+    for i = 1, zone.index do
+        local z = act.zones[i]
+        local prev = act.zones[i - 1]
+        if i > 1 then
+            if z.gen == "field" and prev.gen == "field" then
+                entry = OPP[exitSide(prev.id, entry)]
+            elseif z.gen == "field" then
+                entry = nil
+            end
+        end
+        if i == zone.index then return entry, exitSide(z.id, entry) end
+    end
+end
+
+-- How one area leads to another: "edge" when both lie in the open, otherwise "stairs".
+function Map.LinkKind(a, b)
+    local ga = (a == "town") and "field" or ns.ZONES[a].gen
+    local gb = (b == "town") and "field" or ns.ZONES[b].gen
+    return (ga == "field" and gb == "field") and "edge" or "stairs"
+end
+
+local function sidePoint(m, side, rng)
+    local w, h = m.w, m.h
+    if side == "x0" then return 0, rng:int(floor(h * 0.3), floor(h * 0.7)) end
+    if side == "x1" then return w - 1, rng:int(floor(h * 0.3), floor(h * 0.7)) end
+    if side == "y0" then return rng:int(floor(w * 0.3), floor(w * 0.7)), 0 end
+    return rng:int(floor(w * 0.3), floor(w * 0.7)), h - 1
+end
+
+local function inward(side, x, y, d)
+    if side == "x0" then return x + d, y end
+    if side == "x1" then return x - d, y end
+    if side == "y0" then return x, y + d end
+    return x, y - d
+end
+
+-- Outdoor land: a winding stretch of open ground from the entry to the exit, wide in places and
+-- narrow in others, with side pockets, ponds, outcrops and groves. What lies outside it is cliff
+-- where the cliff face would be seen (the far side of the open ground) and forest elsewhere.
+local function genOverland(m, rng, entry, exit, opts)
+    local w, h, t = m.w, m.h, m.tiles
+    for i = 1, w * h do t[i] = WALL end
+    local keep = {}           -- cells kept clear so the way through always stays open
+    local function disc(cx, cy, r, mark, edge)
+        local lo = edge and 0 or 2
+        for y = floor(cy - r), floor(cy + r) do
+            for x = floor(cx - r), floor(cx + r) do
+                if x >= lo and y >= lo and x <= w - 1 - lo and y <= h - 1 - lo then
+                    local dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                    if dx * dx + dy * dy <= r * r then
+                        local i = y * w + x + 1
+                        t[i] = FLOOR
+                        if mark and dx * dx + dy * dy <= 6.25 then keep[i] = true end
+                    end
+                end
+            end
+        end
+    end
+    local function clamp(x, y)
+        return max(9, min(w - 10, x)), max(9, min(h - 10, y))
+    end
+    -- The two ends: on the entry and exit edges, or (for stairs) a clearing near that edge.
+    local ax, ay = sidePoint(m, entry or OPP[exit], rng)
+    local bx, by = sidePoint(m, exit, rng)
+    local a2x, a2y = clamp(inward(entry or OPP[exit], ax, ay, 10))
+    local b2x, b2y = clamp(inward(exit, bx, by, 10))
+    -- The winding way between them.
+    local pts = { { a2x, a2y } }
+    local startX, startY = a2x, a2y
+    -- When the way turns a corner (entry and exit on neighbouring edges) it swings out across
+    -- the middle of the map instead of cutting the corner.
+    local es = entry or OPP[exit]
+    if OPP[es] ~= exit then
+        local mx, my = w * 0.5, h * 0.5
+        for _, sd in ipairs({ es, exit }) do
+            if sd == "x0" then mx = w * rng:range(0.62, 0.75) elseif sd == "x1" then mx = w * rng:range(0.25, 0.38)
+            elseif sd == "y0" then my = h * rng:range(0.62, 0.75) else my = h * rng:range(0.25, 0.38) end
+        end
+        mx, my = clamp(mx, my)
+        local l1 = sqrt((mx - a2x) ^ 2 + (my - a2y) ^ 2)
+        local n1 = max(2, floor(l1 / 16))
+        for k = 1, n1 - 1 do
+            local f = k / n1
+            pts[#pts + 1] = { clamp(a2x + (mx - a2x) * f + rng:range(-6, 6), a2y + (my - a2y) * f + rng:range(-6, 6)) }
+        end
+        pts[#pts + 1] = { mx, my }
+        a2x, a2y = mx, my
+    end
+    local len = sqrt((b2x - a2x) ^ 2 + (b2y - a2y) ^ 2)
+    local n = max(3, floor(len / 16))
+    local px, py = -(b2y - a2y) / max(1, len), (b2x - a2x) / max(1, len)
+    local amp = min(w, h) * 0.3
+    for k = 1, n - 1 do
+        local f = k / n
+        local off = rng:range(-amp, amp)
+        pts[#pts + 1] = { clamp(a2x + (b2x - a2x) * f + px * off, a2y + (b2y - a2y) * f + py * off) }
+    end
+    pts[#pts + 1] = { b2x, b2y }
+    local spine = {}
+    for k = 1, #pts - 1 do
+        local x0, y0, x1, y1 = pts[k][1], pts[k][2], pts[k + 1][1], pts[k + 1][2]
+        local segLen = sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+        local base = rng:range(6.5, 11)
+        local steps = max(1, floor(segLen / 0.8))
+        for st = 0, steps do
+            local f = st / steps
+            local x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
+            local r = base + 1.6 * math.sin(f * 6.3 + k) + rng:range(-0.8, 0.8)
+            disc(x, y, r, true)
+            spine[#spine + 1] = { x, y }
+        end
+    end
+    -- Wide clearings along the way and pockets off to the side.
+    for _ = 1, rng:int(3, 6) do
+        local c = spine[rng:int(1, #spine)]
+        disc(c[1], c[2], rng:range(10, 15))
+    end
+    m.pockets = {}
+    for _ = 1, rng:int(4, 7) do
+        local c = spine[rng:int(1, #spine)]
+        local ang = rng:range(0, math.pi * 2)
+        local x, y = c[1], c[2]
+        local r = rng:range(4.5, 7)
+        for _ = 1, rng:int(14, 30) do
+            ang = ang + rng:range(-0.5, 0.5)
+            x, y = clamp(x + math.cos(ang) * 0.9, y + math.sin(ang) * 0.9)
+            disc(x, y, r)
+        end
+        disc(x, y, rng:range(6, 9))
+        m.pockets[#m.pockets + 1] = { floor(x), floor(y) }
+    end
+    -- The road in and out runs off the edge of the map.
+    local function road(side, ex, ey, tx, ty)
+        local steps = 24
+        for st = 0, steps do
+            local f = st / steps
+            disc(ex + (tx - ex) * f, ey + (ty - ey) * f, 3.2, true, true)
+        end
+    end
+    if entry then road(entry, ax, ay, startX, startY) end
+    if opts.edgeExit then road(exit, bx, by, b2x, b2y) end
+    local outside = {}
+    for i = 1, w * h do outside[i] = (t[i] ~= FLOOR) end
+    -- Inside the open ground: ponds, outcrops and groves, never on the way through.
+    local function blob(kind, size, x, y)
+        for _ = 1, size do
+            for dy = 0, 1 do
+                for dx = 0, 1 do
+                    local xx, yy = x + dx, y + dy
+                    local i = yy * w + xx + 1
+                    if xx >= 3 and yy >= 3 and xx < w - 3 and yy < h - 3 and t[i] == FLOOR and not keep[i] then t[i] = kind end
+                end
+            end
+            local d = DIRS[rng:int(1, 4)]
+            x, y = x + d[1], y + d[2]
+        end
+    end
+    local open = {}
+    for i = 1, w * h do if t[i] == FLOOR and not keep[i] then open[#open + 1] = i end end
+    local function somewhere()
+        if #open == 0 then return nil end
+        local i = open[rng:int(1, #open)] - 1
+        return i % w, floor(i / w)
+    end
+    for _ = 1, floor(#open / 700) * (opts.pits or 1) do
+        local x, y = somewhere()
+        if x then blob(PIT, rng:int(5, 14), x, y) end
+    end
+    for _ = 1, floor(#open / 900) + 1 do
+        local x, y = somewhere()
+        if x then blob(WALL, rng:int(5, 12), x, y) end
+    end
+    for y = 2, h - 3 do
+        for x = 2, w - 3 do
+            local i = y * w + x + 1
+            if t[i] == PIT then
+                for dy = -1, 1 do
+                    for dx = -1, 1 do
+                        if t[i + dy * w + dx] == WALL then t[i] = FLOOR end
+                    end
+                end
+            end
+        end
+    end
+    for _ = 1, floor(#open / 80) do
+        local x, y = somewhere()
+        if x then
+            for _ = 1, rng:int(2, 7) do
+                local i = y * w + x + 1
+                if x >= 3 and y >= 3 and x < w - 3 and y < h - 3 and t[i] == FLOOR and not keep[i] then t[i] = PROP end
+                local d = DIRS[rng:int(1, 4)]
+                x, y = x + d[1], y + d[2]
+            end
+        end
+    end
+    -- Outside the open ground: cliff behind it, forest in front of it, thinning into the dark.
+    local dist, behind, q = {}, {}, {}
+    local head = 1
+    for i = 1, w * h do
+        if not outside[i] then
+            dist[i] = 0
+            q[#q + 1] = i
+        end
+    end
+    while head <= #q do
+        local i = q[head]
+        head = head + 1
+        local x, y = (i - 1) % w, floor((i - 1) / w)
+        for d = 1, 4 do
+            local nx, ny = x + DIRS[d][1], y + DIRS[d][2]
+            if nx >= 0 and ny >= 0 and nx < w and ny < h then
+                local ni = ny * w + nx + 1
+                if outside[ni] and not dist[ni] then
+                    dist[ni] = dist[i] + 1
+                    -- Seen from the camera, a cell up and to the left of open ground shows its face.
+                    if dist[i] == 0 then behind[ni] = (DIRS[d][1] < 0 or DIRS[d][2] < 0) else behind[ni] = behind[i] end
+                    q[#q + 1] = ni
+                end
+            end
+        end
+    end
+    m.belt = {}
+    for i = 1, w * h do
+        local d = dist[i]
+        if d and d > 0 then
+            if behind[i] then
+                t[i] = WALL
+            else
+                t[i] = PROP
+                m.belt[i] = d
+            end
+        end
+    end
+    -- Where cliff and forest meet, a sliver of cliff one cell across becomes forest: there is no
+    -- art for so thin a cliff, and it would otherwise be opened into a false path.
+    for _ = 1, 3 do
+        for y = 0, h - 1 do
+            for x = 0, w - 1 do
+                local i = y * w + x + 1
+                if outside[i] and t[i] == WALL then
+                    local solid = false
+                    for oy = -1, 0 do
+                        for ox = -1, 0 do
+                            local ok = true
+                            for dy = 0, 1 do
+                                for dx = 0, 1 do
+                                    local xx, yy = x + ox + dx, y + oy + dy
+                                    if xx < 0 or yy < 0 or xx >= w or yy >= h or t[yy * w + xx + 1] ~= WALL then ok = false end
+                                end
+                            end
+                            if ok then solid = true end
+                        end
+                    end
+                    if not solid then
+                        t[i] = PROP
+                        m.belt[i] = dist[i]
+                    end
+                end
+            end
+        end
+    end
+    return { ax = ax, ay = ay, a2x = startX, a2y = startY, bx = bx, by = by, b2x = b2x, b2y = b2y }
+end
+
 function Map.Generate(opts, seed)
     local rng = ns.NewRNG(seed)
     if opts.town then return buildTown(opts.town, rng) end
     local zone = opts.zone
-    local size = (zone.gen == "field") and 74 or 78
-    local m, floors
+    local outdoor = zone.gen == "field"
+    local entry, exit
+    if outdoor then entry, exit = Map.Sides(zone) end
+    local edgeExit = outdoor and opts.next and Map.LinkKind(zone.id, opts.next) == "edge"
+    -- Every area has its own size and shape: outdoor ground is long in the direction it is crossed.
+    local w, h
+    if outdoor then
+        local long, short = rng:int(96, 140), rng:int(62, 88)
+        local across = (entry == "x0" or entry == "x1" or (not entry and (exit == "x0" or exit == "x1")))
+        if entry and OPP[entry] ~= exit then long, short = rng:int(90, 120), rng:int(84, 112) end
+        if across then w, h = long, short else w, h = short, long end
+    elseif zone.gen == "cave" then
+        w, h = rng:int(62, 104), rng:int(62, 104)
+    else
+        w, h = rng:int(58, 96), rng:int(58, 96)
+    end
+    local m, floors, ends
     for attempt = 1, 8 do
-        m = Map.New(size, size)
-        if zone.gen == "rooms" then
-            genRooms(m, rng)
-        elseif zone.gen == "cave" then
-            genCave(m, rng)
+        m = Map.New(w, h)
+        if outdoor then
+            ends = genOverland(m, rng, entry, exit, { pits = zone.pits, edgeExit = edgeExit })
             openThinWalls(m)
+        elseif zone.gen == "rooms" then
+            genRooms(m, rng)
         else
-            genField(m, rng, zone.pits)
+            genCave(m, rng)
             openThinWalls(m)
         end
         closeGaps(m, PIT)
-        if zone.gen == "field" then closeGaps(m, WALL) end
+        if outdoor then closeGaps(m, WALL) end
         pruneThin(m, WALL)
         pruneThin(m, PIT)
         -- Ground that cannot be reached is filled in: with rock underground, with scenery outdoors.
-        floors = keepLargest(m, (zone.gen == "field") and PROP or nil)
-        if floors > size * size * 0.3 or (zone.gen == "rooms" and floors > 800) then break end
+        floors = keepLargest(m, outdoor and PROP or nil)
+        if floors > w * h * (outdoor and 0.12 or 0.3) or (zone.gen == "rooms" and floors > 800) then break end
         if attempt == 8 then
-            m = Map.New(size, size)
+            m = Map.New(w, h)
             genRooms(m, rng)
             pruneThin(m, WALL)
             floors = keepLargest(m)
+            outdoor, ends = false, nil
         end
     end
-    if zone.gen ~= "field" then markProps(m, (zone.gen == "cave") and 5 or 2) end
+    if not outdoor then markProps(m, (zone.gen == "cave") and 5 or 2) end
     m.zone = zone
     m.seed = seed
+    m.outdoor = outdoor
 
-    -- Entrance: an open tile close to a random corner.
-    local corner = rng:int(1, 4)
-    local tx = (corner == 1 or corner == 3) and 4 or size - 5
-    local ty = (corner <= 2) and 4 or size - 5
-    local sx, sy, sd
-    for y = 2, size - 3 do
-        for x = 2, size - 3 do
-            if m:isOpen(x, y) then
-                local d = (x - tx) * (x - tx) + (y - ty) * (y - ty)
-                if not sd or d < sd then sd, sx, sy = d, x, y end
+    local function nearestOpen(tx, ty)
+        local best, bx, by
+        for y = 1, h - 2 do
+            for x = 1, w - 2 do
+                if m:isOpen(x, y) then
+                    local d = (x - tx) * (x - tx) + (y - ty) * (y - ty)
+                    if not best or d < best then best, bx, by = d, x, y end
+                end
             end
         end
+        return bx, by
+    end
+    -- Where the hero arrives: the road in from the edge, or (dungeons, and open ground reached by
+    -- stairs) an open tile near a corner.
+    local sx, sy
+    if ends then
+        sx, sy = nearestOpen(ends.a2x, ends.a2y)
+    else
+        local corner = rng:int(1, 4)
+        sx, sy = nearestOpen((corner == 1 or corner == 3) and 4 or w - 5, (corner <= 2) and 4 or h - 5)
     end
     if not sx then
-        for y = 2, size - 3 do
-            for x = 2, size - 3 do
+        for y = 2, h - 3 do
+            for x = 2, w - 3 do
                 if m:walkable(x, y) and not sx then sx, sy = x, y end
             end
         end
@@ -949,24 +1268,50 @@ function Map.Generate(opts, seed)
 
     local objects = {}
     m.objects = objects
-    local prevName = opts.prev and ((opts.prev == "town") and opts.townName or ns.ZONES[opts.prev].name)
-    objects[#objects + 1] = { kind = "exit", x = sx + 0.5, y = sy + 0.5, to = opts.prev or "town", back = true,
-        name = prevName, sprite = "obj_exit" }
+    local prevId = opts.prev or "town"
+    local prevName = (prevId == "town") and opts.townName or ns.ZONES[prevId].name
+    -- The way back: the road off the entry edge, or stairs up.
+    if ends and entry and Map.LinkKind(zone.id, prevId) == "edge" then
+        local ex, ey = nearestOpen(ends.ax, ends.ay)
+        objects[#objects + 1] = { kind = "exit", style = "edge", x = ex + 0.5, y = ey + 0.5, to = prevId, back = true,
+            name = prevName, arriveX = sx + 0.5, arriveY = sy + 0.5 }
+    else
+        objects[#objects + 1] = { kind = "exit", style = "up", x = sx + 0.5, y = sy + 0.5, to = prevId, back = true,
+            name = prevName }
+        -- Step off the stairs.
+        local ox, oy = nearestOpen(sx + 2, sy + 2)
+        if ox then m.spawn = { x = ox + 0.5, y = oy + 0.5 } end
+        objects[#objects].arriveX, objects[#objects].arriveY = m.spawn.x, m.spawn.y
+    end
 
-    -- The far end holds either the boss arena or the way onward.
+    -- The far end holds the boss's lair, or the way onward: the road off the exit edge, or stairs down.
     if zone.boss then
         carveCircle(m, fx, fy, 6)
         m.bossSpot = { x = fx + 0.5, y = fy + 0.5 }
     elseif opts.next then
-        objects[#objects + 1] = { kind = "exit", x = fx + 0.5, y = fy + 0.5, to = opts.next,
-            name = ns.ZONES[opts.next].name, sprite = "obj_exit" }
+        local nextName = ns.ZONES[opts.next].name
+        if edgeExit and ends then
+            local ex, ey = nearestOpen(ends.bx, ends.by)
+            local ix, iy = nearestOpen(ends.b2x, ends.b2y)
+            objects[#objects + 1] = { kind = "exit", style = "edge", x = ex + 0.5, y = ey + 0.5, to = opts.next,
+                name = nextName, arriveX = ix + 0.5, arriveY = iy + 0.5 }
+            fx, fy = ix, iy
+        else
+            -- Outdoors the way down lies near the exit edge; underground at the far end.
+            if ends then fx, fy = nearestOpen(ends.b2x, ends.b2y) end
+            carveCircle(m, fx, fy, 2)
+            objects[#objects + 1] = { kind = "exit", style = "down", x = fx + 0.5, y = fy + 0.5, to = opts.next,
+                name = nextName }
+            local ox, oy = nearestOpen(fx - 2, fy - 2)
+            objects[#objects].arriveX, objects[#objects].arriveY = (ox or fx) + 0.5, (oy or fy) + 0.5
+        end
     end
-
+    local size = max(w, h)
     -- Candidate tiles sorted into "anywhere" and "deep" lists.
     local anywhere, deep = {}, {}
-    for y = 2, size - 3 do
-        for x = 2, size - 3 do
-            local d = dist[y * size + x + 1]
+    for y = 2, h - 3 do
+        for x = 2, w - 3 do
+            local d = dist[y * w + x + 1]
             if d and d >= 11 and m:isOpen(x, y) then
                 local ex, ey = x - fx, y - fy
                 if ex * ex + ey * ey > 49 then

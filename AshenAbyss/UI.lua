@@ -1336,7 +1336,24 @@ function UI:Render(dt)
         if onScreen(o.x, o.y) and map:isExplored(floor(o.x), floor(o.y)) then
             local qr, qg, qb = self:LightAt(o.x, o.y)
             local lr, lg, lb = kr * qr, kg * qg, kb * qb
-            if o.kind == "waygate" or o.kind == "exit" then
+            if o.kind == "exit" and o.style then
+                local ts = map.ts
+                local st = ts and ts.stairs
+                if o.style == "up" and st and st[1] then
+                    -- Stairs climbing out of the ground.
+                    local tex = pget(self:Row(o.x + o.y).sprites)
+                    putTile(tex, ts, st[1], self.world, (o.x - o.y) * HW, (o.x + o.y) * HH, self.TW / (192 * ts.scale), lr, lg, lb, 1)
+                    tex:SetDrawLayer("ARTWORK", -7)
+                elseif o.style == "down" and st and st[3] then
+                    -- A stair well going down into the dark.
+                    self:DrawTile(self.pDecal, st[3], o.x, o.y, lr, lg, lb, 1, true)
+                end
+                -- The way's name, as the old games put it on the ground where an area ends.
+                local near = (o.x - p.x) ^ 2 + (o.y - p.y) ^ 2 < 100
+                if o.style ~= "edge" or near then
+                    self:DrawText(o.x, o.y, (o.style == "up") and 2.2 or 0.9, T(o.name), 11, 0.75, 0.82, 0.9)
+                end
+            elseif o.kind == "waygate" or o.kind == "exit" then
                 -- A ring of stone lying on the ground, lit like the ground around it.
                 local gate = map.ts and map.ts.gate
                 if gate then

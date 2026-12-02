@@ -243,9 +243,10 @@ function TM.Build(map, lookKey, seed)
                 local kind = propAt[i]
                 if kind == "belt" then
                     -- The tree line: solid where it meets open ground, thinning out behind.
-                    if belt[i] <= 2 or rng:chance(0.6) then
+                    -- Deep in the forest (beyond seven cells) there is only the dark.
+                    if belt[i] <= 7 and (belt[i] <= 2 or rng:chance(0.6)) then
                         L3[i] = from(ts.belt) or from(ts.props)
-                    elseif #decor > 0 and rng:chance(0.3) then
+                    elseif belt[i] <= 7 and #decor > 0 and rng:chance(0.3) then
                         L3[i] = decor[rng:int(1, #decor)]
                     end
                 elseif kind then
