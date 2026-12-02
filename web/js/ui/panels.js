@@ -19,7 +19,7 @@ export class Panels {
       inv: () => this.inv(), char: () => this.char(), skills: () => this.skills(), quests: () => this.quests(),
       talk: () => this.talk(), vendor: () => this.vendor(), smith: () => this.smith(), captain: () => this.captain(),
       vault: () => this.vault(), waygate: () => this.waygate(), merc: () => this.merc(), help: () => this.help(),
-      auto: () => this.auto(), story: () => this.storyPanel(), forge: () => this.forge(),
+      auto: () => this.auto(), story: () => this.storyPanel(), forge: () => this.forge(), menu: () => this.menu(),
     };
     window.addEventListener('resize', () => this.fit());
   }
@@ -61,7 +61,8 @@ export class Panels {
 
   key(k) {
     if (KEYS[k]) { this.toggle(KEYS[k]); return true; }
-    if (k === 'escape') { return this.closeTop(); }
+    // Esc shuts the top window; with none open it brings up the game menu (as Diablo II's).
+    if (k === 'escape') { if (this.closeTop()) return true; this.show('menu'); return true; }
     return false;
   }
 
@@ -188,8 +189,8 @@ export class Panels {
     }
     for (const x of [6, 310]) {
       doll.appendChild(h('div', { class: 'wset', style: { left: x + 'px' } },
-        button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1, tipFn: () => [['무기 1조', '#e6e6e6']] }),
-        button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2, tipFn: () => [['무기 2조', '#e6e6e6']] })));
+        button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1, tipFn: () => [['무기 1조 (X로 바꾸기)', '#e6e6e6']] }),
+        button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2, tipFn: () => [['무기 2조 (X로 바꾸기)', '#e6e6e6']] })));
     }
     doll.appendChild(h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class), h('div', { class: 'dim' }, '레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power))));
     el.appendChild(doll);
@@ -695,6 +696,37 @@ export class Panels {
     return { title: '자동사냥', el };
   }
 
+  // The game menu (Esc): back to the game, sound and picture, save and leave.
+  menu() {
+    const a = this.game.audio;
+    const el = h('div', { class: 'gamemenu', style: { width: '340px' } });
+    el.appendChild(h('div', { class: 'btnrow col' }, button('게임으로 돌아가기', () => this.close('menu'))));
+    el.appendChild(h('div', { class: 'sub' }, '소리'));
+    const slider = (label, key, val) => {
+      const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
+      r.value = String(Math.round(val * 100));
+      const num = h('span', { class: 'v' }, r.value);
+      r.addEventListener('input', () => { num.textContent = r.value; a.set(key, Number(r.value) / 100); });
+      return h('label', { class: 'slider' }, h('span', { class: 'cap' }, label), r, num);
+    };
+    el.append(slider('효과음', 'fx', a.volume), slider('환경음', 'amb', a.ambienceVolume), slider('음악', 'music', a.musicVolume));
+    const mute = h('input', { type: 'checkbox' });
+    mute.checked = a.muted;
+    mute.addEventListener('change', () => a.set('muted', mute.checked));
+    el.appendChild(h('label', { class: 'opt' }, mute, ' 모든 소리 끄기'));
+    el.appendChild(h('div', { class: 'sub' }, '화질  ', h('span', { class: 'dim' }, '바꾸면 다시 불러옵니다')));
+    const q = this.game.world.q;
+    el.appendChild(h('div', { class: 'tabs' }, ...[['low', '낮음'], ['medium', '보통'], ['high', '높음']].map(([k, n]) => button(n, () => {
+      try { localStorage.setItem('ashen-abyss-quality', k); } catch (e) { /* storage unavailable */ }
+      this.game.save();
+      const u = new URL(location.href);
+      u.searchParams.delete('q');
+      location.href = u.toString();
+    }, { sel: q === k }))));
+    el.appendChild(h('div', { class: 'btnrow col' }, button('저장하고 영웅 선택으로', () => { this.close('menu'); this.game.toTitle(); })));
+    return { title: '게임 메뉴', el };
+  }
+
   help() {
     const el = h('div', { class: 'scroll help', style: { width: '520px', maxHeight: '74vh' } });
     el.innerHTML = rich(HELP);
@@ -705,7 +737,7 @@ export class Panels {
 const HELP = `|cffffd060조작|r
 왼쪽 클릭: 이동·공격·줍기·말 걸기 (누르고 있으면 계속)  ·  오른쪽 클릭: 두 번째 기술
 Q W E R: 기술  ·  1 2 3: 생명·마나·활력 물약  ·  T: 마을로 귀환  ·  X: 무기 세트 바꾸기
-C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기
+C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기 (열린 창이 없으면 게임 메뉴: 소리·화질·저장)
 Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤
 
 |cffffd060마을|r

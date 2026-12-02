@@ -286,3 +286,11 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; left: 4px
   text-shadow: 0 0 18px rgba(200,30,20,.55), 0 2px 3px #000; }
 #death .s { color: #c8b8a0; text-shadow: 0 1px 2px #000; min-height: 1em; }
 #death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: 6px; }
+
+/* The game menu (Esc). */
+.gamemenu .btnrow.col { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 4px 0 8px; }
+.gamemenu .btnrow.col .btn { width: 100%; height: 32px; }
+.gamemenu .slider { display: grid; grid-template-columns: 64px 1fr 34px; align-items: center; gap: 8px; margin: 4px 0; }
+.gamemenu .slider .v { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.gamemenu input[type=range] { width: 100%; accent-color: #a8823c; }
+.gamemenu .tabs { margin: 4px 0 6px; }

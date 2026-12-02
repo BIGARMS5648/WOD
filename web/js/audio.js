@@ -20,6 +20,32 @@ export class Audio {
     this.beds = {};
     this.ambienceVolume = 0.7;
     this.nextWave = 0;
+    // The player's own levels, kept between visits.
+    try {
+      const o = JSON.parse(localStorage.getItem('ashen-abyss-audio') || 'null');
+      if (o) {
+        this.volume = o.fx ?? this.volume; this.musicVolume = o.music ?? this.musicVolume;
+        this.ambienceVolume = o.amb ?? this.ambienceVolume; this.muted = !!o.muted;
+      }
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  // Sets a level (fx, amb, music: 0..1) or muting, applies it at once and remembers it.
+  set(what, v) {
+    if (what === 'fx') this.volume = v;
+    else if (what === 'amb') this.ambienceVolume = v;
+    else if (what === 'music') this.musicVolume = v;
+    else if (what === 'muted') this.muted = !!v;
+    if (this.ctx) {
+      const now = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, now, 0.05);
+      this.ambGain.gain.setTargetAtTime(this.ambienceVolume, now, 0.05);
+      this.musicGain.gain.setTargetAtTime(this.muted ? 0 : this.musicVolume, now, 0.05);
+      if (!this.muted && this.wantMusic && !this.track) { this.trackKey = null; this.music(this.wantMusic); }
+    }
+    try {
+      localStorage.setItem('ashen-abyss-audio', JSON.stringify({ fx: this.volume, music: this.musicVolume, amb: this.ambienceVolume, muted: this.muted }));
+    } catch (e) { /* storage unavailable */ }
   }
 
   // Browsers start sound only after the player has done something.
@@ -29,10 +55,10 @@ export class Audio {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.volume;
+    this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(this.ctx.destination);
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = this.musicVolume;
+    this.musicGain.gain.value = this.muted ? 0 : this.musicVolume;
     this.musicGain.connect(this.ctx.destination);
     this.ambGain = this.ctx.createGain();
     this.ambGain.gain.value = this.ambienceVolume;
