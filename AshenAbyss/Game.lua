@@ -363,6 +363,7 @@ local function resetTransient(self)
     self.lastTx, self.lastTy = nil, nil
     self.dirty.zone = true
     self.regroup = true         -- companions gather at the hero's side in the new place
+    self:EnsureHire()
 end
 
 function G:RestockVendor()
@@ -1097,13 +1098,34 @@ function G:PlayerDie(src)
     char.gold = char.gold - lost
     self:Log(ns.tr("사망했습니다. 금화 ", "You died. Lost ") .. ns.comma(lost)
         .. ns.tr("개를 잃었습니다.", " gold."), 1, 0.3, 0.3)
+    -- Past the first difficulty death also costs experience: a share of what the level needs,
+    -- never the level itself.
+    if char.diff >= 2 then
+        local share = (char.diff == 2) and 0.05 or 0.10
+        if char.level >= ns.MAX_LEVEL then
+            local lose = min(char.rankXp, floor(self:RankNeed() * share))
+            char.rankXp = char.rankXp - lose
+        else
+            local lose = min(char.xp, floor(ns.XpForLevel(char.level) * share))
+            char.xp = char.xp - lose
+            if lose > 0 then
+                self:Log(ns.tr("경험치 ", "Lost ") .. ns.comma(lose) .. ns.tr("을 잃었습니다.", " experience."), 1, 0.3, 0.3)
+            end
+        end
+    end
+    -- A hero sworn to one life does not come back.
+    if char.hardcore then
+        char.fallen = true
+        self:Log(ns.tr("단 하나의 목숨을 건 영웅이 쓰러졌습니다. 이 영웅은 되살아나지 않습니다.",
+            "A hero sworn to one life has fallen and will not rise again."), 1, 0.2, 0.2)
+    end
     self.dirty.hud = true
     self.dirty.death = true
 end
 
 function G:Respawn()
     local p = self.player
-    if not p.dead then return end
+    if not p.dead or self.char.fallen then return end
     p.dead = false
     self.away = nil
     self:EnterTown(self.char.act)
@@ -1584,6 +1606,49 @@ function G:Enhance(where, key)
 end
 
 -- Gambling: pay for an unidentified item of a chosen type. Returns the item.
+-- What a hireling asks: more as the hero grows.
+function G:HireCost()
+    local l = self.char.level
+    return 150 + 40 * l + l * l
+end
+
+-- Makes sure the hireling on the hero's payroll is at their side (after a death, a new place...).
+function G:EnsureHire()
+    local def = self.char.hire and ns.HIRE_BY_ID[self.char.hire]
+    if not def or self.player.dead then return end
+    for _, a in ipairs(self.allies) do
+        if a.hire then return end
+    end
+    local p = self.player
+    self.allies[#self.allies + 1] = {
+        kind = "ally", hire = true, uid = self:NextUid(), x = p.x, y = p.y, r = 0.3, skill = def, rank = 1,
+        sprite = def.sprite, tint = def.tint, alpha = 1, scale = def.scale or 1,
+        face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.5,
+    }
+end
+
+-- Hires one of the three at the merchant. Whoever was hired before leaves.
+function G:Hire(id)
+    local char = self.char
+    if not ns.HIRE_BY_ID[id] or char.hire == id then return false end
+    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
+    local cost = self:HireCost()
+    if char.gold < cost then
+        self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
+        return false
+    end
+    char.gold = char.gold - cost
+    char.hire = id
+    for i = #self.allies, 1, -1 do
+        if self.allies[i].hire then table.remove(self.allies, i) end
+    end
+    self:EnsureHire()
+    self:Sound("trade")
+    self:Log(T(ns.HIRE_BY_ID[id].name) .. ns.tr("을(를) 고용했습니다.", " hired."), 0.6, 0.9, 1)
+    self.dirty.hud, self.dirty.vendor = true, true
+    return true
+end
+
 -- Stones held of a kind and rank.
 function G:StoneCount(family, rank)
     return self.char.stones[family .. rank] or 0
@@ -1801,6 +1866,7 @@ end
 
 -- Repairs anything missing from an older save.
 function G:Sanitize(c)
+    if c.hire and not ns.HIRE_BY_ID[c.hire] then c.hire = nil end
     c.stones = c.stones or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
     c.potions = c.potions or { life = 0, mana = 0 }

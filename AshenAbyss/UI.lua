@@ -1597,7 +1597,15 @@ function UI:CreateOverlay()
     dead.text = UI.Font(dead, 30)
     dead.text:SetPoint("CENTER", dead, "CENTER", 0, 40)
     dead.text:SetText("|cffff3030" .. ns.tr("쓰러졌습니다", "You have fallen") .. "|r")
-    dead.btn = UI.Button(dead, 200, 34, ns.tr("마을에서 부활", "Revive in town"), function() G:Respawn() end)
+    dead.btn = UI.Button(dead, 220, 34, ns.tr("마을에서 부활", "Revive in town"), function()
+        if G.char.fallen then
+            -- One life only: back to the heroes.
+            Bot:SetEnabled(false)
+            UI:ShowPanel("start")
+        else
+            G:Respawn()
+        end
+    end)
     dead.btn:SetPoint("CENTER", dead, "CENTER", 0, -20)
     dead:Hide()
 end
@@ -1833,7 +1841,12 @@ function UI:UpdateOverlay(dt)
         pend(labels)
     end
 
-    if p.dead then o.dead:Show() else o.dead:Hide() end
+    if p.dead then
+        o.dead:Show()
+        o.dead.btn.label:SetText(G.char.fallen and ns.tr("영웅 선택으로", "Back to the heroes") or ns.tr("마을에서 부활", "Revive in town"))
+    else
+        o.dead:Hide()
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -2323,7 +2336,7 @@ end
 function UI:StartChar(index)
     local db = AshenAbyssDB
     local char = db.chars[index]
-    if not char then return end
+    if not char or char.fallen then return end
     db.current = index
     Bot:SetEnabled(false)
     G.vault = db.vault

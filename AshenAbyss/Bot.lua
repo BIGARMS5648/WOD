@@ -346,6 +346,11 @@ end
 function Bot:SpendGold()
     local char, o = G.char, self.opts
     if o.equip then self:UseStones() end
+    -- A sword for hire once it can be afforded: an archer behind those who fight up close, a
+    -- shieldbearer in front of those who do not.
+    if o.enhance and not char.hire and char.gold >= G:HireCost() * 1.5 then
+        G:Hire(CLASSES[char.class].melee and "archer" or "guard")
+    end
     if o.enhance then
         for _ = 1, 80 do
             local slot = self:BestEnhance(self:SpareGold() * 0.6)
@@ -1123,6 +1128,11 @@ end
 function Bot:Think()
     local p = G.player
     if p.dead then
+        if G.char.fallen then
+            -- One life, and it is spent: nothing more to do.
+            self.status = ns.tr("영웅이 쓰러졌습니다", "The hero has fallen")
+            return
+        end
         self.status = ns.tr("부활 대기", "Waiting to respawn")
         if G.time - (p.deathT or 0) > 2.5 then
             self.resume, self.shopped, self.stashed, self.target, self.exploreGoal = false, false, false, nil, nil

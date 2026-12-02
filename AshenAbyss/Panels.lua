@@ -1171,13 +1171,30 @@ local function buildVendor()
     end, tr("자동사냥 설정의 '판매 등급' 이하이고 지금 장비보다 좋지 않은 아이템을 모두 팝니다.",
         "Sells everything at or below the auto-play sell tier that is not an upgrade."))
     p.sellAll:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -212)
-    p.hint = UI.Font(p, 10, "OVERLAY", "")
-    p.hint:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -252)
-    p.hint:SetWidth(322)
-    p.hint:SetJustifyH("LEFT")
-    p.hint:SetTextColor(0.65, 0.65, 0.65)
-    p.hint:SetText(tr("가방의 아이템을 우클릭하면 하나씩 팔 수 있습니다. 상인의 물건은 마을에 올 때마다 바뀝니다.",
-        "Right-click an item in your bags to sell it. The stock changes every time you come to town."))
+    -- Hirelings: one of three fights at the hero's side for good.
+    p.hireLabel = UI.Font(p, 11)
+    p.hireLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -254)
+    p.hireLabel:SetTextColor(1, 0.82, 0.4)
+    p.hireLabel:SetText(tr("용병", "Hire"))
+    p.hire = {}
+    for i, h in ipairs(ns.HIRELINGS) do
+        local b = UI.Button(p, 92, 24, T(h.name), function()
+            G:Hire(h.id)
+            p:Refresh()
+        end, function()
+            local on = (G.char.hire == h.id)
+            return {
+                { T(h.name), 1, 0.82, 0.4 },
+                { T(h.desc), 0.9, 0.9, 0.9 },
+                { tr("곁에서 함께 싸웁니다. 피해는 영웅의 무기를 따릅니다. 다른 용병을 고용하면 떠납니다.",
+                    "Fights at your side. Damage follows your weapon. Leaves when another is hired."), 0.6, 0.6, 0.6 },
+                on and { tr("고용 중", "In your pay"), 0.4, 1, 0.4 }
+                    or { tr("고용: ", "Hire: ") .. ns.comma(G:HireCost()) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
+            }
+        end)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 54 + (i - 1) * 95, -248)
+        p.hire[i] = b
+    end
 
     local function refreshBags()
         p:Refresh()
@@ -1340,6 +1357,10 @@ local function buildVendor()
         self.buyLife.label:SetText(tr("생명 물약 ", "Life potion ") .. price .. " G  (" .. char.potions.life .. ")")
         self.buyMana.label:SetText(tr("마나 물약 ", "Mana potion ") .. price .. " G  (" .. char.potions.mana .. ")")
         self.sellAll.label:SetText(tr("잡템 모두 판매 (", "Sell all junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
+        for i, h in ipairs(ns.HIRELINGS) do
+            local on = (char.hire == h.id)
+            self.hire[i].label:SetText((on and "|cff66ff66" or "") .. T(h.name) .. (on and "|r" or ""))
+        end
         for i, slot in ipairs(ns.EQUIP_SLOTS) do
             self.enh[i]:SetItem(char.equip[slot], nil, nil)
         end
@@ -1665,6 +1686,14 @@ local function buildStart()
     p.newTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -198)
     p.newTitle:SetText(tr("새 영웅 만들기", "Create a new hero"))
     p.newTitle:SetTextColor(1, 0.82, 0.4)
+    -- One life: a hero made with this ticked is gone for good on its first death.
+    p.oneLife = false
+    p.hardcore = checkBox(p, tr("단 하나의 목숨 (죽으면 끝)", "One life (death is final)"),
+        function() return p.oneLife end, function(v) p.oneLife = v end,
+        tr("이 칸을 켜고 만든 영웅은 한 번 죽으면 되살아나지 않습니다. 명부에는 남습니다.",
+            "A hero made with this ticked does not come back from its first death. It stays on the roll."))
+    p.hardcore:SetPoint("TOPLEFT", p, "TOPLEFT", 500, -196)
+    p.hardcore:Refresh()
 
     -- What the class under the pointer is about.
     local info = CreateFrame("Frame", nil, p)
@@ -1747,7 +1776,9 @@ local function buildStart()
                 return
             end
             local name = (UnitName and UnitName("player")) or T(cls.name)
-            db.chars[#db.chars + 1] = G:NewChar(id, name)
+            local hero = G:NewChar(id, name)
+            hero.hardcore = p.oneLife or nil
+            db.chars[#db.chars + 1] = hero
             UI:StartChar(#db.chars)
             UI:HidePanel("start")
         end)
@@ -1766,8 +1797,16 @@ local function buildStart()
                 row.text:SetText(T(CLASSES[c.class].name) .. "  " .. tr("레벨 ", "Lv ") .. c.level
                     .. (((c.rank or 0) > 0) and ("  " .. tr("초월 ", "Asc ") .. c.rank) or "")
                     .. "  ·  " .. T(ns.Difficulty(c.diff or 1).name) .. "  ·  " .. c.name)
+                -- One-life heroes are named in red; a fallen one stays on the roll but cannot be played.
+                if c.fallen then
+                    row.text:SetText("|cff909090" .. tr("[전사] ", "[Fallen] ") .. T(CLASSES[c.class].name) .. "  "
+                        .. tr("레벨 ", "Lv ") .. c.level .. "  ·  " .. c.name .. "|r")
+                elseif c.hardcore then
+                    row.text:SetText("|cffff5050" .. tr("[단명] ", "[One life] ") .. "|r" .. row.text:GetText())
+                end
                 row.text:SetTextColor(1, 1, 1)
                 row.play:Show(); row.del:Show()
+                if c.fallen then row.play:Hide() end
                 row.del.label:SetText(tr("삭제", "Delete"))
                 row.del.armed = nil
             else

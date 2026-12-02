@@ -4,12 +4,23 @@ local G = ns.Game
 local floor, min, max, sqrt, abs, cos, sin = math.floor, math.min, math.max, math.sqrt, math.abs, math.cos, math.sin
 local rng = ns.rng
 
+-- A class's own share of damage. For those who fight at arm's length it grows with level
+-- (ramp = { from level, per level, at most }): later foes shoot, flee and spread out, and every
+-- one of them still has to be walked up to.
+function G:ClassPower()
+    local cls = ns.CLASSES[self.char.class]
+    local p = cls.power or 1
+    local ramp = cls.ramp
+    if ramp then p = p + min(ramp[3], max(0, self.char.level - ramp[1]) * ramp[2]) end
+    return p
+end
+
 -- Rolls a damage packet for the player's skill.
 function G:SkillPacket(s, rank, mult)
     local st = self.player.st
     mult = (mult or s.mult(rank)) * self:SkillSynergy(s)
     -- power: a class's own share on top (those who must walk up to every foe hit harder).
-    local base = rng:range(st.dmgMin, st.dmgMax) * mult * (1 + st.dmgPct / 100) * (ns.CLASSES[self.char.class].power or 1)
+    local base = rng:range(st.dmgMin, st.dmgMax) * mult * (1 + st.dmgPct / 100) * self:ClassPower()
     local pkt = { crit = st.crit + (s.critBonus or 0), critMult = st.critMult, acc = st.acc }
     local el = s.element or "phys"
     if el == "phys" then
@@ -26,7 +37,7 @@ function G:SkillPacket(s, rank, mult)
     end
     if st.addLight > 0 then pkt.light = (pkt.light or 0) + st.addLight * k * (1 + (st.elemPct + st.lightPct) / 100) end
     if st.addPoison > 0 then pkt.poison = (pkt.poison or 0) + st.addPoison * k * (1 + (st.elemPct + st.poisonPct) / 100) end
-    local avg = (st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100) * (ns.CLASSES[self.char.class].power or 1)
+    local avg = (st.dmgMin + st.dmgMax) / 2 * (1 + st.dmgPct / 100) * self:ClassPower()
     if s.poison then
         pkt.poison = (pkt.poison or 0) + avg * s.poison(rank) * (1 + (st.elemPct + st.poisonPct) / 100)
         pkt.poisonDur = 4

@@ -23,14 +23,15 @@ ns.CLASS_ORDER = { "vanguard", "oath", "ember", "grave", "stalker", "wild", "nig
 
 -- Born with: fighting at arm's length means taking every blow, so the melee classes shrug off part
 -- of what hits them, and each blow they land gives back a little of what skills cost.
-CLASSES.vanguard.innate = { dr = 20, manaOnHit = 1.5 }
+CLASSES.vanguard.innate = { dr = 20, manaOnHit = 1.5, moveSpeed = 12 }
 CLASSES.vanguard.power = 1.55
+CLASSES.vanguard.ramp = { 10, 0.03, 1.0 }
 
 CLASSES.oath = {
     name = { "서약기사", "Oathknight" },
     desc = { "서약으로 자신과 무기를 벼리는 성기사. 오라와 신성한 불로 싸웁니다.",
              "A knight who tempers body and steel with oaths. Fights with auras and hallowed fire." },
-    sprite = "hero_oath", gear = "vanguard", innate = { dr = 20, manaOnHit = 1.5 }, power = 1.18,
+    sprite = "hero_oath", gear = "vanguard", innate = { dr = 20, manaOnHit = 1.5 }, power = 1.18, ramp = { 20, 0.004, 0.1 },
     base = { might = 22, agility = 12, vigor = 20, spirit = 12 },
     baseLife = 66, lifePerLevel = 17, lifePerVigor = 3.8,
     baseMana = 30, manaPerLevel = 2, manaPerSpirit = 1.8,
@@ -81,7 +82,7 @@ CLASSES.night = {
     name = { "밤칼", "Nightblade" },
     desc = { "칼 두 자루와 독, 연기로 싸우는 암살자. 빠르고 날카롭지만 한 대가 아픕니다.",
              "A killer of twin blades, venom and smoke. Fast and sharp, and hurt by every blow." },
-    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2, leech = 2 }, power = 1.45,
+    sprite = "hero_night", gear = "night", innate = { dr = 25, evaPct = 20, manaOnHit = 1.2, leech = 2, moveSpeed = 15 }, power = 1.45, ramp = { 10, 0.018, 0.6 },
     base = { might = 14, agility = 26, vigor = 18, spirit = 8 },
     baseLife = 62, lifePerLevel = 16, lifePerVigor = 3.8,
     baseMana = 28, manaPerLevel = 1.8, manaPerSpirit = 1.6,
@@ -456,11 +457,11 @@ add({
         kind = "passive", passive = function(r) return { elemPct = 4 * r, manaRegenPct = 6 * r } end,
         desc = { "원소 피해와 마나 재생이 영구히 증가합니다.", "Permanently raises elemental damage and mana regeneration." } },
     w_hail = { class = "wild", tree = 1, row = 2, col = 1, name = { "우박", "Hailstones" }, ai = "aoeTarget",
-        kind = "barrage", mana = lin(8, 0.3), cd = 2, range = 9, area = 2.4, radius = 1.4, over = 0.9, mult = lin(0.55, 0.046),
+        kind = "barrage", mana = lin(8, 0.3), cd = 2, range = 9, area = 2.4, radius = 1.4, over = 0.9, mult = lin(0.5, 0.042),
         count = function(r) return 4 + floor(r / 4) end, element = "cold", chill = 2, pre = { "w_gust" }, syn = { w_gust = 3 },
         desc = { "대상 주위에 우박을 쏟아 적을 얼리고 느리게 합니다.", "Pelt the area around the target with hail that chills." } },
     w_bolt = { class = "wild", tree = 1, row = 2, col = 2, name = { "벼락", "Skybolt" }, ai = "nuke",
-        kind = "meteor", mana = lin(8, 0.3), cd = 2, range = 10, radius = 1.6, delay = 0.3, mult = lin(1.7, 0.14), element = "light",
+        kind = "meteor", mana = lin(8, 0.3), cd = 2, range = 10, radius = 1.6, delay = 0.3, mult = lin(1.55, 0.13), element = "light",
         syn = { w_fork = 3, w_thunderhead = 2 },
         desc = { "대상에게 벼락을 내리꽂습니다.", "Call a bolt out of the sky onto the target." } },
     w_twister = { class = "wild", tree = 1, row = 3, col = 1, name = { "회오리", "Twisters" }, ai = "line",
@@ -530,7 +531,7 @@ add({
     -- Pack
     w_brood = { class = "wild", tree = 3, row = 1, col = 1, name = { "거미 떼", "Broodlings" }, ai = "summon",
         kind = "minion", mana = lin(8, 0.2), cd = 1, count = cap(2, 4, 6), summon = 1,
-        sprite = "spider", tint = { 0.75, 1, 0.75 }, alpha = 0.9, scale = 0.6, mult = lin(0.36, 0.032), rate = 0.8, reach = 1.5,
+        sprite = "spider", tint = { 0.75, 1, 0.75 }, alpha = 0.9, scale = 0.6, mult = lin(0.32, 0.028), rate = 0.8, reach = 1.5,
         speed = 6, element = "phys", poison = lin(0.5, 0.05),
         desc = { "독니로 무는 새끼 거미를 부릅니다. 기술 레벨이 오르면 더 많이 거느립니다.",
                  "Call a venomous broodling to fight beside you. Higher ranks command more." } },
@@ -543,7 +544,7 @@ add({
         desc = { "가시덤불을 돋워 안의 적을 느리게 하고 상처를 입힙니다.", "Raise a thicket that slows and wounds enemies inside it." } },
     w_bearpal = { class = "wild", tree = 3, row = 3, col = 1, name = { "곰 동료", "Bear Companion" }, ai = "summon",
         kind = "minion", mana = lin(16, 0.3), cd = 10, count = function() return 1 end, summon = 1,
-        sprite = "bear", tint = { 0.85, 0.75, 0.6 }, alpha = 1, scale = 0.85, mult = lin(1.15, 0.10), rate = 1.2, reach = 2.0, splash = 1.5,
+        sprite = "bear", tint = { 0.85, 0.75, 0.6 }, alpha = 1, scale = 0.85, mult = lin(1.0, 0.09), rate = 1.2, reach = 2.0, splash = 1.5,
         speed = 5.2, element = "phys", pre = { "w_brood" },
         desc = { "곁에서 싸우는 곰을 부릅니다.", "Call a bear to fight at your side." } },
     w_mend = { class = "wild", tree = 3, row = 3, col = 3, name = { "생명의 숨결", "Verdant Mend" }, ai = "heal",

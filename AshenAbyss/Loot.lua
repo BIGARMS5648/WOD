@@ -165,3 +165,25 @@ ns.SHRINES = {
 }
 ns.SHRINE_BY_ID = {}
 for _, sh in ipairs(ns.SHRINES) do ns.SHRINE_BY_ID[sh.id] = sh end
+
+---------------------------------------------------------------------------
+-- Hirelings: one sword for hire fights at the hero's side for good (until another is hired).
+-- What they deal follows the hero's own weapon, so they stay useful at every level.
+---------------------------------------------------------------------------
+ns.HIRELINGS = {
+    { id = "archer", name = { "궁수", "Archer" }, desc = { "멀리서 활을 쏩니다.", "Shoots from afar." },
+      sprite = "hero_stalker", tint = { 0.95, 0.85, 0.7 }, scale = 0.95, ranged = true, reach = 7.5, rate = 0.9, power = 0.28,
+      fx = "arrow", element = "phys", speed = 5.6 },
+    { id = "guard", name = { "방패병", "Shieldbearer" }, desc = { "앞에 서서 적을 붙잡고 주변까지 벱니다.", "Stands in front, holds foes and cuts those beside them." },
+      sprite = "hero_vanguard", tint = { 0.85, 0.9, 1 }, scale = 0.95, reach = 1.7, rate = 1.0, power = 0.32, splash = 1.4,
+      element = "phys", speed = 5.6 },
+    { id = "mystic", name = { "서리 술사", "Frost Mystic" }, desc = { "냉기 화살로 적을 느리게 합니다.", "Slows foes with bolts of frost." },
+      sprite = "hero_ember", tint = { 0.8, 0.9, 1 }, scale = 0.95, ranged = true, reach = 7.5, rate = 1.2, power = 0.26,
+      fx = "ice", element = "cold", chill = 1.5, speed = 5.4 },
+}
+ns.HIRE_BY_ID = {}
+for _, h in ipairs(ns.HIRELINGS) do
+    h.kind = "minion"
+    h.mult = function() return h.power end
+    ns.HIRE_BY_ID[h.id] = h
+end

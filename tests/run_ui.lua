@@ -369,6 +369,17 @@ do
     walkTo("npc_vendor")
     local vp = UI.panels.vendor
     assert(vp:IsShown(), "the merchant should open")
+    -- A sword for hire.
+    char.gold = 10000000
+    vp.hire[1]:GetScript("OnEnter")(vp.hire[1])
+    vp.hire[1]:Click()
+    local hired = 0
+    for _, a in ipairs(G.allies) do if a.hire then hired = hired + 1 end end
+    assert(char.hire == "archer" and hired == 1, "hiring should put one hireling at the hero's side")
+    vp.hire[2]:Click()
+    hired = 0
+    for _, a in ipairs(G.allies) do if a.hire then hired = hired + 1 end end
+    assert(char.hire == "guard" and hired == 1, "hiring another replaces the first")
     char.stones = { ember1 = 7, storm1 = 2, frost2 = 1 }
     -- A plain weapon with three sockets, worn.
     local plain
@@ -448,6 +459,39 @@ do
     G.player.x, G.player.y = urn.x + 0.8, urn.y + 0.8
     assert(G:Interact(urn) and urn.used, "a barrel should break")
     frames(10)
+end
+
+-- Death: past the first difficulty it costs experience; a one-life hero does not come back.
+do
+    local char = G.char
+    char.diff, char.level, char.xp = 2, 50, 0
+    G:GainXp(math.floor(ns.XpForLevel(50) * 0.5))
+    local before = char.xp
+    G:EnterZone("a1z1", nil)
+    G:PlayerDie(nil)
+    assert(char.xp < before and char.xp > before * 0.8, "death on Veteran should cost a twentieth of the level")
+    frames(5)
+    assert(UI.overlay.dead:IsShown(), "the death screen should show")
+    UI.overlay.dead.btn:Click()
+    frames(5)
+    assert(not G.player.dead and G.zone.isTown, "an ordinary hero revives in town")
+    -- A one-life hero.
+    char.hardcore = true
+    G:EnterZone("a1z1", nil)
+    G:PlayerDie(nil)
+    assert(char.fallen, "a one-life hero should be marked fallen")
+    G:Respawn()
+    assert(G.player.dead, "and should not revive")
+    frames(5)
+    UI.overlay.dead.btn:Click()
+    frames(3)
+    assert(UI.panels.start:IsShown(), "its death leads back to the heroes")
+    local shown
+    for i, c in ipairs(AshenAbyssDB.chars) do
+        if c == char then shown = UI.panels.start.slots[i] end
+    end
+    assert(shown and not shown.play:IsShown(), "a fallen hero cannot be continued")
+    char.fallen, char.hardcore = nil, nil
 end
 
 -- Sounds were asked for along the way, each an existing file, of several different kinds.
