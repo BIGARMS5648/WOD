@@ -785,12 +785,13 @@ function Bot:Town()
     local price = G:PotionPrice()
     local wantLife = o.potion and char.potions.life < o.stock and char.gold >= price
     local wantMana = o.potion and char.potions.mana < floor(o.stock / 2) and char.gold >= price * 3
+    local wantScroll = o.potion and (char.scrolls.tp or 0) < 5 and char.gold >= G:ScrollPrice("tp") * 4
     local wantSpend = (o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil)
         or (o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2)
     local wantRepair = o.equip and G:RepairAllCost() > 0 and char.gold >= G:RepairAllCost()
     local mc = G:Merc()
     local wantRevive = o.enhance and mc and mc.dead and char.gold >= G:ReviveCost()
-    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend or wantRepair or wantRevive) then
+    if not self.shopped and (junk > 0 or wantLife or wantMana or wantScroll or wantSpend or wantRepair or wantRevive) then
         local npc = G:FindObject("npc_vendor")
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
@@ -804,6 +805,8 @@ function Bot:Town()
             if o.potion then
                 G:BuyPotion("life", o.stock - char.potions.life)
                 G:BuyPotion("mana", floor(o.stock / 2) - char.potions.mana)
+                -- Portal scrolls for the quick way home; the free rite is too slow in a bad fight.
+                G:BuyScroll("tp", 10 - (char.scrolls.tp or 0))
             end
             if o.equip and G.vendor then
                 for i = #G.vendor.items, 1, -1 do

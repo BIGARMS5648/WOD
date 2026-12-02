@@ -291,4 +291,28 @@ local before = #G.allies
 G:Summon(ns.SKILLS.g_shade, 1)
 assert(#G.allies == before + 1 and body.consumed, "it rises from the corpse, which is used up")
 assert(not G:SkillReady("g_shade"), "the corpse is gone")
+-- Scrolls: a portal scroll is used up by T; without one the rite of return is slow.
+G:Start(G:NewChar("vanguard"))
+local sch = G.char
+G:EnterTown(1)
+local vend = G:FindObject("npc_vendor")
+G.player.x, G.player.y = vend.x + 1, vend.y
+sch.gold = 10000
+sch.scrolls.tp, sch.scrolls.id = 0, 0
+assert(G:BuyScroll("tp", 3) == 3 and sch.scrolls.tp == 3, "portal scrolls bought at the merchant")
+assert(G:BuyScroll("id", 50) == ns.MAX_SCROLLS and sch.scrolls.id == ns.MAX_SCROLLS, "a tome holds no more than its cap")
+G:EnterZone("a1z2", nil)
+assert(G:BuyScroll("tp", 1) == 0, "no merchant in the wilds")
+assert(G:CastRecall() and sch.scrolls.tp == 2 and G.player.act.dur < 2, "a scroll opens the way at once")
+G.player.act = nil
+sch.scrolls.tp = 0
+assert(G:CastRecall() and G.player.act.dur == ns.RECALL_RITE, "without one the long rite")
+G.player.act = nil
+local unid = Items.Generate(rng, 30, { rarity = 2, base = "sword" })
+unid.unid = true
+table.insert(sch.inv, unid)
+sch.scrolls.id = 1
+assert(G:ReadIdentify(#sch.inv) and not unid.unid and sch.scrolls.id == 0, "an identify scroll reveals the item")
+unid.unid = true
+assert(not G:ReadIdentify(#sch.inv) and unid.unid, "none left: still unknown")
 print("item rules ok")

@@ -2557,7 +2557,17 @@ function UI:CreateHUD()
                 "Below 30% life or mana a full one is drunk first. Merchants never sell them."), 0.6, 0.6, 0.6 },
         }, "ANCHOR_TOP")
     end)
-    hud.recall = consumable(4, "recall", "k_t", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)
+    hud.recall = consumable(4, "recall", "k_t", "", function() G:CastRecall() end)
+    hud.recall:SetScript("OnEnter", function(self2)
+        local c = G.char
+        UI.ShowTip(self2, {
+            { ns.tr("마을로 귀환 (T)", "Recall to town (T)"), 0.55, 0.75, 1 },
+            { ns.tr("마을 차원문 두루마리 ", "Town portal scrolls ") .. (c.scrolls.tp or 0) .. ns.tr("개", "") },
+            { ns.tr("감정 두루마리 ", "Identify scrolls ") .. (c.scrolls.id or 0) .. ns.tr("개 (가방의 미확인 장비 우클릭)", " (right-click an unidentified item)") },
+            { ns.tr("두루마리는 상점에서 팝니다. 없으면 6초 동안 귀환 의식을 치릅니다.",
+                "Merchants sell scrolls. Without one the rite of return takes 6 seconds."), 0.6, 0.6, 0.6 },
+        }, "ANCHOR_TOP")
+    end)
     at(hud.potLife, 1); at(hud.potMana, 2); at(hud.potRejuv, 3); at(hud.recall, 4)
 
     -- Unspent points: a glowing button beside each orb, as Diablo II's "new stats" and "new skill"
@@ -2651,6 +2661,9 @@ function UI:UpdateHUD()
     local pic = (rj == 0 and fu > 0) and "potion_full" or "potion_rejuv"
     if hud.potRejuv.pic ~= pic then hud.potRejuv.pic = pic; UI.SetIcon(hud.potRejuv.icon, pic) end
     hud.potRejuv.icon:SetVertexColor(1, 1, 1, (rj + fu > 0) and 1 or 0.35)
+    local tp = char.scrolls and char.scrolls.tp or 0
+    hud.recall.count:SetText(tp)
+    hud.recall.icon:SetVertexColor(1, 1, 1, (tp > 0) and 1 or 0.35)
     local pulse = 0.45 + 0.35 * sin(self.clock * 4)
     for _, e in ipairs({ { hud.statBtn, char.statPts }, { hud.skillBtn, char.skillPts } }) do
         local b, n = e[1], e[2]

@@ -594,6 +594,8 @@ local function buildInv()
                 UI.panels.merc:Refresh()
             elseif IsShiftKeyDown and IsShiftKeyDown() then
                 G:DropItem(self.index)
+            elseif button == "RightButton" and self.item.unid and not UI.panels.vendor:IsShown() and not UI.panels.vault:IsShown() then
+                G:ReadIdentify(self.index)
             elseif button == "RightButton" and UI.panels.vault:IsShown() then
                 G:VaultPut(self.index)
                 UI.panels.vault:Refresh()
@@ -608,6 +610,7 @@ local function buildInv()
         c:SetScript("OnEnter", function(self)
             if self.item then
                 local hints = { tr("클릭: 착용", "Click: equip"), tr("Shift+클릭: 버리기", "Shift+click: drop") }
+                if self.item.unid then hints[#hints + 1] = tr("우클릭: 감정 두루마리로 감정", "Right-click: read an identify scroll") end
                 local forge = UI.panels.forge
                 if forge:IsShown() then
                     hints[1] = forge.stonePick and tr("클릭: 고른 각인석을 소켓에 끼우기", "Click: set the picked stone into a socket")
@@ -1291,9 +1294,9 @@ end
 -- Vendor
 ---------------------------------------------------------------------------
 local function buildVendor()
-    local p = makePanel("vendor", 350, 434, tr("상인", "Merchant"))
+    local p = makePanel("vendor", 350, 466, tr("상인", "Merchant"))
     slab(p, 10, 34, 330, 138)
-    slab(p, 10, 284, 330, 138)
+    slab(p, 10, 316, 330, 138)
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -1322,6 +1325,15 @@ local function buildVendor()
         G:BuyPotion("mana", (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1); p:Refresh()
     end, tr("Shift+클릭: 5개 구매", "Shift+click: buy 5"))
     p.buyMana:SetPoint("TOPLEFT", p, "TOPLEFT", 178, -176)
+    -- Scrolls: town portal (T takes one) and identify (right-click an unidentified item in the bags).
+    p.buyTp = UI.Button(p, 158, 26, "", function()
+        G:BuyScroll("tp", (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1); p:Refresh()
+    end, tr("마을로 돌아가는 차원문(T)에 하나씩 듭니다. Shift+클릭: 5개", "Each town portal (T) takes one. Shift+click: buy 5"))
+    p.buyTp:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -208)
+    p.buyId = UI.Button(p, 158, 26, "", function()
+        G:BuyScroll("id", (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1); p:Refresh()
+    end, tr("가방의 미확인 장비를 우클릭하면 그 자리에서 감정합니다. Shift+클릭: 5개", "Right-click an unidentified item in the bags to identify it on the spot. Shift+click: buy 5"))
+    p.buyId:SetPoint("TOPLEFT", p, "TOPLEFT", 178, -208)
     p.repair = UI.Button(p, 100, 28, "", function()
         G:RepairAll()
         p:Refresh()
@@ -1341,11 +1353,11 @@ local function buildVendor()
         if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
     end, tr("자동사냥 설정의 '판매 등급' 이하이고 지금 장비보다 좋지 않은 아이템을 모두 팝니다.",
         "Sells everything at or below the auto-play sell tier that is not an upgrade."))
-    p.sellAll:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -212)
+    p.sellAll:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -244)
     p.repair:SetPoint("TOPLEFT", p.sellAll, "TOPRIGHT", 6, 0)
     -- Hirelings: one of three fights at the hero's side for good.
     p.hireLabel = UI.Font(p, 11)
-    p.hireLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -254)
+    p.hireLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -286)
     p.hireLabel:SetTextColor(1, 0.82, 0.4)
     p.hireLabel:SetText(tr("용병", "Hire"))
     p.hire = {}
@@ -1376,7 +1388,7 @@ local function buildVendor()
                 state,
             }
         end)
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", 54 + (i - 1) * 95, -248)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 54 + (i - 1) * 95, -280)
         p.hire[i] = b
     end
 
@@ -1386,14 +1398,14 @@ local function buildVendor()
     end
     -- Enhancement: click a worn item to raise it by one.
     p.enhTitle = UI.Font(p, 12)
-    p.enhTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -290)
+    p.enhTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -322)
     p.enhTitle:SetTextColor(1, 0.82, 0.4)
     p.enhTitle:SetText(tr("장비 강화  |cffa0a0a0착용한 장비를 클릭 (+1마다 능력치 4%)|r",
         "Enhance  |cffa0a0a0click a worn item (+4% stats per level)|r"))
     p.enh = {}
     for i, slot in ipairs(ns.EQUIP_SLOTS) do
         local c = itemCell(p, 30)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -310)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -342)
         c.slot = slot
         local function tip(self)
             if self.item then
@@ -1416,13 +1428,13 @@ local function buildVendor()
     end
     -- Gambling: pay for an unidentified item of a chosen type.
     p.gamTitle = UI.Font(p, 12)
-    p.gamTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -354)
+    p.gamTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -386)
     p.gamTitle:SetTextColor(1, 0.82, 0.4)
     p.gamTitle:SetText(tr("도박  |cffa0a0a0종류를 골라 미확인 장비 구매|r", "Gamble  |cffa0a0a0buy an unidentified item of a type|r"))
     p.gam = {}
     for i = 1, 10 do
         local c = itemCell(p, 30)
-        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -374)
+        c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 32.5, -406)
         c:SetScript("OnClick", function(self)
             if self.base and G:Gamble(self.base) then refreshBags() end
         end)
@@ -1453,6 +1465,8 @@ local function buildVendor()
         local price = ns.comma(G:PotionPrice())
         self.buyLife.label:SetText(tr("생명 물약 ", "Life potion ") .. price .. " G  (" .. char.potions.life .. ")")
         self.buyMana.label:SetText(tr("마나 물약 ", "Mana potion ") .. price .. " G  (" .. char.potions.mana .. ")")
+        self.buyTp.label:SetText(tr("차원문 두루마리 ", "Portal scroll ") .. G:ScrollPrice("tp") .. " G  (" .. (char.scrolls.tp or 0) .. ")")
+        self.buyId.label:SetText(tr("감정 두루마리 ", "Identify scroll ") .. G:ScrollPrice("id") .. " G  (" .. (char.scrolls.id or 0) .. ")")
         self.sellAll.label:SetText(tr("잡템 판매 (", "Sell junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
         local cost = G:RepairAllCost()
         self.repair.label:SetText((cost > 0) and (tr("수리 ", "Repair ") .. ns.comma(cost) .. " G") or tr("수리", "Repair"))
@@ -2430,7 +2444,9 @@ local function buildHelp()
         .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 내구도가 절반이고 수리할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
         .. "무거운 장비는 힘을, 단검과 활은 민첩을 요구하며, 모자라면 입을 수 없습니다(빨갛게 보입니다). "
         .. "|cff6969ff부적|r은 입지 않고 가방에 지니고만 있으면 효과가 있습니다. "
-        .. "마법 이상은 감정되지 않은 채 떨어지고, 마을에 돌아오면 현자가 모두 감정해 줍니다.\n\n"
+        .. "마법 이상은 감정되지 않은 채 떨어지고, 마을에 돌아오면 현자가 모두 감정해 줍니다. "
+        .. "사냥터에서는 상인에게 산 |cffffd040감정 두루마리|r로 가방의 장비를 우클릭해 감정합니다. "
+        .. "마을 귀환(T)은 |cffffd040차원문 두루마리|r를 하나 쓰고, 두루마리가 없으면 6초 동안 귀환 의식을 치릅니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
         .. "직접 클릭하면 4초 동안 양보합니다. 세부 항목은 위쪽 메뉴의 스패너 버튼에서 고릅니다.",
@@ -2455,7 +2471,9 @@ local function buildHelp()
         .. "and jewellery never wear). |cff9d9d9dEthereal|r gear has half again the base damage or armor but half the durability, and cannot be "
         .. "repaired. Heavy gear asks for might, daggers and bows for agility; without enough it cannot be worn (it shows red). "
         .. "|cff6969ffCharms|r are not worn: they work while carried in the bags. Rings and amulets are always "
-        .. "magic or better. Magic and better gear drops unidentified; the sage identifies it all when you are back in town.\n\n"
+        .. "magic or better. Magic and better gear drops unidentified; the sage identifies it all when you are back in town. "
+        .. "In the field, right-click it in the bags with an |cffffd040identify scroll|r from the merchant. Recall (T) uses up a "
+        .. "|cffffd040town portal scroll|r; without one the rite of return takes 6 seconds.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
         .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))

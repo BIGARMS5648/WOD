@@ -148,7 +148,7 @@ function G:NewChar(classId, name)
     local c = {
         name = name or T(cls.name), class = classId, level = 1, xp = 0, statPts = 0, skillPts = 0,
         stats = {}, skills = {}, slots = {}, equip = {}, equip2 = {}, weaponSet = 1, inv = {}, gold = 0,
-        potions = { life = 4, mana = 2, rejuv = 0, full = 0 },
+        potions = { life = 4, mana = 2, rejuv = 0, full = 0 }, scrolls = { tp = 5, id = 2 },
         diff = 1, maxDiff = 1, act = 1, rank = 0, rankXp = 0, ver = 2,
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
         kills = 0, deaths = 0, played = 0,
@@ -931,13 +931,63 @@ function G:UsePotion(kind)
     return true
 end
 
+-- Scrolls (Diablo II's): town portal and identify, bought from the merchant, at most 20 of each.
+ns.MAX_SCROLLS = 20
+ns.RECALL_RITE = 6 -- seconds to return without a scroll
+function G:ScrollPrice(kind)
+    local l = self.char.level
+    return (kind == "tp") and (20 + l * 2) or (15 + l)
+end
+
+function G:BuyScroll(kind, count)
+    local char = self.char
+    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return 0 end
+    local price, n = self:ScrollPrice(kind), 0
+    for _ = 1, count or 1 do
+        if char.gold < price or (char.scrolls[kind] or 0) >= ns.MAX_SCROLLS then break end
+        char.gold = char.gold - price
+        char.scrolls[kind] = (char.scrolls[kind] or 0) + 1
+        n = n + 1
+    end
+    if n > 0 then self:Sound("trade"); self.dirty.hud, self.dirty.vendor = true, true end
+    return n
+end
+
+-- Reads an identify scroll on a carried item.
+function G:ReadIdentify(index)
+    local char = self.char
+    local it = char.inv[index]
+    if not it or not it.unid then return false end
+    if (char.scrolls.id or 0) <= 0 then
+        self:Log(ns.tr("감정 두루마리가 없습니다.", "No identify scrolls left."), 1, 0.4, 0.4)
+        return false
+    end
+    char.scrolls.id = char.scrolls.id - 1
+    it.unid = nil
+    Items.Invalidate(it)
+    self:Sound("gem")
+    self:Log(ns.tr("감정: ", "Identified: ") .. Items.ColoredName(it))
+    self.dirty.inv, self.dirty.hud = true, true
+    return true
+end
+
 function G:CastRecall()
     local p = self.player
     if p.dead or self.zone.isTown or p.act then return false end
+    -- A town portal scroll opens the way at once. Without one the hero kneels through a long rite
+    -- instead, so nobody is ever stranded but a scroll is the quick way out of a bad fight.
+    local sc, dur = self.char.scrolls, 1.6
+    if (sc.tp or 0) > 0 then
+        sc.tp = sc.tp - 1
+        self.dirty.hud = true
+    else
+        dur = ns.RECALL_RITE
+        self:Log(ns.tr("차원문 두루마리가 없어 귀환 의식을 치릅니다.", "No portal scroll: performing the long rite of return."), 1, 0.7, 0.4)
+    end
     p.intent, p.path = nil, nil
-    p.act = { recall = true, t = 0, dur = 1.6, hitAt = 1.6 }
+    p.act = { recall = true, t = 0, dur = dur, hitAt = dur }
     setAnim(p, "attack")
-    self:Fx({ type = "loop", key = "portal_gold", follow = p, dur = 1.6, size = 2.6 })
+    self:Fx({ type = "loop", key = "portal_gold", follow = p, dur = dur, size = 2.6 })
     return true
 end
 
@@ -2956,6 +3006,7 @@ function G:Sanitize(c)
     if c.hire and not c.merc then c.merc = { level = max(1, (c.level or 1) - 2), xp = 0, equip = {} } end
     c.stones = c.stones or {}
     c.equip2, c.weaponSet = c.equip2 or {}, c.weaponSet or 1
+    c.scrolls = c.scrolls or { tp = 10, id = 2 }
     c.respec = c.respec or 1
     c.seals = c.seals or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
