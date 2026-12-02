@@ -3,7 +3,16 @@ local ADDON, ns = ...
 local floor, min, max = math.floor, math.min, math.max
 
 ns.MAX_LEVEL = 99
-ns.INV_SIZE = 40
+ns.INV_SIZE = 40        -- the most things the bags hold (forty small ones)
+-- The bags are a grid, as Diablo II's: ten by four, and each thing takes its own room in it
+-- (base -> columns, rows).
+ns.BAG_W, ns.BAG_H = 10, 4
+ns.ITEM_SIZE = {
+    sword = { 1, 3 }, axe2h = { 2, 3 }, bow = { 2, 3 }, staff = { 1, 4 }, wand = { 1, 2 },
+    shield = { 2, 2 }, tome = { 2, 2 }, quiver = { 2, 3 },
+    helm = { 2, 2 }, chest = { 2, 3 }, gloves = { 2, 2 }, boots = { 2, 2 }, belt = { 2, 1 },
+    amulet = { 1, 1 }, ring = { 1, 1 }, charm_s = { 1, 1 }, charm_l = { 1, 2 }, charm_g = { 1, 3 }, jewel = { 1, 1 },
+}
 ns.VAULT_SIZE = 240
 ns.VAULT_PAGE = 60
 ns.MAX_POTIONS = 20

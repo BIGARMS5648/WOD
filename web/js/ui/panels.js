@@ -130,7 +130,7 @@ export class Panels {
   // ------------------------------------------------------------ bags and gear
   inv() {
     const d = this.J(this.web.Inv());
-    const el = h('div', { style: { width: '360px' } });
+    const el = h('div', { style: { width: '392px' } });
     const doll = h('div', { class: 'doll' });
     const AT = { gloves: [0, 0], helm: [1, 0], amulet: [2, 0], weapon: [0, 1], chest: [1, 1], offhand: [2, 1], ring1: [0, 2], belt: [1, 2], ring2: [2, 2], boots: [1, 3] };
     for (const slot in AT) {
@@ -149,13 +149,22 @@ export class Panels {
       button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { off: d.weaponSet === 2 }));
     const who = h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class + '  레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power)));
     el.appendChild(h('div', { class: 'invtop' }, doll, h('div', { class: 'side' }, who, sets)));
-    const grid = h('div', { class: 'bag' });
+    // The bags: a grid of ten by four, each thing taking its own room in it.
+    const CELL = 38;
+    const grid = h('div', { class: 'bag', style: { width: d.bagW * CELL + 'px', height: d.bagH * CELL + 'px' } });
+    for (let y = 0; y < d.bagH; y++) for (let x = 0; x < d.bagW; x++) {
+      grid.appendChild(h('div', { class: 'slotbg', style: { left: x * CELL + 'px', top: y * CELL + 'px', width: CELL + 'px', height: CELL + 'px' } }));
+    }
     const vendorOpen = this.open.has('vendor'), vaultOpen = this.open.has('vault'), mercOpen = this.open.has('merc');
-    for (let i = 0; i < d.size; i++) {
+    // (Anything that found no room in the grid waits in a row under it.)
+    const over = h('div', { class: 'bagover' });
+    for (let i = 0; i < d.inv.length; i++) {
       const v = d.inv[i];
+      if (!v) continue;
       const idx = i + 1;
+      const [ax, ay, aw, ah] = v.at || [0, 0, 1, 1];
       const cell = itemCell(v, {
-        size: 40, mark: v && v.better ? '+' : null,
+        w: aw * CELL, h: ah * CELL, mark: v && v.better ? '+' : null,
         onClick: (e) => {
           if (!v) return;
           if (e.shiftKey) this.call('DropItem', idx);
@@ -179,9 +188,15 @@ export class Panels {
           return t;
         },
       });
-      grid.appendChild(cell);
+      if (v.at) {
+        Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
+        grid.appendChild(cell);
+      } else {
+        over.appendChild(cell);
+      }
     }
     el.appendChild(grid);
+    if (over.children.length) el.appendChild(over);
     el.appendChild(h('div', { class: 'invfoot' },
       h('span', { class: 'gold' }, comma(d.gold) + ' 금화'),
       button('정리', () => { this.call('SortInventory'); this.refresh(['inv']); }),

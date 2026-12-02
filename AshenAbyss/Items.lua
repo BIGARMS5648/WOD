@@ -700,6 +700,55 @@ function Items.LightKey(ilvl)
     return { base = ns.LIGHT_KEY.base, ilvl = ilvl or 1, ql = ilvl or 1, rarity = 5, affixes = {}, leg = ns.LIGHT_KEY.id }
 end
 
+-- How much room a thing takes in the bags (columns, rows).
+function Items.Size(item)
+    local sz = item and ns.ITEM_SIZE[item.base]
+    if sz then return sz[1], sz[2] end
+    return 1, 1
+end
+
+-- Lays a list of things out in the bags' grid: the largest first, each in the first place it fits
+-- (left to right, top to bottom). Returns { [index] = { x, y, w, h } } (0-based cells), or nil when
+-- they do not all fit (with `partial`, what fits is laid out and the rest left without a place).
+function Items.BagLayout(list, partial)
+    local W, H = ns.BAG_W, ns.BAG_H
+    local order = {}
+    for i = 1, #list do order[i] = i end
+    table.sort(order, function(a, b)
+        local aw, ah = Items.Size(list[a])
+        local bw, bh = Items.Size(list[b])
+        if aw * ah ~= bw * bh then return aw * ah > bw * bh end
+        if ah ~= bh then return ah > bh end
+        return a < b
+    end)
+    local used, out = {}, {}
+    for _, i in ipairs(order) do
+        local w, h = Items.Size(list[i])
+        local placed = false
+        for x = 0, W - w do
+            for y = 0, H - h do
+                local free = true
+                for yy = y, y + h - 1 do
+                    for xx = x, x + w - 1 do
+                        if used[yy * W + xx] then free = false end
+                    end
+                end
+                if free then
+                    for yy = y, y + h - 1 do
+                        for xx = x, x + w - 1 do used[yy * W + xx] = true end
+                    end
+                    out[i] = { x, y, w, h }
+                    placed = true
+                    break
+                end
+            end
+            if placed then break end
+        end
+        if not placed and not partial then return nil end
+    end
+    return out
+end
+
 local function canBeEthereal(base)
     local b = ns.BASES[base]
     if b.slot == "weapon" then return b.id ~= "bow" end     -- bows wear no durability in Diablo II

@@ -85,7 +85,14 @@ function Web.Inv()
         v.better = (not it.unid) and Items.Usable(it, char.class) and G:PowerWith(it) > cur * 1.02 or false
         inv[i] = v
     end
-    return enc({ equip = equip, equip2 = equip2, inv = inv, size = ns.INV_SIZE, gold = char.gold, power = floor(cur),
+    -- Where each thing lies in the bags' grid.
+    local layout = Items.BagLayout(char.inv, true) or {}
+    for i, v in ipairs(inv) do
+        local at = layout[i]
+        if at then v.at = at end
+    end
+    return enc({ equip = equip, equip2 = equip2, inv = inv, size = ns.INV_SIZE, bagW = ns.BAG_W, bagH = ns.BAG_H,
+        free = G:BagFree(), gold = char.gold, power = floor(cur),
         weaponSet = char.weaponSet or 1, name = char.name, class = T(CLASSES[char.class].name), level = char.level,
         sprite = CLASSES[char.class].sprite })
 end

@@ -1911,7 +1911,7 @@ function G:Pickup(drop)
         self:Sound("gem")
         self.dirty.inv, self.dirty.vendor = true, true
     elseif drop.item then
-        if #char.inv >= ns.INV_SIZE then
+        if not self:CanCarry(drop.item) then
             if not self.fullWarned or self.time - self.fullWarned > 5 then
                 self.fullWarned = self.time
                 self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
@@ -2139,7 +2139,7 @@ function G:QuestTurnIn(id)
     end
     if rw.item then
         local item = Items.Generate(rng, zl + 2, { rarity = rw.item, class = char.class })
-        if #char.inv < ns.INV_SIZE then
+        if self:CanCarry(item) then
             char.inv[#char.inv + 1] = item
         else
             self:SpawnDrop(p.x, p.y, { item = item })
@@ -2223,7 +2223,7 @@ function G:Equip(index, ringSlot)
             return false
         end
     end
-    if #char.inv - 1 + #out > ns.INV_SIZE then
+    if not self:CanCarry(out, index) then
         self:Log(ns.tr("가방에 공간이 부족합니다.", "Not enough bag space."), 1, 0.4, 0.4)
         return false
     end
@@ -2237,10 +2237,38 @@ function G:Equip(index, ringSlot)
     return true
 end
 
+-- Room in the bags: would these things (besides what is there, less the one at `without`) fit?
+function G:CanCarry(add, without)
+    local list = {}
+    for i, it in ipairs(self.char.inv) do
+        if i ~= without then list[#list + 1] = it end
+    end
+    if add then
+        if add.base then list[#list + 1] = add else for _, it in ipairs(add) do list[#list + 1] = it end end
+    end
+    if #list > ns.INV_SIZE then return false end
+    return Items.BagLayout(list) ~= nil
+end
+
+-- The bags are as good as full: no room left for a body armor.
+function G:BagsFull()
+    return not self:CanCarry({ base = "chest" })
+end
+
+-- Free cells in the bags.
+function G:BagFree()
+    local n = ns.BAG_W * ns.BAG_H
+    for _, it in ipairs(self.char.inv) do
+        local w, h = Items.Size(it)
+        n = n - w * h
+    end
+    return n
+end
+
 function G:Unequip(slot)
     local char = self.char
     local item = char.equip[slot]
-    if not item or #char.inv >= ns.INV_SIZE then return false end
+    if not item or not self:CanCarry(item) then return false end
     char.equip[slot] = nil
     char.inv[#char.inv + 1] = item
     self:Recalc()
@@ -2343,7 +2371,7 @@ function G:BuyItem(index)
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
         return false
     end
-    if #char.inv >= ns.INV_SIZE then
+    if not self:CanCarry(item) then
         self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
         return false
     end
@@ -2558,8 +2586,12 @@ function G:MercEquip(index)
         self:Log(ns.tr("용병의 레벨이 모자랍니다: ", "The hireling's level is too low: ") .. Items.ReqLevel(item), 1, 0.4, 0.4)
         return false
     end
-    table.remove(char.inv, index)
     local old = mc.equip[slot]
+    if old and not self:CanCarry(old, index) then
+        self:Log(ns.tr("가방에 공간이 부족합니다.", "Not enough bag space."), 1, 0.4, 0.4)
+        return false
+    end
+    table.remove(char.inv, index)
     mc.equip[slot] = item
     if old then char.inv[#char.inv + 1] = old end
     self.mercSt = nil
@@ -2570,7 +2602,7 @@ end
 
 function G:MercUnequip(slot)
     local char, mc = self.char, self:Merc()
-    if not mc or not mc.equip[slot] or #char.inv >= ns.INV_SIZE then return false end
+    if not mc or not mc.equip[slot] or not self:CanCarry(mc.equip[slot]) then return false end
     char.inv[#char.inv + 1] = mc.equip[slot]
     mc.equip[slot] = nil
     self.mercSt = nil
@@ -2620,7 +2652,7 @@ function G:Hire(id)
         for _, slot in ipairs(ns.MERC_SLOTS) do
             local it = old.equip[slot]
             if it then
-                if #char.inv < ns.INV_SIZE then char.inv[#char.inv + 1] = it
+                if self:CanCarry(it) then char.inv[#char.inv + 1] = it
                 else self:SpawnDrop(self.player.x, self.player.y, { item = it }) end
             end
         end
@@ -2891,7 +2923,7 @@ function G:Gamble(base)
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)
         return false
     end
-    if #char.inv >= ns.INV_SIZE then
+    if not self:CanCarry({ base = base }) then
         self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
         return false
     end
@@ -2924,7 +2956,7 @@ function G:VaultTake(index)
     local char, v = self.char, self.vault
     local item = v and v[index]
     if not item or not self.zone.isTown or not self:Near("stash", 4) then return false end
-    if #char.inv >= ns.INV_SIZE then
+    if not self:CanCarry(item) then
         self:Log(ns.tr("가방이 가득 찼습니다.", "Your bags are full."), 1, 0.4, 0.4)
         return false
     end

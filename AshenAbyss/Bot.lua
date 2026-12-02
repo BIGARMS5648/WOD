@@ -549,7 +549,7 @@ function Bot:Gamble()
     local char, o = G.char, self.opts
     if not o.gamble then return end
     local n = 0
-    while n < 8 and #char.inv < ns.INV_SIZE - 4 do
+    while n < 8 and G:BagFree() >= 10 do
         local base = self:GambleBase()
         if Items.GamblePrice(base, G:ShopLevel()) > self:SpareGold() * 0.2 then break end
         if not G:Gamble(base) then break end
@@ -805,7 +805,7 @@ function Bot:Town()
             if o.equip and G.vendor then
                 for i = #G.vendor.items, 1, -1 do
                     local item = G.vendor.items[i]
-                    if Items.Value(item) <= char.gold * 0.5 and #char.inv < ns.INV_SIZE
+                    if Items.Value(item) <= char.gold * 0.5 and G:CanCarry(item)
                         and G:PowerWith(item) > G:CurrentPower() * 1.08 then
                         if G:BuyItem(i) then self:EquipUpgrades() end
                     end
@@ -815,7 +815,7 @@ function Bot:Town()
             self:Gamble()
             self.shopped = true
             self.invSig = nil
-            self.bagsStuck = #char.inv >= ns.INV_SIZE - 1
+            self.bagsStuck = G:BagsFull()
         end
         return
     end
@@ -1195,7 +1195,7 @@ function Bot:WantDrop(d)
     if d.taken or d.unreachable or d.dropped then return false end
     if d.gold or d.stone then return true end
     if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
-    if d.item and #char.inv < ns.INV_SIZE then
+    if d.item and G:CanCarry(d.item) then
         if d.botWant == nil then
             d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item))
                 or (o.equip and inscribable(d.item, char.class) and d.item.ilvl >= char.level - 6) or false
@@ -1327,7 +1327,7 @@ function Bot:Field()
     end
 
     -- Bags full or potions gone: quick trip to town and back.
-    if o.sell and #char.inv >= ns.INV_SIZE - 1 and not self.bagsStuck then return self:Recall(true) end
+    if o.sell and G:BagsFull() and not self.bagsStuck then return self:Recall(true) end
     if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(true) end
     -- A broken weapon or body armor that can be mended: back to the merchant with it.
     if o.equip then

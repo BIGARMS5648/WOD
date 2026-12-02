@@ -170,7 +170,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .invtop .side { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .invtop .who .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 15px; }
 .wset { display: flex; gap: 6px; } .wset .btn { width: 48px; }
-.bag { display: grid; grid-template-columns: repeat(8, 42px); gap: 2px; margin-top: 10px; padding: 6px; background: rgba(0,0,0,.35); border: 1px solid #000; }
+.bag { position: relative; margin: 10px auto 0; background: rgba(0,0,0,.35); border: 1px solid #000; box-shadow: 0 0 0 4px rgba(0,0,0,.35); }
+.bag .slotbg { position: absolute; background: url("../assets/img/ui_slot.webp") center/100% 100%; opacity: .5; }
+.bag > .cell { background: rgba(20, 16, 12, .85); box-shadow: inset 0 0 0 1px rgba(150, 120, 70, .35); }
+.bag > .cell:hover { background: rgba(60, 46, 26, .9); }
+.bagover { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px auto 0; width: 380px; padding: 3px; border: 1px dashed rgba(200, 80, 60, .6); }
 .vaultgrid { grid-template-columns: repeat(10, 39px); }
 .invfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .invfoot .gold { flex: 1; color: var(--gold); font-weight: 700; }

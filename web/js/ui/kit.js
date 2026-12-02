@@ -89,14 +89,18 @@ export function withTip(el, fn) {
 const PIP = { ember: '#ff7a30', frost: '#7ac8ff', storm: '#c0c8ff', venom: '#80ff60', dawn: '#ffe080', dusk: '#b080ff',
   stone: '#c8b090', blood: '#ff4040', jewel: '#ff60c0' };
 
-export function itemCell(view, { size = 48, onClick, onRight, tipFn, mark, placeholder } = {}) {
-  const c = h('div', { class: 'cell', style: { width: size + 'px', height: size + 'px' } });
+export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, mark, placeholder } = {}) {
+  const W = w || size, H = hgt || size;
+  const c = h('div', { class: 'cell', style: { width: W + 'px', height: H + 'px' } });
   const ic = h('div', { class: 'ic' });
   c.appendChild(ic);
   const q = h('div', { class: 'q' });
   c.appendChild(q);
   if (view) {
-    Object.assign(ic.style, iconStyle(view.icon, size - 8));
+    // A thing taking more than one cell of the bags: its picture centred in its room.
+    const isz = Math.min(W, H) - 8;
+    Object.assign(ic.style, iconStyle(view.icon, isz));
+    if (W !== H) Object.assign(ic.style, { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
     if (view.broken || view.unusable) ic.style.filter = 'sepia(1) hue-rotate(-40deg) saturate(4) brightness(0.8)';
     if (view.rarity !== 1) q.style.borderColor = view.color;
     else q.style.borderColor = '#555';
