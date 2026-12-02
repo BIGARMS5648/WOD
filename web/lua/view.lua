@@ -41,8 +41,13 @@ local function tipLines(item, compare)
         out[#out + 1] = { l[1] or "", hex(l[2] or 1, l[3] or 1, l[4] or 1) }
     end
     if compare and Items.Usable(item, char.class) and not item.unid then
-        local diff = (G:PowerWith(item) / max(1, G:CurrentPower()) - 1) * 100
-        out[#out + 1] = { string.format("%s %+.1f%%", tr("전투력 변화:", "Power change:"), diff), diff >= 0 and "#66ff66" or "#ff6666" }
+        if char.level < Items.ReqLevel(item) or not G:MeetsReq(item) then
+            -- (worn now it would only weigh the hero down: say why instead of a power change)
+            out[#out + 1] = { tr("아직 착용할 수 없습니다", "Cannot be worn yet"), "#ff6666" }
+        else
+            local diff = (G:PowerWith(item) / max(1, G:CurrentPower()) - 1) * 100
+            out[#out + 1] = { string.format("%s %+.1f%%", tr("전투력 변화:", "Power change:"), diff), diff >= 0 and "#66ff66" or "#ff6666" }
+        end
     end
     return out
 end

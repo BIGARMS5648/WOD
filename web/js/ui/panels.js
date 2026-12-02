@@ -96,6 +96,8 @@ export class Panels {
   }
 
   closeTop() {
+    // (a story being told is the topmost thing on screen)
+    if (this.game.cinema && this.game.cinema.open) { this.game.cinema.close(); return true; }
     if (!this.open.size) return false;
     for (const n of [...this.open.keys()]) this.close(n);
     return true;
@@ -229,7 +231,7 @@ export class Panels {
         tipFn: () => {
           if (!v) return null;
           const t = this.J(this.web.ItemTip('inv', idx, true));
-          const hints = vendorOpen ? '우클릭: 판매' : vaultOpen ? '우클릭: 보관함에 넣기' : (v.unid ? '우클릭: 감정 두루마리로 감정' : '클릭: 착용 · Shift+클릭: 버리기');
+          const hints = vendorOpen ? '우클릭: 판매' : vaultOpen ? '우클릭: 보관함에 넣기' : (v.unid ? '우클릭: 감정 두루마리로 감정' : v.unusable || v.charm ? 'Shift+클릭: 버리기' : '클릭: 착용 · Shift+클릭: 버리기');
           t.lines.push(['', null], [hints, '#80ccff']);
           return t;
         },
@@ -694,7 +696,8 @@ export class Panels {
       const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
       r.value = String(Math.round(val * 100));
       const num = h('span', { class: 'v' }, r.value);
-      r.addEventListener('input', () => { num.textContent = r.value; a.set(key, Number(r.value) / 100); });
+      r.style.setProperty('--p', r.value + '%');
+      r.addEventListener('input', () => { num.textContent = r.value; r.style.setProperty('--p', r.value + '%'); a.set(key, Number(r.value) / 100); });
       return h('label', { class: 'slider' }, h('span', { class: 'cap' }, label), r, num);
     };
     el.append(slider('효과음', 'fx', a.volume), slider('환경음', 'amb', a.ambienceVolume), slider('음악', 'music', a.musicVolume));

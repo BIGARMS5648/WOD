@@ -1071,11 +1071,11 @@ function Items.Tooltip(item, classId, equip)
     local pst = ns.Game.player and ns.Game.player.st
     if rm > 0 then
         local ok = not pst or (pst.might or 0) >= rm
-        add(ns.tr("필요 힘 ", "Requires Might ") .. rm, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
+        add(ns.tr("요구 힘 ", "Requires Might ") .. rm, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
     end
     if ra > 0 then
         local ok = not pst or (pst.agility or 0) >= ra
-        add(ns.tr("필요 민첩 ", "Requires Agility ") .. ra, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
+        add(ns.tr("요구 민첩 ", "Requires Agility ") .. ra, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
     end
     local req = Items.ReqLevel(item)
     if req > 1 then

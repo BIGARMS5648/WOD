@@ -250,7 +250,7 @@ export class Terrain {
     const kind = this.look.liquid;
     if (!kind) return;
     const level = { water: -0.55, swamp: -0.45, ice: -0.18, lava: -0.8, void: -PIT_DEPTH + 0.03 }[kind];
-    const pos = [], idx = [];
+    const pos = [], idx = [], uv = [];
     const { w, h } = this;
     const blocks = new Set();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -259,6 +259,7 @@ export class Terrain {
       for (const [cx, cz] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) {
         const [bx, bz] = this.bankShift(cx, cz);
         pos.push(cx + bx, level, cz + bz);
+        uv.push((cx + bx) * 0.25, (cz + bz) * 0.25);
       }
       idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
       // Lava and the void light the ground about them (one light to a stretch of six tiles).
@@ -275,6 +276,7 @@ export class Terrain {
     if (!idx.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, liquidMaterial(kind));
@@ -425,7 +427,8 @@ export class Terrain {
         // (unlit: the filler between the boulders stays a shadow, never a box catching the light)
         patchWorldMaterial(new THREE.MeshBasicMaterial({ color: 0x070605 }), { cut: true }), list.length);
       const m4 = new THREE.Matrix4();
-      list.forEach(([x, y], i) => { m4.makeScale(1, 1.2, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
+      // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
+      list.forEach(([x, y], i) => { m4.makeScale(1, 0.5, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
       core.receiveShadow = true;
       this.group.add(core);
       this.walls = core;
@@ -528,15 +531,13 @@ function liquidMaterial(kind) {
     totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35);
   }`];
   } else if (kind === 'ice') {
-    m = new THREE.MeshStandardMaterial({ color: 0x9fc0d4, roughness: 0.14, metalness: 0.05, transparent: true, opacity: 0.94 });
-    // Cracks through the ice, and frost lighter in patches.
-    hook = ['#include <map_fragment>', `#include <map_fragment>
-  {
-    vec2 p = vFowWorld.xz;
-    float c = min(abs(lqNoise(p * 0.9) - 0.5), abs(lqNoise(p * 2.3 + 3.7) - 0.5) * 1.5);
-    float crack = 1.0 - smoothstep(0.0, 0.035, c);
-    diffuseColor.rgb *= (0.8 + 0.35 * lqNoise(p * 0.45 + 9.0)) * mix(1.0, 0.35, crack);
-  }`];
+    // A frozen lake: scratched, frosted ice (photo texture), dark and cold under the snow, glossy
+    // where it is clear.
+    const set = pbr('lake_ice', 1);
+    m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap,
+      color: 0x6a86a0, roughness: 1, metalness: 0, transparent: true, opacity: 0.96 });
+    m.normalScale.set(0.55, 0.55);
+    hook = null;
   } else if (kind === 'lava') {
     m = new THREE.MeshStandardMaterial({ color: 0x1a0904, roughness: 0.92, emissive: 0xffffff });
     // Molten rock under a cooling crust that drifts and breaks.
@@ -571,7 +572,7 @@ function liquidMaterial(kind) {
   }
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = worldUniforms.uTime;
-    shader.fragmentShader = 'uniform float uTime;\n' + NOISE + shader.fragmentShader.replace(hook[0], hook[1]);
+    shader.fragmentShader = 'uniform float uTime;\n' + NOISE + (hook ? shader.fragmentShader.replace(hook[0], hook[1]) : shader.fragmentShader);
   };
   patchWorldMaterial(m);
   m.customProgramCacheKey = () => 'liquid-' + kind;

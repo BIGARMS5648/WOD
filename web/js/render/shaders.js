@@ -5,6 +5,16 @@
 //   the hero's shape on the screen, so the hero is never lost behind them.
 import * as THREE from 'three';
 
+// The picture's quality (?q=, else the menu's choice, else high).
+export function quality() {
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) return q;
+  try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
+}
+// Above low quality the world is drawn multisampled, and what is cut away fades through its
+// coverage (alpha to coverage) instead of a coarse dither; leaves' edges smooth the same way.
+export const MSAA = quality() === 'low' ? 0 : 4;
+
 export const worldUniforms = {
   uFogTex: { value: null },
   uFogSize: { value: new THREE.Vector2(1, 1) },
@@ -53,6 +63,7 @@ float bayer4(vec2 p) {
 export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
+  if (cut && MSAA && !mat.transparent) mat.alphaToCoverage = true;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prev) prev(shader, renderer);
@@ -61,6 +72,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     let frag = FRAG_HEAD + shader.fragmentShader;
     if (cut) {
       frag = frag.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  float cutA = 1.0;
   {
     vec2 rel = vFowWorld.xz - uHero.xz;
     float ahead = dot(rel, uCamDir);
@@ -71,8 +83,17 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     float up = (vFowWorld.y - uHero.y) * 0.743 - ahead * 0.669;
     float d = length(vec2(side, (up - 0.7) * 0.85));
     float near = smoothstep(2.3, 1.2, d) * smoothstep(0.2, 1.0, ahead);
+    #ifdef ALPHA_TO_COVERAGE
+    cutA = 1.0 - near * uCut;
+    if (cutA < 0.04) discard;
+    #else
     if (near * uCut > bayer4(gl_FragCoord.xy) * 0.92 + 0.04) discard;
+    #endif
   }`);
+      frag = frag.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  #ifdef ALPHA_TO_COVERAGE
+  gl_FragColor.a *= cutA;
+  #endif`);
     }
     if (fow) {
       frag = frag.replace('#include <dithering_fragment>', `#include <dithering_fragment>

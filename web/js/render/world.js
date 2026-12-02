@@ -12,7 +12,7 @@ import { Models } from './models.js';
 import { lookFor, MOODS } from './biomes.js';
 import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.js';
 import { Weather } from './weather.js';
-import { worldUniforms, patchWorldMaterial } from './shaders.js';
+import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
 import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
 import { Fx } from './fx.js';
@@ -46,11 +46,6 @@ const GradeShader = {
 
 // Graphics quality: high (lantern shadows, full bloom), medium (moon shadows only), low (no shadows,
 // lower resolution). ?q=low|medium|high, else remembered, else high.
-function quality() {
-  const q = new URLSearchParams(location.search).get('q');
-  if (q) return q;
-  try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
-}
 
 export class World {
   constructor(container, data) {
@@ -121,7 +116,7 @@ export class World {
     this.clock = 0;
 
     // Post-processing.
-    this.composer = new EffectComposer(r);
+    this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: MSAA }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.78);
     if (this.q !== 'low') this.composer.addPass(this.bloom);

@@ -298,7 +298,17 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; left: 4px
 .gamemenu .btnrow.col .btn { width: 100%; height: 32px; }
 .gamemenu .slider { display: grid; grid-template-columns: 64px 1fr 34px; align-items: center; gap: 8px; margin: 4px 0; }
 .gamemenu .slider .v { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
-.gamemenu input[type=range] { width: 100%; accent-color: #a8823c; }
+/* A sunken iron groove with a brass knob; the part already given glows faintly gold. */
+.gamemenu input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; --p: 50%; }
+.gamemenu input[type=range]::-webkit-slider-runnable-track { height: 6px; border: 1px solid #000; border-radius: 1px;
+  background: linear-gradient(90deg, #6a4a1e, #b48a3e var(--p), #120e0b var(--p)); box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(150,110,60,.2); }
+.gamemenu input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 16px; margin-top: -6px; border: 1px solid #000; border-radius: 2px;
+  background: linear-gradient(180deg, #e8c478, #8a6228 55%, #4a3214); box-shadow: 0 1px 2px #000, inset 0 1px 0 rgba(255,230,170,.5); }
+.gamemenu input[type=range]::-moz-range-track { height: 6px; border: 1px solid #000; background: #120e0b; box-shadow: inset 0 1px 2px #000; }
+.gamemenu input[type=range]::-moz-range-progress { height: 6px; background: linear-gradient(90deg, #6a4a1e, #b48a3e); }
+.gamemenu input[type=range]::-moz-range-thumb { width: 12px; height: 16px; border: 1px solid #000; border-radius: 2px; background: linear-gradient(180deg, #e8c478, #8a6228 55%, #4a3214); }
+.gamemenu input[type=range]:focus { outline: none; }
+.gamemenu input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 6px rgba(255,190,90,.7); }
 .gamemenu .tabs { margin: 4px 0 6px; }
 
 /* The story, told as an act's opening: letterbox bars close in over the darkened world, the act's
