@@ -24,7 +24,9 @@ TEXTURES = ["forrest_ground_01", "rocks_ground_02", "snow_02", "cobblestone_floo
             "slate_floor_02", "granite_tile", "castle_wall_slates", "stone_block_wall", "granite_wall", "cliff_side",
             "rock_face_03", "rock_face_04", "mossy_rock", "rock_06", "dark_wood", "metal_plate", "rusty_metal_02",
             "brown_mud_leaves_01", "aerial_beach_01", "aerial_grass_rock", "burned_ground_01", "snow_field_aerial",
-            "coast_sand_rocks_02", "forest_leaves_02", "red_laterite_soil_stones", "volcanic_rock_tiles"]
+            "coast_sand_rocks_02", "forest_leaves_02", "red_laterite_soil_stones", "volcanic_rock_tiles",
+            # Roads through open ground.
+            "rocky_trail", "dirt", "cobblestone_floor_08"]
 SIZE = 1024
 
 

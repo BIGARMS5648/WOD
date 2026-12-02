@@ -2,7 +2,7 @@
 -- set pieces, superior bonuses, unidentified drops and the sage in town.
 -- Usage: lua5.1 tests/items.lua
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Landmarks", "Items", "Game", "Monsters", "Skills", "Bot" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local G, Items, rng = ns.Game, ns.Items, ns.rng

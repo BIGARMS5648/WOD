@@ -1,0 +1,75 @@
+// Screenshots areas of the browser version for checking how they look: each area named, with the
+// hero standing at one of its places (landmarks) or at the way in.
+// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n)
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..', '..');
+const out = process.argv[2] || '/tmp/shots';
+const zones = process.argv.slice(3);
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg',
+  '.png': 'image/png', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
+  fs.readFile(p, (err, buf) => {
+    if (err) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
+    res.end(buf);
+  });
+});
+server.listen(0, async () => {
+  const port = server.address().port;
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: Number(process.env.W || 1280), height: Number(process.env.H || 720) } });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}`);
+  await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
+  await page.evaluate(() => window.game.newHero('vanguard', '', false));
+  await page.evaluate(() => window.game.title.hide());
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.game.panels.closeTop());
+  for (const spec of zones) {
+    const [zid, which] = spec.split(':');
+    const t0 = Date.now();
+    // Into the area, everything seen, the monsters asleep; the hero stood at a place of it.
+    const placed = await page.evaluate(async ([zid, which]) => {
+      const lua = window.game.lua;
+      window.game.web.Call('EnterZone', zid);
+      const r = await lua.doString(`
+        local ns = Web.ns
+        local G = ns.Game
+        local z = G.zone
+        local m = z.map
+        for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
+        local list = m.places or {}
+        local p = list[${which === undefined || which === 'r' || isNaN(Number(which)) ? 0 : Number(which)}]
+        for _, q in ipairs(list) do if q.name == "${which}" and not p then p = q end end
+        local x, y = m.spawn.x, m.spawn.y
+        if p then x, y = p.x, p.y + 6 end
+        if ${which === 'r' ? 'true' : 'false'} and m.road then
+          -- the middle of the road
+          local ks = {}
+          for i in pairs(m.road) do ks[#ks + 1] = i end
+          table.sort(ks)
+          local i = ks[math.floor(#ks / 2)] - 1
+          x, y = i % m.w, math.floor(i / m.w)
+        end
+        local nx, ny = m:nearestWalkable(math.floor(x), math.floor(y), 12)
+        if nx then G.player.x, G.player.y = nx + 0.5, ny + 0.5 end
+        return #list .. " places; at " .. math.floor(G.player.x) .. "," .. math.floor(G.player.y)
+      `);
+      return r;
+    }, [zid, which]).catch((e) => 'eval failed ' + e.message);
+    await page.waitForTimeout(Number(process.env.WAIT || 6000));
+    const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
+    await page.screenshot({ path: file });
+    console.log(spec, placed, (Date.now() - t0) + 'ms', file);
+  }
+  console.log(errors.slice(0, 20).join('\n'));
+  await browser.close();
+  server.close();
+});

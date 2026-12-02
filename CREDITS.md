@@ -175,3 +175,74 @@ packed by `tools/build_title.py`; the game burns the effect flipbook `fx_flame` 
   (Dari, Sereib, That's Cool Jack, 3dhdscan; CC-BY 4.0).
 - The title letters: Nanum Myeongjo Bold (the addon's font, SIL OFL 1.1) cut from Poly Haven's rusty_metal_04 (CC0).
 - The menu slabs (`ui_menu*`): Poly Haven's granite_tile in the iron moulding of the interface skin (CC0).
+
+## Browser version (`web/assets`)
+
+The browser version draws the world in 3D. Its models are made by `tools/web_models_blender.py` (run by
+`tools/build_web_assets.py`) from the packs below: pieces picked out of a pack, decimated, scaled, their
+pictures shrunk and re-encoded, a sand plate cut from under the wreck; nothing is redrawn. The heroes and the
+Wildcaller's beasts are the Sketchfab models listed under *Rendered heroes and companions*, as rigged models
+with the same clips. Ground, walls, roads, the broken masonry of ruins (boxes laid with a wall texture) and the
+surfaces of water, swamp, ice, lava and the void (shaders over the pits) are made at runtime from the textures.
+
+Textures ([Poly Haven](https://polyhaven.com), CC0): aerial_beach_01, aerial_grass_rock, brown_mud_leaves_01, burned_ground_01, castle_wall_slates, cliff_side, coast_sand_rocks_02, cobblestone_floor_04, cobblestone_floor_08, dark_wood, dirt, forest_leaves_02, forrest_ground_01, granite_tile, granite_wall, medieval_blocks_05, metal_plate, mossy_rock, red_laterite_soil_stones, rock_06, rock_face_03, rock_face_04, rocks_ground_02, rocky_trail, rusty_metal_02, slate_floor_02, snow_02, snow_field_aerial, stone_block_wall, volcanic_rock_tiles.
+
+Models from [Poly Haven](https://polyhaven.com) (CC0): GothicCabinet_01, Lantern_01, antique_ceramic_vase_01, barrel_03, brass_candleholders, ceramic_pot, dead_quiver_trunk, dead_tree_trunk, dead_tree_trunk_02, fern_02, gothic_statue, horse_statue_01, large_iron_gate, lion_head, marble_bust_01, namaqualand_boulder_02, namaqualand_boulder_04, namaqualand_boulder_05, quiver_tree_01, rock_07, rock_09, rock_moss_set_01, root_cluster_01, shrub_01, shrub_02, shrub_03, stone_01, stone_fire_pit, treasure_chest, tree_small_02, tree_stump_01, tree_stump_02, wicker_basket_01, wine_barrel_01, wooden_barrels_01, wooden_bucket_02, wooden_candlestick, wooden_crate_01, wooden_crate_02, wooden_lantern_01, wooden_picnic_table.
+
+Models from Sketchfab, each under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the licence its
+author chose):
+
+| Used for | Model | Author | License |
+| --- | --- | --- | --- |
+| `conifer_log`, `conifer_sapling`, `conifer_shrub`, `dead_conifer`, `dead_conifer_2`, `mossy_boulder`, `mossy_boulder_m`, `noble_fir`, `plain_boulder` | [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) | Dari | CC-BY 4.0 |
+| `dead_fir`, `dead_fir_2` | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib | CC-BY 4.0 |
+| `angel_statue`, `angel_statue_2` | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack | CC-BY 4.0 |
+| `dead_trees` | [Dead Trees](https://sketchfab.com/3d-models/dead-trees-0b36646f7e824d3b954052be91e7459a) | Caroli | CC-BY 4.0 |
+| `tombstone` | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan | CC-BY 4.0 |
+| `tent_big` | [Medieval Tent](https://sketchfab.com/3d-models/medieval-tent-acb06bbe35f44700800638b2ff657c24) | LucasPresoto | CC-BY 4.0 |
+| `canopy`, `tent_arched`, `tent_closed` | [Medieval Tents](https://sketchfab.com/3d-models/medieval-tents-eaa80cf29ceb4c0099698a5f5c7aea8d) | AnyRPG | CC-BY 4.0 |
+| `palisade_a`, `palisade_b`, `palisade_c` | [Wooden palisade](https://sketchfab.com/3d-models/wooden-palisade-a3b7b68a79c143d39568def5f74bfa6a) | Anna Rymarczyk | CC-BY 4.0 |
+| `wagon` | [Old wooden Wagon](https://sketchfab.com/3d-models/old-wooden-wagon-8e92e18ae53d484ab334eede6421f0d5) | Peter Nox | CC-BY 4.0 |
+| `cart` | [Medieval Cart](https://sketchfab.com/3d-models/medieval-cart-5dedd347d77943729475486f0d1d05e8) | Peter Nox | CC-BY 4.0 |
+| `market_stall` | [Medieval Market Stall](https://sketchfab.com/3d-models/medieval-market-stall-b5d87398b87a4e7ab8959da2c6a47056) | AspectStudios | CC-BY 4.0 |
+| `merchant_cart` | [Medival Merchant Cart](https://sketchfab.com/3d-models/medival-merchant-cart-841287177d964568b360109e70ed7a4b) | Loukey | CC-BY 4.0 |
+| `brazier` | [Medieval Brazier](https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c) | Sky_Hunter | CC-BY 4.0 |
+| `brazier_iron` | [Fantasy Fire Pit Brazier ( Medieval Iron Stand )](https://sketchfab.com/3d-models/fantasy-fire-pit-brazier-medieval-iron-stand-2666e5fcd7a34fc78fa5faea0e0ba78c) | ThE-BeAsT45459 | CC-BY 4.0 |
+| `torch_stand` | [Torch stand](https://sketchfab.com/3d-models/torch-stand-627ec2c0a6724bb8b875aba6863512d2) | Milan Čivović | CC-BY 4.0 |
+| `weapon_rack` | [Weapon rack](https://sketchfab.com/3d-models/weapon-rack-391b1373d3bd4480810cc311ad1d870c) | Marc Ed | CC-BY 4.0 |
+| `well` | [Well](https://sketchfab.com/3d-models/well-d8442bc92f224f0ebfa8446a1bca836d) | FlukierJupiter | CC-BY 4.0 |
+| `banner` | [Medieval banner](https://sketchfab.com/3d-models/medieval-banner-0a87672db9ef4059ae559d25f199baf2) | ejtamovic | CC-BY 4.0 |
+| `hay_bales` | [Hay Bales](https://sketchfab.com/3d-models/hay-bales-6b775049e57e4d9da87977905493ebfb) | FrodoUndead | CC-BY 4.0 |
+| `anvil` | [Blacksmith Anvil (game ready asset)](https://sketchfab.com/3d-models/blacksmith-anvil-game-ready-asset-e63f1154ee0b41f8a797db683526142a) | Aparicio Silva 3D | CC-BY 4.0 |
+| `smith_set` | [Anvil, Water Bucket And Water Trough](https://sketchfab.com/3d-models/anvil-water-bucket-and-water-trough-fddb4946ae574427a2d4ccc1fb17e33a) | RBG_illustrations | CC-BY 4.0 |
+| `stalagmite` | [Stalagmite](https://sketchfab.com/3d-models/stalagmite-976ebf9b96ea4fdaa83746eed3272513) | DaniEve | CC-BY 4.0 |
+| `stalagmite_low` | [Stalagmite Obstacle 1](https://sketchfab.com/3d-models/stalagmite-obstacle-1-324030ea58934eb686de63c788154d4b) | Carter_Williamson | CC-BY 4.0 |
+| `cave_pillar` | [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609) | Kallvin | CC-BY 4.0 |
+| `ice_cluster` | [Ice Cluster (free)](https://sketchfab.com/3d-models/ice-cluster-free-4d2271f8bf7f400e9a5c8f10812a32de) | chrismartin1337 | CC-BY 4.0 |
+| `ice_cluster_2` | [Ice Cluster2 (free)](https://sketchfab.com/3d-models/ice-cluster2-free-eb83bbed188e47bf9910b08e41e2956b) | chrismartin1337 | CC-BY 4.0 |
+| `ice_cluster_4` | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |
+| `skull_pile` | [Pile of Skulls](https://sketchfab.com/3d-models/pile-of-skulls-9c1aa210a0e746889d885acd01ac5250) | GamerKM | CC-BY 4.0 |
+| `bone_pile` | [Low Poly Bone Pile (Downloadable)](https://sketchfab.com/3d-models/low-poly-bone-pile-downloadable-5ec580b41a934cea86d4297980d1378f) | 3dsauce | CC-BY 4.0 |
+| `glow_mushroom` | [Glowing Mushroom](https://sketchfab.com/3d-models/glowing-mushroom-cfc2172e2c414b708d8eadcd38d27b0c) | rabbiturnal | CC-BY 4.0 |
+| `sarcophagus` | [sarcophagus](https://sketchfab.com/3d-models/sarcophagus-72e6ec7290f24ceaa034f4bb79a0bf90) | persnetto | CC-BY 4.0 |
+| `wall_torch` | [Medieval Wall Torch](https://sketchfab.com/3d-models/medieval-wall-torch-77db436da2844cbfb4dde0bb9b396835) | Kigha | CC-BY 4.0 |
+| `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
+| `ruined_tower` | [Ruined Tower](https://sketchfab.com/3d-models/ruined-tower-a345f230525a43749f97927b3429e734) | Cianon | CC-BY 4.0 |
+| `stone_arch` | [Old broken stone arch](https://sketchfab.com/3d-models/old-broken-stone-arch-4a9698dc1922414bae070ad6ad9c4591) | halkiridze | CC-BY 4.0 |
+| `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
+| `old_boat` | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC-BY 4.0 |
+| `shipwreck` | [shipwreck low poly](https://sketchfab.com/3d-models/shipwreck-low-poly-dc14bf79a89042b097f04ab83102e856) | compost the second | CC-BY 4.0 |
+| `npc_hilda` | [Hilda_Regular_00](https://sketchfab.com/3d-models/hilda-regular-00-2ddcfe9520574fe9a130eda2bb8a20a5) | Pixartist | CC-BY 4.0 |
+| `npc_settler` | [Corvian Settler Mage](https://sketchfab.com/3d-models/corvian-settler-mage-31cf474b98ee45629a3fa19cd47a80d2) | Vasian-Digital3D | CC-BY 4.0 |
+| `npc_celt` | [Celt - rigged for UE4/5](https://sketchfab.com/3d-models/celt-rigged-for-ue45-f727e3ecfe5642fdb85a2def36d57539) | Andy Woodhead | CC-BY 4.0 |
+| `npc_priestess` | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 | CC-BY 4.0 |
+| `npc_oldwizard` | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba | CC-BY 4.0 |
+| `npc_elf` | [Elf Wizard](https://sketchfab.com/3d-models/elf-wizard-ca5564a738174feca82c9d89610c017d) | Muru | CC-BY 4.0 |
+| `npc_plague` | [Plague Doctor](https://sketchfab.com/3d-models/plague-doctor-41f7a1dfd6984135b876f334908e3ca4) | BeardenInc | CC-BY 4.0 |
+| `npc_templar` | [Templar Knight (rigged, game-ready)](https://sketchfab.com/3d-models/templar-knight-rigged-game-ready-e57edad1bb8e4dbd8573f85695ceecde) | everlasting17th | CC-BY 4.0 |
+| idle clips (lucille) | [Lucille / VGDC](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea | CC-BY 4.0 |
+| idle clips (solus) | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira | CC-BY 4.0 |
+
+The typeface Kodia (Emigre and YoonDesign) is commercial and is not in this repository: a copy placed at
+`web/assets/fonts/kodia.woff2` is used if present, else the page falls back to Nanum Barun Gothic and Nanum
+Myeongjo (`web/assets/fonts`, SIL OFL 1.1).

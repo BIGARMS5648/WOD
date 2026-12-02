@@ -1,6 +1,6 @@
 -- Checks the Lua rule interpreter against Flare's own test maps, then dresses every zone.
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Tiles", "Floors", "Map", "TileMap" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Tiles", "Floors", "Map", "Landmarks", "TileMap" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local TM = ns.TileMap

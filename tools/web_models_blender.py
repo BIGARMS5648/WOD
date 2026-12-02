@@ -106,6 +106,27 @@ SCENERY = {
     "hay_bales": (("sketchfab", "6b775049e57e4d9da87977905493ebfb", None), 1.1, 3300, 1024),
     "anvil": (("sketchfab", "e63f1154ee0b41f8a797db683526142a", None), 0.8, 4500, 1024),
     "smith_set": (("sketchfab", "fddb4946ae574427a2d4ccc1fb17e33a", None), 1.0, 2100, 1024),
+    # Landmarks and the dressing of caves and dungeons (Sketchfab, CC-BY; see CREDITS.md).
+    "stalagmite": (("sketchfab", "976ebf9b96ea4fdaa83746eed3272513", None), 2.6, 2500, 1024),
+    "stalagmite_low": (("sketchfab", "324030ea58934eb686de63c788154d4b", None), 1.3, 1000, 512),
+    "cave_pillar": (("sketchfab", "736323ad07334c49be26da6f44f0c609", None), 3.6, 2500, 1024),
+    "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
+    "ice_cluster_2": (("sketchfab", "eb83bbed188e47bf9910b08e41e2956b", None), 1.2, 2500, 512),
+    "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
+    "skull_pile": (("sketchfab", "9c1aa210a0e746889d885acd01ac5250", None), 0.45, 1200, 512),
+    "bone_pile": (("sketchfab", "5ec580b41a934cea86d4297980d1378f", None), 0.35, 600, 512),
+    "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
+    "sarcophagus": (("sketchfab", "72e6ec7290f24ceaa034f4bb79a0bf90", None), 0.95, 2600, 1024),
+    "wall_torch": (("sketchfab", "77db436da2844cbfb4dde0bb9b396835", None), 0.75, 1800, 512),
+    "stone_altar": (("sketchfab", "3d4f2edb18e4424cabb41b60aa160cb5", None), 1.0, 3200, 1024),
+    "ruined_tower": (("sketchfab", "a345f230525a43749f97927b3429e734", None), 6.5, 1700, 1024),
+    "stone_arch": (("sketchfab", "4a9698dc1922414bae070ad6ad9c4591", {"objects": ["lp_Material_0"]}), 4.2, 2000, 1024),
+    "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
+    "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
+    "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),
+    "column_broken_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 4 low"}), 3.2, 1000, 1024),
+    "old_boat": (("sketchfab", "a9ce4ca0cac14f448c72bb94ad193437", None), 1.0, 4000, 1024),
+    "shipwreck": (("sketchfab", "dc14bf79a89042b097f04ab83102e856", {"objects": ["Cube.002_0", "Cube.006_0"], "drop_sand": True}), 3.6, 4500, 1024),
 }
 # Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
 LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
@@ -169,7 +190,21 @@ def normalize_materials(objs):
                 return any(k in img.name.lower() for k in ("normal", "nrm", "_nor", "bump"))
             def is_rough(img):
                 return any(k in img.name.lower() for k in ("rough", "gloss", "spec", "metal", "ao", "occlusion", "height", "disp"))
-            diffuse = next((i for i in imgs if not is_normal(i) and not is_rough(i)), None)
+            # The pictures wired to the surface's colour and glow, where the material says so.
+            def source(name):
+                for n in m.node_tree.nodes:
+                    if n.type == "BSDF_PRINCIPLED" and name in n.inputs and n.inputs[name].is_linked:
+                        node = n.inputs[name].links[0].from_node
+                        for _ in range(3):
+                            if node.type == "TEX_IMAGE":
+                                return node.image
+                            ins = [i for i in node.inputs if i.is_linked]
+                            if not ins:
+                                break
+                            node = ins[0].links[0].from_node
+                return None
+            glow = source("Emission Color")
+            diffuse = source("Base Color") or next((i for i in imgs if not is_normal(i) and not is_rough(i) and i is not glow), None)
             normal = next((i for i in imgs if is_normal(i)), None)
             if not diffuse:
                 continue
@@ -194,6 +229,11 @@ def normalize_materials(objs):
                 m.alpha_threshold = 0.5
             else:
                 m.blend_method = "OPAQUE"
+            if glow and glow is not diffuse:
+                tg = nt.nodes.new("ShaderNodeTexImage")
+                tg.image = glow
+                nt.links.new(tg.outputs["Color"], bsdf.inputs["Emission Color"])
+                bsdf.inputs["Emission Strength"].default_value = 1.0
             if normal:
                 nt2 = nt.nodes.new("ShaderNodeTexImage")
                 nt2.image = normal
@@ -289,6 +329,34 @@ def scenery(name, spec):
     for o in list(bpy.data.objects):
         if o is not obj:
             bpy.data.objects.remove(o, do_unlink=True)
+    if sel and sel.get("drop_sand"):
+        # A ground plate the model was made standing on (sand under a wreck): faces whose picture is
+        # sand-coloured go.
+        import bmesh
+        img = next((n.image for m in obj.data.materials if m and m.use_nodes for n in m.node_tree.nodes
+                    if n.type == "TEX_IMAGE" and n.image), None)
+        if img:
+            W, H = img.size
+            px = img.pixels[:]
+            ch = img.channels
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            uvl = bm.loops.layers.uv.active
+            gone = []
+            def sand(u, v):
+                x, y = int((u % 1) * (W - 1)), int((v % 1) * (H - 1))
+                k = (y * W + x) * ch
+                r, g, b = px[k], px[k + 1], px[k + 2]
+                return r > 0.4 and g > 0.2 and b < 0.35 and r > g * 1.08 and g > b * 1.2
+            for f in bm.faces:
+                pts = [(l[uvl].uv.x, l[uvl].uv.y) for l in f.loops]
+                pts.append((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)))
+                if sum(1 for p in pts if sand(*p)) * 2 >= len(pts):
+                    gone.append(f)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(obj.data)
+            bm.free()
+            print("dropped sand faces", len(gone), flush=True)
     t = tris(obj)
     if t > budget:
         md = obj.modifiers.new("dec", "DECIMATE")

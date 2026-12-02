@@ -2,7 +2,7 @@
 -- per 100 kills and per game hour. Usage: lua5.1 tests/drop_stats.lua [class] [game hours] [seed]
 io.stdout:setvbuf("line")
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Landmarks", "Items", "Game", "Monsters", "Skills", "Bot" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local G, Bot, Items = ns.Game, ns.Bot, ns.Items

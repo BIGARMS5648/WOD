@@ -8,6 +8,7 @@ local enc = Json.encode
 
 local Web = {}
 _G.Web = Web
+Web.ns = ns          -- for the tests and the console
 
 local VIEW = 30          -- entities further than this from the hero are left out of a frame
 local zoneSerial, lastZone = 0, nil
@@ -338,12 +339,18 @@ function Web.Map()
             style = o.style, to = o.to, sprite = o.sprite, shrine = o.shrine, make = o.make, quest = o.quest,
             back = o.back, used = o.used }
     end
+    local road = false
+    if m.road then
+        local r = {}
+        for i = 1, m.w * m.h do r[i] = m.road[i] and "1" or "0" end
+        road = table.concat(r)
+    end
     local fade = false
     return enc({
         info = zoneInfo(zone), w = m.w, h = m.h, tiles = table.concat(tiles), belt = belt or false,
         seed = m.seed or 7, objects = objs, townProps = m.townProps or false,
         spawn = m.spawn, portal = m.portalSpot or false, outdoor = m.outdoor or (zone.isTown and true) or false,
-        fade = fade, bossSpot = m.bossSpot or false,
+        fade = fade, bossSpot = m.bossSpot or false, road = road,
     })
 end
 

@@ -80,7 +80,7 @@ export class World {
     sc.left = -28; sc.right = 28; sc.top = 28; sc.bottom = -28; sc.near = 1; sc.far = 120;
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
-    this.lantern = new THREE.PointLight(0xffb46a, 55, 16, 1.6);
+    this.lantern = new THREE.PointLight(0xffb46a, 55, 22, 1.35);
     this.lantern.castShadow = this.q === 'high';
     this.lantern.shadow.mapSize.set(1024, 1024);
     this.lantern.shadow.bias = -0.004;
@@ -174,7 +174,10 @@ export class World {
     this.map = map;
     // Air and light for this place.
     const mood = MOODS[info.town ? 'town' : look.mood] || MOODS.cave;
-    this.scene.fog = new THREE.FogExp2(mood.fog, mood.fogD);
+    // Haze by distance from the camera: none over the ground round the hero, thickening towards
+    // the far edge of the view (everything on screen is about as far from the camera, so a fog by
+    // density alone would darken it all alike).
+    this.scene.fog = new THREE.Fog(mood.fog, CAM_DIST * 0.95, CAM_DIST * (1.25 + 0.035 / mood.fogD));
     this.scene.background.setHex(mood.fog);
     this.hemi.color.setHex(mood.sky); this.hemi.groundColor.setHex(mood.earth); this.hemi.intensity = mood.amb;
     this.moon.visible = mood.moonI > 0;
@@ -334,6 +337,7 @@ export class World {
     this.fx.update(dt, this.heroPos);
     worldUniforms.uHero.value.set(this.heroPos.x, 0, this.heroPos.y);
     worldUniforms.uCut.value = 1;
+    worldUniforms.uTime.value = this.clock;
     if (snap.shake) this.shake = Math.max(this.shake, snap.shake);
     if (snap.hurt) this.hurt = Math.max(this.hurt, snap.hurt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);

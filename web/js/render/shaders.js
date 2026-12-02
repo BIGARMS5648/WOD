@@ -11,6 +11,7 @@ export const worldUniforms = {
   uHero: { value: new THREE.Vector3() },
   uCamDir: { value: new THREE.Vector2(0.7071, 0.7071) },
   uCut: { value: 0 },
+  uTime: { value: 0 },
 };
 
 const VERT_HEAD = `

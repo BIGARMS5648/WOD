@@ -2,8 +2,9 @@
 // The map knows wall (0), floor (1), pit (2) and scenery (3); 1 tile = 1 world unit, x and y of the
 // game are x and z here.
 import * as THREE from 'three';
-import { patchWorldMaterial } from './shaders.js';
+import { patchWorldMaterial, worldUniforms } from './shaders.js';
 import { Models } from './models.js';
+import { ROADS } from './biomes.js';
 
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
 const PIT_DEPTH = 3.2;
@@ -52,12 +53,29 @@ export class Terrain {
     this.tiles = new Uint8Array(map.w * map.h);
     for (let i = 0; i < this.tiles.length; i++) this.tiles[i] = map.tiles.charCodeAt(i) - 48;
     this.belt = map.belt ? map.belt : null;
+    this.road = map.road || null;
     this.lights = [];     // fixed light sources (fires, braziers) for the light pool
     this.buildGround();
     this.buildPitSides();
+    this.buildLiquid();
     this.buildWalls();
+    this.buildRuins();
     this.buildScenery();
   }
+
+  // Corners where a pit meets ground are moved a little, so that banks wander instead of running
+  // straight along the tiles.
+  bankShift(x, y) {
+    let pit = false, ground = false;
+    for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+      const t = this.t(x + dx, y + dy);
+      if (t === PIT) pit = true; else if (t !== WALL) ground = true;
+    }
+    if (!pit || !ground) return [0, 0];
+    return [(fbm(x * 0.7 + 3, y * 0.7 + 1, 41) - 0.5) * 0.9, (fbm(x * 0.7 + 8, y * 0.7 + 5, 43) - 0.5) * 0.9];
+  }
+
+  roadAt(x, y) { return !!this.road && x >= 0 && y >= 0 && x < this.w && y < this.h && this.road.charCodeAt(y * this.w + x) === 49; }
 
   t(x, y) { return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? WALL : this.tiles[y * this.w + x]; }
   open(x, y) { const t = this.t(x, y); return t !== WALL; }
@@ -79,8 +97,9 @@ export class Terrain {
   // material blended in by noise where the look has one, and darker near walls.
   buildGround() {
     const { w, h } = this;
-    const pos = [], uv = [], col = [], idx = [], idx2 = [];
+    const pos = [], uv = [], col = [], idx = [], idx2 = [], rd = [];
     const blend = !!this.look.ground2;
+    const roadTex = this.road ? (ROADS[this.look.mood] || 'dirt') : null;
     const seed = (this.map.seed || 7) % 997;
     const cornerH = (x, y) => {
       // A corner is low only if every tile touching it is a pit.
@@ -104,14 +123,24 @@ export class Terrain {
       if (i !== undefined) return i;
       i = pos.length / 3;
       const hh = cornerH(x, y);
-      pos.push(x, hh, y);
+      const [bx, bz] = this.bankShift(x, y);
+      pos.push(x + bx, hh, y + bz);
       uv.push(x / 4, y / 4);
       const n = fbm(x * 0.08, y * 0.08, seed);
-      const ao = cornerAO(x, y) * (hh < 0 ? 0.35 : 1);
+      // Darker down in a pit, and wet along its bank.
+      const ao = cornerAO(x, y) * (hh < 0 ? 0.35 : 1) * (bx || bz ? 0.72 : 1);
       const v = (0.82 + 0.3 * n) * ao;
       // Vertex alpha carries the second ground's share.
       const mix = blend ? Math.max(0, Math.min(1, (fbm(x * 0.05 + 31, y * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
       col.push(v, v, v, mix);
+      // The road's share: of the four tiles round this corner, with a ragged edge.
+      let r = 0;
+      if (roadTex) {
+        let n = 0;
+        for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.roadAt(x + dx, y + dy)) n++;
+        if (n) r = Math.max(0, Math.min(1, (n / 4) * 1.6 - 0.3 + (fbm(x * 0.4 + 5, y * 0.4 + 9, seed + 11) - 0.5) * 0.9));
+      }
+      rd.push(hh < 0 ? 0 : r);
       vmap.set(k, i);
       return i;
     };
@@ -126,22 +155,30 @@ export class Terrain {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    g.setAttribute('road', new THREE.Float32BufferAttribute(rd, 1));
     g.setIndex(idx);
     g.computeVertexNormals();
     const base = this.material(this.look.ground);
     base.vertexColors = true;
-    if (blend) {
-      // Second ground: sampled in the same shader, mixed by the vertex alpha.
-      const s2 = pbr(this.look.ground2, 1);
+    if (blend || roadTex) {
+      // Second ground and the road: sampled in the same shader, mixed by the vertex alpha and the
+      // road's share.
+      const s2 = pbr(this.look.ground2 || this.look.ground, 1);
+      const s3 = pbr(roadTex || this.look.ground, 1);
       base.onBeforeCompile = ((prev) => (shader, r) => {
         shader.uniforms.uMap2 = { value: s2.map };
         shader.uniforms.uNor2 = { value: s2.normalMap };
-        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\n' + shader.fragmentShader
+        shader.uniforms.uMap3 = { value: s3.map };
+        shader.vertexShader = 'attribute float road;\nvarying float vRoad;\n' + shader.vertexShader
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRoad = road;');
+        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\nuniform sampler2D uMap3;\nvarying float vRoad;\n' + shader.fragmentShader
           .replace('#include <map_fragment>', `
   #ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D( map, vMapUv );
     vec4 second = texture2D( uMap2, vMapUv * 0.9 );
     sampledDiffuseColor = mix( sampledDiffuseColor, second, vColor.a );
+    vec4 trail = texture2D( uMap3, vMapUv * 1.7 );
+    sampledDiffuseColor = mix( sampledDiffuseColor, trail * 0.92, vRoad );
     diffuseColor *= sampledDiffuseColor;
   #endif`)
           .replace('#include <color_fragment>', `
@@ -166,7 +203,8 @@ export class Terrain {
     const pos = [], uv = [], idx = [];
     const quad = (x0, z0, x1, z1) => {
       const i = pos.length / 3;
-      pos.push(x0, 0, z0, x1, 0, z1, x0, -PIT_DEPTH, z0, x1, -PIT_DEPTH, z1);
+      const [ax, az] = this.bankShift(x0, z0), [bx, bz] = this.bankShift(x1, z1);
+      pos.push(x0 + ax, 0, z0 + az, x1 + bx, 0, z1 + bz, x0 + ax, -PIT_DEPTH, z0 + az, x1 + bx, -PIT_DEPTH, z1 + bz);
       const L = Math.hypot(x1 - x0, z1 - z0) / 3;
       uv.push(0, 1, L, 1, 0, 0, L, 0);
       idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
@@ -191,6 +229,123 @@ export class Terrain {
     m.side = THREE.DoubleSide;
     m.color.multiplyScalar(0.6);
     this.group.add(new THREE.Mesh(g, m));
+  }
+
+  // What fills the pits: a surface of water, swamp, ice or lava over them, or the void's glow
+  // far below.
+  buildLiquid() {
+    const kind = this.look.liquid;
+    if (!kind) return;
+    const level = { water: -0.55, swamp: -0.45, ice: -0.18, lava: -0.8, void: -PIT_DEPTH + 0.03 }[kind];
+    const pos = [], idx = [];
+    const { w, h } = this;
+    const blocks = new Set();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (this.t(x, y) !== PIT) continue;
+      const i = pos.length / 3;
+      for (const [cx, cz] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) {
+        const [bx, bz] = this.bankShift(cx, cz);
+        pos.push(cx + bx, level, cz + bz);
+      }
+      idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+      // Lava and the void light the ground about them (one light to a stretch of six tiles).
+      if (kind === 'lava' || kind === 'void') {
+        const b = Math.floor(x / 6) + ',' + Math.floor(y / 6);
+        if (!blocks.has(b) && hash(x, y, 71) < 0.5) {
+          blocks.add(b);
+          this.lights.push(kind === 'lava'
+            ? { x: x + 0.5, y: y + 0.5, h: 0.2, color: 0xff5a1e, power: 1.0, flame: 0 }
+            : { x: x + 0.5, y: y + 0.5, h: -1.2, color: 0x7a3cff, power: 0.6, flame: 0 });
+        }
+      }
+    }
+    if (!idx.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, liquidMaterial(kind));
+    mesh.name = 'liquid';
+    mesh.receiveShadow = kind !== 'lava' && kind !== 'void';
+    this.group.add(mesh);
+  }
+
+  // Broken walls of old masonry (the landmarks' ruins): a course of stone along each wall tile,
+  // its top knocked about, a block or two fallen at its foot.
+  buildRuins() {
+    const props = this.map.townProps || [];
+    const at = new Set();
+    for (const tp of props) if (tp[2] === 'ruinwall') at.add(tp[1] * this.w + tp[0]);
+    if (!at.size) return;
+    const isWall = (x, y) => at.has(y * this.w + x);
+    const texName = { peak: 'castle_wall_slates', snow: 'castle_wall_slates', ash: 'granite_wall' }[this.look.mood] || 'stone_block_wall';
+    const mat = this.material(texName, { cut: true });
+    const list = [];
+    for (const i of at) {
+      const x = i % this.w, y = Math.floor(i / this.w);
+      const ex = isWall(x - 1, y) || isWall(x + 1, y), ey = isWall(x, y - 1) || isWall(x, y + 1);
+      let sx = 0.75, sz = 0.75;
+      if (ex && !ey) { sx = 1.04; sz = 0.55; } else if (ey && !ex) { sx = 0.55; sz = 1.04; } else if (ex && ey) { sx = 0.9; sz = 0.9; }
+      const h1 = 0.7 + 1.5 * hash(x, y, 61);
+      list.push([x + 0.5, 0, y + 0.5, sx, h1, sz, 0]);
+      // The top course, broken off part of the way along.
+      if (hash(x, y, 62) > 0.3) {
+        const k = 0.35 + 0.4 * hash(x, y, 63), off = (hash(x, y, 64) - 0.5) * (1 - k);
+        const h2 = 0.3 + 0.6 * hash(x, y, 65);
+        if (sx > sz) list.push([x + 0.5 + off, h1, y + 0.5, sx * k, h2, sz * 0.9, 0]);
+        else list.push([x + 0.5, h1, y + 0.5 + off, sx * 0.9, h2, sz * k, 0]);
+      }
+      // A block fallen at its foot.
+      if (hash(x, y, 66) > 0.55) {
+        const a = hash(x, y, 67) * Math.PI * 2, d = 0.55 + 0.2 * hash(x, y, 68);
+        const b = 0.25 + 0.2 * hash(x, y, 69);
+        list.push([x + 0.5 + Math.cos(a) * d, 0, y + 0.5 + Math.sin(a) * d, b * 1.4, b, b, a]);
+      }
+    }
+    // One mesh of all the blocks, the masonry laid on in world space so the courses run on from
+    // block to block.
+    const pos = [], nor = [], uv = [], idx = [];
+    const S = 1 / 1.7;
+    for (const [cx, y0, cz, sx, sy, sz, rot] of list) {
+      const c = Math.cos(rot), sn = Math.sin(rot);
+      const corner = (lx, ly, lz) => [cx + lx * c + lz * sn, y0 + ly, cz - lx * sn + lz * c];
+      const faces = [
+        [[1, 0, 0], [[0.5, 0, -0.5], [0.5, 0, 0.5], [0.5, 1, 0.5], [0.5, 1, -0.5]]],
+        [[-1, 0, 0], [[-0.5, 0, 0.5], [-0.5, 0, -0.5], [-0.5, 1, -0.5], [-0.5, 1, 0.5]]],
+        [[0, 0, 1], [[0.5, 0, 0.5], [-0.5, 0, 0.5], [-0.5, 1, 0.5], [0.5, 1, 0.5]]],
+        [[0, 0, -1], [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 1, -0.5], [-0.5, 1, -0.5]]],
+        [[0, 1, 0], [[-0.5, 1, 0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5], [0.5, 1, 0.5]]],
+      ];
+      for (const [n, quad] of faces) {
+        const i0 = pos.length / 3;
+        const nx = n[0] * c + n[2] * sn, nz = -n[0] * sn + n[2] * c;
+        for (const [lx, ly, lz] of quad) {
+          const [wx, wy, wz] = corner(lx * sx, ly * sy, lz * sz);
+          pos.push(wx, wy, wz);
+          nor.push(nx, n[1], nz);
+          if (n[1]) uv.push(wx * S, wz * S);
+          else if (Math.abs(nx) > Math.abs(nz)) uv.push(wz * S, wy * S);
+          else uv.push(wx * S, wy * S);
+        }
+        // Wound to face outwards.
+        const P = (k) => [pos[(i0 + k) * 3], pos[(i0 + k) * 3 + 1], pos[(i0 + k) * 3 + 2]];
+        const [a, b, d] = [P(0), P(1), P(2)];
+        const u1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+        const cr = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]];
+        if (cr[0] * nx + cr[1] * n[1] + cr[2] * nz >= 0) idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+        else idx.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'ruins';
+    this.group.add(mesh);
   }
 
   // Walls on every wall tile next to open ground. Dungeons: straight masonry; caves and cliffs:
@@ -278,4 +433,77 @@ export class Terrain {
       if (o.geometry) o.geometry.dispose();
     });
   }
+}
+
+// ---------------------------------------------------------------- liquids
+const NOISE = `
+float lqHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lqNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lqHash(i), lqHash(i + vec2(1.0, 0.0)), u.x), mix(lqHash(i + vec2(0.0, 1.0)), lqHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+`;
+const liquidCache = new Map();
+function liquidMaterial(kind) {
+  if (liquidCache.has(kind)) return liquidCache.get(kind);
+  let m, hook;
+  if (kind === 'water' || kind === 'swamp') {
+    const swamp = kind === 'swamp';
+    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.26 : 0.05, metalness: 0.25,
+      emissive: swamp ? 0x0a1306 : 0x040b12, transparent: true, opacity: swamp ? 0.93 : 0.84, depthWrite: false });
+    // Ripples: the surface's normal moves with two drifting noises; scum floats on the swamp.
+    hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  {
+    vec2 p = vFowWorld.xz; float t = uTime;
+    vec2 o1 = vec2(t * 0.35, t * 0.21), o2 = vec2(-t * 0.27, t * 0.31);
+    float a = lqNoise(p * 1.4 + o1), ax = lqNoise(p * 1.4 + o1 + vec2(0.15, 0.0)), ay = lqNoise(p * 1.4 + o1 + vec2(0.0, 0.15));
+    float b = lqNoise(p * 3.1 + o2), bx = lqNoise(p * 3.1 + o2 + vec2(0.15, 0.0)), by = lqNoise(p * 3.1 + o2 + vec2(0.0, 0.15));
+    vec3 nW = normalize(vec3((a - ax) * 1.6 + (b - bx) * 0.8, 1.0, (a - ay) * 1.6 + (b - by) * 0.8));
+    normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+    ${swamp ? 'diffuseColor.rgb *= 0.75 + 0.6 * smoothstep(0.55, 0.8, lqNoise(p * 0.9 + vec2(t * 0.02, 0.0)));' : ''}
+    // The night sky caught on the crests of the ripples.
+    totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35);
+  }`];
+  } else if (kind === 'ice') {
+    m = new THREE.MeshStandardMaterial({ color: 0x9fc0d4, roughness: 0.14, metalness: 0.05, transparent: true, opacity: 0.94 });
+    // Cracks through the ice, and frost lighter in patches.
+    hook = ['#include <map_fragment>', `#include <map_fragment>
+  {
+    vec2 p = vFowWorld.xz;
+    float c = min(abs(lqNoise(p * 0.9) - 0.5), abs(lqNoise(p * 2.3 + 3.7) - 0.5) * 1.5);
+    float crack = 1.0 - smoothstep(0.0, 0.035, c);
+    diffuseColor.rgb *= (0.8 + 0.35 * lqNoise(p * 0.45 + 9.0)) * mix(1.0, 0.35, crack);
+  }`];
+  } else if (kind === 'lava') {
+    m = new THREE.MeshStandardMaterial({ color: 0x1a0904, roughness: 0.92, emissive: 0xffffff });
+    // Molten rock under a cooling crust that drifts and breaks.
+    hook = ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  {
+    vec2 p = vFowWorld.xz; float t = uTime;
+    float n = lqNoise(p * 0.7 + vec2(t * 0.05, -t * 0.04)) * 0.6 + lqNoise(p * 1.9 - vec2(t * 0.11, t * 0.07)) * 0.4;
+    float crust = smoothstep(0.45, 0.66, n);
+    vec3 hot = mix(vec3(1.5, 0.3, 0.04), vec3(2.6, 1.15, 0.22), lqNoise(p * 3.1 + t * 0.2));
+    totalEmissiveRadiance = hot * (1.0 - crust) * (0.85 + 0.15 * sin(t * 1.7 + p.x * 0.5));
+  }`];
+  } else {
+    m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, emissive: 0xffffff });
+    // The void: slow violet swirls and far stars.
+    hook = ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  {
+    vec2 p = vFowWorld.xz; float t = uTime;
+    float sw = lqNoise(p * 0.45 + vec2(sin(t * 0.1), cos(t * 0.13)) * 2.0) * 0.7 + lqNoise(p * 1.3 - t * 0.05) * 0.3;
+    vec2 cell = floor(p * 5.0);
+    float star = step(0.975, lqHash(cell)) * (0.55 + 0.45 * sin(t * 2.5 + lqHash(cell + 7.0) * 40.0));
+    totalEmissiveRadiance = vec3(0.28, 0.06, 0.5) * pow(sw, 2.5) * 1.8 + vec3(0.9, 0.85, 1.25) * star * 1.4;
+  }`];
+  }
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = worldUniforms.uTime;
+    shader.fragmentShader = 'uniform float uTime;\n' + NOISE + shader.fragmentShader.replace(hook[0], hook[1]);
+  };
+  patchWorldMaterial(m);
+  m.customProgramCacheKey = () => 'liquid-' + kind;
+  liquidCache.set(kind, m);
+  return m;
 }

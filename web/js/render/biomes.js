@@ -10,8 +10,8 @@ export const MOODS = {
   moss:   { sky: 0x3a5038, earth: 0x10130c, amb: 0.5, fog: 0x0a0f08, fogD: 0.034, moon: 0x7fa070, moonI: 0.6, lantern: 0xffc07a },
   ash:    { sky: 0x5a3428, earth: 0x140c08, amb: 0.55, fog: 0x160a06, fogD: 0.032, moon: 0xd08050, moonI: 0.7, lantern: 0xffa860 },
   peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xffbf80 },
-  cave:   { sky: 0x2a2a30, earth: 0x0a0908, amb: 0.35, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
-  crypt:  { sky: 0x2a2c34, earth: 0x0a0908, amb: 0.32, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
+  cave:   { sky: 0x34343c, earth: 0x0d0b0a, amb: 0.5, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
+  crypt:  { sky: 0x363844, earth: 0x0d0b0a, amb: 0.48, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
   town:   { sky: 0x6a7488, earth: 0x2a2218, amb: 1.25, fog: 0x0c0d10, fogD: 0.014, moon: 0xa8b8d0, moonI: 1.6, lantern: 0xffc080 },
 };
 
@@ -68,8 +68,21 @@ export const LOOKS = {
   summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.95, 0.95, 1.05] }),
 };
 
+// What fills the pits: water, swamp, ice, lava or the void (nothing: a drop into the dark).
+const LIQUID = {
+  water: ['town_coast', 'shore', 'marsh', 'cliffs', 'grotto', 'tidepool', 'cellar', 'lighthouse'],
+  ice: ['town_snow', 'snow', 'ice', 'ridge', 'crystal', 'rimecave', 'ossuary', 'keep', 'slope', 'falls', 'windscar'],
+  swamp: ['town_moss', 'fungal', 'fen', 'glow', 'burrow', 'root', 'catacomb', 'heart', 'garden'],
+  lava: ['town_ash', 'cinder', 'charred', 'obsidian', 'ashpit', 'sanctum', 'stair', 'altar'],
+  void: ['town_peak', 'voidsnow', 'hollows', 'observatory', 'lightless', 'summit', 'rift'],
+};
+for (const kind in LIQUID) for (const k of LIQUID[kind]) LOOKS[k].liquid = kind;
+
+// The road worn through open ground, by mood: a dirt track, a stony trail, an old paved way.
+export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'cobblestone_floor_08', peak: 'cobblestone_floor_08', town: 'dirt' };
+
 // Rock walls take a little of each look's tint.
-for (const k in LOOKS) { const t = LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
+for (const k in LOOKS) { LOOKS[k].key = k; const t = LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
 
 export function lookFor(key, gen) {
   if (LOOKS[key]) return LOOKS[key];

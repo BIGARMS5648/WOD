@@ -510,6 +510,7 @@ local function genRooms(m, rng)
         local a, b = rng:pick(rooms), rng:pick(rooms)
         if a ~= b then corridor(m, a.cx, a.cy, b.cx, b.cy, rng) end
     end
+    m.rooms = rooms
     -- A few pillars to break up the larger rooms.
     for _, r in ipairs(rooms) do
         if r.w >= 11 and r.h >= 10 and rng:chance(0.6) then
@@ -1081,7 +1082,8 @@ local function genOverland(m, rng, entry, exit, opts)
         pts[#pts + 1] = { clamp(a2x + (b2x - a2x) * f + px * off, a2y + (b2y - a2y) * f + py * off) }
     end
     pts[#pts + 1] = { b2x, b2y }
-    local spine = {}
+    local spine, track = {}, {}
+    m.spine = track
     for k = 1, #pts - 1 do
         local x0, y0, x1, y1 = pts[k][1], pts[k][2], pts[k + 1][1], pts[k + 1][2]
         local segLen = sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
@@ -1093,6 +1095,8 @@ local function genOverland(m, rng, entry, exit, opts)
             local r = base + 1.6 * math.sin(f * 6.3 + k) + rng:range(-0.8, 0.8)
             disc(x, y, r, true)
             spine[#spine + 1] = { x, y }
+            -- The road worn along the way through (Landmarks.lua), wandering a little.
+            track[#track + 1] = { x + math.sin(f * 9.4 + k * 2.1) * 1.2, y + math.cos(f * 7.7 + k * 1.3) * 1.2 }
         end
     end
     -- Wide clearings along the way and pockets off to the side.
@@ -1120,6 +1124,7 @@ local function genOverland(m, rng, entry, exit, opts)
         for st = 0, steps do
             local f = st / steps
             disc(ex + (tx - ex) * f, ey + (ty - ey) * f, 3.2, true, true)
+            track[#track + 1] = { ex + (tx - ex) * f, ey + (ty - ey) * f }
         end
     end
     if entry then road(entry, ax, ay, startX, startY) end
@@ -1371,6 +1376,16 @@ function Map.Generate(opts, seed)
             objects[#objects].arriveX, objects[#objects].arriveY = (ox or fx) + 0.5, (oy or fy) + 0.5
         end
     end
+    -- The area's places: landmarks in open ground and caves, rooms with a purpose underground.
+    local marks = { chests = {}, shrines = {}, guards = {}, urns = {} }
+    if ns.Landmarks then
+        local avoid = { { m.spawn.x, m.spawn.y, 7 } }
+        for _, o in ipairs(objects) do avoid[#avoid + 1] = { o.x, o.y, 6 } end
+        if m.bossSpot then avoid[#avoid + 1] = { m.bossSpot.x, m.bossSpot.y, 8 } end
+        marks = ns.Landmarks.Place(m, rng, zone, avoid)
+        m.places = marks.places
+    end
+    m.rooms, m.spine = nil, nil
     local size = max(w, h)
     -- Candidate tiles sorted into "anywhere" and "deep" lists.
     local anywhere, deep = {}, {}
@@ -1402,6 +1417,24 @@ function Map.Generate(opts, seed)
         return nil
     end
 
+    -- What the places hold.
+    for _, c in ipairs(marks.chests) do
+        objects[#objects + 1] = { kind = "chest", x = c[1] + 0.5, y = c[2] + 0.5,
+            name = { "보물 상자", "Treasure Chest" }, sprite = "obj_chest" }
+        taken[#taken + 1] = { c[1], c[2] }
+    end
+    for _, c in ipairs(marks.shrines) do
+        local sh = ns.SHRINES[rng:int(1, #ns.SHRINES)]
+        objects[#objects + 1] = { kind = "shrine", shrine = sh.id, make = rng:int(0, 1), x = c[1] + 0.5, y = c[2] + 0.5, name = sh.name }
+        taken[#taken + 1] = { c[1], c[2] }
+    end
+    for _, c in ipairs(marks.urns) do
+        if m:isOpen(c[1], c[2]) then
+            objects[#objects + 1] = { kind = "urn", x = c[1] + 0.5, y = c[2] + 0.5, name = { "통", "Barrel" } }
+        end
+    end
+    for _, c in ipairs(marks.guards) do taken[#taken + 1] = { c[1], c[2] } end
+
     if opts.questChest then
         local x, y = pickSpot(deep, 6)
         if x then
@@ -1409,7 +1442,7 @@ function Map.Generate(opts, seed)
                 name = { "오래된 궤짝", "Old Coffer" }, sprite = "obj_chest_quest" }
         end
     end
-    for _ = 1, scaled(rng:int(3, 5)) do
+    for _ = 1, max(1, scaled(rng:int(3, 5)) - #marks.chests) do
         local x, y = pickSpot(anywhere, 8)
         if x then
             objects[#objects + 1] = { kind = "chest", x = x + 0.5, y = y + 0.5,
@@ -1418,7 +1451,7 @@ function Map.Generate(opts, seed)
     end
 
     -- A shrine or two, away from everything else.
-    for _ = 1, scaled(rng:int(1, 2)) do
+    for _ = 1, scaled(rng:int(1, 2)) - #marks.shrines do
         local x, y = pickSpot(anywhere, 10)
         if x then
             local sh = ns.SHRINES[rng:int(1, #ns.SHRINES)]
@@ -1471,7 +1504,27 @@ function Map.Generate(opts, seed)
     end
     -- Packs by the ground there is to cover (an area of the larger maps holds about two and a half
     -- times the monsters of the first ones; Monsters.lua divides their experience to match).
-    local packs = max(14, min(80, floor(floors / 230))) + (opts.packs or 0)
+    -- Each place's guards: a champion pack or a leader with its pack, standing among the ruins.
+    -- (In the first areas a place is held by an ordinary pack.)
+    local lvl = opts.level or 1
+    for k, c in ipairs(marks.guards) do
+        local mtype = rng:pick(zone.monsters)
+        local def = ns.MONSTERS[mtype]
+        if lvl < 5 or (lvl < 12 and k % 2 == 0) then
+            addPack(c[1], c[2], mtype, rng:int(def.pack[1], def.pack[2]))
+        elseif k % 2 == 1 then
+            addPack(c[1], c[2], mtype, rng:int(def.pack[1], def.pack[2]), { rarity = 2, mods = { rng:pick(ns.ELITE_MOD_LIST) } })
+        else
+            packId = packId + 1
+            for _ = 1, rng:int(2, 3) do
+                local sx2, sy2 = c[1] + rng:int(-1, 1), c[2] + rng:int(-1, 1)
+                if m:walkable(sx2, sy2) then
+                    spawns[#spawns + 1] = { type = mtype, x = sx2 + 0.5, y = sy2 + 0.5, pack = packId, rarity = 1 }
+                end
+            end
+        end
+    end
+    local packs = max(14, min(80, floor(floors / 230))) - #marks.guards + (opts.packs or 0)
     local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
         local x, y = pickSpot(anywhere, 6)

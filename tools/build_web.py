@@ -22,7 +22,7 @@ WEB = os.path.join(ROOT, "web")
 # The addon's Lua the browser runs, in load order (no WoW interface code: UI.lua, Panels.lua and
 # Sound.lua stay behind; the page draws and plays everything itself).
 LUA_FILES = ["Core", "Sounds", "Data", "Classes", "Loot", "Story", "Art", "Creatures", "Actors", "UIArt",
-             "BeastIcons", "MiscArt", "UISkin", "TitleArt", "Tiles", "Props", "Map", "Items", "Game", "Monsters",
+             "BeastIcons", "MiscArt", "UISkin", "TitleArt", "Tiles", "Props", "Map", "Landmarks", "Items", "Game", "Monsters",
              "Skills", "Bot"]
 WEB_LUA = ["json", "bridge", "data", "view"]
 

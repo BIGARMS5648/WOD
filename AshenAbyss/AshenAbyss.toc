@@ -25,6 +25,7 @@ Tiles.lua
 Floors.lua
 Props.lua
 Map.lua
+Landmarks.lua
 TileMap.lua
 Items.lua
 Game.lua

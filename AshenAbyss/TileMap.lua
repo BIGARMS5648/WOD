@@ -252,7 +252,7 @@ function TM.Build(map, lookKey, seed)
                     elseif belt[i] <= 7 and #decor > 0 and rng:chance(0.3) then
                         L3[i] = decor[rng:int(1, #decor)]
                     end
-                elseif kind == "_" then
+                elseif kind == "_" or (ns.WALK_PROPS and ns.WALK_PROPS[kind]) then
                     -- the rest of a large thing's footprint: drawn by its first tile
                 elseif kind then
                     -- Camp furniture: each kind has its own tiles; a set without one uses the nearest thing.

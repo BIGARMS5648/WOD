@@ -22,11 +22,17 @@ const SETS = {
     ['plain_boulder', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
   ruins: [['gothic_statue', 0.85, 1.0], ['angel_statue', 0.9, 1.05], ['angel_statue_2', 0.9, 1.05], ['tombstone', 0.85, 1.1],
     ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
+  cave_stone: [['stalagmite_low', 0.8, 1.2], ['stalagmite_low', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['plain_boulder', 0.6, 0.9],
+    ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
+  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_2', 1.0, 1.4], ['ice_cluster_4', 0.8, 1.1], ['stalagmite_low', 0.8, 1.1], ['plain_boulder', 0.6, 0.9]],
+  cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
+  cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['plain_boulder', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
-// The camp's furniture by the kind the town map names: models to choose from, how much of the
-// footprint to fill, and fire (height of the flame, its size).
+// Scenery the maps place by name (the camp's furniture, the landmarks of Landmarks.lua): models to
+// choose from, how much of the footprint to fill (fit) or how tall to stand (h, in metres), fire
+// (height of the flame, its size) and glow (a coloured light).
 const TOWN = {
   fire: { m: ['stone_fire_pit'], fit: 1.0, flame: [0.35, 1.6] },
   logs: { m: ['tree_stump_01', 'tree_stump_02'], fit: 1.0 },
@@ -53,6 +59,25 @@ const TOWN = {
   stump: { m: ['tree_stump_02'], fit: 1.0 },
   sign: { m: ['wooden_lantern_01'], fit: 1.0 },
   tentA: { m: ['tent_closed'], fit: 1.6 }, tentB: { m: ['tent_arched'], fit: 1.6 },
+  // Landmarks and the dressing of caves and dungeons.
+  column: { m: ['column', 'column_2'], h: 3.6 },
+  column_broken: { m: ['column_broken', 'column_broken_2'], h: 2.2 },
+  menhir: { m: ['column_broken_2', 'column_broken'], h: 2.5 },
+  grave: { m: ['tombstone'], h: 1.15 },
+  statue: { m: ['angel_statue', 'angel_statue_2', 'gothic_statue'], h: 2.3 },
+  candles: { m: ['brass_candleholders', 'wooden_candlestick'], h: 1.15, flame: [1.2, 0.22] },
+  mushroom: { m: ['glow_mushroom'], h: 1.3, glow: [0x4aa8ff, 0.55, 1.2] },
+  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.6, 1.0], void: ['stalagmite'] },
+  bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
+  rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
+  coffin: { m: ['sarcophagus'], fit: 0.95 },
+  altar: { m: ['stone_altar'], fit: 1.0 },
+  tower: { m: ['ruined_tower'], fit: 1.3 },
+  arch: { m: ['stone_arch'], fit: 1.0 },
+  wreck: { m: ['shipwreck'], fit: 1.0 },
+  boat: { m: ['old_boat'], fit: 1.0 },
+  cabinet: { m: ['GothicCabinet_01'], h: 2.0 },
+  sconce: { m: ['wall_torch'], h: 0.75 },
 };
 const PALISADE = ['palisade_a', 'palisade_b', 'palisade_c'];
 
@@ -77,6 +102,18 @@ function capScale(name) {
 
 // Things that burn: a flame and a light where they stand (height of the flame).
 const FLAMES = { brass_candleholders: 1.25, wooden_candlestick: 1.0 };
+
+function caveSetFor(look) {
+  switch (look.key) {
+    case 'crystal': case 'rimecave': case 'windscar': return SETS.cave_ice;
+    case 'glow': case 'heart': case 'garden': case 'burrow': return SETS.cave_glow;
+    case 'rift': case 'hollows': return SETS.cave_void;
+    default: return SETS.cave_stone;
+  }
+}
+// Scenery that glows: a coloured light where it stands (colour, power, height).
+const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.45, 0.9], ice_cluster_2: [0x6fc0ff, 0.45, 0.9],
+  ice_cluster_4: [0x6fc0ff, 0.5, 1.1], stalagmite: [0xa060ff, 0.45, 1.4] };
 
 function treesFor(look) {
   switch (look.mood) {
@@ -148,9 +185,9 @@ export const Models = {
     const names = new Set();
     const add = (set) => set.forEach(([n]) => names.add(n));
     if (look.kind === 'outdoor') { add(treesFor(look)); add(SETS.rocks); }
-    else if (look.kind === 'cave') { add(SETS.rocks); }
+    else if (look.kind === 'cave') { add(SETS.rocks); add(caveSetFor(look)); }
     else { add(SETS.ruins); add(SETS.clutter); }
-    Object.values(TOWN).forEach((t) => t.m.forEach((n) => names.add(n)));
+    Object.values(TOWN).forEach((t) => { t.m.forEach((n) => names.add(n)); (t.void || []).forEach((n) => names.add(n)); });
     PALISADE.forEach((n) => names.add(n));
     if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
@@ -189,7 +226,7 @@ export const Models = {
     const clusterSet = new Map();
     const pickSet = (sx, sy) => {
       if (kind === 'outdoor') return hash(sx, sy, 3) < 0.78 ? treesFor(look) : SETS.rocks;
-      if (kind === 'cave') return SETS.rocks;
+      if (kind === 'cave') return hash(sx, sy, 5) < 0.7 ? caveSetFor(look) : SETS.rocks;
       return hash(sx, sy, 4) < 0.5 ? SETS.ruins : SETS.clutter;
     };
     const seen = new Uint8Array(terrain.w * terrain.h);
@@ -213,25 +250,28 @@ export const Models = {
     // Instances by model name and by 12-tile block, so that each block is culled on its own (what
     // is off screen, or outside a light's shadow, is not drawn at all).
     const byModel = new Map();
-    const put = (name, x, z, scale, rot) => {
+    const put = (name, x, z, scale, rot, lift = 0) => {
       const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(z / 12);
       if (!byModel.has(key)) byModel.set(key, []);
-      byModel.get(key).push([x, z, scale, rot]);
+      byModel.get(key).push([x, z, scale, rot, lift]);
     };
+    // Named scenery, wherever it stands (on its own tiles, on open ground, on a wall).
+    for (const tp of town) {
+      if (tp[2] === '_' || tp[2] === 'guard' || tp[2] === 'ruinwall') continue;
+      this.placeTown(terrain, tp, put, hash(tp[0], tp[1], 21), look);
+    }
     for (const s of spots) {
       const i = s.y * terrain.w + s.x;
       const r = hash(s.x, s.y, 21);
-      const townKind = townAt.get(i);
-      if (townKind) {
-        if (townKind !== '_' && townKind !== 'guard') this.placeTown(terrain, townAt.entries[i], put, r);
-        continue;
-      }
+      if (townAt.get(i)) continue;
       const set = clusterSet.get(i) || SETS.rocks;
       const [name, s0, s1] = set[Math.floor(hash(s.x, s.y, 22) * set.length) % set.length];
       const ox = (hash(s.x, s.y, 23) - 0.5) * 0.5, oz = (hash(s.x, s.y, 24) - 0.5) * 0.5;
       const sc = (s0 + (s1 - s0) * r) * capScale(name);
       put(name, s.x + 0.5 + ox, s.y + 0.5 + oz, sc, hash(s.x, s.y, 25) * Math.PI * 2);
       if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: FLAMES[name] * sc, color: 0xffa050, power: 0.6, flame: 0.3 });
+      const gl = GLOWS[name];
+      if (gl && hash(s.x, s.y, 26) < 0.35) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: gl[2] * sc, color: gl[0], power: gl[1], flame: 0 });
     }
     instance(group, byModel);
     return group;
@@ -239,7 +279,7 @@ export const Models = {
 
   // One piece of the camp: a model over its footprint (fitted to it), a stake of the palisade
   // turned along the wall, fire where it burns.
-  placeTown(terrain, tp, put, r) {
+  placeTown(terrain, tp, put, r, look) {
     const [x, y, kind, fw = 1, fh = 1, rot = 0] = tp;
     if (kind === 'palisade') {
       // The wall's direction from the stakes beside this one.
@@ -262,18 +302,36 @@ export const Models = {
       return;
     }
     const def = TOWN[kind] || TOWN.crate;
-    const name = def.m[Math.floor(r * def.m.length) % def.m.length];
+    const list = (def.void && look && look.liquid === 'void') ? def.void : def.m;
+    const name = list[Math.floor(r * list.length) % list.length];
     const e = ready.get(name);
+    if (kind === 'sconce') {
+      // A torch on the face of a wall, turned out from it (0: south, 90: east, -90: west).
+      const a = (rot * Math.PI) / 180;
+      const fx = Math.sin(a), fz = Math.cos(a);
+      const px = x + 0.5 + fx * 0.56, pz = y + 0.5 + fz * 0.56;
+      const sc = e ? def.h / Math.max(0.2, e.height) : 1;
+      put(name, px, pz, sc, a, 1.35);
+      terrain.lights.push({ x: px + fx * 0.12, y: pz + fz * 0.12, h: 1.35 + 0.62 * sc * (e ? e.height : 0.75), color: 0xff9040, power: 0.75, flame: 0.28 });
+      return;
+    }
     const cx = x + fw / 2, cz = y + fh / 2;
-    // Fit the model's footprint to the tiles it stands on.
     let sc = 1;
-    if (e) sc = Math.min(1.6, (Math.max(fw, fh) * def.fit) / Math.max(0.3, e.width));
-    if (fw === 1 && fh === 1 && e) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
+    if (e && def.h) {
+      // Sized by height: columns, statues, stones, candles.
+      sc = def.h * (0.9 + 0.2 * r) / Math.max(0.2, e.height);
+    } else if (e) {
+      // Fit the model's footprint to the tiles it stands on.
+      sc = Math.min(1.6, (Math.max(fw, fh) * def.fit) / Math.max(0.3, e.width));
+      if (fw === 1 && fh === 1) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
+    }
     put(name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0));
     if (def.flame) {
       const [hgt, size] = def.flame;
       terrain.lights.push({ x: cx, y: cz, h: hgt * (kind === 'fire' ? 1 : sc), color: 0xff8a3a, power: size > 1 ? 1.8 : (size > 0.5 ? 1.1 : 0.7), flame: size });
     }
+    const gl = (def.void && look && look.liquid === 'void') ? GLOWS.stalagmite : def.glow;
+    if (gl) terrain.lights.push({ x: cx, y: cz, h: gl[2], color: gl[0], power: gl[1], flame: 0 });
   },
 
   // Rock walls for caves and the edges of open ground: boulders heaped along every wall tile that
