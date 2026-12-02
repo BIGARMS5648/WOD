@@ -1872,7 +1872,8 @@ local function buildHelp()
         .. "심연의 전설·세트는 |cffc0a0ff심연의|r 장비(능력치 +30%)로 나올 수 있습니다. 99레벨 이후의 경험치는 |cffc0a0ff초월 등급|r이 됩니다.\n"
         .. "상인에게서 장비를 |cffffd060강화|r하거나 |cffffd060도박|r할 수 있고, 보관함은 모든 영웅이 함께 씁니다.\n"
         .. "|cffffd060각인석|r은 상인 창에서 장비 소켓에 끼우고, 같은 것 3개를 윗등급으로 합칩니다. 일반 장비의 소켓을 "
-        .. "정해진 순서로 채우면 |cffffd060각인|r이 새겨집니다. 사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다.\n\n"
+        .. "정해진 순서로 채우면 |cffffd060각인|r이 새겨집니다. 사냥터의 |cffffd060성소|r는 잠시 축복을 줍니다. "
+        .. "상인에게서 |cffffd060용병|r을 고용하면 곁에서 함께 싸웁니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
         .. "직접 클릭하면 4초 동안 양보합니다. 세부 항목은 위쪽 메뉴의 스패너 버튼에서 고릅니다.",
@@ -1887,7 +1888,8 @@ local function buildHelp()
         .. "becomes |cffc0a0ffAscension ranks|r.\n"
         .. "The merchant can |cffffd060enhance|r gear or let you |cffffd060gamble|r, and the stash is shared by all heroes.\n"
         .. "|cffffd060Inscription stones|r are set into sockets at the merchant, and three of a kind merge into the next rank. "
-        .. "Filling a plain item's sockets in the right order makes an |cffffd060inscription|r. |cffffd060Shrines|r in the wilds bless you for a while.\n\n"
+        .. "Filling a plain item's sockets in the right order makes an |cffffd060inscription|r. |cffffd060Shrines|r in the wilds bless you for a while. "
+        .. "A |cffffd060hireling|r from the merchant fights at your side.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
         .. "Clicking yourself makes it yield for 4 seconds. Fine-tune it with the wrench button in the menu bar."))
