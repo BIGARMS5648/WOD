@@ -2444,12 +2444,20 @@ function UI:CreateHUD()
 
     -- Experience: a thin line along the top of the bar.
     hud.xpBg = UI.Solid(hud, "BORDER", 0, 0, 0, 0.85)
-    hud.xpBg:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 40, -5)
-    hud.xpBg:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -CUP_W - 40, -5)
+    hud.xpBg:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 40, -4)
+    hud.xpBg:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -CUP_W - 40, -4)
     hud.xpBg:SetHeight(4)
     hud.xp = UI.Solid(hud, "ARTWORK", 0.92, 0.72, 0.25, 1)
     hud.xp:SetPoint("TOPLEFT", hud.xpBg, "TOPLEFT", 0, 0)
     hud.xp:SetHeight(4)
+    -- Stamina: a pale line under the experience, as Diablo II's yellow bar; it reddens when spent.
+    hud.stamBg = UI.Solid(hud, "BORDER", 0, 0, 0, 0.85)
+    hud.stamBg:SetPoint("TOPLEFT", hud.xpBg, "BOTTOMLEFT", 0, 0)
+    hud.stamBg:SetPoint("TOPRIGHT", hud.xpBg, "BOTTOMRIGHT", 0, 0)
+    hud.stamBg:SetHeight(2)
+    hud.stam = UI.Solid(hud, "ARTWORK", 0.95, 0.9, 0.55, 0.9)
+    hud.stam:SetPoint("TOPLEFT", hud.stamBg, "TOPLEFT", 0, 0)
+    hud.stam:SetHeight(2)
 
     -- Level and gold are not written on the bar (Diablo II keeps them off it too): the level shows
     -- over the experience line and in the character sheet, gold in the bags, at the merchant and
@@ -2604,6 +2612,9 @@ function UI:UpdateHUD()
         hud.xp:SetVertexColor(0.92, 0.72, 0.25, 1)
     end
     hud.xp:SetWidth(max(1, hud.xpBg:GetWidth() * min(1, frac)))
+    local sfrac = (p.stamina or st.maxStamina) / st.maxStamina
+    hud.stam:SetWidth(max(1, hud.stamBg:GetWidth() * min(1, sfrac)))
+    if p.walking then hud.stam:SetVertexColor(0.9, 0.35, 0.25, 0.9) else hud.stam:SetVertexColor(0.95, 0.9, 0.55, 0.9) end
     for i = 1, 6 do
         local b = hud.slots[i]
         local id = char.slots[i]

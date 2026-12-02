@@ -347,6 +347,8 @@ function G:ComputeStats(char, equip, buffs, free)
     st.lifeRegen = 1 + L * 0.2 + st.vigor * 0.03 + (a.lifeRegen or 0)
     st.manaRegen = (1.2 + L * 0.05 + st.spirit * 0.05 + (a.manaRegen or 0)) * (1 + (a.manaRegenPct or 0) / 100)
     st.moveSpeed = 5.0 * (1 + min(60, a.moveSpeed or 0) / 100)
+    -- Stamina (Diablo II's): running in the wilds spends it; out of it the hero walks.
+    st.maxStamina = floor(60 + st.vigor * 1.5 + L)
     st.mf, st.gf = a.mf or 0, a.gf or 0
     st.thorns = a.thorns or 0
     st.pierce = min(100, a.pierce or 0)
@@ -397,6 +399,7 @@ function G:Recalc()
         p.life = min(p.life, p.st.maxLife)
         p.mana = min(p.mana, p.st.maxMana)
     end
+    p.stamina = min(p.st.maxStamina, p.stamina or p.st.maxStamina)
     -- A shape worn (bear form) shows for as long as its buff lasts.
     local sprite = CLASSES[char.class].sprite
     for id in pairs(p.buffs) do
@@ -1003,11 +1006,28 @@ function G:BeginSkill(s, target, tx, ty)
     return true
 end
 
+local STAMINA_DRAIN, STAMINA_REGEN = 3, 5      -- a second, running in the wilds / at rest
+
 local function followPath(self, p, dt)
     local path = p.path
     if not path then return true end
     local step = p.st.moveSpeed * dt
     if p.chillUntil > self.time then step = step * 0.65 end
+    -- Running spends stamina (not in town); with none left the hero walks until a quarter is back.
+    if not self.zone.isTown then
+        p.ranAt = self.time
+        if p.walking then
+            step = step * 0.55
+            p.stamina = min(p.st.maxStamina, p.stamina + STAMINA_REGEN * 0.4 * dt)
+            if p.stamina >= p.st.maxStamina * 0.25 then p.walking = nil end
+        else
+            p.stamina = p.stamina - STAMINA_DRAIN * dt
+            if p.stamina <= 0 then
+                p.stamina, p.walking = 0, true
+                self.dirty.hud = true
+            end
+        end
+    end
     while p.pathI <= #path do
         local wp = path[p.pathI]
         local arrived, blocked = self:MoveEntity(p, wp.x, wp.y, step)
@@ -1041,6 +1061,14 @@ local function approach(self, p, x, y, dt)
 end
 
 function G:UpdatePlayer(dt)
+    -- Stamina comes back while the hero stands, fights or is in town.
+    do
+        local pl = self.player
+        if pl.st and pl.stamina and self.time - (pl.ranAt or -1) > 0.15 then
+            pl.stamina = min(pl.st.maxStamina, pl.stamina + STAMINA_REGEN * dt * (self.zone.isTown and 4 or 1))
+            if pl.walking and pl.stamina >= pl.st.maxStamina * 0.25 then pl.walking = nil end
+        end
+    end
     local p, char = self.player, self.char
     if p.dead then return end
     local st = p.st
