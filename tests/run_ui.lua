@@ -360,6 +360,53 @@ local function plain(v, path, seen)
     end
 end
 plain(AshenAbyssDB, "AshenAbyssDB")
+-- Inscription stones: drop, pick up, transmute, set into sockets, and spell an inscription.
+do
+    local char = G.char
+    UI:CloseAllPanels()
+    G:EnterTown(1)
+    frames(5)
+    walkTo("npc_vendor")
+    local vp = UI.panels.vendor
+    assert(vp:IsShown(), "the merchant should open")
+    char.stones = { ember1 = 7, storm1 = 2, frost2 = 1 }
+    -- A plain weapon with three sockets, worn.
+    local plain
+    for _ = 1, 400 do
+        local it = ns.Items.Generate(ns.rng, 40, { rarity = 1, base = char.equip.weapon.base })
+        if it.sockets == 3 then plain = it; break end
+    end
+    assert(plain, "plain weapons should roll three sockets often enough")
+    char.equip.weapon = plain
+    G:Recalc()
+    vp:Refresh()
+    local function cell(fam, rank)
+        for _, c in ipairs(vp.stones) do if c.family == fam and c.rank == rank then return c end end
+    end
+    cell("ember", 1):Click("RightButton")
+    assert(G:StoneCount("ember", 1) == 4 and G:StoneCount("ember", 2) == 1, "three chips should make a crystal")
+    -- Daybreak is ember, storm, ember.
+    local before = G:CurrentPower()
+    for _, pick in ipairs({ { "ember", 2 }, { "storm", 1 }, { "ember", 1 } }) do
+        cell(pick[1], pick[2]):Click("LeftButton")
+        assert(vp.stonePick and vp.stonePick[1] == pick[1], "clicking a stone should pick it")
+        vp.enh[1]:Click("LeftButton")
+    end
+    assert(#plain.stones == 3 and ns.Items.Inscription(plain), "the stones should spell an inscription")
+    assert(ns.Items.Inscription(plain).id == "daybreak" and G:CurrentPower() > before * 1.2, "an inscription should be strong")
+    assert(ns.Items.Name(plain):find("여명", 1, true), "an inscribed item takes the inscription's name")
+    vp.enh[1]:GetScript("OnEnter")(vp.enh[1])
+    cell("frost", 2):GetScript("OnEnter")(cell("frost", 2))
+    frames(6)
+    shot("15_stones")
+    -- A stone on the ground is picked up into the pouch.
+    G:SpawnDrop(G.player.x, G.player.y, { stone = { "shade", 3 } })
+    frames(3)
+    G:Pickup(G.zone.drops[#G.zone.drops])
+    assert(G:StoneCount("shade", 3) == 1, "a stone picked up should be counted")
+    print("  stones: transmuted, socketed, inscribed " .. ns.Items.Name(plain))
+end
+
 -- Sounds were asked for along the way, each an existing file, of several different kinds.
 do
     local kinds = {}

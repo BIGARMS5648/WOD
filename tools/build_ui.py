@@ -341,7 +341,8 @@ ITEM_ICONS = {
     "boots": [132, 140, 148, 156, 164], "belt": [208],
     "amulet": [212, 213, 214, 215], "ring": [198, 199, 200, 201, 202, 203, 204, 205, 206, 207],
 }
-MISC_ICONS = {"potion_life": 64, "potion_mana": 65, "gold": 88}
+MISC_ICONS = {"potion_life": 64, "potion_mana": 65, "gold": 88,
+              "gem_sapphire": 68, "gem_emerald": 69, "gem_ruby": 70, "gem_diamond": 71}
 # Key prompts (xelu's pack, dark set): icon key -> file stem.
 KEYS = {
     "k_lmb": "Mouse_Left", "k_rmb": "Mouse_Right", "k_q": "Q", "k_w": "W", "k_e": "E", "k_r": "R", "k_1": "1", "k_2": "2",

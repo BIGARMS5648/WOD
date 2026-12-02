@@ -52,7 +52,7 @@ CLASSES.grave = {
     baseLife = 52, lifePerLevel = 12.5, lifePerVigor = 3,
     baseMana = 48, manaPerLevel = 3.8, manaPerSpirit = 2.4,
     dmgStat = "spirit", wtype = "magic", basic = "basic_magic",
-    first = "g_shard",
+    first = "g_shard", second = "g_shade",
     trees = { { name = { "뼈", "Bone" } }, { name = { "저주", "Hexes" } }, { name = { "망자", "The Dead" } } },
     statPlan = { spirit = 3, vigor = 2 },
     skillPlan = { g_shard = 2.5, g_marrow = 2, g_shade = 3, g_command = 2.5, g_archer = 2, g_spear = 2, g_frail = 1,

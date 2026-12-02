@@ -129,10 +129,16 @@ function G:NewChar(classId, name)
         quests = { {}, {}, {} }, qprog = { {}, {}, {} }, ways = { {}, {}, {} }, maxAct = { 1, 1, 1 },
         kills = 0, deaths = 0, played = 0,
         seen = {},      -- story moments already shown
+        stones = {},    -- inscription stones held: "ember1" = count
     }
     for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
     c.skills[cls.first] = 1
     c.slots[1] = cls.first
+    -- Some classes begin with a second skill on the right button (the Gravecaller's first shade).
+    if cls.second then
+        c.skills[cls.second] = 1
+        c.slots[2] = cls.second
+    end
     c.equip.weapon = Items.Generate(rng, 1, { rarity = 1, base = cls.startWeapon })
     if cls.startOff then c.equip.offhand = Items.Generate(rng, 1, { rarity = 1, base = cls.startOff }) end
     for d = 1, 3 do c.ways[d][ns.ACTS[1].zones[1].id] = true end
@@ -1136,11 +1142,13 @@ function G:DropLoot(m)
     local p, char = self.player, self.char
     local rar = m.rarity or 0
     local l = m.level
+    -- What this kind of creature carries (see Loot.lua).
+    local fam = ns.LOOT[ns.LOOT_FAMILY[m.sprite] or ""] or ns.LOOT_DEFAULT
     local items, bonus = 0, 1
     if rar == 0 then
-        if rng:chance(0.16) then items = 1 end
+        if rng:chance(0.16 * fam.item) then items = 1 end
     elseif rar == 1 then
-        items = rng:chance(0.7) and 1 or 0; bonus = 2
+        items = rng:chance(min(1, 0.7 * fam.item)) and 1 or 0; bonus = 2
     elseif rar == 2 then
         items = rng:int(2, 3); bonus = 3.5
     else
@@ -1148,14 +1156,26 @@ function G:DropLoot(m)
     end
     local mf, tier = p.st.mf + self:Diff().mf, self:Tier()
     for _ = 1, items do
-        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l, { class = char.class, mf = mf, bonus = bonus, tier = tier }) })
+        self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l,
+            { class = char.class, mf = mf, bonus = bonus, tier = tier, group = fam.group }) })
     end
-    if rng:chance(rar > 0 and 1 or 0.35) then
+    if rng:chance(rar > 0 and 1 or min(1, 0.35 * fam.gold)) then
         local amt = (3 + l * 2.2) * rng:range(0.6, 1.4) * (1 + p.st.gf / 100) * (1 + rar * 2)
         self:SpawnDrop(m.x, m.y, { gold = max(1, floor(amt)) })
     end
-    if rng:chance(0.06 + rar * 0.1) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
-    if rng:chance(0.045 + rar * 0.08) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
+    if rng:chance((0.06 + rar * 0.1) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "life" }) end
+    if rng:chance((0.045 + rar * 0.08) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
+    -- Inscription stones: rare from the rank and file, likely from champions, certain from bosses.
+    local sc = ((rar == 0) and 0.012 or (rar == 1) and 0.12 or (rar == 2) and 0.35 or 1) * fam.stone
+    for _ = 1, (rar == 3) and 2 or 1 do
+        if rng:chance(min(1, sc)) then
+            local rank = 1
+            local roll = rng:next()
+            if l >= 60 and roll < 0.03 + tier * 0.005 then rank = 3
+            elseif l >= 30 and roll < 0.15 + tier * 0.01 then rank = 2 end
+            self:SpawnDrop(m.x, m.y, { stone = { ns.STONE_ORDER[rng:int(1, #ns.STONE_ORDER)], rank } })
+        end
+    end
 end
 
 function G:Pickup(drop)
@@ -1169,6 +1189,12 @@ function G:Pickup(drop)
         if char.potions[drop.potion] >= ns.MAX_POTIONS then return false end
         char.potions[drop.potion] = char.potions[drop.potion] + 1
         self:Sound("potion")
+    elseif drop.stone then
+        local key = drop.stone[1] .. drop.stone[2]
+        char.stones[key] = (char.stones[key] or 0) + 1
+        self:Text(drop.x, drop.y, ns.StoneName(drop.stone[1], drop.stone[2]), 0.8, 0.7, 1, false, 0.5)
+        self:Sound("gem")
+        self.dirty.inv, self.dirty.vendor = true, true
     elseif drop.item then
         if #char.inv >= ns.INV_SIZE then
             if not self.fullWarned or self.time - self.fullWarned > 5 then
@@ -1523,6 +1549,43 @@ function G:Enhance(where, key)
 end
 
 -- Gambling: pay for an unidentified item of a chosen type. Returns the item.
+-- Stones held of a kind and rank.
+function G:StoneCount(family, rank)
+    return self.char.stones[family .. rank] or 0
+end
+
+-- Sets a stone into a free socket of an item (worn or carried). Anywhere, any time: it cannot
+-- be taken out again.
+function G:SocketStone(where, key, family, rank)
+    local char = self.char
+    local item = self:EnhanceItem(where, key)
+    if not item or Items.FreeSockets(item) <= 0 or self:StoneCount(family, rank) <= 0 then return false end
+    char.stones[family .. rank] = char.stones[family .. rank] - 1
+    item.stones = item.stones or {}
+    item.stones[#item.stones + 1] = { family, rank }
+    Items.Invalidate(item)
+    if where == "equip" then self:Recalc() end
+    self:Sound("anvil")
+    local ins = Items.Inscription(item)
+    if ins then
+        self:Log(ns.tr("각인이 새겨졌습니다: ", "An inscription takes hold: ") .. Items.ColoredName(item), 1, 0.8, 0.3)
+        self:Sound("prize")
+    end
+    self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
+    return true
+end
+
+-- Three stones of a kind and rank become one of the next rank.
+function G:Transmute(family, rank)
+    local char = self.char
+    if rank >= #ns.STONE_RANKS or self:StoneCount(family, rank) < 3 then return false end
+    char.stones[family .. rank] = char.stones[family .. rank] - 3
+    char.stones[family .. (rank + 1)] = (char.stones[family .. (rank + 1)] or 0) + 1
+    self:Sound("gem")
+    self.dirty.inv, self.dirty.vendor = true, true
+    return true
+end
+
 function G:Gamble(base)
     local char = self.char
     if not ns.BASES[base] or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
@@ -1703,6 +1766,7 @@ end
 
 -- Repairs anything missing from an older save.
 function G:Sanitize(c)
+    c.stones = c.stones or {}
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
     c.potions = c.potions or { life = 0, mana = 0 }
     c.slots = c.slots or {}

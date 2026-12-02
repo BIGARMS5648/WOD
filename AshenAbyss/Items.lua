@@ -53,7 +53,7 @@ function Items.Stats(item)
     local cached = statCache[item]
     if cached then return cached end
     local b = ns.BASES[item.base]
-    local q = (item.q or 1) * plusMul(item)
+    local q = (item.q or 1) * plusMul(item) * ns.GRADE_MUL[ns.Grade(item.ilvl)]
     local st = {}
     if b.slot == "weapon" then
         local avg = ns.WeaponDamage(item.ilvl) * b.dmg * q
@@ -69,8 +69,54 @@ function Items.Stats(item)
             st[a[1]] = (st[a[1]] or 0) + Items.AffixValue(item, a[1], a[2])
         end
     end
+    -- Stones set in its sockets, and the inscription they spell if they spell one.
+    if item.stones then
+        local cat = ns.SocketCategory(item.base)
+        for _, sn in ipairs(item.stones) do
+            local eff = ns.STONES[sn[1]][cat]
+            st[eff[1]] = (st[eff[1]] or 0) + eff[2][sn[2]]
+        end
+        local ins, mul = Items.Inscription(item)
+        if ins then
+            for key, v in pairs(Items.InscriptionStats(item, ins, mul)) do st[key] = (st[key] or 0) + v end
+        end
+    end
     statCache[item] = st
     return st
+end
+
+function Items.FreeSockets(item)
+    return (item.sockets or 0) - (item.stones and #item.stones or 0)
+end
+
+-- The inscription a plain item's stones spell, and how strong the stones make it
+-- (0.85 with chips throughout, 1.15 with essences).
+function Items.Inscription(item)
+    if item.rarity ~= 1 or not item.stones or #item.stones ~= (item.sockets or 0) then return nil end
+    local slot = ns.BASES[item.base].slot
+    for _, ins in ipairs(ns.INSCRIPTIONS) do
+        if ins.slot == slot and #ins.seq == #item.stones then
+            local ok, ranks = true, 0
+            for i, fam in ipairs(ins.seq) do
+                if item.stones[i][1] ~= fam then ok = false; break end
+                ranks = ranks + item.stones[i][2]
+            end
+            if ok then return ins, 0.7 + 0.15 * ranks / #ins.seq end
+        end
+    end
+    return nil
+end
+
+function Items.InscriptionStats(item, ins, mul)
+    local out = {}
+    for key, m in pairs(ins.stats) do
+        local def = ns.AFFIX_BY_ID[key]
+        local v = (def.a + def.b * item.ilvl) * m * mul
+        if key == "lifeRegen" or key == "manaRegen" then v = round1(v) else v = max(1, floor(v + 0.5)) end
+        out[key] = v
+    end
+    for key, v in pairs(ins.flat or {}) do out[key] = (out[key] or 0) + v end
+    return out
 end
 
 -- Number of different pieces of a set among the given equipment.
@@ -113,7 +159,13 @@ local function plainName(item)
         if ns.lang == 1 then return a .. "의 " .. c end
         return a .. " " .. c
     end
-    local baseName = T(tierName(item.ilvl)) .. " " .. T(b.name)
+    local grades = ns.BASE_GRADES[item.base]
+    local baseName = T(tierName(item.ilvl)) .. " " .. T(grades and grades[ns.Grade(item.ilvl)] or b.name)
+    local ins = Items.Inscription(item)
+    if ins then
+        return (ns.lang == 1) and (T(ins.name) .. "의 " .. T(grades and grades[ns.Grade(item.ilvl)] or b.name))
+            or (T(grades and grades[ns.Grade(item.ilvl)] or b.name) .. " of " .. T(ins.name))
+    end
     if item.rarity == 0 then
         return T(ns.RARITY[0].name) .. " " .. baseName
     end
@@ -231,7 +283,7 @@ local BASE_WEIGHT = {
     dagger = 1.6, offblade = 1, mace = 0.8,
 }
 
-function Items.RandomBase(rng, classId)
+function Items.RandomBase(rng, classId, group)
     local smart = classId and rng:chance(0.6)
     classId = classId and ns.Gear(classId)
     local total, list = 0, {}
@@ -239,6 +291,7 @@ function Items.RandomBase(rng, classId)
         local b = ns.BASES[id]
         if not smart or not b.class or b.class == classId then
             local w = BASE_WEIGHT[id] or 1
+            if group then w = w * (group[ns.BaseGroup(id)] or 1) end
             if smart and b.class == classId then w = w * 1.5 end
             total = total + w
             list[#list + 1] = { id, w }
@@ -274,7 +327,19 @@ local function rollAffixes(rng, base, ilvl, count, onePerSide)
                 if r <= 0 then
                     used[def.id] = true
                     if def.pre then havePre = true else haveSuf = true end
-                    out[#out + 1] = { def.id, affixValue(def, ilvl, rng:range(0.6, 1.0)) }
+                    -- Which tier of the affix: the highest this item level has reached is likeliest.
+                    local levels, weights = ns.AFFIX_TIER_LEVELS, ns.AFFIX_TIER_WEIGHT
+                    local top = 1
+                    for t = 1, #levels do if ilvl >= levels[t] then top = t end end
+                    local tw = 0
+                    for t = 1, top do tw = tw + weights[top - t + 1] end
+                    local pick, tier = rng:next() * tw, top
+                    for t = top, 1, -1 do
+                        pick = pick - weights[top - t + 1]
+                        if pick <= 0 then tier = t; break end
+                    end
+                    local ref = (tier == top) and ilvl or (levels[tier + 1] - 1)
+                    out[#out + 1] = { def.id, affixValue(def, ref, rng:range(0.8, 1.0)), def.fixed and nil or tier }
                     break
                 end
             end
@@ -300,6 +365,7 @@ local function fixedItem(base, ilvl, stats, flat, abyssal)
     table.sort(item.affixes, function(a, b) return a[1] < b[1] end)
     return item
 end
+Items.fixedItem = fixedItem
 
 -- Chance for a legendary or set drop to be abyssal at an Abyss tier.
 function Items.AbyssalChance(tier)
@@ -348,11 +414,13 @@ function Items.Generate(rng, ilvl, opts)
                 item = fixedItem(c[1].base, ilvl, c[1].stats, c[1].flat, abyssal)
                 item.leg = c[1].id
             end
+            Items.RollSockets(rng, item)
             return item
         end
     end
-    local base = opts.base or Items.RandomBase(rng, opts.class)
+    local base = opts.base or Items.RandomBase(rng, opts.class, opts.group)
     item = { base = base, ilvl = ilvl, rarity = rarity, q = round1(rng:range(0.9, 1.1) * 10) / 10 }
+    Items.RollSockets(rng, item)
     if rarity == 0 then
         item.q = 0.75
     elseif rarity == 2 then
@@ -366,6 +434,18 @@ function Items.Generate(rng, ilvl, opts)
         item.q = 1.1
     end
     return item
+end
+
+-- Sockets: plain gear has them most often and can have the most (it is what inscriptions are
+-- made in); the better the item, the rarer and fewer.
+local SOCKET_CHANCE = { [1] = 0.4, [2] = 0.25, [3] = 0.15, [4] = 0.1, [5] = 0.2 }
+function Items.RollSockets(rng, item)
+    local chance = SOCKET_CHANCE[item.rarity]
+    if not chance or item.ilvl < 8 or not rng:chance(chance) then return end
+    local most = ns.MaxSockets(item.base)
+    if item.rarity == 2 then most = min(most, 2) elseif item.rarity >= 3 then most = 1 end
+    -- Plain gear with the full count is what an inscription needs, so it is not rare.
+    item.sockets = (item.rarity == 1 and rng:chance(0.5)) and most or rng:int(1, most)
 end
 
 -- A gamble: always at least uncommon, with a small chance of the very best.
@@ -382,7 +462,7 @@ end
 
 function Items.AffixText(key, value)
     local def = ns.AFFIX_BY_ID[key]
-    local fmt = def and def.fmt or ns.EXTRA_STAT_FMT[key]
+    local fmt = def and def.fmt or ns.EXTRA_STAT_FMT[key] or ns.STONE_STAT_FMT[key]
     if not fmt then return key .. " " .. fmtValue(value) end
     return (T(fmt):gsub("%%s", fmtValue(value))):gsub("%%%%", "%%")
 end
@@ -420,10 +500,39 @@ function Items.Tooltip(item, classId, equip)
     if item.affixes then
         for _, a in ipairs(item.affixes) do
             if ns.AFFIX_BY_ID[a[1]] then
-                add(Items.AffixText(a[1], Items.AffixValue(item, a[1], a[2])), 0.55, 0.75, 1)
+                -- The tier of a rolled affix follows it in grey.
+                local tier = a[3] and ("  |cff808080" .. ns.TIER_NUMERALS[a[3]] .. "|r") or ""
+                add(Items.AffixText(a[1], Items.AffixValue(item, a[1], a[2])) .. tier, 0.55, 0.75, 1)
             else
                 add(Items.AffixText(a[1], a[2]), 1, 0.6, 0.15)
             end
+        end
+    end
+    if item.sockets and item.sockets > 0 then
+        local cat = ns.SocketCategory(item.base)
+        local ins, mul = Items.Inscription(item)
+        add(" ")
+        add(ns.tr("소켓 ", "Sockets ") .. (item.stones and #item.stones or 0) .. "/" .. item.sockets, 0.8, 0.8, 0.8)
+        for i = 1, item.sockets do
+            local sn = item.stones and item.stones[i]
+            if sn then
+                local def = ns.STONES[sn[1]]
+                local eff = def[cat]
+                add("  " .. ns.StoneName(sn[1], sn[2]) .. ": " .. Items.AffixText(eff[1], eff[2][sn[2]]),
+                    def.color[1], def.color[2], def.color[3])
+            else
+                add("  " .. ns.tr("(빈 소켓)", "(empty socket)"), 0.5, 0.5, 0.5)
+            end
+        end
+        if ins then
+            add(ns.tr("각인: ", "Inscription: ") .. T(ins.name), 1, 0.8, 0.3)
+            local parts = {}
+            for key, v in pairs(Items.InscriptionStats(item, ins, mul)) do parts[#parts + 1] = Items.AffixText(key, v) end
+            table.sort(parts)
+            for _, text in ipairs(parts) do add("  " .. text, 1, 0.8, 0.3) end
+        elseif item.rarity == 1 and Items.FreeSockets(item) > 0 then
+            add(ns.tr("일반 장비의 소켓을 정해진 순서로 채우면 각인이 새겨집니다.",
+                "Filling a plain item's sockets in the right order makes an inscription."), 0.6, 0.6, 0.6)
         end
     end
     if item.set and ns.SETS[item.set] then

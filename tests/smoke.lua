@@ -1,6 +1,6 @@
 -- Headless smoke test: drives each class with a trivial "attack the nearest monster" loop.
 local ns = {}
-for _, f in ipairs({ "Core", "Data", "Classes", "Story", "Map", "Items", "Game", "Monsters", "Skills" }) do
+for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Items", "Game", "Monsters", "Skills" }) do
     assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local G = ns.Game

@@ -1285,6 +1285,12 @@ function UI:Render(dt)
                 text, r, g, b = ns.comma(d.gold) .. ns.tr(" 금화", " gold"), 1, 0.85, 0.2
                 self:DrawLoot((d.gold >= 400) and "gold3" or (d.gold >= 60) and "gold2" or "gold1", d.x, d.y, hop)
                 self:DrawPart(self.pFx, "glint", d.x, d.y, 0.2, 0.45, clock * 2, 1, 0.85, 0.2, 0.7)
+            elseif d.stone then
+                local def = ns.STONES[d.stone[1]]
+                text, r, g, b = ns.StoneName(d.stone[1], d.stone[2]), 0.85, 0.75, 1
+                self:DrawPart(self.pDecal, "glow", d.x, d.y, 0, 0.9, 0, def.color[1], def.color[2], def.color[3], 0.6, "ADD", true)
+                self:DrawLoot("amulet", d.x, d.y, hop + 0.1, def.color[1], def.color[2], def.color[3])
+                self:DrawPart(self.pFx, "glint2", d.x, d.y, 0.35, 0.7 + 0.2 * sin(clock * 4 + d.uid), clock, 1, 1, 1, 0.9)
             elseif d.potion then
                 if d.potion == "life" then
                     text, r, g, b = ns.tr("생명 물약", "Life Potion"), 1, 0.35, 0.35
@@ -1307,7 +1313,7 @@ function UI:Render(dt)
                     self:DrawPart(self.pFx, "glint2", d.x, d.y, 0.2, 1.0 + 0.3 * bob, clock, r, g, b, 0.9)
                 end
             end
-            if rar >= 1 or showAll or d.gold or d.potion then
+            if rar >= 1 or showAll or d.gold or d.potion or d.stone then
                 local fs = self:DrawText(d.x, d.y, 0.55 + ((d.uid % 3) * 0.28), text, 11, r, g, b)
                 local bg = pget(self.pLabelBg)
                 setFile(bg, WHITE)

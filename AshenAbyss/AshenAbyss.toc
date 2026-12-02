@@ -11,6 +11,7 @@ Sounds.lua
 Sound.lua
 Data.lua
 Classes.lua
+Loot.lua
 Story.lua
 Art.lua
 UIArt.lua

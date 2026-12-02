@@ -307,8 +307,45 @@ function Bot:BestEnhance(budget)
     return bestSlot, bestCost
 end
 
+-- Which stones go where, best first: what helps a build most in a weapon, armor or a trinket.
+local STONE_PREF = {
+    weapon = { "ember", "shade", "frost", "storm", "blood" },
+    armor = { "frost", "ember", "blood", "storm", "shade" },
+    trinket = { "shade", "blood", "ember", "frost", "storm" },
+}
+
+-- Sets held stones into free sockets of what is worn, then turns spare threes into the next rank.
+function Bot:UseStones()
+    local char = G.char
+    local free = 0
+    for _, slot in ipairs(ns.EQUIP_SLOTS) do
+        local item = char.equip[slot]
+        while item and Items.FreeSockets(item) > 0 do
+            -- Plain gear is left alone: its sockets are worth more spelled out as an inscription.
+            if item.rarity == 1 then break end
+            local done = false
+            for _, fam in ipairs(STONE_PREF[ns.SocketCategory(item.base)]) do
+                for rank = #ns.STONE_RANKS, 1, -1 do
+                    if not done and G:StoneCount(fam, rank) > 0 then
+                        done = G:SocketStone("equip", slot, fam, rank)
+                    end
+                end
+            end
+            if not done then free = free + Items.FreeSockets(item); break end
+        end
+    end
+    for _, fam in ipairs(ns.STONE_ORDER) do
+        for rank = 1, #ns.STONE_RANKS - 1 do
+            while G:StoneCount(fam, rank) >= ((free > 0) and 6 or 3) do
+                if not G:Transmute(fam, rank) then break end
+            end
+        end
+    end
+end
+
 function Bot:SpendGold()
     local char, o = G.char, self.opts
+    if o.equip then self:UseStones() end
     if o.enhance then
         for _ = 1, 80 do
             local slot = self:BestEnhance(self:SpareGold() * 0.6)
@@ -898,7 +935,7 @@ end
 function Bot:WantDrop(d)
     local char, o = G.char, self.opts
     if d.taken or d.unreachable or d.dropped then return false end
-    if d.gold then return true end
+    if d.gold or d.stone then return true end
     if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
     if d.item and #char.inv < ns.INV_SIZE then
         if d.botWant == nil then

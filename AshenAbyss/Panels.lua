@@ -136,6 +136,9 @@ local function slab(p, x, y, w, h)
     return f
 end
 
+local PIP_HUE = { ember = { 1, 0.45, 0.15 }, frost = { 0.35, 0.6, 1 }, storm = { 1, 0.95, 0.4 }, blood = { 0.8, 0.1, 0.2 },
+                  shade = { 0.65, 0.4, 1 } }
+
 local function itemCell(parent, size)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(size, size)
@@ -169,9 +172,31 @@ local function itemCell(parent, size)
     b.abyss:Hide()
     b.hl = UI.Solid(b, "HIGHLIGHT", 1, 1, 1, 0.18)
     b.hl:SetAllPoints()
+    -- Sockets: a pip for each along the bottom, dark while empty, the stone's colour once filled.
+    b.pips = {}
+    for i = 1, 3 do
+        local pip = UI.Solid(b, "OVERLAY", 0.1, 0.1, 0.1, 1)
+        pip:SetSize(5, 5)
+        pip:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2 + (i - 1) * 6, 2)
+        pip:Hide()
+        b.pips[i] = pip
+    end
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     function b:SetItem(item, mark, placeholder)
         self.item = item
+        for i = 1, 3 do
+            local pip = self.pips[i]
+            if item and item.sockets and i <= item.sockets then
+                local sn = item.stones and item.stones[i]
+                local c = sn and ns.STONES[sn[1]].color
+                -- The gem art is tinted by these colours; as a flat pip they need their own hue.
+                local hue = sn and PIP_HUE[sn[1]]
+                pip:SetVertexColor(hue and hue[1] or 0.12, hue and hue[2] or 0.12, hue and hue[3] or 0.12, 1)
+                pip:Show()
+            else
+                pip:Hide()
+            end
+        end
         local r, g, bl, ea = 0.3, 0.3, 0.3, 0
         if self.doll then
             if item then self.ghost:Hide() else self.ghost:Show() end
@@ -1096,9 +1121,10 @@ end
 -- Vendor
 ---------------------------------------------------------------------------
 local function buildVendor()
-    local p = makePanel("vendor", 350, 432, tr("상인", "Merchant"))
+    local p = makePanel("vendor", 350, 548, tr("상인", "Merchant"))
     slab(p, 10, 34, 330, 138)
     slab(p, 10, 284, 330, 138)
+    slab(p, 10, 426, 330, 112)
     p.stock = {}
     for i = 1, 10 do
         local c = itemCell(p, 56)
@@ -1173,7 +1199,18 @@ local function buildVendor()
             end
         end
         c:SetScript("OnClick", function(self)
-            if self.item and G:Enhance("equip", self.slot) then
+            if not self.item then return end
+            -- With a stone picked below, a click sets it into this item instead.
+            local pick = p.stonePick
+            if pick then
+                if G:SocketStone("equip", self.slot, pick[1], pick[2]) then
+                    if G:StoneCount(pick[1], pick[2]) <= 0 then p.stonePick = nil end
+                    refreshBags()
+                    tip(self)
+                else
+                    ns.Sound.Play("deny")
+                end
+            elseif G:Enhance("equip", self.slot) then
                 refreshBags()
                 tip(self)
             end
@@ -1208,10 +1245,87 @@ local function buildVendor()
         p.gam[i] = c
     end
 
+    -- Inscription stones: five kinds across, three ranks down. Click one, then a worn item above,
+    -- to set it; right-click turns three into one of the next rank.
+    p.stoneTitle = UI.Font(p, 12)
+    p.stoneTitle:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -432)
+    p.stoneTitle:SetTextColor(1, 0.82, 0.4)
+    p.stoneHint = UI.Font(p, 10, "OVERLAY", "")
+    p.stoneHint:SetPoint("TOPLEFT", p, "TOPLEFT", 186, -452)
+    p.stoneHint:SetWidth(150)
+    p.stoneHint:SetJustifyH("LEFT")
+    p.stoneHint:SetTextColor(0.7, 0.7, 0.7)
+    if p.stoneHint.SetSpacing then p.stoneHint:SetSpacing(2) end
+    p.stones = {}
+    for rank = 1, #ns.STONE_RANKS do
+        for fi, fam in ipairs(ns.STONE_ORDER) do
+            local c = CreateFrame("Button", nil, p)
+            c:SetSize(28, 26)
+            c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (fi - 1) * 33, -450 - (rank - 1) * 28)
+            c.bg = UI.SlotBg(c)
+            c.icon = UI.Icon(c, 20 + rank * 2, "ARTWORK")
+            c.icon:SetPoint("CENTER", c, "CENTER", -3, 0)
+            c.count = UI.Font(c, 10)
+            c.count:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -1, 1)
+            c.edges = UI.Border(c, 0.1, 0.1, 0.1, 1, 2)
+            c.hl = UI.Solid(c, "HIGHLIGHT", 1, 1, 1, 0.18)
+            c.hl:SetAllPoints()
+            c.family, c.rank = fam, rank
+            c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            local function tip(self)
+                local def = ns.STONES[fam]
+                local lines = { { ns.StoneName(fam, rank) .. "  x" .. G:StoneCount(fam, rank), def.color[1], def.color[2], def.color[3] } }
+                for _, cat in ipairs({ "weapon", "armor", "trinket" }) do
+                    local eff = def[cat]
+                    local where = (cat == "weapon") and tr("무기: ", "Weapon: ") or (cat == "armor") and tr("방어구: ", "Armor: ")
+                        or tr("장신구: ", "Trinket: ")
+                    lines[#lines + 1] = { where .. Items.AffixText(eff[1], eff[2][rank]), 0.55, 0.75, 1 }
+                end
+                lines[#lines + 1] = { tr("클릭: 고르기 (그다음 위의 착용 장비 클릭)", "Click: pick (then click a worn item above)"), 0.4, 1, 0.4 }
+                if rank < #ns.STONE_RANKS then
+                    lines[#lines + 1] = { tr("우클릭: 3개를 ", "Right-click: turn 3 into 1 ") .. T(ns.STONE_RANKS[rank + 1]) .. tr(" 1개로 합성", ""), 0.4, 1, 0.4 }
+                end
+                UI.ShowTip(self, lines)
+            end
+            c:SetScript("OnClick", function(self, button)
+                if button == "RightButton" then
+                    if not G:Transmute(fam, rank) then ns.Sound.Play("deny") end
+                elseif G:StoneCount(fam, rank) > 0 then
+                    local cur = p.stonePick
+                    p.stonePick = (cur and cur[1] == fam and cur[2] == rank) and nil or { fam, rank }
+                    ns.Sound.Play("click")
+                end
+                p:Refresh()
+                tip(self)
+            end)
+            c:SetScript("OnEnter", tip)
+            c:SetScript("OnLeave", UI.HideTip)
+            p.stones[#p.stones + 1] = c
+        end
+    end
+
     function p:Refresh()
         local char = G.char
         local items = G.vendor and G.vendor.items or {}
         local cur = G:CurrentPower()
+        local pick = self.stonePick
+        if pick and G:StoneCount(pick[1], pick[2]) <= 0 then pick = nil; self.stonePick = nil end
+        self.stoneTitle:SetText(tr("각인석", "Inscription stones") .. (pick and ("  |cff66ff66" .. ns.StoneName(pick[1], pick[2])
+            .. tr(" 선택됨", " picked") .. "|r") or ""))
+        self.stoneHint:SetText(pick and tr("위의 착용 장비를 클릭하면 빈 소켓에 끼웁니다. 한 번 끼우면 뺄 수 없습니다.",
+                "Click a worn item above to set it in a free socket. A set stone cannot be taken out.")
+            or tr("각인석을 골라 착용 장비의 소켓에 끼웁니다. 일반(흰색) 장비의 소켓을 정해진 순서로 모두 채우면 각인이 새겨집니다.",
+                "Pick a stone and set it into a worn item's socket. Fill every socket of a plain (white) item in the right order to make an inscription."))
+        for _, c in ipairs(self.stones) do
+            local def = ns.STONES[c.family]
+            local n = G:StoneCount(c.family, c.rank)
+            UI.SetIcon(c.icon, def.icon)
+            local k = (n > 0) and 1 or 0.3
+            c.icon:SetVertexColor(def.color[1] * k, def.color[2] * k, def.color[3] * k)
+            c.count:SetText((n > 0) and n or "")
+            local on = pick and pick[1] == c.family and pick[2] == c.rank
+            for _, e in ipairs(c.edges) do e:SetVertexColor(on and 0.4 or 0.1, on and 1 or 0.1, on and 0.4 or 0.1, 1) end
+        end
         for i = 1, 10 do
             local item = items[i]
             local mark
