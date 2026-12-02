@@ -29,11 +29,17 @@ _tex = {}
 _fonts = {}
 
 
-def font(size):
+SERIF_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "AshenAbyss", "Fonts",
+                          "NanumMyeongjoBold.ttf")
+
+
+def font(size, serif=False):
     size = max(6, int(round(size)))
-    if size not in _fonts:
-        _fonts[size] = ImageFont.truetype(FONT_FILE, size) if FONT_FILE else ImageFont.load_default()
-    return _fonts[size]
+    key = (size, serif)
+    if key not in _fonts:
+        path = SERIF_FILE if (serif and os.path.exists(SERIF_FILE)) else FONT_FILE
+        _fonts[key] = ImageFont.truetype(path, size) if path else ImageFont.load_default()
+    return _fonts[key]
 
 
 def texture(path):
@@ -103,7 +109,7 @@ def segments(text, base):
 
 def draw_text(canvas, it, H):
     size = it["size"]
-    f = font(size * 0.92)
+    f = font(size * 0.92, it.get("serif"))
     c = it.get("color") or [1, 1, 1, 1]
     base = tuple(int(max(0, min(1, v)) * 255) for v in c[:3])
     alpha = max(0.0, min(1.0, (c[3] if len(c) > 3 else 1) * it.get("alpha", 1)))

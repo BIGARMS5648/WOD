@@ -112,7 +112,18 @@ function Line:SetThickness(t) assert(type(t) == "number"); self.thick = t end
 local LineMT = strict("Line", Line)
 
 local FontString = inherit(Region)
-function FontString:SetFont(font, size, flags) assert(type(font) == "string" and type(size) == "number"); self.font, self.size, self.flags = font, size, flags; return true end
+function FontString:SetFont(font, size, flags)
+    assert(type(font) == "string" and type(size) == "number")
+    -- A font inside the addon has to be a file that ships with it.
+    local rel = font:gsub("\\", "/"):match("^Interface/AddOns/(.+)$")
+    if rel then
+        local f = io.open(rel, "rb")
+        assert(f, "missing font file " .. rel)
+        f:close()
+    end
+    self.font, self.size, self.flags = font, size, flags
+    return true
+end
 function FontString:GetFont() return self.font, self.size, self.flags end
 function FontString:SetText(t) assert(t == nil or type(t) == "string" or type(t) == "number", "SetText needs a string"); self.text = t and tostring(t) or "" end
 function FontString:GetText() return self.text end
@@ -382,6 +393,7 @@ function M.displayList()
                         item.text, item.size, item.justify = r.text, (r.size or 12) * M.effScale(r), r.justify
                         item.wrapW = (r.w and r.w > 0) and (r.w * M.effScale(r)) or nil
                         if r.justifyV == "MIDDLE" and r.h and r.h > 0 then item.middle = true end
+                        if r.font and r.font:find("Myeongjo", 1, true) then item.serif = true end
                         out[#out + 1] = item
                     end
                 end

@@ -88,8 +88,6 @@ ns.ART.tex = {
     trace2 = "p_trace2",
     twirl = "p_twirl",
     vortex = "p_vortex",
-    ui_check_off = "ui_check_off",
-    ui_check_on = "ui_check_on",
 }
 
 -- Townsfolk: four idle frames each, facing the camera.

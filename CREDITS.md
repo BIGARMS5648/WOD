@@ -21,11 +21,10 @@ project.
 | `spr_bear` | [Werebear FLARE sprite sheets](https://opengameart.org/content/werebear-flare-sprite-sheets) | johndh | CC-BY-SA 3.0 |
 | Map tiles (`ts_cave_*`, `ts_dungeon_*`, `ts_grassland_*`): ground, walls, cliffs, trees, props, gates, chests | [Flare](https://github.com/flareteam/flare-game) tilesets | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Map tiles (`ts_snowplains_*`) | [Flare](https://github.com/flareteam/flare-game) snow tileset ([OGA page](http://opengameart.org/content/isometric-snow-tileset-flare)) | rubberduck, based on Clint Bellanger's grassland tileset | CC-BY-SA 3.0 |
-| HUD orbs (liquid, glass), sockets and buttons (`hud_orb_back`, `hud_orb_fill*`, `hud_orb_glass`, `hud_socket`, `ui_button*`) | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0) | CC-BY 4.0 |
-| HUD stone band and orb ring (`hud_cup`, `hud_bar`, `hud_orb_ring`) | [Health Orb 1.1](https://opengameart.org/content/health-orb-11) | itsmars | CC0 |
-| Panel masonry, stone slabs, bag slots, stash lintel (`ui_wall`, `ui_slab`, `ui_slot`, `ui_banner`) | [RPG BankStash](https://opengameart.org/content/rpg-bankstash) | itsmars | CC0 |
-| Caption strips and recessed fields (`ui_header`, `ui_inset`) | [Waypoint Screen](https://opengameart.org/content/waypoint-screen) | itsmars | CC0 |
-| Gold frame and check boxes (`ui_panel`, `ui_check_*`) | [RPG GUI construction kit v1.0](https://opengameart.org/content/rpg-gui-construction-kit-v10) | Lamoot | CC-BY 3.0 |
+| HUD orbs: liquid and glass (`hud_orb_back`, `hud_orb_fill*`, `hud_orb_glass`) | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0) | CC-BY 4.0 |
+| Orb ring (`hud_orb_ring`) | [Health Orb 1.1](https://opengameart.org/content/health-orb-11) | itsmars | CC0 |
+| Stash lintel (`ui_banner`) | [RPG BankStash](https://opengameart.org/content/rpg-bankstash) | itsmars | CC0 |
+| Panels and everything on them: leather, bronze trim, recessed fields, title bands, cells, buttons, jewelled close and plus buttons, check boxes, tabs, portrait frame, the HUD band with its filigree, the enemy life bar (`ui_wall`, `ui_slab`, `ui_panel`, `ui_inset`, `ui_header`, `ui_slot*`, `ui_button*`, `ui_close`, `ui_plus`, `ui_tick`, `ui_tab_*`, `ui_portrait`, `hud_socket`, `hud_end`, `hud_run`, `hud_knot`, `hud_xp`, `ui_foe*`) | [Flare](https://github.com/flareteam/flare-game) menu art | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Skill, class and menu glyphs (carved into the icons in `ui_icons` and `ui_icons2`) | [700+ RPG Icons](https://opengameart.org/content/700-rpg-icons) | Lorc (pack posted by manwesulimo2004) | CC-BY 3.0 |
 | Key and mouse prompts (in `ui_icons2`) | [FREE Keyboard and controllers prompts pack](https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack) | xelu | CC0 |
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
@@ -34,6 +33,12 @@ project.
 | Things in flight and effects on the ground (`fx_proj`, `fx_strike`, `fx_quake`, `fx_frost`, `fx_blast`, `fx_mend`, `fx_barrier`, `fx_spikes`, `fx_mist`, `fx_gore`, `fx_sigil`, `fx_caltrops`, `fx_trap`) | [Flare](https://github.com/flareteam/flare-game) power effects | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
+
+## Font (`AshenAbyss/Fonts/NanumMyeongjoBold.ttf`)
+
+Nanum Myeongjo Bold, copyright 2010 NAVER Corporation, under the SIL Open Font License 1.1, shipped unmodified
+(taken from Debian's `fonts-nanum` package). The licence text is in `AshenAbyss/Fonts/OFL.txt`.
+Used for headings, names and the story; everything else uses the client's own font.
 
 ## Sound effects (`AshenAbyss/Sound/*.ogg`)
 
@@ -52,7 +57,7 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface's `ui_icons`, `ui_icons3` and `ui_doll`) stay under CC-BY-SA 3.0.
+`spr_bear`, `spr_hero_*`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_doll`) stay under CC-BY-SA 3.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.

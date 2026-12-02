@@ -136,87 +136,114 @@ def components(alpha, box):
     return out
 
 
+MENUS = os.path.join(FLARE, "mods", "fantasycore", "images", "menus")
+
+
+def menu(name):
+    return Image.open(os.path.join(MENUS, name)).convert("RGBA")
+
+
+def states(sheet, count, size, canvas_size):
+    """Stacked button states (normal, pressed, hover, disabled) copied onto a power-of-two canvas."""
+    w, h = size
+    out = Image.new("RGBA", canvas_size, (0, 0, 0, 0))
+    for i in range(count):
+        out.paste(sheet.crop((0, i * h, w, (i + 1) * h)), (0, i * h))
+    return out
+
+
 def build_panels():
-    # Stone wall behind every panel. Shown 1:1 through texture coordinates, never stretched.
-    wall = psd_layer("x_bankstash/BankStash.psd", "Stone Background").crop((15, 22, 527, 1046))
-    save(levels(wall, 1.2, 3), "ui_wall")
-    # Smooth slab for the recessed areas that hold text. Also shown cropped, not stretched.
-    slab = psd_layer("x_bankstash/BankStash.psd", "Layer 53").crop((5, 5, 517, 517))
-    save(levels(slab, 0.8), "ui_slab")
+    """Panels, fields, buttons and slots: Flare's own menu art, so the interface is made of the same
+    stuff as the world behind it (leather, brushed bronze, rendered metal)."""
+    ch = menu("character.png")                 # 640 x 832: leather, bronze trim, header and footer bands
+    # Leather behind every panel. Shown 1:1 through texture coordinates, never stretched: one clean
+    # square of it, and the same again turned over so the two join without a seam.
+    tile = ch.crop((64, 250, 576, 762))
+    wall = Image.new("RGBA", (512, 1024))
+    wall.paste(tile, (0, 0))
+    wall.paste(tile.transpose(Image.FLIP_TOP_BOTTOM), (0, 512))
+    save(levels(wall, 1.12, 2), "ui_wall")
+    # Darker leather for the recessed areas that hold text and cells (the powers panel's inner field).
+    slab = menu("powers.png").crop((76, 124, 556, 604))
+    save(levels(resize(slab, (512, 512)), 1.05), "ui_slab")
 
-    # Gold frame with an open centre, assembled from the construction kit's corner and edge pieces.
-    sheet = Image.open(GUI_SHEET).convert("RGBA")
-    alpha = np.array(sheet)[:, :, 3]
-    blobs = components(alpha, (850, 185, 1010, 325))
-    blobs = [b for b in blobs if (b[2] - b[0]) * (b[3] - b[1]) > 60]
-    cx = [(b[0] + b[2]) / 2 for b in blobs]
-    cy = [(b[1] + b[3]) / 2 for b in blobs]
-    xs, ys = sorted(set(round(v) for v in cx)), sorted(set(round(v) for v in cy))
-    left, right, top, bottom = min(cx), max(cx), min(cy), max(cy)
-
-    def pick(px, py):
-        best = min(range(len(blobs)), key=lambda i: (cx[i] - px) ** 2 + (cy[i] - py) ** 2)
-        return sheet.crop(blobs[best])
-
-    midx, midy = (left + right) / 2, (top + bottom) / 2
-    tl, tr = pick(left, top), pick(right, top)
-    bl, br = pick(left, bottom), pick(right, bottom)
-    te, be = pick(midx, top), pick(midx, bottom)
-    le, re = pick(left, midy), pick(right, midy)
-    c = tl.size[0]
-    size = 128
+    # Bronze trim with an open centre: the panel's own corners and edges.
+    c, size = 16, 128
+    w, h = ch.size
     frame = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    frame.paste(resize(te, (size - 2 * c, te.size[1])), (c, 0))
-    frame.paste(resize(be, (size - 2 * c, be.size[1])), (c, size - be.size[1]))
-    frame.paste(resize(le, (le.size[0], size - 2 * c)), (0, c))
-    frame.paste(resize(re, (re.size[0], size - 2 * c)), (size - re.size[0], c))
-    frame.paste(tl, (0, 0))
-    frame.paste(tr, (size - tr.size[0], 0))
-    frame.paste(bl, (0, size - bl.size[1]))
-    frame.paste(br, (size - br.size[0], size - br.size[1]))
-    save(bleed(frame, 3), "ui_panel")
+    frame.paste(resize(ch.crop((c, 0, w - c, c)), (size - 2 * c, c)), (c, 0))
+    frame.paste(resize(ch.crop((c, h - c, w - c, h)), (size - 2 * c, c)), (c, size - c))
+    frame.paste(resize(ch.crop((0, c, c, h - c)), (c, size - 2 * c)), (0, c))
+    frame.paste(resize(ch.crop((w - c, c, w, h - c)), (c, size - 2 * c)), (size - c, c))
+    frame.paste(ch.crop((0, 0, c, c)), (0, 0))
+    frame.paste(ch.crop((w - c, 0, w, c)), (size - c, 0))
+    frame.paste(ch.crop((0, h - c, c, h)), (0, size - c))
+    frame.paste(ch.crop((w - c, h - c, w, h)), (size - c, size - c))
+    # Only the trim itself is kept: inside it the panel's leather shows through.
+    arr = np.array(frame)
+    keep = np.zeros((size, size), bool)
+    keep[:7, :] = keep[-7:, :] = keep[:, :7] = keep[:, -7:] = True
+    arr[~keep, 3] = 0
+    save(bleed(Image.fromarray(arr), 3), "ui_panel")
     frame_margin = c / size
 
-    # Recessed dark box (one row of the waypoint list), as a nine-slice source.
-    box = load("x_waypoint", "WaypointScreen.png").crop((90, 97, 527, 167))
-    save(levels(nine(box, 8, 64), 1.15, 2), "ui_inset")
+    # A recessed field with its hairline of bronze (one of the dialog box's inner fields).
+    box = menu("dialog_box.png").crop((11, 49, 333, 370))
+    save(nine(box, 8, 64), "ui_inset")
+    # The band a panel's title sits on.
+    save(levels(resize(ch.crop((16, 6, 624, 43)), (512, 32)), 1.15, 2), "ui_header")
+    # Bag and gear cells.
+    save(menu("slot_empty.png"), "ui_slot")
+    save(menu("slot_selected.png"), "ui_slot_on")
 
-    # Stone strip for panel headers.
-    strip = psd_layer("x_waypoint/WaypointScreen.psd", "StonePanel")
-    save(levels(resize(strip, (512, 32)), 1.35, 6), "ui_header")
+    # Buttons: wood between gold end caps. One texture per state, 384 x 48 on a 512 x 64 canvas.
+    sheet = menu("buttons/button_default.png")
+    for i, key in enumerate(("ui_button", "ui_button_down", "ui_button_hi", "ui_button_off")):
+        out = Image.new("RGBA", (512, 64), (0, 0, 0, 0))
+        out.paste(sheet.crop((0, i * 48, 384, (i + 1) * 48)), (0, 0))
+        save(out, key)
+    # Small jewelled buttons: close (red) and add a point (green). Four states down a 64 x 256 strip.
+    save(states(menu("buttons/button_x.png"), 4, (64, 38), (64, 256)), "ui_close")
+    save(states(menu("buttons/button_plus.png"), 4, (64, 38), (64, 256)), "ui_plus")
+    # Check box: empty, ticked.
+    save(states(menu("buttons/checkbox_default.png"), 2, (38, 38), (64, 128)), "ui_tick")
+    # Tabs.
+    for key, name in (("ui_tab_on", "tab_active.png"), ("ui_tab_off", "tab_inactive.png")):
+        out = Image.new("RGBA", (512, 64), (0, 0, 0, 0))
+        out.paste(menu(name), (0, 0))
+        save(out, key)
+    # The frame a portrait sits in.
+    save(resize(menu("portrait_border.png"), (256, 256)), "ui_portrait")
 
-    # Bag slot.
-    # Bag slot: the kit's cell over a darker piece of the same slab, so it is solid on any backing.
-    cell = levels(slab.crop((96, 96, 160, 160)), 0.62)
-    cell.alpha_composite(levels(psd_layer("x_bankstash/BankStash.psd", "outside"), 1.25, 4))
-    save(cell, "ui_slot")
-
-    # Buttons.
-    for key, name, gain in (("ui_button", "button_2.png", 1.15), ("ui_button_down", "button_2_pressed.png", 1.15),
-                            ("ui_button_off", "button_2.png", 0.55)):
-        b = resize(load("x_darkarpg", name), (128, 64))
-        if gain < 1:
-            grey = b.convert("L").convert("RGBA")
-            b = Image.blend(b, grey, 0.7)
-        save(levels(b, gain), key)
-
-    # Skill and potion sockets.
-    save(levels(load("x_darkarpg", "button_0.png"), 1.2), "hud_socket")
-
+    # Skill and potion sockets: a cell of the same make as the bag's.
+    save(menu("slot_empty.png"), "hud_socket")
     return frame_margin
 
 
 # ---------------------------------------------------------------------------
-# HUD: orb cups, bar, orbs
+# HUD: the bronze band with its filigree, enemy bar, orbs
 # ---------------------------------------------------------------------------
 def build_hud():
-    panel = load("x_healthorb", "HealthPanel.png")          # 530 x 129
-    cup = panel.crop((0, 0, 230, 129))
-    cup = resize(cup, (round(230 * 128 / 129), 128))
-    cup_w = cup.size[0]
-    save(bleed(canvas((256, 128), levels(cup, 1.3, 4))), "hud_cup")
-    bar = resize(panel.crop((230, 0, 530, 129)), (256, 128))
-    save(levels(bar, 1.3, 4), "hud_bar")
+    trim = menu("actionbar_trim.png")           # 1280 x 70
+    # The band: its filigree end (mirrored for the other side), a plain run to stretch, and the knot
+    # that sits between groups of sockets.
+    end = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    end.paste(trim.crop((0, 0, 128, 70)), (0, 0))
+    save(end, "hud_end")
+    run = Image.new("RGBA", (64, 128), (0, 0, 0, 0))
+    run.paste(trim.crop((256, 0, 320, 70)), (0, 0))
+    save(run, "hud_run")
+    knot = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    knot.paste(trim.crop((694, 0, 778, 70)), (0, 0))
+    save(knot, "hud_knot")
+    # A foe's life: the bar between two bronze skulls, and what fills it.
+    save(menu("bar_enemy_hp_background.png"), "ui_foe")
+    fill = Image.new("RGBA", (256, 32), (0, 0, 0, 0))
+    fill.paste(menu("bar_enemy_hp.png"), (0, 0))
+    save(fill, "ui_foe_fill")
+    xp = Image.new("RGBA", (256, 16), (0, 0, 0, 0))
+    xp.paste(menu("bar_xp_background.png"), (0, 0))
+    save(xp, "hud_xp")
 
     # Orb layers share one 256 canvas: the ring is 230 across, glass and liquid 206.
     def centred(im):
@@ -235,7 +262,7 @@ def build_hud():
         save(bleed(centred(Image.fromarray(arr.astype(np.uint8)))), "hud_orb_fill%d" % i)
     save(bleed(centred(load("x_darkarpg", "orb_glass.png"))), "hud_orb_glass")
     save(bleed(centred(levels(load("x_healthorb", "DarkOrbBorder.png"), 1.0))), "hud_orb_ring")
-    return cup_w / 256
+    return 0.5
 
 
 # ---------------------------------------------------------------------------

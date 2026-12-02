@@ -562,11 +562,7 @@ def pack_particle(key, name, size):
 # Check boxes (RPG GUI construction kit). The rest of the interface art comes from build_ui.py.
 # ---------------------------------------------------------------------------
 GUI = "assets4/gui/_archive.png"
-GUI_PIECES = [
-    # key, crop box, output size
-    ("ui_check_off", (148, 13, 172, 37), (32, 32)),
-    ("ui_check_on", (148, 56, 176, 81), (32, 32)),
-]
+GUI_PIECES = []      # none left: check boxes now come from Flare's menu art (build_ui.py)
 
 
 def pack_gui():

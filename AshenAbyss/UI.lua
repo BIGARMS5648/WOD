@@ -43,6 +43,17 @@ function UI.Font(parent, size, layer, flags)
     return fs
 end
 
+-- Headings, names and the story are set in a serif face that ships with the addon. If the client
+-- cannot load it the usual font is used.
+local TITLE_FONT = "Interface\\AddOns\\" .. ns.ADDON .. "\\Fonts\\NanumMyeongjoBold.ttf"
+function UI.TitleFont(parent, size, layer, flags)
+    local fs = parent:CreateFontString(nil, layer or "OVERLAY")
+    local ok = fs:SetFont(TITLE_FONT, size, flags or "OUTLINE")
+    if ok == false or not fs:GetFont() then fs:SetFont(FONT, size, flags or "OUTLINE") end
+    fs:SetTextColor(1, 1, 1)
+    return fs
+end
+
 function UI.Border(frame, r, g, b, a, thick)
     thick = thick or 1
     local top = UI.Solid(frame, "BORDER", r, g, b, a)
@@ -130,16 +141,16 @@ function UI.Inset(frame)
     local u, v = w / (512 * k), h / (512 * k)
     local u0, v0 = (1 - u) * ((insetCount * 0.31) % 1), (1 - v) * ((insetCount * 0.53) % 1)
     t:SetTexCoord(u0, u0 + u, v0, v0 + v)
-    -- Dark upper-left and light lower-right edges make it read as sunk into the wall.
+    -- A hairline of bronze all round, as on the panels' own fields.
     local function edge(a, b2, horiz, r, g, bl, al)
         local e = UI.Solid(frame, "BORDER", r, g, bl, al)
         e:SetPoint(a, frame, a, 0, 0); e:SetPoint(b2, frame, b2, 0, 0)
         if horiz then e:SetHeight(1) else e:SetWidth(1) end
     end
-    edge("TOPLEFT", "TOPRIGHT", true, 0, 0, 0, 0.9)
-    edge("TOPLEFT", "BOTTOMLEFT", false, 0, 0, 0, 0.9)
-    edge("BOTTOMLEFT", "BOTTOMRIGHT", true, 0.62, 0.56, 0.42, 0.35)
-    edge("TOPRIGHT", "BOTTOMRIGHT", false, 0.62, 0.56, 0.42, 0.35)
+    edge("TOPLEFT", "TOPRIGHT", true, 0.42, 0.34, 0.2, 0.9)
+    edge("TOPLEFT", "BOTTOMLEFT", false, 0.42, 0.34, 0.2, 0.9)
+    edge("BOTTOMLEFT", "BOTTOMRIGHT", true, 0.62, 0.52, 0.32, 0.9)
+    edge("TOPRIGHT", "BOTTOMRIGHT", false, 0.62, 0.52, 0.32, 0.9)
     frame.slab = t
     return t
 end
@@ -151,17 +162,18 @@ function UI.Strip(frame, layer)
     return t
 end
 
-local CAP = 0.11  -- width of the button art's frame, as a texture fraction
+-- Button art is 384 x 48 on a 512 x 64 texture: a gold cap at each end, wood between.
+local BTN_U, BTN_V, BTN_CAP = 384 / 512, 48 / 64, 36 / 512
 
 local function skinButton(b, h)
     local file = File("ui_button")
-    local cap = h * 0.22
+    local cap = min(b:GetWidth() * 0.3, h * 36 / 48)
     local l = b:CreateTexture(nil, "BACKGROUND")
-    l:SetTexture(file); l:SetTexCoord(0, CAP, 0, 1); l:SetSize(cap, h); l:SetPoint("LEFT", b, "LEFT", 0, 0)
+    l:SetTexture(file); l:SetTexCoord(0, BTN_CAP, 0, BTN_V); l:SetSize(cap, h); l:SetPoint("LEFT", b, "LEFT", 0, 0)
     local r = b:CreateTexture(nil, "BACKGROUND")
-    r:SetTexture(file); r:SetTexCoord(1 - CAP, 1, 0, 1); r:SetSize(cap, h); r:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+    r:SetTexture(file); r:SetTexCoord(BTN_U - BTN_CAP, BTN_U, 0, BTN_V); r:SetSize(cap, h); r:SetPoint("RIGHT", b, "RIGHT", 0, 0)
     local m = b:CreateTexture(nil, "BACKGROUND")
-    m:SetTexture(file); m:SetTexCoord(CAP, 1 - CAP, 0, 1)
+    m:SetTexture(file); m:SetTexCoord(BTN_CAP, BTN_U - BTN_CAP, 0, BTN_V)
     m:SetPoint("TOPLEFT", l, "TOPRIGHT", 0, 0); m:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT", 0, 0)
     b.skin = { l, r, m }
 end
@@ -175,13 +187,47 @@ function UI.TintButton(b, r, g, bl)
     UI.TintParts(b.skin, r, g, bl, 1)
 end
 
+-- A small jewelled button (close, add a point): four states stacked down a 64 x 256 strip, each 64 x 38.
+function UI.JewelButton(parent, key, w, onClick, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, w * 38 / 64)
+    b.art = b:CreateTexture(nil, "ARTWORK")
+    b.art:SetTexture(File(key))
+    b.art:SetAllPoints(b)
+    local function state(i) b.art:SetTexCoord(0, 1, i * 38 / 256, (i + 1) * 38 / 256) end
+    state(0)
+    b.state = state
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function(self)
+        if self.disabled then ns.Sound.Play("deny"); return end
+        ns.Sound.Play("click")
+        if onClick then onClick(self) end
+    end)
+    b:SetScript("OnMouseDown", function(self) if not self.disabled then state(1) end end)
+    b:SetScript("OnMouseUp", function(self) if not self.disabled then state(self.over and 2 or 0) end end)
+    b:SetScript("OnEnter", function(self)
+        self.over = true
+        if not self.disabled then state(2) end
+        local t = tip
+        if type(t) == "function" then t = t(self) end
+        if t then UI.ShowTip(self, (type(t) == "string") and { { t } } or t) end
+    end)
+    b:SetScript("OnLeave", function(self)
+        self.over = false
+        if not self.disabled then state(0) end
+        UI.HideTip()
+    end)
+    function b:SetOff(off)
+        self.disabled = off and true or false
+        state(off and 3 or (self.over and 2 or 0))
+    end
+    return b
+end
+
 function UI.Button(parent, w, h, text, onClick, tip)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, h)
     skinButton(b, h)
-    b.hl = UI.Solid(b, "HIGHLIGHT", 1, 0.85, 0.5, 0.14)
-    b.hl:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -3)
-    b.hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
     b.label = UI.Font(b, 12)
     b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.label:SetText(text or "")
@@ -196,11 +242,13 @@ function UI.Button(parent, w, h, text, onClick, tip)
         if not self.disabled then buttonArt(self, "ui_button_down"); self.label:SetPoint("CENTER", self, "CENTER", 1, -1) end
     end)
     b:SetScript("OnMouseUp", function(self)
-        if not self.disabled then buttonArt(self, "ui_button") end
+        if not self.disabled then buttonArt(self, self.over and "ui_button_hi" or "ui_button") end
         self.label:SetPoint("CENTER", self, "CENTER", 0, 0)
     end)
     b.tip = tip
     b:SetScript("OnEnter", function(self)
+        self.over = true
+        if not self.disabled then buttonArt(self, "ui_button_hi") end
         local t = self.tip
         if type(t) == "function" then t = t(self) end
         if t then
@@ -208,7 +256,11 @@ function UI.Button(parent, w, h, text, onClick, tip)
             UI.ShowTip(self, t)
         end
     end)
-    b:SetScript("OnLeave", UI.HideTip)
+    b:SetScript("OnLeave", function(self)
+        self.over = false
+        if not self.disabled then buttonArt(self, "ui_button") end
+        UI.HideTip()
+    end)
     return b
 end
 
@@ -1480,30 +1532,28 @@ end
 ---------------------------------------------------------------------------
 function UI:CreateOverlay()
     local o = self.overlay
-    o.banner = UI.Font(o, 26)
+    o.banner = UI.TitleFont(o, 28)
     o.banner:SetPoint("TOP", o, "TOP", 0, -70)
-    o.bannerSub = UI.Font(o, 14)
+    o.bannerSub = UI.TitleFont(o, 15)
     o.bannerSub:SetPoint("TOP", o.banner, "BOTTOM", 0, -4)
     o.bannerSub:SetTextColor(0.9, 0.85, 0.7)
 
     o.target = CreateFrame("Frame", nil, o)
-    o.target:SetSize(260, 30)
-    o.target:SetPoint("TOP", o, "TOP", 0, -8)
-    o.target.bg = UI.Solid(o.target, "BACKGROUND", 0, 0, 0, 0.8)
+    o.target:SetSize(300, 42)
+    o.target:SetPoint("TOP", o, "TOP", 0, -4)
+    -- A foe's life: the bar between two bronze skulls (256 x 64 art, the trough at 30..226 x 34..58).
+    o.target.bg = o.target:CreateTexture(nil, "BACKGROUND")
+    o.target.bg:SetTexture(File("ui_foe"))
+    o.target.bg:SetTexCoord(0, 1, 26 / 64, 1)
     o.target.bg:SetAllPoints()
-    -- The fill is a band of the orb's liquid, so it has the same texture as the life orb.
     o.target.fill = o.target:CreateTexture(nil, "BORDER")
-    o.target.fill:SetTexture(File("hud_orb_fill0"))
-    o.target.fill:SetTexCoord(0.15, 0.85, 0.44, 0.56)
-    o.target.fill:SetVertexColor(0.8, 0.09, 0.07, 1)
-    o.target.fill:SetPoint("TOPLEFT", o.target, "TOPLEFT", 1, -1)
-    o.target.fill:SetHeight(28)
-    o.target.frame = UI.NineSlice(o.target, "ui_panel", 8, "ARTWORK", ART.ui.frameMargin)
-    o.target.frame.mid:Hide()
+    o.target.fill:SetTexture(File("ui_foe_fill"))
+    o.target.fill:SetPoint("TOPLEFT", o.target, "TOPLEFT", 300 * 30 / 256, -(42 * 8 / 38))
+    o.target.fill:SetHeight(42 * 24 / 38)
     o.target.nameText = UI.Font(o.target, 12)
-    o.target.nameText:SetPoint("CENTER", o.target, "CENTER", 0, 5)
+    o.target.nameText:SetPoint("BOTTOM", o.target, "TOP", 0, -6)
     o.target.info = UI.Font(o.target, 10)
-    o.target.info:SetPoint("CENTER", o.target, "CENTER", 0, -8)
+    o.target.info:SetPoint("CENTER", o.target, "CENTER", 0, -2)
     o.target.info:SetTextColor(0.9, 0.9, 0.9)
     o.target:Hide()
 
@@ -1676,7 +1726,9 @@ function UI:UpdateOverlay(dt)
     local tgt = hover or (Bot.enabled and Bot.target) or nil
     if tgt and not tgt.dead then
         o.target:Show()
-        o.target.fill:SetWidth(max(1, 258 * max(0, tgt.life) / tgt.maxLife))
+        local frac = max(0, min(1, tgt.life / tgt.maxLife))
+        o.target.fill:SetWidth(max(1, 300 * 196 / 256 * frac))
+        o.target.fill:SetTexCoord(0, 196 / 256 * frac, 0, 27 / 32)
         local c = (tgt.rarity > 0) and RARITY_AURA[tgt.rarity] or { 1, 1, 1 }
         o.target.nameText:SetText(T(tgt.name))
         o.target.nameText:SetTextColor(c[1], c[2], c[3])
@@ -1926,25 +1978,22 @@ function UI:CreateHUD()
     textHost:SetAllPoints(hud)
     textHost:SetFrameLevel(hud:GetFrameLevel() + 6)
 
-    -- Stone band: a carved cup under each orb and a framed bar between them.
-    local cupU = ART.ui.cupU
-    local cupL = hud:CreateTexture(nil, "BACKGROUND")
-    cupL:SetTexture(File("hud_cup")); cupL:SetTexCoord(0, cupU, 0, 1)
-    cupL:SetSize(CUP_W, HUD_H); cupL:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", 0, 0)
-    local cupR = hud:CreateTexture(nil, "BACKGROUND")
-    cupR:SetTexture(File("hud_cup")); cupR:SetTexCoord(cupU, 0, 0, 1)
-    cupR:SetSize(CUP_W, HUD_H); cupR:SetPoint("BOTTOMRIGHT", hud, "BOTTOMRIGHT", 0, 0)
-    local barFile, capU = File("hud_bar"), 0.06
-    local capW = 300 * ART_K * capU
-    local barL = hud:CreateTexture(nil, "BACKGROUND")
-    barL:SetTexture(barFile); barL:SetTexCoord(0, capU, 0, 1)
-    barL:SetSize(capW, HUD_H); barL:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", CUP_W, 0)
-    local barR = hud:CreateTexture(nil, "BACKGROUND")
-    barR:SetTexture(barFile); barR:SetTexCoord(1 - capU, 1, 0, 1)
-    barR:SetSize(capW, HUD_H); barR:SetPoint("BOTTOMRIGHT", hud, "BOTTOMRIGHT", -CUP_W, 0)
-    local barM = hud:CreateTexture(nil, "BACKGROUND")
-    barM:SetTexture(barFile); barM:SetTexCoord(capU, 1 - capU, 0, 1)
-    barM:SetPoint("TOPLEFT", barL, "TOPRIGHT", 0, 0); barM:SetPoint("BOTTOMRIGHT", barR, "BOTTOMLEFT", 0, 0)
+    -- The bronze band: plain along its length, filigree where it meets the orbs, and a knot
+    -- between the skills and what is drunk or read.
+    local TV = 70 / 128
+    local run = hud:CreateTexture(nil, "BACKGROUND")
+    run:SetTexture(File("hud_run")); run:SetTexCoord(0.1, 0.9, 0, TV)
+    run:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", 0, 0); run:SetPoint("TOPRIGHT", hud, "TOPRIGHT", 0, 0)
+    local endW = 128 * HUD_H / 70
+    local endL = hud:CreateTexture(nil, "BORDER")
+    endL:SetTexture(File("hud_end")); endL:SetTexCoord(0, 1, 0, TV)
+    endL:SetSize(endW, HUD_H); endL:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", CUP_W - 22, 0)
+    local endR = hud:CreateTexture(nil, "BORDER")
+    endR:SetTexture(File("hud_end")); endR:SetTexCoord(1, 0, 0, TV)
+    endR:SetSize(endW, HUD_H); endR:SetPoint("BOTTOMRIGHT", hud, "BOTTOMRIGHT", -(CUP_W - 22), 0)
+    hud.knot = hud:CreateTexture(nil, "BORDER")
+    hud.knot:SetTexture(File("hud_knot")); hud.knot:SetTexCoord(0, 84 / 128, 0, TV)
+    hud.knot:SetSize(84 * HUD_H / 70, HUD_H)
 
     hud.lifeOrb = makeOrb(hud, textHost, false, 0.86, 0.07, 0.05)
     hud.manaOrb = makeOrb(hud, textHost, true, 0.16, 0.34, 1.0)
@@ -1964,18 +2013,18 @@ function UI:CreateHUD()
 
     -- Experience: a thin line along the top of the bar.
     hud.xpBg = UI.Solid(hud, "BORDER", 0, 0, 0, 0.85)
-    hud.xpBg:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 6, -3)
-    hud.xpBg:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -CUP_W - 6, -3)
+    hud.xpBg:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 40, -5)
+    hud.xpBg:SetPoint("TOPRIGHT", hud, "TOPRIGHT", -CUP_W - 40, -5)
     hud.xpBg:SetHeight(4)
     hud.xp = UI.Solid(hud, "ARTWORK", 0.92, 0.72, 0.25, 1)
     hud.xp:SetPoint("TOPLEFT", hud.xpBg, "TOPLEFT", 0, 0)
     hud.xp:SetHeight(4)
 
     hud.levelText = UI.Font(hud, 12)
-    hud.levelText:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 14, -15)
+    hud.levelText:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 46, -15)
     hud.levelText:SetTextColor(1, 0.85, 0.5)
     hud.coin = UI.Icon(hud, 14, "ARTWORK")
-    hud.coin:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 13, -34)
+    hud.coin:SetPoint("TOPLEFT", hud, "TOPLEFT", CUP_W + 45, -34)
     UI.SetIcon(hud.coin, "gold")
     hud.gold = UI.Font(hud, 12)
     hud.gold:SetPoint("LEFT", hud.coin, "RIGHT", 4, 0)
@@ -1983,7 +2032,7 @@ function UI:CreateHUD()
 
     -- Skill sockets.
     local SLOT, GAP = 42, 3
-    local x0 = CUP_W + 104
+    local x0 = CUP_W + 122
     hud.slots = {}
     for i = 1, 6 do
         local b = UI.Socket(hud, SLOT)
@@ -2024,7 +2073,7 @@ function UI:CreateHUD()
 
     local function consumable(n, icon, key, tip, onClick)
         local b = UI.Socket(hud, SLOT)
-        b:SetPoint("LEFT", hud, "LEFT", x0 + 6 * (SLOT + GAP) + 10 + (n - 1) * (SLOT + GAP), -3)
+        b:SetPoint("LEFT", hud, "LEFT", x0 + 6 * (SLOT + GAP) + 44 + (n - 1) * (SLOT + GAP), -3)
         UI.SetIcon(b.icon, icon)
         b.key = keyCap(b, key)
         b.count = UI.Font(b, 12)
@@ -2035,6 +2084,7 @@ function UI:CreateHUD()
         b:SetScript("OnLeave", UI.HideTip)
         return b
     end
+    hud.knot:SetPoint("BOTTOMLEFT", hud, "BOTTOMLEFT", x0 + 6 * (SLOT + GAP) - 6, 0)
     hud.potLife = consumable(1, "potion_life", "k_1", ns.tr("생명 물약 (1)", "Life Potion (1)"), function() G:UsePotion("life") end)
     hud.potMana = consumable(2, "potion_mana", "k_2", ns.tr("마나 물약 (2)", "Mana Potion (2)"), function() G:UsePotion("mana") end)
     hud.recall = consumable(3, "recall", "k_t", ns.tr("마을로 귀환 (T)", "Recall to town (T)"), function() G:CastRecall() end)

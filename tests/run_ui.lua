@@ -394,7 +394,7 @@ do
     end
     assert(#plain.stones == 3 and ns.Items.Inscription(plain), "the stones should spell an inscription")
     assert(ns.Items.Inscription(plain).id == "daybreak" and G:CurrentPower() > before * 1.2, "an inscription should be strong")
-    assert(ns.Items.Name(plain):find("여명", 1, true), "an inscribed item takes the inscription's name")
+    assert(ns.Items.Name(plain):find(ns.T(ns.Items.Inscription(plain).name), 1, true), "an inscribed item takes the inscription's name")
     vp.enh[1]:GetScript("OnEnter")(vp.enh[1])
     cell("frost", 2):GetScript("OnEnter")(cell("frost", 2))
     frames(6)

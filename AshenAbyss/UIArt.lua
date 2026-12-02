@@ -8,12 +8,24 @@ A.tex.ui_panel = "ui_panel"
 A.tex.ui_inset = "ui_inset"
 A.tex.ui_header = "ui_header"
 A.tex.ui_slot = "ui_slot"
+A.tex.ui_slot_on = "ui_slot_on"
 A.tex.ui_button = "ui_button"
 A.tex.ui_button_down = "ui_button_down"
+A.tex.ui_button_hi = "ui_button_hi"
 A.tex.ui_button_off = "ui_button_off"
+A.tex.ui_close = "ui_close"
+A.tex.ui_plus = "ui_plus"
+A.tex.ui_tick = "ui_tick"
+A.tex.ui_tab_on = "ui_tab_on"
+A.tex.ui_tab_off = "ui_tab_off"
+A.tex.ui_portrait = "ui_portrait"
 A.tex.hud_socket = "hud_socket"
-A.tex.hud_cup = "hud_cup"
-A.tex.hud_bar = "hud_bar"
+A.tex.hud_end = "hud_end"
+A.tex.hud_run = "hud_run"
+A.tex.hud_knot = "hud_knot"
+A.tex.ui_foe = "ui_foe"
+A.tex.ui_foe_fill = "ui_foe_fill"
+A.tex.hud_xp = "hud_xp"
 A.tex.hud_orb_back = "hud_orb_back"
 A.tex.hud_orb_fill0 = "hud_orb_fill0"
 A.tex.hud_orb_fill1 = "hud_orb_fill1"
@@ -26,7 +38,7 @@ A.tex.ui_icons3 = "ui_icons3"
 A.tex.ui_icons2 = "ui_icons2"
 
 -- Layout numbers the interface needs to place the art.
-A.ui = { frameMargin = 0.1719, cupU = 0.8906 }
+A.ui = { frameMargin = 0.1250, cupU = 0.5000 }
 
 -- Empty equipment slots: x, y of a 64 px cell in ui_doll (512 x 128).
 A.doll = {
