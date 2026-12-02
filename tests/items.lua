@@ -61,17 +61,23 @@ assert(Items.Stats(el).armor > Items.Stats(Items.Generate(rng, 70, { rarity = 1,
 for _ = 1, 200 do
     assert(Items.Generate(rng, 30, { base = "ring", ql = 30 }).rarity >= 2, "rings are magic or better")
     local s = Items.Generate(rng, 30, { rarity = 1, sup = true, base = "sword" })
-    assert(s.sup and (s.sup.pct or s.sup.acc), "a superior weapon has a bonus")
+    assert(s.sup and (s.sup.pct or s.sup.acc or s.sup.dur), "a superior weapon has a bonus")
 end
 local sw = Items.Generate(rng, 30, { rarity = 1, base = "sword", ql = 30 })
 local sup = { base = "sword", ilvl = 30, ql = 30, rarity = 1, q = sw.q, sup = { pct = 15 } }
 assert(Items.Stats(sup).wMax > Items.Stats(sw).wMax * 1.14, "superior damage +15%")
 
--- Ethereal: half again the base armor, cannot be enhanced, sells for less.
+-- Ethereal: half again the base armor, half the durability plus one, sells for less.
 local plain = Items.Generate(rng, 40, { rarity = 1, base = "chest", ql = 40 })
 local eth = { base = "chest", ilvl = 40, ql = 40, rarity = 1, q = plain.q, eth = true }
 assert(math.abs(Items.Stats(eth).armor / Items.Stats(plain).armor - 1.5) < 0.02, "ethereal armor x1.5")
 assert(Items.SellPrice(eth) < Items.SellPrice(plain), "ethereal sells for less")
+assert(Items.MaxDur(plain) == ns.DURABILITY.chest and Items.MaxDur(eth) == math.floor(ns.DURABILITY.chest / 2) + 1,
+    "ethereal durability: half plus one")
+assert(Items.MaxDur({ base = "chest", ilvl = 40, rarity = 0 }) <= 10, "low quality gear has ten durability or less")
+assert(Items.MaxDur({ base = "chest", ilvl = 40, rarity = 1, sup = { dur = 15 } }) > ns.DURABILITY.chest, "superior durability")
+assert(not Items.MaxDur({ base = "bow", ilvl = 40, rarity = 1 }) and not Items.MaxDur({ base = "ring", ilvl = 40, rarity = 2 }),
+    "bows and rings never wear")
 
 -- Unidentified gear: shows only its make, cannot be worn, is identified in town.
 G:Start(G:NewChar("vanguard"))
@@ -92,13 +98,26 @@ assert(Items.Name(unid) ~= Items.MakeName(unid), "a rare has its own name once i
 G:Equip(1)
 assert(char.equip.helm == unid, "and can then be worn")
 
--- Ethereal gear cannot be enhanced at the merchant.
+-- Durability: wear, a broken item stops counting, the merchant mends it; ethereal gear he cannot.
 for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x, o.y end end
 char.gold = 10 ^ 7
-char.equip.helm.eth = true
-assert(not G:Enhance("equip", "helm"), "ethereal gear cannot be enhanced")
-char.equip.helm.eth = nil
-assert(G:Enhance("equip", "helm"), "other gear can")
+local helm = char.equip.helm
+G:Recalc()
+local armor = G.player.st.armor
+local cur = Items.Dur(helm)
+G:Wear("helm")
+assert(Items.Dur(helm) == cur - 1, "wear takes a point")
+helm.dur = 1
+G:Wear("helm")
+assert(Items.Broken(helm) and G.player.st.armor < armor, "a broken helm gives no armor")
+assert(Items.RepairCost(helm) > 0 and G:RepairAllCost() >= Items.RepairCost(helm), "mending costs gold")
+local gold = char.gold
+assert(G:RepairAll() > 0 and char.gold < gold and not Items.Broken(helm), "the merchant mends it")
+assert(G.player.st.armor == armor, "and it counts again")
+helm.eth, helm.dur = true, 0
+assert(Items.RepairCost(helm) == 0 and G:RepairAll() == 0 and Items.Broken(helm), "ethereal gear cannot be mended")
+helm.eth, helm.dur = nil, nil
+assert(G:Enhance("equip", "helm"), "gear can be enhanced")
 
 -- A boss at forty: the bonus makes uniques common (Diablo II's act lords: about 1 in 15 checks).
 c = {}

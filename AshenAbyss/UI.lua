@@ -1831,6 +1831,25 @@ function UI:CreateOverlay()
         o.log[i] = fs
     end
 
+    -- Worn-out gear: its picture under the map, yellow when nearly worn out and red once broken
+    -- (Diablo II's durability warning).
+    local dura = CreateFrame("Frame", nil, o)
+    o.dura = dura
+    dura:SetSize(10, 34)
+    dura:SetPoint("TOPRIGHT", o, "TOPRIGHT", -10, -100)
+    dura.icons = {}
+    for i = 1, 9 do
+        local back = dura:CreateTexture(nil, "ARTWORK")
+        back:SetTexture(File("ui_slot"))
+        back:SetSize(32, 32)
+        back:SetPoint("TOPRIGHT", dura, "TOPRIGHT", -(i - 1) * 34, 0)
+        local ic = dura:CreateTexture(nil, "OVERLAY")
+        ic:SetSize(28, 28)
+        ic:SetPoint("CENTER", back, "CENTER", 0, 0)
+        back:Hide(); ic:Hide()
+        dura.icons[i] = { back = back, icon = ic }
+    end
+
     local mini = CreateFrame("Frame", nil, o)
     o.mini = mini
     mini:SetSize(150, 86)
@@ -2051,6 +2070,32 @@ function UI:UpdateOverlay(dt)
             else
                 fs:SetText("")
             end
+        end
+    end
+
+    -- Durability warnings.
+    if G.dirty.hud or not self.duraT or G.time - self.duraT > 0.25 then
+        self.duraT = G.time
+        local n = 0
+        for _, slot in ipairs(ns.EQUIP_SLOTS) do
+            local it = G.char.equip[slot]
+            if it and (Items.Broken(it) or Items.Worn(it)) and n < #o.dura.icons then
+                n = n + 1
+                local d = o.dura.icons[n]
+                UI.SetIcon(d.icon, Items.Icon(it))
+                if Items.Broken(it) then
+                    d.icon:SetVertexColor(1, 0.15, 0.1)
+                    d.back:SetVertexColor(1, 0.25, 0.2)
+                else
+                    d.icon:SetVertexColor(1, 0.85, 0.15)
+                    d.back:SetVertexColor(1, 0.8, 0.25)
+                end
+                d.back:Show()
+            end
+        end
+        for i = n + 1, #o.dura.icons do
+            o.dura.icons[i].back:Hide()
+            o.dura.icons[i].icon:Hide()
         end
     end
 

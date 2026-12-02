@@ -35,6 +35,40 @@ function Items.Grade(item)
     return item.g or ns.Grade(Items.BaseLevel(item))
 end
 
+-- Durability: the most it can have (nil for what never wears), what it has, whether it is broken.
+function Items.MaxDur(item)
+    local d = ns.DURABILITY[item.base]
+    if not d then return nil end
+    if item.rarity == 0 then d = min(10, floor(d / 3)) end
+    if item.sup and item.sup.dur then d = floor(d * (1 + item.sup.dur / 100) + 0.5) end
+    if item.eth then d = floor(d / 2) + 1 end
+    return max(1, d)
+end
+
+function Items.Dur(item)
+    local m = Items.MaxDur(item)
+    if not m then return nil, nil end
+    return min(m, item.dur or m), m
+end
+
+function Items.Broken(item)
+    return item.dur ~= nil and item.dur <= 0 and ns.DURABILITY[item.base] ~= nil
+end
+
+-- Worn far enough to warn about (as Diablo II's yellow icon): a tenth or less left, or 2 points.
+function Items.Worn(item)
+    local cur, m = Items.Dur(item)
+    return cur ~= nil and cur > 0 and cur <= max(2, floor(m * 0.1))
+end
+
+-- Gold to mend it fully (nothing for ethereal gear, which cannot be mended). The more is
+-- missing, the more it costs; the item's worth sets the scale.
+function Items.RepairCost(item)
+    local cur, m = Items.Dur(item)
+    if not cur or cur >= m or item.eth then return 0 end
+    return max(1, floor(Items.BaseValue(item) * 0.3 * (m - cur) / m + 0.5))
+end
+
 -- The level a hero must have reached to wear it: an exceptional or elite make asks for some,
 -- and magic asks for more the higher its own level. Normal-make plain gear can be worn by anyone.
 function Items.ReqLevel(item)
@@ -606,19 +640,27 @@ local function canBeEthereal(base)
     return b.armor ~= nil
 end
 
--- Superior: a normal item with one or two of +5-15% damage or armor and +1-3 accuracy (Diablo
--- II's third bonus, durability, has no place here). Only weapons and armor can be.
+-- Superior: a normal item with one or two of +5-15% damage (weapons) or armor (armor),
+-- +1-3 accuracy (weapons) and +10-15% durability, as in Diablo II. Only weapons and armor can be.
 local function superior(rng, base)
     local b = ns.BASES[base]
-    if b.slot == "weapon" then
-        local sup = {}
-        local r = rng:int(1, 3)
-        if r ~= 2 then sup.pct = rng:int(5, 15) end
-        if r ~= 1 then sup.acc = rng:int(1, 3) end
-        return sup
+    local opts = {}
+    if b.slot == "weapon" then opts = { "pct", "acc" } elseif b.armor then opts = { "pct" } else return nil end
+    if ns.DURABILITY[base] then opts[#opts + 1] = "dur" end
+    local sup = {}
+    local first = rng:int(1, #opts)
+    local picks = { opts[first] }
+    if #opts > 1 and rng:chance(0.5) then
+        local second = rng:int(1, #opts - 1)
+        if second >= first then second = second + 1 end
+        picks[2] = opts[second]
     end
-    if b.armor then return { pct = rng:int(5, 15) } end
-    return nil
+    for _, k in ipairs(picks) do
+        if k == "pct" then sup.pct = rng:int(5, 15)
+        elseif k == "acc" then sup.acc = rng:int(1, 3)
+        else sup.dur = rng:int(10, 15) end
+    end
+    return sup
 end
 
 -- opts: rarity (force one: 0..5), sup (with rarity 1), base, class (loot bias), mf, qb (source's
@@ -734,7 +776,7 @@ function Items.Tooltip(item, classId, equip)
     add(kind .. "  ·  " .. grade .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
         .. ns.tr("아이템 레벨 ", "Item Level ") .. item.ilvl, 0.7, 0.7, 0.7)
     if item.eth then
-        add(ns.tr("무형 (강화할 수 없음)", "Ethereal (Cannot be Enhanced)"), 0.55, 0.65, 0.85)
+        add(ns.tr("무형 (수리할 수 없음)", "Ethereal (Cannot be Repaired)"), 0.55, 0.65, 0.85)
     end
     if item.unid then
         local st = Items.Stats(item)
@@ -772,6 +814,16 @@ function Items.Tooltip(item, classId, equip)
             add((b.slot == "weapon") and Items.AffixText("dmgPct", item.sup.pct) or Items.AffixText("armorPct", item.sup.pct), 0.55, 0.75, 1)
         end
         if item.sup.acc then add(Items.AffixText("acc", item.sup.acc), 0.55, 0.75, 1) end
+        if item.sup.dur then add(ns.tr("최대 내구도 +", "+") .. item.sup.dur .. ns.tr("%", "% Maximum Durability"), 0.55, 0.75, 1) end
+    end
+    local cur, maxDur = Items.Dur(item)
+    if cur then
+        if cur <= 0 then
+            add(ns.tr("내구도: 0 / ", "Durability: 0 of ") .. maxDur .. ns.tr("  (부서짐: 효과 없음)", "  (broken: no effect)"), 1, 0.25, 0.25)
+        else
+            local low = Items.Worn(item)
+            add(ns.tr("내구도: ", "Durability: ") .. cur .. ns.tr(" / ", " of ") .. maxDur, 1, low and 0.85 or 1, low and 0.2 or 1)
+        end
     end
     if item.affixes then
         for _, a in ipairs(item.affixes) do

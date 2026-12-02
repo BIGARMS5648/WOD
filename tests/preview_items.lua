@@ -72,6 +72,14 @@ end
 G:SpawnDrop(px + spots[11][1], py + spots[11][2], { gold = 312 })
 G:SpawnDrop(px + spots[12][1], py + spots[12][2], { potion = "life" })
 for _, d in ipairs(G.zone.drops) do d.t = -10 end
+-- Worn gear: a helm nearly worn out (yellow) and a broken weapon (red) under the map.
+local function wearable(slot, base)
+    char.equip[slot] = Items.Generate(rng, 40, { rarity = 2, base = base })
+    return char.equip[slot]
+end
+wearable("helm", "helm").dur = 2
+wearable("weapon", "sword").dur = 0
+G:Recalc()
 UI.camZone = nil
 for _ = 1, 40 do M.step(1 / 60) end
 UI:CloseAllPanels()
@@ -135,4 +143,16 @@ tipOver(#char.inv - 1, "unid")
 tipOver(6, "superior")
 tipOver(8, "ethereal")
 tipOver(2, "set")
+
+-- A broken item's tooltip, then the merchant with the repair button.
+char.inv[1].dur = 0
+tipOver(1, "broken")
+UI:CloseAllPanels()
+G:EnterTown(1)
+for _, o in ipairs(G.zone.objects) do if o.kind == "npc_vendor" then G.player.x, G.player.y = o.x + 1, o.y end end
+char.gold = 250000
+UI.camZone = nil
+UI:ShowPanel("vendor")
+for _ = 1, 20 do M.step(1 / 60) end
+M.dump(out .. "_vendor.json")
 print("wrote " .. out .. "_*.json")

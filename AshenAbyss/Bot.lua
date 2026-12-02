@@ -290,7 +290,7 @@ function Bot:BestEnhance(budget)
     local bestSlot, bestCost, bestScore
     for _, slot in ipairs(ns.EQUIP_SLOTS) do
         local it = char.equip[slot]
-        if it and not it.eth then
+        if it then
             local cost = Items.EnhanceCost(it)
             if cost <= budget then
                 local was = it.plus
@@ -658,12 +658,15 @@ function Bot:Town()
     local wantMana = o.potion and char.potions.mana < floor(o.stock / 2) and char.gold >= price * 3
     local wantSpend = (o.enhance and self:BestEnhance(self:SpareGold() * 0.6) ~= nil)
         or (o.gamble and Items.GamblePrice("ring", G:ShopLevel()) <= self:SpareGold() * 0.2)
-    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend) then
+    local wantRepair = o.equip and G:RepairAllCost() > 0 and char.gold >= G:RepairAllCost()
+    if not self.shopped and (junk > 0 or wantLife or wantMana or wantSpend or wantRepair) then
         local npc = G:FindObject("npc_vendor")
         self.status = ns.tr("마을: 판매 및 보급", "Town: selling and restocking")
         if self:Reach(npc, "vendor") then
             if o.equip then self:EquipUpgrades() end
             if o.sell then self:SellJunk() end
+            -- Mend what is worn first: gear that breaks in the field does nothing.
+            if o.equip then G:RepairAll() end
             if o.potion then
                 G:BuyPotion("life", o.stock - char.potions.life)
                 G:BuyPotion("mana", floor(o.stock / 2) - char.potions.mana)
@@ -1144,6 +1147,15 @@ function Bot:Field()
     -- Bags full or potions gone: quick trip to town and back.
     if o.sell and #char.inv >= ns.INV_SIZE - 1 and not self.bagsStuck then return self:Recall(true) end
     if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(true) end
+    -- A broken weapon or body armor that can be mended: back to the merchant with it.
+    if o.equip then
+        local w, c = char.equip.weapon, char.equip.chest
+        local cost = G:RepairAllCost()
+        if ((w and Items.Broken(w) and not w.eth) or (c and Items.Broken(c) and not c.eth))
+            and cost > 0 and char.gold >= cost then
+            return self:Recall(true)
+        end
+    end
 
     local q, state = G:CurrentQuest()
     local needForward = false

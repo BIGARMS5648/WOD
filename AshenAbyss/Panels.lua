@@ -203,7 +203,8 @@ local function itemCell(parent, size)
         end
         if item then
             UI.SetIcon(self.icon, Items.Icon(item))
-            self.icon:SetVertexColor(1, 1, 1)
+            -- Broken gear shows red, as in Diablo II.
+            if Items.Broken(item) then self.icon:SetVertexColor(1, 0.3, 0.25) else self.icon:SetVertexColor(1, 1, 1) end
             ea = 1
             if item.rarity ~= 1 then r, g, bl = Items.Color(item) else r, g, bl = 0.45, 0.45, 0.45 end
             self.subText:SetText("")
@@ -1200,7 +1201,13 @@ local function buildVendor()
         G:BuyPotion("mana", (IsShiftKeyDown and IsShiftKeyDown()) and 5 or 1); p:Refresh()
     end, tr("Shift+클릭: 5개 구매", "Shift+click: buy 5"))
     p.buyMana:SetPoint("TOPLEFT", p, "TOPLEFT", 178, -176)
-    p.sellAll = UI.Button(p, 322, 28, "", function()
+    p.repair = UI.Button(p, 100, 28, "", function()
+        G:RepairAll()
+        p:Refresh()
+        if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
+    end, tr("착용하거나 지닌 장비를 모두 수리합니다. 무형 장비는 수리할 수 없습니다.",
+        "Mends everything worn or carried. Ethereal gear cannot be mended."))
+    p.sellAll = UI.Button(p, 216, 28, "", function()
         local char = G.char
         local cur = G:CurrentPower()
         for i = #char.inv, 1, -1 do
@@ -1214,6 +1221,7 @@ local function buildVendor()
     end, tr("자동사냥 설정의 '판매 등급' 이하이고 지금 장비보다 좋지 않은 아이템을 모두 팝니다.",
         "Sells everything at or below the auto-play sell tier that is not an upgrade."))
     p.sellAll:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -212)
+    p.repair:SetPoint("TOPLEFT", p.sellAll, "TOPRIGHT", 6, 0)
     -- Hirelings: one of three fights at the hero's side for good.
     p.hireLabel = UI.Font(p, 11)
     p.hireLabel:SetPoint("TOPLEFT", p, "TOPLEFT", 14, -254)
@@ -1312,7 +1320,9 @@ local function buildVendor()
         local price = ns.comma(G:PotionPrice())
         self.buyLife.label:SetText(tr("생명 물약 ", "Life potion ") .. price .. " G  (" .. char.potions.life .. ")")
         self.buyMana.label:SetText(tr("마나 물약 ", "Mana potion ") .. price .. " G  (" .. char.potions.mana .. ")")
-        self.sellAll.label:SetText(tr("잡템 모두 판매 (", "Sell all junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
+        self.sellAll.label:SetText(tr("잡템 판매 (", "Sell junk (") .. T(ns.RARITY[min(4, Bot.opts.sellMax)].name) .. tr(" 이하)", " and below)"))
+        local cost = G:RepairAllCost()
+        self.repair.label:SetText((cost > 0) and (tr("수리 ", "Repair ") .. ns.comma(cost) .. " G") or tr("수리", "Repair"))
         for i, h in ipairs(ns.HIRELINGS) do
             local on = (char.hire == h.id)
             self.hire[i].label:SetText((on and "|cff66ff66" or "") .. T(h.name) .. (on and "|r" or ""))
@@ -2282,7 +2292,8 @@ local function buildHelp()
         .. "|cffffd060아이템|r\n"
         .. "등급은 |cff9d9d9d저급|r, 일반, 고급, |cff6969ff마법|r, |cffffff64희귀|r, |cff00ff00세트|r, |cffc7b377고유|r, |cffffa800제작|r(도가니)입니다. "
         .. "장비마다 일반·특급·정예 세 가지 품질이 있고, 강한 몬스터도 낡은 일반 품질을 떨어뜨립니다. "
-        .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 강화할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
+        .. "무기와 방어구는 쓸수록 |cffffd040내구도|r가 닳고, 다 닳으면 효과가 없어지니 상인에게 수리를 맡기세요(활·화살통·장신구는 닳지 않습니다). "
+        .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 내구도가 절반이고 수리할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
         .. "마법 이상은 감정되지 않은 채 떨어지고, 마을에 돌아오면 현자가 모두 감정해 줍니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
@@ -2304,7 +2315,9 @@ local function buildHelp()
         .. "|cffffd060Items|r\n"
         .. "Rarities: |cff9d9d9dlow quality|r, normal, superior, |cff6969ffmagic|r, |cffffff64rare|r, |cff00ff00set|r, |cffc7b377unique|r and "
         .. "|cffffa800crafted|r (the crucible). Every kind of gear has a normal, exceptional and elite make, and strong monsters still drop old "
-        .. "normal makes. |cff9d9d9dEthereal|r gear has half again the base damage or armor but cannot be enhanced. Rings and amulets are always "
+        .. "normal makes. Weapons and armor wear with use and do nothing once broken: have them |cffffd040repaired|r at the merchant (bows, quivers "
+        .. "and jewellery never wear). |cff9d9d9dEthereal|r gear has half again the base damage or armor but half the durability, and cannot be "
+        .. "repaired. Rings and amulets are always "
         .. "magic or better. Magic and better gear drops unidentified; the sage identifies it all when you are back in town.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "

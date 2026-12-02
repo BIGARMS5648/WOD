@@ -229,11 +229,14 @@ function G:ComputeStats(char, equip, buffs)
     if cls.innate then addStats(a, cls.innate) end
     local sets
     for _, item in pairs(equip) do
-        addStats(a, Items.Stats(item))
-        if item.set then
-            sets = sets or {}
-            sets[item.set] = sets[item.set] or {}
-            sets[item.set][item.piece] = true
+        -- Broken gear does nothing until it is mended (and a broken set piece does not count).
+        if not Items.Broken(item) then
+            addStats(a, Items.Stats(item))
+            if item.set then
+                sets = sets or {}
+                sets[item.set] = sets[item.set] or {}
+                sets[item.set][item.piece] = true
+            end
         end
     end
     -- Set bonuses: every threshold reached counts.
@@ -1128,6 +1131,27 @@ end
 -- Damage
 ---------------------------------------------------------------------------
 local ELEMS = { "fire", "cold", "light" }
+local ARMOR_SLOTS = { "helm", "chest", "gloves", "boots", "belt" }
+
+-- One point of wear on a worn item, if it wears at all. Warns when it is nearly worn out and
+-- when it breaks; broken gear stops counting.
+function G:Wear(slot)
+    local it = self.char.equip[slot]
+    if not it then return end
+    local cur = Items.Dur(it)
+    if not cur or cur <= 0 then return end
+    it.dur = cur - 1
+    if it.dur <= 0 then
+        self:Log(Items.ColoredName(it) .. ns.tr("|cffff4040: 부서졌습니다. 상인에게 수리를 맡기세요.|r",
+            "|cffff4040 has broken. Have it repaired at the merchant.|r"))
+        self:Sound("shatter")
+        self:Recalc()
+    elseif Items.Worn(it) and not it.warned then
+        it.warned = true
+        self:Log(Items.ColoredName(it) .. ns.tr("|cffffd040: 내구도가 얼마 남지 않았습니다.|r", "|cffffd040 is nearly worn out.|r"))
+    end
+    self.dirty.hud, self.dirty.inv = true, true
+end
 
 -- pkt: phys / fire / cold / light / poison amounts, attack (can miss, block, leech),
 --      acc, crit, critMult, chill, stun, level, proc (no further procs), melee.
@@ -1147,7 +1171,14 @@ function G:Hit(src, tgt, pkt)
         if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
             self:Text(tgt.x, tgt.y, ns.tr("방어", "Block"), 0.6, 0.8, 1, false, 1)
             self:Sound("block")
+            if rng:chance(ns.WEAR.shield) then self:Wear("offhand") end
             return 0
+        end
+        -- Wear: the weapon on a melee hit, a piece of armor when the hero is struck.
+        if toPlayer then
+            if rng:chance(ns.WEAR.armor) then self:Wear(ARMOR_SLOTS[rng:int(1, #ARMOR_SLOTS)]) end
+        elseif src == p and pkt.melee and not pkt.proc and rng:chance(ns.WEAR.weapon) then
+            self:Wear("weapon")
         end
     end
     local crit = pkt.crit and (rng:next() * 100 < pkt.crit) or false
@@ -1876,6 +1907,37 @@ function G:SellItem(index)
     return true
 end
 
+-- Gold to mend everything worn and carried that can be mended.
+function G:RepairAllCost()
+    local char, total = self.char, 0
+    for _, it in pairs(char.equip) do total = total + Items.RepairCost(it) end
+    for _, it in ipairs(char.inv) do total = total + Items.RepairCost(it) end
+    return total
+end
+
+-- Mends every worn and carried item at the merchant (not ethereal gear). Returns the gold paid.
+function G:RepairAll()
+    local char = self.char
+    if not self.zone.isTown or not self:Near("npc_vendor", 4) then return 0 end
+    local cost = self:RepairAllCost()
+    if cost <= 0 then return 0 end
+    if char.gold < cost then
+        self:Log(ns.tr("수리할 금화가 부족합니다.", "Not enough gold for repairs."), 1, 0.4, 0.4)
+        return 0
+    end
+    char.gold = char.gold - cost
+    char.goldSpent = (char.goldSpent or 0) + cost
+    local function mend(it)
+        if Items.RepairCost(it) > 0 then it.dur, it.warned = nil, nil end
+    end
+    for _, it in pairs(char.equip) do mend(it) end
+    for _, it in ipairs(char.inv) do mend(it) end
+    self:Recalc()
+    self:Sound("anvil")
+    self.dirty.inv, self.dirty.hud, self.dirty.vendor = true, true, true
+    return cost
+end
+
 function G:PotionPrice()
     return 12 + self.char.level * 5
 end
@@ -1931,10 +1993,6 @@ function G:Enhance(where, key)
     local char, p = self.char, self.player
     local item = self:EnhanceItem(where, key)
     if not item or not self.zone.isTown or not self:Near("npc_vendor", 4) then return false end
-    if item.eth then
-        self:Log(ns.tr("무형 장비는 강화할 수 없습니다.", "Ethereal gear cannot be enhanced."), 1, 0.4, 0.4)
-        return false
-    end
     local cost = Items.EnhanceCost(item)
     if char.gold < cost then
         self:Log(ns.tr("금화가 부족합니다.", "Not enough gold."), 1, 0.4, 0.4)

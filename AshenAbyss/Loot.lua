@@ -137,9 +137,25 @@ ns.MF_FALLOFF = { unique = 250, set = 500, rare = 600 }
 ns.QUALITY_RARITY = { low = 0, normal = 1, sup = 1, magic = 2, rare = 3, crafted = 4, unique = 5, set = 5 }
 -- What worn-out gear is called; one of these, at random.
 ns.LOW_QUALITY_NAMES = { { "질 낮은", "Low Quality" }, { "조잡한", "Crude" }, { "손상된", "Damaged" }, { "금 간", "Cracked" } }
--- Share of weapons and armor that drop ethereal (stronger, but cannot be enhanced). A guess:
+-- Share of weapons and armor that drop ethereal (stronger, but cannot be repaired). A guess:
 -- the article gives no figure.
 ns.ETHEREAL_CHANCE = 0.05
+
+---------------------------------------------------------------------------
+-- Durability, as in Diablo II: weapons and armor wear down as they are used, show a warning
+-- when nearly worn out and do nothing at all once broken (they are not lost: the merchant mends
+-- them for gold). Bows, quivers, rings and amulets do not wear. Low quality gear has very little,
+-- superior gear a tenth or so more, ethereal gear half plus one and can never be mended.
+-- Wear: a weapon may lose a point on a melee hit, a worn piece of armor when the hero is hit, the
+-- shield when it blocks. The base values follow the kinds of Diablo II's table (light gloves,
+-- boots and belts 12 to 24, helms 12 to 50, body armor 20 to 70, maces sturdier than blades);
+-- the chances of wear are this game's own.
+---------------------------------------------------------------------------
+ns.DURABILITY = {
+    sword = 32, axe2h = 40, mace = 60, dagger = 24, staff = 30, wand = 15, offblade = 48,
+    shield = 40, tome = 20, helm = 30, chest = 45, gloves = 14, boots = 14, belt = 14,
+}
+ns.WEAR = { weapon = 0.02, armor = 0.05, shield = 0.08 }
 
 ---------------------------------------------------------------------------
 -- What a kill drops, after Diablo II's treasure classes: a number of picks, each of which is
