@@ -426,6 +426,11 @@ export class Terrain {
     }
     this.scenery = Models.dress(this, spots, kind, this.look);
     if (this.scenery) this.group.add(this.scenery);
+    if (!this.map.isTown && !(this.map.info && this.map.info.town)) {
+      const near = (this.map.objects || []).map((o) => [o.x, o.y]);
+      const clear = (x, y) => near.some(([ox, oy]) => Math.abs(ox - x - 0.5) < 2.5 && Math.abs(oy - y - 0.5) < 2.5);
+      this.group.add(Models.scatter(this, this.look, clear));
+    }
   }
 
   dispose() {

@@ -111,6 +111,19 @@ function caveSetFor(look) {
     default: return SETS.cave_stone;
   }
 }
+// Small things strewn over open ground, never in the way: pebbles, ferns, bones (model, scale range).
+const SCATTER = {
+  green: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['fern_02', 0.5, 0.8], ['shrub_03', 0.3, 0.5], ['bone_pile', 0.8, 1.1]],
+  bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
+  cave: [['stalagmite_low', 0.22, 0.38], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
+  dungeon: [['bone_pile', 0.8, 1.1], ['skull_pile', 0.65, 0.85], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
+};
+function scatterFor(look) {
+  if (look.kind === 'cave') return SCATTER.cave;
+  if (look.kind === 'dungeon') return SCATTER.dungeon;
+  return (look.mood === 'coast' || look.mood === 'moss') ? SCATTER.green : SCATTER.bare;
+}
+
 // Scenery that glows: a coloured light where it stands (colour, power, height).
 const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.45, 0.9], ice_cluster_2: [0x6fc0ff, 0.45, 0.9],
   ice_cluster_4: [0x6fc0ff, 0.5, 1.1], stalagmite: [0xa060ff, 0.45, 1.4] };
@@ -191,6 +204,7 @@ export const Models = {
     PALISADE.forEach((n) => names.add(n));
     if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
+    add(scatterFor(look));
     return [...names];
   },
 
@@ -274,6 +288,28 @@ export const Models = {
       if (gl && hash(s.x, s.y, 26) < 0.35) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: gl[2] * sc, color: gl[0], power: gl[1], flame: 0 });
     }
     instance(group, byModel);
+    return group;
+  },
+
+  // Small things strewn over the open ground (not in town, not on the road, not by the ways out).
+  scatter(terrain, look, keepClear) {
+    const set = scatterFor(look);
+    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : 0.04);
+    const byModel = new Map();
+    const { w, h } = terrain;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      if (terrain.t(x, y) !== 1 || terrain.roadAt(x, y) || hash(x, y, 91) > density) continue;
+      if (keepClear && keepClear(x, y)) continue;
+      const [name, s0, s1] = set[Math.floor(hash(x, y, 92) * set.length) % set.length];
+      const sc = s0 + (s1 - s0) * hash(x, y, 93);
+      const px = x + 0.2 + 0.6 * hash(x, y, 94), pz = y + 0.2 + 0.6 * hash(x, y, 95);
+      const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(y / 12);
+      if (!byModel.has(key)) byModel.set(key, []);
+      byModel.get(key).push([px, pz, sc, hash(x, y, 96) * Math.PI * 2, -0.02]);
+    }
+    const group = new THREE.Group();
+    instance(group, byModel, look.kind === 'outdoor' ? null : look.wallTint);
+    group.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     return group;
   },
 
@@ -380,7 +416,8 @@ function instance(group, byModel, tint) {
       }
       for (const part of parts) {
         let mat = part.material;
-        if (tint) { mat = mat.clone(); mat.color.multiply(tint); patchWorldMaterial(mat, { cut: true }); }
+        // (A clone keeps the mark of the shader additions but not the additions themselves.)
+        if (tint) { mat = mat.clone(); mat.color.multiply(tint); mat.userData.patched = false; patchWorldMaterial(mat, { cut: true }); }
         const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
         list.forEach(([x, z, s, rot, sink], i) => {
           p.set(x, sink || 0, z);

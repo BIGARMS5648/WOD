@@ -937,6 +937,23 @@ local function buildTown(act, rng)
     place("tent", 8, 23, 3, 3, 80); place("tent_arched", 16, 8, 3, 3, 10); place("tent_arched", 20, 8, 3, 3, 0)
     place("canopy", 8, 29, 3, 3, 60)
     place("torch", 21, 14); place("torch", 29, 23); place("torch", 33, 27); place("torch", 17, 26); place("torch", 36, 23)
+    -- The worn ways: the road in through the gate, on to the fire, and round to the merchant and the smith.
+    m.road = {}
+    local function track(x0, y0, x1, y1, r)
+        local n = max(1, floor(sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2) / 0.5))
+        for k = 0, n do
+            local cx, cy = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+            for yy = floor(cy - r), floor(cy + r) do
+                for xx = floor(cx - r), floor(cx + r) do
+                    local i = yy * w + xx + 1
+                    if (xx + 0.5 - cx) ^ 2 + (yy + 0.5 - cy) ^ 2 <= r * r and m.tiles[i] == FLOOR then m.road[i] = true end
+                end
+            end
+        end
+    end
+    track(w - 1, 29.5, X1 - 2, 29.5, 2.1)
+    track(X1 - 2, 29.5, 31, 26, 1.5); track(31, 26, 24, 22, 1.5)
+    track(24, 22, 28, 13, 1.3); track(28, 22, 35, 20, 1.3); track(22, 22, 15, 17, 1.3)
     m.spawn = { x = 24.5, y = 22.5 }
     m.objects = {
         { kind = "npc_quest", x = 14.5, y = 15.5, name = act.questNpc, sprite = "npc_quest" },

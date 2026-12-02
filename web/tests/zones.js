@@ -32,6 +32,7 @@ server.listen(0, async () => {
   await page.evaluate(() => window.game.title.hide());
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.game.panels.closeTop());
+  if (process.env.MAP) await page.evaluate((m) => { const a = window.game.automap; while (a.mode !== m) a.cycle(); }, Number(process.env.MAP));
   for (const spec of zones) {
     const [zid, which] = spec.split(':');
     const t0 = Date.now();

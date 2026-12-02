@@ -7,6 +7,7 @@ import { Panels } from './ui/panels.js';
 import { iconStyle } from './ui/icons.js';
 import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
+import { Automap } from './ui/automap.js';
 
 const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
@@ -52,6 +53,7 @@ class Game {
     this.hud.show(false);
     this.title = new Title(this);
     this.panels = new Panels(this);
+    this.automap = new Automap(this);
     this.buildMenu();
     this.bindInput();
     this.progress(1, '');
@@ -101,7 +103,8 @@ class Game {
     bar.id = 'topmenu';
     bar.className = 'hidden';
     const items = [['m_char', '캐릭터 (C)', 'char'], ['m_inv', '가방과 장비 (I)', 'inv'], ['m_skills', '기술 (K)', 'skills'],
-      ['m_quests', '퀘스트 (J)', 'quests'], ['m_forge', '도가니 (U)', 'forge'], ['m_auto', '자동사냥 (F)', 'auto'], ['m_setup', '자동사냥 설정', 'auto'],
+      ['m_quests', '퀘스트 (J)', 'quests'], ['m_forge', '도가니 (U)', 'forge'], ['m_map', '지도: 구석 / 전체 화면 / 끄기 (M, Tab)', 'map'],
+      ['m_auto', '자동사냥 (F)', 'auto'], ['m_setup', '자동사냥 설정', 'auto'],
       ['m_help', '도움말 (H)', 'help']];
     for (const [icon, tip, panel] of items) {
       const b = document.createElement('button');
@@ -110,7 +113,11 @@ class Game {
       b.appendChild(i);
       b.title = tip;
       b.addEventListener('mousedown', (e) => e.stopPropagation());
-      b.addEventListener('click', () => { if (icon === 'm_auto') this.web.Bot(); else this.panels.toggle(panel); });
+      b.addEventListener('click', () => {
+        if (icon === 'm_auto') this.web.Bot();
+        else if (icon === 'm_map') this.automap.cycle();
+        else this.panels.toggle(panel);
+      });
       bar.appendChild(b);
     }
     document.getElementById('game').appendChild(bar);
@@ -143,6 +150,7 @@ class Game {
     if (snap.zone !== this.zoneSerial) { this.enterArea(snap.zone); return; }
     const alpha = Math.min(1, this.acc / STEP);
     this.world.frame(snap, alpha, dt, this.web);
+    this.automap.update(dt);
     this.updateHover();
     this.hud.update(snap, dt, this.hover && this.hover.monster);
   }
@@ -165,6 +173,7 @@ class Game {
     this.zoneInfo = map.info;
     await this.world.setMap(map);
     this.world.applyFog(JSON.parse(this.web.Fog()));
+    this.automap.setMap(map, this.world.look);
     this.zoneSerial = serial;
     this.loadingArea = false;
     const info = map.info;
@@ -230,6 +239,7 @@ class Game {
     const k = e.key.toLowerCase();
     this.audio.unlock();
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (k === 'tab' || (k === 'm' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); this.automap.cycle(); return; }
     if (this.panels.key(k)) { e.preventDefault(); return; }
     if (KEY_SLOT[k]) {
       const h = this.world.pick(this.mouse.x, this.mouse.y);
