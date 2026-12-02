@@ -90,6 +90,19 @@ server.listen(0, async () => {
           end
           if best then x, y = best % m.w + 2, math.floor(best / m.w) + 2 end
         end
+        if "${which || ''}" == "wall" then
+          -- Just behind a wall as the camera sees it (the wall between the hero and the camera).
+          local best, bd = nil, 1e9
+          for i = 0, m.w * m.h - 1 do
+            local px, py = i % m.w, math.floor(i / m.w)
+            if m:walkable(px, py) and m:walkable(px + 1, py + 1) and not m:walkable(px + 2, py + 2) and not m:walkable(px + 3, py + 3)
+              and not m:walkable(px + 1, py + 3) and not m:walkable(px + 3, py + 1) then
+              local d = (px - m.w / 2) ^ 2 + (py - m.h / 2) ^ 2
+              if d < bd then bd, best = d, i end
+            end
+          end
+          if best then x, y = best % m.w, math.floor(best / m.w) end
+        end
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end

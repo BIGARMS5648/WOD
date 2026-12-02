@@ -1,8 +1,8 @@
 // Ashen Abyss (web): shader additions shared by the world's materials.
 // - Fog of war: a texture over the map (0 never seen, ~0.35 seen before, 1 in sight) darkens
 //   everything drawn on it.
-// - Cutaway: walls and trees standing between the camera and the hero thin out (dithered) so the
-//   hero is never lost behind them.
+// - Cutaway: walls and trees standing between the camera and the hero thin out (dithered) about
+//   the hero's shape on the screen, so the hero is never lost behind them.
 import * as THREE from 'three';
 
 export const worldUniforms = {
@@ -65,7 +65,12 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     vec2 rel = vFowWorld.xz - uHero.xz;
     float ahead = dot(rel, uCamDir);
     float side = length(rel - ahead * uCamDir);
-    float near = smoothstep(4.2, 2.2, side) * smoothstep(-0.4, 1.4, ahead) * smoothstep(0.35, 1.1, vFowWorld.y - uHero.y);
+    // Where the point lands on the screen beside the hero (the camera looks down at 42 degrees):
+    // across, and up from the hero's feet. Only what stands in front and over the hero's shape,
+    // a soft oval about it, thins out; things beside the hero stay whole.
+    float up = (vFowWorld.y - uHero.y) * 0.743 - ahead * 0.669;
+    float d = length(vec2(side, (up - 0.7) * 0.85));
+    float near = smoothstep(2.3, 1.2, d) * smoothstep(0.2, 1.0, ahead);
     if (near * uCut > bayer4(gl_FragCoord.xy) * 0.92 + 0.04) discard;
   }`);
     }

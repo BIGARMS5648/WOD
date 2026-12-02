@@ -73,7 +73,7 @@ const TOWN = {
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
   coffin: { m: ['sarcophagus'], fit: 0.95 },
   altar: { m: ['stone_altar'], fit: 1.0 },
-  tower: { m: ['ruined_tower'], fit: 1.3 },
+  tower: { m: ['tower_damaged', 'tower_ruined'], fit: 1.3, tint: '0.66,0.6,0.56' },
   arch: { m: ['stone_arch'], fit: 1.0 },
   wreck: { m: ['shipwreck'], fit: 1.0 },
   boat: { m: ['old_boat'], fit: 1.0 },

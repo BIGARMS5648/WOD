@@ -231,7 +231,7 @@ author chose):
 | `sarcophagus` | [sarcophagus](https://sketchfab.com/3d-models/sarcophagus-72e6ec7290f24ceaa034f4bb79a0bf90) | persnetto | CC-BY 4.0 |
 | `wall_torch` | [Medieval Wall Torch](https://sketchfab.com/3d-models/medieval-wall-torch-77db436da2844cbfb4dde0bb9b396835) | Kigha | CC-BY 4.0 |
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
-| `ruined_tower` | [Ruined Tower](https://sketchfab.com/3d-models/ruined-tower-a345f230525a43749f97927b3429e734) | Cianon | CC-BY 4.0 |
+| `tower_damaged`, `tower_ruined` | [Pack of old towers in ruins](https://sketchfab.com/3d-models/pack-of-old-towers-in-ruins-f213359c6cbb4c29bf8880764faa0fb8) | JB3D | CC-BY 4.0 |
 | `stone_arch` | [Old broken stone arch](https://sketchfab.com/3d-models/old-broken-stone-arch-4a9698dc1922414bae070ad6ad9c4591) | halkiridze | CC-BY 4.0 |
 | `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |
 | `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
