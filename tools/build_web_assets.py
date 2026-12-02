@@ -80,8 +80,10 @@ def shrink_glb(path, size):
         if i in image_views:
             im = Image.open(io.BytesIO(chunk))
             im.load()
-            if max(im.size) <= size and im.format in ("JPEG", "PNG"):
-                # Already small: left as it is (no second round of JPEG loss).
+            has_alpha = im.mode in ("RGBA", "LA") and im.getchannel("A").getextrema()[0] < 250
+            if max(im.size) <= size and (im.format == "JPEG" or (im.format == "PNG" and has_alpha)):
+                # Already small: left as it is (no second round of JPEG loss). A PNG without
+                # transparency (normal and roughness maps) is re-encoded as JPEG below.
                 while len(out) % 4:
                     out.append(0)
                 v["byteOffset"] = len(out)
@@ -96,7 +98,7 @@ def shrink_glb(path, size):
                 im.save(buf, "PNG", optimize=True)
                 image_views[i]["mimeType"] = "image/png"
             else:
-                im.convert("RGB").save(buf, "JPEG", quality=84, optimize=True)
+                im.convert("RGB").save(buf, "JPEG", quality=86 if im.format == "PNG" else 84, optimize=True)
                 image_views[i]["mimeType"] = "image/jpeg"
             chunk = buf.getvalue()
         while len(out) % 4:

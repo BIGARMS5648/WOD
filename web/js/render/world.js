@@ -11,6 +11,7 @@ import { Terrain } from './terrain.js';
 import { Models } from './models.js';
 import { lookFor, MOODS } from './biomes.js';
 import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.js';
+import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
 import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
@@ -81,6 +82,7 @@ export class World {
     sc.left = -28; sc.right = 28; sc.top = 28; sc.bottom = -28; sc.near = 1; sc.far = 120;
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
+    this.weather = new Weather(this.scene);
     this.lantern = new THREE.PointLight(0xffb46a, 55, 22, 1.35);
     this.lantern.castShadow = this.q === 'high';
     this.lantern.shadow.mapSize.set(1024, 1024);
@@ -173,6 +175,8 @@ export class World {
       this.flames.push({ sp, mat, def: flameDef, phase: Math.random() * 16 });
     }
     this.map = map;
+    // Rain, snow, spores, ash or dust in the air.
+    this.weather.set(look.key, this.q);
     // Air and light for this place.
     const mood = MOODS[info.town ? 'town' : look.mood] || MOODS.cave;
     // Haze by distance from the camera: none over the ground round the hero, thickening towards
@@ -309,6 +313,7 @@ export class World {
       this.fx.event(e);
     }
     // The lantern hangs at the hero's side; the moon's shadows follow the hero around.
+    this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
     this.lantern.position.set(this.heroPos.x + 0.5, 2.7, this.heroPos.y + 0.5);
     this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 45 : 60) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
