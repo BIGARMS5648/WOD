@@ -965,6 +965,8 @@ end
 
 -- An item lying on the ground (or still falling: lift raises it).
 function UI:DrawLoot(key, x, y, lift, r, g, b)
+    local qr, qg, qb = self:LightAt(x, y)
+    r, g, b = (r or 1) * qr, (g or 1) * qg, (b or 1) * qb
     local L = ART.loot
     local it = L.items[key] or L.items.quiver
     local depth = x + y
@@ -980,6 +982,70 @@ function UI:DrawLoot(key, x, y, lift, r, g, b)
     t:SetDrawLayer("ARTWORK", floor((depth - floor(depth)) * 15) - 7)
     t:Show()
     return t
+end
+
+---------------------------------------------------------------------------
+-- Light. The sun is out: the world is dark and cold, and whatever gives light pushes the dark
+-- back around itself and warms what it touches. Ground, walls, creatures and things are all lit
+-- from the same list of lights, gathered once a frame.
+---------------------------------------------------------------------------
+local AMBIENT = { grassland = 0.34, snowplains = 0.42, cave = 0.29, dungeon = 0.27 }
+local COLD_R, COLD_G, COLD_B = 0.70, 0.80, 1.0          -- unlit
+local WARM_R, WARM_G, WARM_B = 1.0, 0.93, 0.80          -- lit by fire
+
+function UI:GatherLights()
+    local zone, p = G.zone, G.player
+    local map = zone.map
+    local L = self.lights or {}
+    self.lights = L
+    local n = 0
+    local function add(x, y, radius, strength)
+        n = n + 1
+        local li = L[n]
+        if not li then li = {}; L[n] = li end
+        li[1], li[2], li[3], li[4] = x, y, radius, strength
+    end
+    local look = map.look
+    local indoors = look and (look[1] == "cave" or look[1] == "dungeon")
+    -- The lantern the hero carries.
+    add(p.x, p.y, indoors and 7.5 or 8.5, 1)
+    for _, o in ipairs(zone.objects) do
+        if o.kind == "waygate" or o.kind == "portal" then add(o.x, o.y, 5.5, 0.75)
+        elseif o.kind == "exit" then add(o.x, o.y, 4, 0.55)
+        elseif o.kind == "shrine" and not o.used then add(o.x, o.y, 5, 0.8)
+        elseif o.kind == "npc_quest" or o.kind == "npc_vendor" or o.kind == "stash" then add(o.x, o.y, 4.5, 0.6) end
+    end
+    if map.townProps then
+        for _, tp in ipairs(map.townProps) do
+            if tp[3] == "fire" then add(tp[1] + 0.5, tp[2] + 0.5, 8, 1) end
+        end
+    end
+    -- Things burning or glowing on the ground.
+    for _, e in ipairs(zone.effects) do
+        if e.kind == "zone" and e.skill and e.skill.element == "fire" then add(e.x, e.y, e.r * 2.2, 0.8)
+        elseif e.kind == "sentry" then add(e.x, e.y, 3.5, 0.5) end
+    end
+    self.nLights = n
+    self.ambient = zone.isTown and 0.46 or (look and AMBIENT[look[1]] or 0.34)
+end
+
+-- Colour multipliers for something standing at a world point.
+function UI:LightAt(x, y)
+    local L, t = self.lights, 0
+    for i = 1, self.nLights or 0 do
+        local li = L[i]
+        local dx, dy = x - li[1], y - li[2]
+        local d2, r = dx * dx + dy * dy, li[3]
+        if d2 < r * r then
+            local f = 1 - sqrt(d2) / r
+            f = f * f * (3 - 2 * f) * li[4]
+            -- Lights overlap rather than add up: two fires are not twice as bright.
+            t = t + f * (1 - t)
+        end
+    end
+    local a = self.ambient or 0.4
+    local br = a + (1 - a) * t
+    return br * (COLD_R + (WARM_R - COLD_R) * t), br * (COLD_G + (WARM_G - COLD_G) * t), br * (COLD_B + (WARM_B - COLD_B) * t)
 end
 
 function UI:RefreshTiles()
@@ -1036,7 +1102,8 @@ function UI:RefreshTiles()
                 if sx + TW >= L and sx - TW <= R and sy + TH >= Tp and sy - TH <= B then
                     local lit = (town or vis[idx] == stamp) and 1 or 0.62
                     if fade and fade[idx] then lit = lit * fade[idx] end
-                    local r, g, b = tr * lit, tg * lit, tb * lit
+                    local qr, qg, qb = self:LightAt(x + 0.5, y + 0.5)
+                    local r, g, b = tr * lit * qr, tg * lit * qg, tb * lit * qb
                     local id = L1[idx]
                     if id then putTile(pget(self.pFloor), ts, id, world, sx, sy, k, r, g, b, 1, 1.2) end
                     id = L2[idx]
@@ -1120,6 +1187,7 @@ function UI:Render(dt)
     local csx, csy = (cam.x - cam.y) * HW, (cam.x + cam.y) * HH - U * 0.5
     self.csx, self.csy = csx, csy
     self.world:SetPoint("TOPLEFT", self.viewport, "TOPLEFT", self.vw / 2 - csx, -(self.vh / 2) + csy)
+    self:GatherLights()
     self:RefreshTiles()
 
     local halfW, halfH = self.vw / 2 + U * 3, self.vh / 2 + U * 4
@@ -1188,12 +1256,27 @@ function UI:Render(dt)
         end
     end
 
+    -- Firelight: camp fires throw a wide, flickering pool of warm light.
+    if map.townProps then
+        for _, tp in ipairs(map.townProps) do
+            if tp[3] == "fire" and onScreen(tp[1], tp[2]) then
+                local fx, fy = tp[1] + 0.5, tp[2] + 0.5
+                local flick = 0.26 + 0.04 * sin(clock * 11 + tp[1]) + 0.03 * sin(clock * 23)
+                self:DrawPart(self.pDecal, "light", fx, fy, 0, 11, 0, 1, 0.62, 0.28, flick, "ADD", true)
+                self:DrawFlip(self.pFx, "flame", floor(clock * 16) % 16, fx, fy, 0.75, 1.5, 1, 1, 1, 1)
+                self:DrawPart(self.pFx, "glow", fx, fy, 0.8, 2.6, 0, 1, 0.6, 0.25, 0.5 + flick * 0.4)
+            end
+        end
+    end
+
     -- Objects.
     local lk = map.look
-    local lr, lg, lb = 1, 1, 1
-    if lk then lr, lg, lb = lk[2], lk[3], lk[4] end
+    local kr, kg, kb = 1, 1, 1
+    if lk then kr, kg, kb = lk[2], lk[3], lk[4] end
     for _, o in ipairs(zone.objects) do
         if onScreen(o.x, o.y) and map:isExplored(floor(o.x), floor(o.y)) then
+            local qr, qg, qb = self:LightAt(o.x, o.y)
+            local lr, lg, lb = kr * qr, kg * qg, kb * qb
             if o.kind == "waygate" or o.kind == "exit" then
                 -- A ring of stone lying on the ground, lit like the ground around it.
                 local gate = map.ts and map.ts.gate
@@ -1201,6 +1284,8 @@ function UI:Render(dt)
                     local k = (o.kind == "exit" and o.back) and 0.8 or 1
                     self:DrawTile(self.pDecal, gate[2] or gate[1], o.x, o.y, lr * k, lg * k, lb * k, 1, true)
                 end
+                self:DrawPart(self.pDecal, "light", o.x, o.y, 0, (o.kind == "waygate") and 7 or 5, 0, 0.35, 0.6, 1,
+                    0.16 + 0.03 * sin(clock * 3 + o.x), "ADD", true)
                 if o.kind == "waygate" then
                     self:DrawFlip(self.pFx, "portal", floor(clock * 14) % 16, o.x, o.y, 1.15, 2.2, 1, 1, 1, 0.9)
                 end
@@ -1266,7 +1351,7 @@ function UI:Render(dt)
                 local story = ns.STORY.acts[zone.act or 1]
                 local look = NPC_LOOK[(o.kind == "npc_quest") and story.quest or story.vendor] or NPC_LOOK.maren
                 local _, _, nh = self:DrawNpc(look[1], IDLE[floor(clock * 2.2 + o.x) % 6 + 1], o.x, o.y,
-                    look[2], look[3], look[4])
+                    (look[2] or 1) * qr, (look[3] or 1) * qg, (look[4] or 1) * qb)
                 local head = (nh or U * 2) * ART.npcs.ay / U
                 self:DrawText(o.x, o.y, head + 0.2, T(o.name), 12, 1, 0.9, 0.5)
                 local mark
@@ -1288,8 +1373,8 @@ function UI:Render(dt)
     for _, m in ipairs(zone.monsters) do
         if onScreen(m.x, m.y) and map:isVisible(floor(m.x), floor(m.y)) then
             local tint = m.tint
-            local r, g, b = 1, 1, 1
-            if tint then r, g, b = tint[1], tint[2], tint[3] end
+            local r, g, b = self:LightAt(m.x, m.y)
+            if tint then r, g, b = r * tint[1], g * tint[2], b * tint[3] end
             local a = 1
             if m.dead then
                 a = max(0, 1 - (m.deadT - 2.5) / 1.5)
@@ -1328,8 +1413,9 @@ function UI:Render(dt)
     for _, a in ipairs(G.allies or {}) do
         if onScreen(a.x, a.y) and map:isExplored(floor(a.x), floor(a.y)) then
             local c = a.tint or { 1, 1, 1 }
+            local qr, qg, qb = self:LightAt(a.x, a.y)
             self:DrawPart(self.pDecal, "ringsoft", a.x, a.y, 0, 1.0, 0, c[1], c[2], c[3], 0.35, "ADD", true)
-            self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale, c[1], c[2], c[3], a.alpha)
+            self:DrawSprite(a.sprite, faceRow(a), animFrame(a), a.x, a.y, a.scale, c[1] * qr, c[2] * qg, c[3] * qb, a.alpha)
         end
     end
 
@@ -1349,7 +1435,7 @@ function UI:Render(dt)
         if p.hitFlash > 0 then r, g, b = 1, 0.4, 0.35 end
         if p.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
         if p.poison then r, g, b = r * 0.7, g, b * 0.6 end
-        self:DrawPart(self.pDecal, "light", p.x, p.y, 0, 5.5, 0, 1, 0.9, 0.7, 0.16, "ADD", true)
+        self:DrawPart(self.pDecal, "light", p.x, p.y, 0, 7.5, 0, 1, 0.82, 0.55, 0.2 + 0.015 * sin(clock * 9), "ADD", true)
         for id in pairs(p.buffs) do
             local c = (id == "s_veil") and { 0.6, 0.5, 1 } or { 1, 0.8, 0.3 }
             self:DrawFlip(self.pDecal, "ring", floor(clock * 14) % 16, p.x, p.y, 0, 2.4, c[1], c[2], c[3], 0.9, "ADD", true)
