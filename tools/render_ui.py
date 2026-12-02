@@ -2,13 +2,16 @@
 
 Usage: blender -b --factory-startup -P tools/render_ui.py -- <packs dir> <out dir>
 
-  frame.png      the gilded frame fancy_picture_frame_02 seen square on, its picture taken out: the
+  frame.png      the carved frame fancy_picture_frame_02, turned to blackened iron (Poly Haven's
+                 rusty_metal_04 in place of its gilt), seen square on, its picture taken out: the
                  corners and the plain runs of moulding between them become every border, button
                  rim and slot rim (tools/build_ui_skin.py cuts them out)
   <texture>.png  a lit square of each surface texture (leather for panels and buttons), lit from
                  the upper left so that the grain shows
 
-Nothing here is drawn: these are renders of photographed and scanned material.
+Nothing here is drawn: these are renders of photographed and scanned material. The frame is iron,
+not gilt: the dark ARPG palette is blackened metal, worn stone and dark leather, with gold kept
+for lettering.
 """
 import math
 import os
@@ -41,6 +44,52 @@ def reset(samples):
     return sc
 
 
+IRON = "rusty_metal_04"      # blackened, rust-eaten iron
+
+
+def ironclad(m):
+    """Turns the gilt frame to old iron: the frame keeps its own carving (normal map) and the
+    darkness in its hollows (its colour's lightness), but takes the iron's colour and roughness
+    and is made metal."""
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    d = os.path.join(PACKS, "polyhaven", IRON)
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (4, 4, 4)
+    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+
+    def img(kind, nc):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(os.path.join(d, "%s_%s_2k.jpg" % (IRON, kind)))
+        n.projection = "BOX"
+        n.projection_blend = 0.3
+        if nc:
+            n.image.colorspace_settings.name = "Non-Color"
+        nt.links.new(mapping.outputs["Vector"], n.inputs["Vector"])
+        return n
+    old = b.inputs["Base Color"].links[0].from_socket if b.inputs["Base Color"].links else None
+    lum = nt.nodes.new("ShaderNodeRGBToBW")
+    if old:
+        nt.links.new(old, lum.inputs["Color"])
+    mul = nt.nodes.new("ShaderNodeMixRGB")
+    mul.blend_type = "MULTIPLY"
+    mul.inputs["Fac"].default_value = 1.0
+    nt.links.new(img("diff", False).outputs["Color"], mul.inputs["Color1"])
+    gain = nt.nodes.new("ShaderNodeMath")
+    gain.operation = "MULTIPLY"
+    gain.inputs[1].default_value = 1.5
+    nt.links.new(lum.outputs["Val"], gain.inputs[0])
+    nt.links.new(gain.outputs["Value"], mul.inputs["Color2"])
+    nt.links.new(mul.outputs["Color"], b.inputs["Base Color"])
+    for l in list(b.inputs["Metallic"].links):
+        nt.links.remove(l)
+    b.inputs["Metallic"].default_value = 0.75
+    for l in list(b.inputs["Roughness"].links):
+        nt.links.remove(l)
+    nt.links.new(img("rough", True).outputs["Color"], b.inputs["Roughness"])
+
+
 def frame():
     sc = reset(64)
     d = os.path.join(PACKS, "polyhaven", "fancy_picture_frame_02")
@@ -50,6 +99,10 @@ def frame():
         if o.type == "MESH" and "canvas" in o.name:
             bpy.data.objects.remove(o, do_unlink=True)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    for o in meshes:
+        for slot in o.material_slots:
+            if slot.material:
+                ironclad(slot.material)
     bpy.context.view_layer.update()
     pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
     lo = Vector(map(min, *pts))
@@ -70,7 +123,7 @@ def frame():
     sc.render.resolution_y = int(px * ext.z / max(ext.x, ext.z) * 1.02)
     cam_data.sensor_fit = "AUTO"
     key = bpy.data.objects.new("key", bpy.data.lights.new("key", "AREA"))
-    key.data.energy = 160            # a strong, small key light brings out the gilt's sheen
+    key.data.energy = 160            # a strong, small key light brings out the carving
     key.data.size = 0.6
     sc.collection.objects.link(key)
     key.location = ctr + Vector((-0.8, -1.2, 0.9))

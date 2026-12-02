@@ -4,7 +4,7 @@ interface textures (same names and layouts as before), plus AshenAbyss/UISkin.lu
 
 Usage: python3 tools/build_ui_skin.py <render dir>
 
-One gilded frame (Poly Haven's fancy_picture_frame_02, CC0) gives every border: its ornate corners
+One carved frame (Poly Haven's fancy_picture_frame_02, CC0, rendered in blackened iron) gives every border: its ornate corners
 the panels' corners, its plain run of moulding the panels' edges and, cut across and mitred, the
 thin rims of buttons, slots and sockets; its rosette is the knot on the bar. Poly Haven's leathers
 (brown_leather, fabric_leather_02) are the surfaces. Pieces are cropped, masked, toned, resized and
@@ -21,7 +21,7 @@ ART = os.path.join(ROOT, "AshenAbyss", "Art")
 LUA = os.path.join(ROOT, "AshenAbyss", "UISkin.lua")
 SRC = sys.argv[1]
 
-GILT = (0.70, 0.58, 0.42)          # tone the bright gilt down to old gold
+METAL = (0.82, 0.78, 0.74)         # a cold cast to the iron
 BORDER = 365                       # frame thickness in the render, from its outer edge
 CORNER = 650                       # how far the corner ornament reaches
 PLAIN = (700, 740)                 # a plain run of moulding along the top edge (x in the render)
@@ -39,8 +39,8 @@ def save(im, name):
     im.save(os.path.join(ART, name + ".tga"))
 
 
-frame = ImageEnhance.Contrast(ImageEnhance.Color(Image.open(os.path.join(SRC, "frame.png")).convert("RGBA")).enhance(0.7)).enhance(1.2)
-frame = tone(frame, GILT)
+frame = ImageEnhance.Contrast(ImageEnhance.Color(Image.open(os.path.join(SRC, "frame.png")).convert("RGBA")).enhance(0.55)).enhance(1.15)
+frame = tone(frame, METAL, 0.8)
 fa = np.array(frame)
 ys, xs = np.where(fa[..., 3] > 128)
 OX, OY, OX2, OY2 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
@@ -51,6 +51,11 @@ W, H = frame.size
 
 leather = Image.open(os.path.join(SRC, "brown_leather.png")).convert("RGB")
 tan = Image.open(os.path.join(SRC, "fabric_leather_02.png")).convert("RGB")
+
+
+def dark(im, sat=0.45):
+    """Leather drained of most of its colour: the dark ARPG palette is near black, not brown."""
+    return ImageEnhance.Color(im).enhance(sat)
 
 
 def surface(img, size, k, tint=(1, 1, 1)):
@@ -119,17 +124,17 @@ def nine(corner_px, size, m):
 def main():
     # Panels: the ornate frame (corners reach a quarter of the texture), dark leather behind.
     save(nine(CORNER, 256, 0.25), "ui_panel")
-    save(surface(leather, (512, 1024), 0.62), "ui_wall")
-    save(surface(leather, (512, 512), 0.40, (0.95, 0.95, 1.0)), "ui_slab")
+    save(dark(surface(leather, (512, 1024), 0.42)), "ui_wall")
+    save(dark(surface(leather, (512, 512), 0.30)), "ui_slab")
     # The title band: darker leather between two runs of the moulding's twisted bead.
     bead = frame.crop((PLAIN[0], OY + 288, PLAIN[0] + 400, OY + 332))
-    head = surface(leather, (512, 32), 0.32)
+    head = dark(surface(leather, (512, 32), 0.24))
     b = bead.resize((512, 5), Image.LANCZOS)
     head.alpha_composite(b, (0, 0))
     head.alpha_composite(b.rotate(180), (0, 27))
     save(head, "ui_header")
-    # Buttons: tanned leather in a thin gilt rim, 384 x 48 on a 512 x 64 texture; four states.
-    face = surface(tan, (384, 48), 0.55)
+    # Buttons: dark leather in a thin iron rim, 384 x 48 on a 512 x 64 texture; four states.
+    face = dark(surface(tan, (384, 48), 0.32), 0.35)
     btn = rim((384, 48), 9, face)
     for name, k, sat in (("ui_button", 1.0, 1.0), ("ui_button_hi", 1.28, 1.1), ("ui_button_down", 0.78, 1.0),
                          ("ui_button_off", 0.62, 0.15)):
@@ -140,7 +145,7 @@ def main():
         save(canvas, name)
     # Slots and sockets: dark leather sunk in a narrow rim.
     # (the narrow rims are darker than the panels' frame, so that a grid of them stays quiet)
-    save(tone(rim((64, 64), 4, surface(leather, (64, 64), 0.42)), (1, 1, 1), 0.62), "ui_slot")
+    save(tone(rim((64, 64), 4, dark(surface(leather, (64, 64), 0.42))), (1, 1, 1), 0.85), "ui_slot")
     save(tone(rim((64, 64), 4, surface(leather, (64, 64), 0.6, (1.05, 0.95, 0.8))), (1, 1, 1), 0.8), "ui_slot_on")
     save(tone(rim((64, 64), 8, surface(leather, (64, 64), 0.36)), (1, 1, 1), 0.78), "hud_socket")
     save(tone(rim((64, 64), 4, surface(leather, (64, 64), 0.42)), (1, 1, 1), 0.6), "ui_inset")
@@ -148,11 +153,11 @@ def main():
     # The bar along the bottom: leather under a run of moulding; at each end the frame's corner
     # turns down to the orb; in the middle, the rosette from the top of the frame.
     G = 24                                    # moulding height on the bar (of the 70 rows used)
-    run = surface(leather, (64, 128), 0.34)
+    run = dark(surface(leather, (64, 128), 0.26))
     run.alpha_composite(profile.resize((64, G), Image.LANCZOS), (0, 0))
     save(run, "hud_run")
     endt = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
-    endt.paste(surface(leather, (128, 70), 0.34), (0, 0))
+    endt.paste(dark(surface(leather, (128, 70), 0.26)), (0, 0))
     corner = frame.crop((OX, OY, OX + CORNER, OY + CORNER))
     cs = int(CORNER * G / BORDER)
     endt.alpha_composite(corner.resize((cs, cs), Image.LANCZOS).crop((0, 0, min(cs, 128), min(cs, 70))), (0, 0))
@@ -166,7 +171,8 @@ def main():
     save(knot, "hud_knot")
     with open(LUA, "w", encoding="utf-8") as f:
         f.write("-- Generated by tools/build_ui_skin.py. Do not edit by hand.\n"
-                "-- The interface skin: a gilded frame and leathers (Poly Haven), see tools/build_ui_skin.py.\n"
+                "-- The interface skin: a carved frame in blackened iron and dark leathers (Poly Haven),\n"
+                "-- see tools/build_ui_skin.py.\n"
                 "local ADDON, ns = ...\n"
                 "ns.ART.ui.frameMargin = 0.25      -- the ornate corners take a quarter of ui_panel\n"
                 "ns.ART.ui.frameOut = 24           -- how far a panel's frame stands outside it\n"

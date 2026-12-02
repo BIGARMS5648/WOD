@@ -142,7 +142,7 @@ function UI.Skin(frame, w, h, margin, seed)
     local v0 = (1 - v) * (((seed or 0) * 0.61) % 1)
     wall:SetTexCoord(u0, u0 + u, v0, v0 + v)
     frame.wall = wall
-    -- The gilded frame stands a little outside the panel (ART.ui.frameOut), so that its heavy
+    -- The iron frame stands a little outside the panel (ART.ui.frameOut), so that its heavy
     -- moulding and corner ornaments do not eat into what the panel holds.
     local out = ART.ui.frameOut or 0
     local holder = CreateFrame("Frame", nil, frame)

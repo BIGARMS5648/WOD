@@ -2167,7 +2167,7 @@ local function buildStart()
         card.glow = card:CreateTexture(nil, "BORDER")
         card.glow:SetTexture(UI.File("light"))
         card.glow:SetBlendMode("ADD")
-        card.glow:SetVertexColor(1, 0.75, 0.45, 0.5)
+        card.glow:SetVertexColor(0.55, 0.42, 0.3, 0.32)      -- a dim lamp behind each hero, not a sunburst
         card.glow:SetSize(150, 170)
         card.glow:SetPoint("BOTTOM", card, "BOTTOM", 0, 44)
         card.figure = card:CreateTexture(nil, "ARTWORK")
