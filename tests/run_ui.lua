@@ -314,6 +314,9 @@ do
     assert(G:SetDifficulty(8), "an opened Abyss tier should be selectable")
     assert(G:Tier() == 5 and G:QuestState("a1q1") == 3 and G:MaxAct() == #ns.ACTS)
     local set = (char.class == "vanguard") and "corsair" or "dawnwatch"
+    -- A hero raised to the cap at a stroke has not spent its points: enough might and agility for the gear.
+    char.stats.might, char.stats.agility = 300, 300
+    G:Recalc()
     for pi = 1, 4 do
         local it = ns.Items.Generate(ns.rng, 104, { rarity = 5, set = set, base = ns.SETS[set].pieces[pi].base, class = char.class, tier = 5 })
         assert(it.set == set, "forced set piece")

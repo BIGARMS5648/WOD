@@ -1524,7 +1524,8 @@ function UI:Render(dt)
             else
                 -- Struck: a brief warm flush, not a red silhouette.
                 if m.hitFlash > 0 then r, g, b = min(1, r * 1.25 + 0.12), g * 0.85, b * 0.8 end
-                if m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
+                if (m.frozenUntil or 0) > G.time then r, g, b = r * 0.45 + 0.25, g * 0.6 + 0.35, min(1, b * 0.8 + 0.5)
+                elseif m.chillUntil > G.time then r, g, b = r * 0.6, g * 0.8, b end
                 if m.rarity > 0 then
                     local c = RARITY_AURA[m.rarity]
                     self:DrawFlip(self.pDecal, "ring", floor(clock * 12) % 16, m.x, m.y, 0, m.r * 5.5, c[1], c[2], c[3], 0.8, "ADD", true)

@@ -391,7 +391,8 @@ local function knockback(self, m, dt)
 end
 
 function G:UpdateMonster(m, dt)
-    m.animT = m.animT + dt
+    -- Frozen: still as a statue until it thaws.
+    if (m.frozenUntil or 0) <= self.time then m.animT = m.animT + dt end
     if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
     if knockback(self, m, dt) then m.act = nil end
     local t = self.time

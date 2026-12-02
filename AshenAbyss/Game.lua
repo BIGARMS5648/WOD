@@ -222,15 +222,28 @@ function G:SkillRank(id, char, plus)
 end
 
 -- Pure function: full derived stats for a character with the given equipment and buffs.
-function G:ComputeStats(char, equip, buffs)
+-- free (optional): an item whose might and agility requirements are waived (to weigh gear the
+-- hero could wear after spending points).
+function G:ComputeStats(char, equip, buffs, free)
     local cls = CLASSES[char.class]
     local a = {}
     -- What the class is born with (those who fight at arm's length are tougher).
     if cls.innate then addStats(a, cls.innate) end
     local sets
+    -- Might and agility with everything worn, for the gear's own requirements (Diablo II counts
+    -- what the gear gives towards them too).
+    local haveM, haveA = char.stats.might, char.stats.agility
     for _, item in pairs(equip) do
-        -- Broken gear does nothing until it is mended (and a broken set piece does not count).
         if not Items.Broken(item) then
+            local s = Items.Stats(item)
+            haveM = haveM + (s.might or 0) + (s.allStats or 0)
+            haveA = haveA + (s.agility or 0) + (s.allStats or 0)
+        end
+    end
+    for _, item in pairs(equip) do
+        -- Broken gear does nothing until it is mended (and a broken set piece does not count),
+        -- nor does gear whose might or agility the hero lacks.
+        if not Items.Broken(item) and (item == free or Items.MeetsReq(item, haveM, haveA)) then
             addStats(a, Items.Stats(item))
             if item.set then
                 sets = sets or {}
@@ -321,6 +334,8 @@ function G:ComputeStats(char, equip, buffs)
     st.slay = { dead = a.slayDead or 0, fiend = a.slayFiend or 0, beast = a.slayBeast or 0, folk = a.slayFolk or 0 }
     st.execute, st.killHaste, st.barrierOnKill = min(20, a.execute or 0), a.killHaste or 0, a.barrierOnKill or 0
     st.leech = min(20, a.leech or 0)
+    st.manaLeech = min(20, a.manaLeech or 0)
+    st.freeze = min(50, a.freeze or 0)
     st.lifeOnKill = a.lifeOnKill or 0
     st.manaOnKill = (a.manaOnKill or 0) + 1 + L * 0.08
     st.lifeRegen = 1 + L * 0.2 + st.vigor * 0.03 + (a.lifeRegen or 0)
@@ -358,7 +373,7 @@ function G:Power(st, classId)
     avgRes = max(-1, min(0.75, avgRes))
     local ehp = st.maxLife / (1 - dr * 0.6) / (1 - avgRes * 0.4) / (1 - st.block / 100 * 0.5)
     ehp = ehp * (1 + st.eva / (st.eva + 400) * 0.3)
-    local util = 1 + st.mf / 500 + (st.moveSpeed / 5 - 1) * 0.3 + st.leech / 60 + st.plusSkills * 0.08
+    local util = 1 + st.mf / 500 + (st.moveSpeed / 5 - 1) * 0.3 + st.leech / 60 + st.manaLeech / 120 + st.freeze / 150 + st.plusSkills * 0.08
         + st.maxMana / 3000 + st.lifeRegen / 400
         + (st.treePlus[1] + st.treePlus[2] + st.treePlus[3]) * 0.03 + st.sunder / 250 + st.eliteDmg / 400
         + st.cdr / 200 + st.xpPct / 400 + st.minionPct / 300 + st.pen / 300 + st.stagger / 600 + st.recovery / 1500
@@ -1326,6 +1341,9 @@ function G:Hit(src, tgt, pkt)
             if pkt.attack and st.leech > 0 then
                 p.life = min(st.maxLife, p.life + total * st.leech / 100)
             end
+            if pkt.attack and st.manaLeech > 0 then
+                p.mana = min(st.maxMana, p.mana + total * st.manaLeech / 100)
+            end
             -- A blow that takes a fifth of an ordinary monster's life (two fifths of a champion's)
             -- breaks its stride; some gear staggers on any melee hit.
             if tgt.rarity ~= 3 and not tgt.dead and (tgt.stagT or 0) <= self.time then
@@ -1339,6 +1357,15 @@ function G:Hit(src, tgt, pkt)
             if not pkt.proc then
                 if st.lifeOnHit > 0 and pkt.attack then p.life = min(st.maxLife, p.life + st.lifeOnHit) end
                 if st.chillOnHit > 0 then tgt.chillUntil = max(tgt.chillUntil or 0, self.time + st.chillOnHit) end
+                -- Frozen solid: it cannot move or strike (bosses for half as long), and it shatters
+                -- if it dies so.
+                if st.freeze > 0 and not tgt.dead and rng:next() * 100 < st.freeze then
+                    local dur = (tgt.rarity == 3) and 0.75 or 1.5
+                    tgt.frozenUntil = max(tgt.frozenUntil or 0, self.time + dur)
+                    tgt.stunUntil = max(tgt.stunUntil or 0, self.time + dur)
+                    tgt.chillUntil = max(tgt.chillUntil or 0, self.time + dur + 2)
+                    tgt.act = nil
+                end
                 if st.stunOnHit > 0 and tgt.rarity ~= 3 and rng:next() * 100 < st.stunOnHit then
                     tgt.stunUntil = max(tgt.stunUntil or 0, self.time + 1)
                     tgt.act = nil
@@ -1642,9 +1669,15 @@ function G:KillMonster(m, pkt)
     -- A killing blow far past what was left tears the body apart; a champion's fall shakes the view.
     local over = (m.lastBlow or 0) >= 0.45 or (pkt and pkt.crit and (m.lastBlow or 0) >= 0.25)
     local c = ns.GORE[m.sprite]
+    -- A frozen body shatters into ice rather than falling (Diablo II).
+    local frozen = (m.frozenUntil or 0) > self.time and m.rarity ~= 3
+    if frozen then
+        over = true
+        c = { 0.75, 0.9, 1 }
+    end
     if over and m.rarity ~= 3 then
         m.gibbed = true
-        self:Sound(ns.BONY[m.sprite] and "shatter" or "gib")
+        self:Sound((ns.BONY[m.sprite] or frozen) and "shatter" or "gib")
         for _ = 1, 3 do
             self:Fx({ type = "burst", key = "blood", x = m.x + rng:range(-0.5, 0.5), y = m.y + rng:range(-0.5, 0.5),
                 lift = rng:range(0.2, 1.0), size = 2 + m.r * 2.5, color = c, dur = 0.6 })
@@ -1843,6 +1876,12 @@ function G:Equip(index, ringSlot)
     end
     if char.level < Items.ReqLevel(item) then
         self:Log(ns.tr("레벨이 모자랍니다: ", "Your level is too low: ") .. Items.ReqLevel(item), 1, 0.4, 0.4)
+        return false
+    end
+    if not self:MeetsReq(item) then
+        local m, a = Items.StatReq(item)
+        self:Log(ns.tr("힘이나 민첩이 모자랍니다: 힘 ", "Not enough might or agility: Might ") .. m
+            .. ns.tr(", 민첩 ", ", Agility ") .. a, 1, 0.4, 0.4)
         return false
     end
     local slot = b.slot
@@ -2283,11 +2322,20 @@ function G:VaultTake(index)
     return true
 end
 
+-- Whether the hero, with what is worn now, has the might and agility the item asks for.
+function G:MeetsReq(item)
+    local st = self.player and self.player.st
+    if not st then return true end
+    return Items.MeetsReq(item, st.might, st.agility)
+end
+
 -- Power of the character if `item` replaced what is worn in its slot. Returns power, slot.
-function G:PowerWith(item)
+-- anyStats: as if the hero had the might and agility it asks for.
+function G:PowerWith(item, anyStats)
     local char = self.char
     local b = ns.BASES[item.base]
     if item.unid or not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
+    if not anyStats and not self:MeetsReq(item) then return 0 end
     local best, bestSlot = 0, nil
     local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }
     for _, slot in ipairs(slots) do
@@ -2301,7 +2349,7 @@ function G:PowerWith(item)
         if ok then
             eq[slot] = item
             if slot == "weapon" and b.twoHand then eq.offhand = nil end
-            local pw = self:Power(self:ComputeStats(char, eq, nil), char.class)
+            local pw = self:Power(self:ComputeStats(char, eq, nil, anyStats and item or nil), char.class)
             if pw > best then best, bestSlot = pw, slot end
         end
     end

@@ -1,7 +1,7 @@
 -- Ashen Abyss: auto-play. Fights, loots, sells junk, runs quests and advances acts by itself.
 local ADDON, ns = ...
 local G = ns.Game
-local floor, max, sqrt, abs, cos, sin = math.floor, math.max, math.sqrt, math.abs, math.cos, math.sin
+local floor, max, min, sqrt, abs, cos, sin = math.floor, math.max, math.min, math.sqrt, math.abs, math.cos, math.sin
 local rng, T, Items = ns.rng, ns.T, ns.Items
 local CLASSES, SKILLS = ns.CLASSES, ns.SKILLS
 
@@ -64,9 +64,47 @@ end
 ---------------------------------------------------------------------------
 -- Character management
 ---------------------------------------------------------------------------
+-- Might and agility still missing for an item: what it asks for less what the hero has.
+local function reqGap(item)
+    local st = G.player.st
+    local m, a = Items.StatReq(item)
+    return max(0, m - st.might), max(0, a - st.agility)
+end
+
+-- Points for gear first, as Diablo II players put strength and dexterity into what their armor and
+-- weapon ask for: worn gear that does nothing for want of them, then the best carried upgrade that
+-- the points in hand can reach.
+function Bot:PointsForGear()
+    local char = G.char
+    if char.statPts <= 0 then return end
+    for _, it in pairs(char.equip) do
+        local gm, ga = reqGap(it)
+        if gm > 0 then G:AddStat("might", min(gm, char.statPts)) end
+        if ga > 0 then G:AddStat("agility", min(ga, char.statPts)) end
+    end
+    local cur = G:CurrentPower()
+    local best, bestPw
+    for _, it in ipairs(char.inv) do
+        if not G:MeetsReq(it) and Items.Usable(it, char.class) then
+            local gm, ga = reqGap(it)
+            if gm + ga <= char.statPts then
+                local pw = G:PowerWith(it, true)
+                if pw > cur * 1.05 and (not bestPw or pw > bestPw) then best, bestPw = it, pw end
+            end
+        end
+    end
+    if best then
+        local gm, ga = reqGap(best)
+        if gm > 0 then G:AddStat("might", gm) end
+        if ga > 0 then G:AddStat("agility", ga) end
+        self.invSig = nil
+    end
+end
+
 function Bot:SpendPoints()
     local char = G.char
     local cls = CLASSES[char.class]
+    self:PointsForGear()
     while char.statPts > 0 do
         local best, bv
         for key, w in pairs(cls.statPlan) do

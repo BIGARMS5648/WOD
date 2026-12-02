@@ -158,6 +158,21 @@ ns.DURABILITY = {
 ns.WEAR = { weapon = 0.02, armor = 0.05, shield = 0.08 }
 
 ---------------------------------------------------------------------------
+-- Might and agility a base asks for, as Diablo II's strength and dexterity: heavy armor, shields,
+-- maces and axes want might, daggers and bows agility, swords and off-hand blades some of each;
+-- wands, tomes and staves little. Requirement = weight * 1.2 per level of the base (ethereal
+-- gear asks 10 less of each). Gear whose requirement the hero does not meet (counting what the
+-- gear itself gives) cannot be put on, and does nothing if it is worn. Quivers, rings and
+-- amulets ask nothing.
+---------------------------------------------------------------------------
+ns.STAT_REQ = {
+    sword = { 0.7, 0.6 }, axe2h = { 1.0, 0.3 }, mace = { 1.05, 0 }, dagger = { 0.3, 0.75 }, bow = { 0.35, 0.95 },
+    staff = { 0.35, 0 }, wand = { 0.25, 0 }, shield = { 0.9, 0 }, tome = { 0.3, 0 }, offblade = { 0.55, 0.55 },
+    helm = { 0.8, 0 }, chest = { 1.0, 0 }, gloves = { 0.6, 0 }, boots = { 0.6, 0 }, belt = { 0.6, 0 },
+}
+ns.STAT_REQ_PER_LEVEL = 1.2
+
+---------------------------------------------------------------------------
 -- What a kill drops, after Diablo II's treasure classes: a number of picks, each of which is
 -- nothing, gold, a piece of gear, junk or something good (a ring or amulet, or an inscription
 -- stone). Half of Diablo II's junk is keys, scrolls and arrows, which this game has not: that half
@@ -415,12 +430,12 @@ for _, r in ipairs(ns.RECIPES) do ns.RECIPE_BY_ID[r.id] = r end
 -- Affixes a stone's kind can guarantee when something is reforged or forged with it.
 ns.STONE_THEME = {
     ember = { "dmgPct", "addFire", "resFire", "life", "might" },
-    frost = { "addCold", "resCold", "armorPct", "crit", "spirit" },
+    frost = { "addCold", "resCold", "armorPct", "crit", "spirit", "freeze" },
     storm = { "addLight", "resLight", "haste", "moveSpeed", "agility" },
     blood = { "leech", "life", "lifeRegen", "lifeOnKill", "vigor" },
     shade = { "crit", "eva", "mf", "acc", "agility" },
     venom = { "addPoison", "resPoison", "thorns", "lifeRegen", "manaRegen" },
-    dawn  = { "resAll", "mana", "acc", "skills", "spirit" },
+    dawn  = { "resAll", "mana", "acc", "skills", "spirit", "manaLeech" },
     iron  = { "flatDmg", "armorPct", "block", "gf", "might" },
 }
 

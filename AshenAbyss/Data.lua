@@ -671,6 +671,8 @@ ns.AFFIXES = {
     { id = "haste",    name = { "신속의", "of Alacrity" },   slots = set(W, JEWEL, "gloves", "quiver"), a = 4, b = 0.2, w = 6, fmt = { "공격 및 시전 속도 +%s%%", "+%s%% Attack and Cast Speed" } },
     { id = "crit",     name = { "치명의", "of Ruin" },       slots = set(W, JEWEL, "gloves", "quiver"), a = 2, b = 0.11, w = 6, fmt = { "치명타 확률 +%s%%", "+%s%% Critical Chance" } },
     { id = "leech",    name = { "흡혈의", "of the Leech" },  slots = set(W, "ring"), a = 1, b = 0.06, w = 4, fmt = { "피해의 %s%%만큼 생명력 흡수", "%s%% of Damage Leeched as Life" } },
+    { id = "manaLeech", name = { "흡정의", "of Siphoning" }, slots = set(W, JEWEL, "gloves"), a = 1, b = 0.05, w = 4, minLvl = 6, fmt = { "피해의 %s%%만큼 마나 흡수", "%s%% of Damage Leeched as Mana" } },
+    { id = "freeze",   name = { "동결의", "of Binding Ice" }, slots = set(W, "gloves", "quiver"), a = 3, b = 0.08, w = 2.5, minLvl = 15, fmt = { "적중 시 %s%% 확률로 1.5초 빙결", "%s%% chance on hit to freeze for 1.5s" } },
     { id = "moveSpeed",name = { "질풍의", "of the Gale" },   slots = set("boots"), a = 8, b = 0.3, w = 12, fmt = { "이동 속도 +%s%%", "+%s%% Movement Speed" } },
     { id = "mf",       name = { "행운의", "of Fortune" },    slots = set(JEWEL, "helm", "boots", "gloves"), a = 5, b = 0.5, w = 5, fmt = { "마법 아이템 발견 +%s%%", "+%s%% Magic Find" } },
     { id = "gf",       name = { "탐욕의", "of Avarice" },    slots = set(JEWEL, "belt", "boots"), a = 10, b = 1.2, w = 5, fmt = { "금화 획득량 +%s%%", "+%s%% Gold Find" } },

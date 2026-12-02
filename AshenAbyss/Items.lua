@@ -69,6 +69,22 @@ function Items.RepairCost(item)
     return max(1, floor(Items.BaseValue(item) * 0.3 * (m - cur) / m + 0.5))
 end
 
+-- Might and agility it asks for (0 when none).
+function Items.StatReq(item)
+    local w = ns.STAT_REQ[item.base]
+    if not w then return 0, 0 end
+    local k = ns.STAT_REQ_PER_LEVEL * Items.BaseLevel(item)
+    local m, a = floor(w[1] * k), floor(w[2] * k)
+    if item.eth then m, a = m - 10, a - 10 end
+    return max(0, m), max(0, a)
+end
+
+-- Whether a hero with this much might and agility can use it.
+function Items.MeetsReq(item, might, agility)
+    local m, a = Items.StatReq(item)
+    return (might or 0) >= m and (agility or 0) >= a
+end
+
 -- The level a hero must have reached to wear it: an exceptional or elite make asks for some,
 -- and magic asks for more the higher its own level. Normal-make plain gear can be worn by anyone.
 function Items.ReqLevel(item)
@@ -883,6 +899,16 @@ function Items.Tooltip(item, classId, equip)
                 add("(" .. need .. ") " .. table.concat(parts, ", "), on and 0.4 or 0.5, on and 1 or 0.5, on and 0.6 or 0.5)
             end
         end
+    end
+    local rm, ra = Items.StatReq(item)
+    local pst = ns.Game.player and ns.Game.player.st
+    if rm > 0 then
+        local ok = not pst or (pst.might or 0) >= rm
+        add(ns.tr("필요 힘 ", "Requires Might ") .. rm, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
+    end
+    if ra > 0 then
+        local ok = not pst or (pst.agility or 0) >= ra
+        add(ns.tr("필요 민첩 ", "Requires Agility ") .. ra, ok and 0.7 or 1, ok and 0.7 or 0.25, ok and 0.7 or 0.25)
     end
     local req = Items.ReqLevel(item)
     if req > 1 then

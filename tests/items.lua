@@ -83,6 +83,8 @@ assert(not Items.MaxDur({ base = "bow", ilvl = 40, rarity = 1 }) and not Items.M
 G:Start(G:NewChar("vanguard"))
 local char = G.char
 char.level = 60
+char.stats.might, char.stats.agility = 200, 200
+G:Recalc()
 local unid = Items.Generate(rng, 30, { rarity = 3, base = "helm", drop = true })
 assert(unid.unid and Items.Name(unid) == Items.MakeName(unid), "an unidentified item shows only its make")
 local tip = Items.Tooltip(unid, char.class)
@@ -127,4 +129,41 @@ for _ = 1, 20000 do
     c[k] = (c[k] or 0) + 1
 end
 assert(not c.low and not c.normal and (c.unique or 0) > 20000 * 0.04, "a lord's gear is magic or better, often unique")
+-- Might and agility: heavy gear asks for might, bows for agility; unmet, it cannot be put on and
+-- does nothing if worn; ethereal gear asks for 10 less.
+local mail = Items.Generate(rng, 60, { rarity = 1, base = "chest", ql = 60 })
+local rm, ra = Items.StatReq(mail)
+assert(rm == math.floor(1.2 * 60) and ra == 0, "a chest asks for might by its base level")
+local _, bowA = Items.StatReq({ base = "bow", ilvl = 60, ql = 60, rarity = 1 })
+assert(bowA > 50, "a bow asks for agility")
+local em = Items.StatReq({ base = "chest", ilvl = 60, ql = 60, rarity = 1, eth = true })
+assert(em == rm - 10, "ethereal gear asks for 10 less")
+assert(select(1, Items.StatReq({ base = "ring", ilvl = 60, rarity = 2 })) == 0, "rings ask for nothing")
+char.inv = { mail }
+char.equip.chest = nil
+char.stats.might = rm - 1 - (G.player.st.might - char.stats.might)
+G:Recalc()
+assert(not G:Equip(1), "not enough might: it cannot be put on")
+assert(G:PowerWith(mail) == 0 and G:PowerWith(mail, true) > 0, "it is an upgrade only with the points")
+char.stats.might = char.stats.might + 1
+G:Recalc()
+assert(G:Equip(1) and char.equip.chest == mail, "with the might it can")
+local withMail = G.player.st.armor
+char.stats.might = char.stats.might - 1
+G:Recalc()
+assert(G.player.st.armor < withMail, "worn without the might it does nothing")
+-- Mana leech and freezing: a hit fills mana; a frozen monster stops and shatters if it dies so.
+G:EnterZone("a1z2", nil)
+local m
+for _, x in ipairs(G.zone.monsters) do if x.rarity == 0 and not x.dead then m = x; break end end
+local p = G.player
+p.st.manaLeech, p.st.freeze = 10, 100
+p.mana = 0
+m.life, m.maxLife = 1e6, 1e6
+G:Hit(p, m, { phys = 500, attack = true, acc = 1e9, melee = true })
+assert(p.mana > 0, "mana leech fills mana")
+assert((m.frozenUntil or 0) > G.time and m.stunUntil > G.time, "a frozen monster cannot act")
+m.life = 1
+G:Hit(p, m, { phys = 10, attack = true, acc = 1e9 })
+assert(m.dead and m.gibbed, "a frozen monster shatters when it dies")
 print("item rules ok")

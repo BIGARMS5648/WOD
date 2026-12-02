@@ -203,8 +203,12 @@ local function itemCell(parent, size)
         end
         if item then
             UI.SetIcon(self.icon, Items.Icon(item))
-            -- Broken gear shows red, as in Diablo II.
-            if Items.Broken(item) then self.icon:SetVertexColor(1, 0.3, 0.25) else self.icon:SetVertexColor(1, 1, 1) end
+            -- Broken gear, and gear the hero cannot use (class, level, might or agility), shows red,
+            -- as in Diablo II.
+            local char = G.char
+            local unusable = char and (not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item)
+                or not G:MeetsReq(item))
+            if Items.Broken(item) or unusable then self.icon:SetVertexColor(1, 0.3, 0.25) else self.icon:SetVertexColor(1, 1, 1) end
             ea = 1
             if item.rarity ~= 1 then r, g, bl = Items.Color(item) else r, g, bl = 0.45, 0.45, 0.45 end
             self.subText:SetText("")
@@ -2294,6 +2298,7 @@ local function buildHelp()
         .. "장비마다 일반·특급·정예 세 가지 품질이 있고, 강한 몬스터도 낡은 일반 품질을 떨어뜨립니다. "
         .. "무기와 방어구는 쓸수록 |cffffd040내구도|r가 닳고, 다 닳으면 효과가 없어지니 상인에게 수리를 맡기세요(활·화살통·장신구는 닳지 않습니다). "
         .. "|cff9d9d9d무형|r 장비는 기본 피해·방어도가 50% 높지만 내구도가 절반이고 수리할 수 없습니다. 반지와 목걸이는 마법 이상만 있습니다. "
+        .. "무거운 장비는 힘을, 단검과 활은 민첩을 요구하며, 모자라면 입을 수 없습니다(빨갛게 보입니다). "
         .. "마법 이상은 감정되지 않은 채 떨어지고, 마을에 돌아오면 현자가 모두 감정해 줍니다.\n\n"
         .. "|cffffd060자동사냥|r\n"
         .. "전투, 줍기, 장비 교체, 잡템 판매, 물약 구매, 퀘스트, 막과 난이도 진행을 전부 알아서 합니다. "
@@ -2317,7 +2322,7 @@ local function buildHelp()
         .. "|cffffa800crafted|r (the crucible). Every kind of gear has a normal, exceptional and elite make, and strong monsters still drop old "
         .. "normal makes. Weapons and armor wear with use and do nothing once broken: have them |cffffd040repaired|r at the merchant (bows, quivers "
         .. "and jewellery never wear). |cff9d9d9dEthereal|r gear has half again the base damage or armor but half the durability, and cannot be "
-        .. "repaired. Rings and amulets are always "
+        .. "repaired. Heavy gear asks for might, daggers and bows for agility; without enough it cannot be worn (it shows red). Rings and amulets are always "
         .. "magic or better. Magic and better gear drops unidentified; the sage identifies it all when you are back in town.\n\n"
         .. "|cffffd060Auto-play|r\n"
         .. "Fights, loots, swaps gear, sells junk, buys potions, runs quests and advances acts and difficulties by itself. "
