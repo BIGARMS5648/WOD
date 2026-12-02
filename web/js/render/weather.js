@@ -101,6 +101,7 @@ export class Weather {
   set(lookKey, quality, outdoor) {
     this.clear();
     const kinds = BY_LOOK[lookKey] || [];
+    this.kinds = kinds;
     const scale = quality === 'low' ? 0.5 : 1;
     for (const k of kinds) {
       const d = KINDS[k];

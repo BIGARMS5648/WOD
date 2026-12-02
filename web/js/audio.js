@@ -17,6 +17,9 @@ export class Audio {
     this.musicVolume = 0.45;
     this.track = null;
     this.trackKey = null;
+    this.beds = {};
+    this.ambienceVolume = 0.7;
+    this.nextWave = 0;
   }
 
   // Browsers start sound only after the player has done something.
@@ -31,6 +34,9 @@ export class Audio {
     this.musicGain = this.ctx.createGain();
     this.musicGain.gain.value = this.musicVolume;
     this.musicGain.connect(this.ctx.destination);
+    this.ambGain = this.ctx.createGain();
+    this.ambGain.gain.value = this.ambienceVolume;
+    this.ambGain.connect(this.master);
     if (this.wantMusic) this.music(this.wantMusic);
   }
 
@@ -102,5 +108,58 @@ export class Audio {
     gain.connect(this.musicGain);
     src.start();
     this.track = { src, gain };
+  }
+
+  // The air of the place under the music: loops of rain, wind or a cave's hum, and the crackle of
+  // the nearest fire, each at the level the scene asks for (want: name -> 0..1, beds left out fall
+  // silent); on the coast a wave breaks now and then.
+  ambience(want) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const name of ['rain', 'wind', 'cave', 'fire']) {
+      const v = this.muted ? 0 : (want[name] || 0);
+      let b = this.beds[name];
+      if (!b) {
+        if (v <= 0.01) continue;
+        b = this.beds[name] = { gain: this.ctx.createGain(), src: null, level: 0 };
+        b.gain.gain.value = 0;
+        b.gain.connect(this.ambGain);
+        this.buffer(`assets/ambience/${name}.ogg`).then((buf) => {
+          if (!buf) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.connect(b.gain);
+          // (each loop starts somewhere in its length, so two visits do not sound the same)
+          src.start(0, Math.random() * buf.duration);
+          b.src = src;
+        });
+      }
+      if (Math.abs(b.level - v) > 0.01) {
+        b.level = v;
+        b.gain.gain.setTargetAtTime(v, now, name === 'fire' ? 0.25 : 1.2);
+      }
+    }
+    if (want.waves && !this.muted && now > this.nextWave) {
+      this.nextWave = now + 5 + Math.random() * 7;
+      this.buffer(`assets/ambience/wave${1 + Math.floor(Math.random() * 2)}.ogg`).then((buf) => {
+        if (!buf) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = 0.85 + Math.random() * 0.25;
+        const g = this.ctx.createGain();
+        g.gain.value = 0.35 + Math.random() * 0.3;
+        let node = g;
+        if (this.ctx.createStereoPanner) {
+          const pan = this.ctx.createStereoPanner();
+          pan.pan.value = (Math.random() - 0.5) * 1.2;
+          g.connect(pan);
+          node = pan;
+        }
+        node.connect(this.ambGain);
+        src.connect(g);
+        src.start();
+      });
+    }
   }
 }

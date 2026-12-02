@@ -72,6 +72,18 @@ All icons are shipped with the addon; nothing is taken from the game client's ow
 | `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 | `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,grunt,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 
+## Ambient sound (browser version, `web/assets/ambience/*.ogg`)
+
+Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept whole.
+
+| Files | Source | Author | Licence |
+| --- | --- | --- | --- |
+| `rain` | [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1) | kresiek-the-furry | CC0 |
+| `cave` | [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) | jaggedstone | CC0 |
+| `wind` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop) | sketchman3 | CC0 |
+| `fire` | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) | pagdev | CC0 |
+| `wave1`, `wave2` | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | qubodup (from a recording by jasinski) | CC0 |
+
 ## Pre-rendered creatures
 
 Packed by `tools/build_creatures.py` (frames chosen, cropped and resized; nothing redrawn) into `AshenAbyss/Art/cr_*.tga`.

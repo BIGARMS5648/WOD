@@ -91,6 +91,7 @@ class Game {
     this.save();
     this.web.Bot(false);
     this.playing = false;
+    this.audio.ambience({});
     this.panels.closeTop();
     this.hud.show(false);
     document.getElementById('topmenu').classList.add('hidden');
@@ -153,6 +154,7 @@ class Game {
     if (snap.zone !== this.zoneSerial) { this.enterArea(snap.zone); return; }
     const alpha = Math.min(1, this.acc / STEP);
     this.world.frame(snap, alpha, dt, this.web);
+    if (!this.loadingArea) this.audio.ambience(this.world.ambience());
     this.automap.update(dt);
     this.updateHover();
     this.hud.update(snap, dt, this.hover && this.hover.monster);

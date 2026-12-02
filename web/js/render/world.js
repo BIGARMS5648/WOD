@@ -303,6 +303,33 @@ export class World {
     this.fogTex.needsUpdate = true;
   }
 
+  // What the air sounds like here, for the ambient sound (see Audio.ambience): rain or wind by the
+  // weather, a cave's hum below ground, a fire's crackle by how near the nearest fire is, waves on
+  // the coast.
+  ambience() {
+    const look = this.look;
+    if (!look) return {};
+    const kinds = (this.weather && this.weather.kinds) || [];
+    const has = (k) => kinds.includes(k);
+    const out = look.kind === 'outdoor';
+    const w = {};
+    if (!out) w.cave = 0.6;
+    if (has('rain')) w.rain = 0.65; else if (has('drizzle')) w.rain = 0.38;
+    if (has('blizzard')) w.wind = 0.75;
+    else if (has('snow') || has('voidsnow')) w.wind = out ? 0.42 : 0.15;
+    else if (out && (has('ash') || has('spores') || has('motes'))) w.wind = 0.22;
+    let fire = 0;
+    if (this.terrain) for (const l of this.terrain.lights) {
+      if (!(l.flame >= 0.25)) continue;
+      const d = Math.hypot(l.x - this.heroPos.x, l.y - this.heroPos.y);
+      const reach = 4 + 5 * Math.min(1.6, l.flame);
+      if (d < reach) fire = Math.max(fire, Math.min(1, l.flame) * Math.pow(1 - d / reach, 1.4));
+    }
+    if (fire > 0.02) w.fire = 0.9 * fire;
+    if (out && /coast|shore|tidepool|cliffs/.test(look.key)) w.waves = 1;
+    return w;
+  }
+
   fogAt(x, y) {
     if (!this.fogData) return 0;
     const xi = Math.floor(x), yi = Math.floor(y);
