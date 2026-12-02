@@ -16,6 +16,7 @@ import { worldUniforms, patchWorldMaterial } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
 import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
 import { Fx } from './fx.js';
+import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
 
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
@@ -83,7 +84,7 @@ export class World {
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
     this.weather = new Weather(this.scene);
-    this.lantern = new THREE.PointLight(0xffb46a, 55, 22, 1.35);
+    this.lantern = new THREE.PointLight(0xffb46a, 55, 19, 1.35);
     this.lantern.castShadow = this.q === 'high';
     this.lantern.shadow.mapSize.set(1024, 1024);
     this.lantern.shadow.bias = -0.004;
@@ -236,6 +237,7 @@ export class World {
   }
 
   removeVisual(v) {
+    if (v.missile) v.missile.dispose();
     if (v.root) this.scene.remove(v.root);
     if (v.card) v.card.dispose();
     if (v.mats) v.mats.forEach((m) => m.dispose());
@@ -314,8 +316,9 @@ export class World {
     }
     // The lantern hangs at the hero's side; the moon's shadows follow the hero around.
     this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
-    this.lantern.position.set(this.heroPos.x + 0.5, 2.7, this.heroPos.y + 0.5);
-    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 45 : 60) * (0.96 + 0.04 * Math.sin(this.clock * 9));
+    // Held high (an arch or a wall beside the hero must not burn white under it); brighter to make up.
+    this.lantern.position.set(this.heroPos.x + 0.5, 4.0, this.heroPos.y + 0.5);
+    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 60 : 82) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
     this.moon.target.position.set(this.heroPos.x, 0, this.heroPos.y);
     if (this.terrain) for (const l of this.terrain.lights) {
@@ -409,8 +412,9 @@ export class World {
     if (info.rarity > 0) {
       const c = RARITY_RGB[info.rarity];
       v.ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ map: cloneSheet('p_ring'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(c[0], c[1], c[2]) }));
-      v.ring.scale.setScalar(info.r * 5.5);
+        new THREE.MeshBasicMaterial({ map: cloneSheet('p_ring'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          color: new THREE.Color(c[0] * 0.6, c[1] * 0.6, c[2] * 0.6) }));
+      v.ring.scale.setScalar(info.r * 4.4);
       this.scene.add(v.ring);
     }
     if (info.aura && info.auraColor) {
@@ -630,8 +634,9 @@ export class World {
         root.add(door);
         v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.45 : 0.5, radius: 5, h: 1.6 };
       }
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({
-        color: 0x9ab0d0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+      // A soft pool of pale light on the ground before it (no hard-edged disc).
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0x7f93b4, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05;
       root.add(glow);
     } else if (this.data.townsfolk[kind]) {
@@ -794,32 +799,17 @@ export class World {
 
   updateProjectiles(snap, alpha) {
     const seen = new Set();
+    const dt = this.lastDt || 1 / 60;
     for (const r of snap.pr) {
       const [uid, x, y, vx, vy, kind, el] = r;
       seen.add(uid);
       let v = this.projs.get(uid);
       if (!v) {
-        const c = ELEMENT_COLOR[el] || ELEMENT_COLOR.phys;
-        const magic = el !== 'phys';
-        const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * (magic ? 2 : 1), c[1] * (magic ? 2 : 1), c[2] * (magic ? 2 : 1)) });
-        const geo = magic ? new THREE.SphereGeometry(0.16, 10, 8) : new THREE.CylinderGeometry(0.025, 0.025, 0.9, 5).rotateZ(Math.PI / 2);
-        const mesh = new THREE.Mesh(geo, m);
-        const root = new THREE.Group();
-        root.add(mesh);
-        this.scene.add(root);
-        v = { root, mesh, mats: [m], el, magic, c };
+        v = { missile: new Missile(this.fx, kind, el) };
         this.projs.set(uid, v);
       }
       const [ix, iy] = this.lerpPos(this.prevPos, 'pr' + uid, x, y, alpha);
-      v.root.position.set(ix, 1.0, iy);
-      v.root.rotation.y = -Math.atan2(vy, vx);
-      v.root.visible = this.fogAt(ix, iy) > 0;
-      if (v.magic && v.root.visible) {
-        const c = v.c;
-        this.fx.lights.want(ix, iy, 1.0, new THREE.Color(c[0], c[1], c[2]).getHex(), 1.1, 6);
-        this.fx.add.spawn(ix, 1.0, iy, (Math.random() - 0.5) * 0.6, (Math.random() - 0.2) * 0.6, (Math.random() - 0.5) * 0.6,
-          0.35, 0.22, c[0], c[1], c[2], 0.9, 0, -0.5);
-      }
+      v.missile.update(dt, ix, iy, vx, vy, this.fogAt(ix, iy) > 0);
     }
     for (const [uid, v] of this.projs) if (!seen.has(uid)) { this.removeVisual(v); this.projs.delete(uid); }
   }
@@ -886,7 +876,6 @@ export class World {
   }
 }
 
-const ELEMENT_COLOR = { fire: [1, 0.5, 0.15], cold: [0.5, 0.8, 1], light: [0.7, 0.8, 1], poison: [0.45, 1, 0.3], phys: [0.85, 0.75, 0.6] };
 
 // The townsfolk as 3D: person -> model (assets/models) and tint.
 const NPC_MODEL = {

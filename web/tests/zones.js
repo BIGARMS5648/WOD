@@ -74,6 +74,18 @@ server.listen(0, async () => {
           for _, o in ipairs(m.objects) do if o.hoard then x, y = o.x + 3, o.y + 3 end end
           for i = #z.monsters, 1, -1 do z.monsters[i] = nil end
         end
+        if "${which || ''}" == "pit" then
+          -- Beside the first pit found from the middle of the map.
+          local best, bd = nil, 1e9
+          for i = 0, m.w * m.h - 1 do
+            if m.tiles[i + 1] == 2 then
+              local px, py = i % m.w, math.floor(i / m.w)
+              local d = (px - m.w / 2) ^ 2 + (py - m.h / 2) ^ 2
+              if d < bd then bd, best = d, i end
+            end
+          end
+          if best then x, y = best % m.w + 2, math.floor(best / m.w) + 2 end
+        end
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end

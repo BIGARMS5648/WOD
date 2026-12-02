@@ -72,7 +72,8 @@ export class Terrain {
       if (t === PIT) pit = true; else if (t !== WALL) ground = true;
     }
     if (!pit || !ground) return [0, 0];
-    return [(fbm(x * 0.7 + 3, y * 0.7 + 1, 41) - 0.5) * 0.9, (fbm(x * 0.7 + 8, y * 0.7 + 5, 43) - 0.5) * 0.9];
+    const k = (v) => Math.max(-0.42, Math.min(0.42, (v - 0.5) * 2.4));
+    return [k(fbm(x * 0.7 + 3, y * 0.7 + 1, 41)), k(fbm(x * 0.7 + 8, y * 0.7 + 5, 43))];
   }
 
   roadAt(x, y) { return !!this.road && x >= 0 && y >= 0 && x < this.w && y < this.h && this.road.charCodeAt(y * this.w + x) === 49; }
@@ -101,16 +102,8 @@ export class Terrain {
     const blend = !!this.look.ground2;
     const roadTex = this.road ? (ROADS[this.look.mood] || 'dirt') : null;
     const seed = (this.map.seed || 7) % 997;
-    const cornerH = (x, y) => {
-      // A corner is low only if every tile touching it is a pit.
-      let pit = true, any = false;
-      for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
-        const t = this.t(x + dx, y + dy);
-        if (t !== WALL) any = true;
-        if (t !== PIT) pit = false;
-      }
-      return pit && any ? -PIT_DEPTH : 0;
-    };
+    // The ground's corners are all at height 0 (a pit's floor has its own, below).
+    const cornerH = () => 0;
     const cornerAO = (x, y) => {
       let walls = 0;
       for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) if (this.t(x + dx, y + dy) === WALL) walls++;
@@ -144,10 +137,30 @@ export class Terrain {
       vmap.set(k, i);
       return i;
     };
+    // A pit's floor has corners of its own, all at the bottom, so its sides drop straight down
+    // from the bank (buildPitSides) and whatever fills it meets them in the bank's own outline
+    // (a sloping floor met the water in straight lines across the tiles).
+    const pmap = new Map();
+    const pitVert = (x, y) => {
+      const k = y * (w + 1) + x;
+      let i = pmap.get(k);
+      if (i !== undefined) return i;
+      i = pos.length / 3;
+      const [bx, bz] = this.bankShift(x, y);
+      pos.push(x + bx, -PIT_DEPTH, y + bz);
+      uv.push(x / 4, y / 4);
+      const v = 0.3 * cornerAO(x, y);
+      col.push(v, v, v, 0);
+      rd.push(0);
+      pmap.set(k, i);
+      return i;
+    };
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (this.t(x, y) === WALL) continue;
-        const a = vert(x, y), b = vert(x + 1, y), c = vert(x, y + 1), d = vert(x + 1, y + 1);
+        const t = this.t(x, y);
+        if (t === WALL) continue;
+        const vf = t === PIT ? pitVert : vert;
+        const a = vf(x, y), b = vf(x + 1, y), c = vf(x, y + 1), d = vf(x + 1, y + 1);
         idx.push(a, c, b, b, c, d);
       }
     }
@@ -278,7 +291,7 @@ export class Terrain {
     for (const tp of props) if (tp[2] === 'ruinwall') at.add(tp[1] * this.w + tp[0]);
     if (!at.size) return;
     const isWall = (x, y) => at.has(y * this.w + x);
-    const texName = { peak: 'castle_wall_slates', snow: 'castle_wall_slates', ash: 'granite_wall' }[this.look.mood] || 'stone_block_wall';
+    const texName = { peak: 'rock_face_04', snow: 'rock_face_04', ash: 'rock_face_03' }[this.look.mood] || 'rock_06';
     const mat = this.material(texName, { cut: true });
     const list = [];
     for (const i of at) {
@@ -304,9 +317,34 @@ export class Terrain {
     }
     // One mesh of all the blocks, the masonry laid on in world space so the courses run on from
     // block to block.
-    const pos = [], nor = [], uv = [], idx = [];
+    const pos = [], nor = [], uv = [], idx = [], col = [];
     const S = 1 / 1.7;
+    // Each block is laid as dressed stones: courses of stones of uneven length, staggered, each a
+    // little out of line and of its own shade, with dark joints between (a box read as a box).
+    const stones = [];
     for (const [cx, y0, cz, sx, sy, sz, rot] of list) {
+      let r = Math.abs(Math.sin(cx * 12.9898 + cz * 78.233 + y0 * 3.7) * 43758.5453) % 1;
+      const rnd = () => { r = (r * 9301 + 49297) % 233280 / 233280; return r; };
+      const alongX = sx >= sz, L = alongX ? sx : sz, D = alongX ? sz : sx;
+      const n = Math.max(1, Math.round(sy / 0.42)), ch = sy / n;
+      for (let k = 0; k < n; k++) {
+        let a = -L / 2 - (k % 2 ? 0.18 + rnd() * 0.12 : 0);
+        while (a < L / 2 - 0.08) {
+          const len0 = 0.38 + rnd() * 0.38;
+          const a0 = Math.max(a, -L / 2), a1 = Math.min(a + len0, L / 2);
+          a += len0;
+          if (a1 - a0 < 0.1) continue;
+          // The top course is broken: now and then a stone is gone.
+          if (k === n - 1 && n > 1 && rnd() < 0.18) continue;
+          const mid = (a0 + a1) / 2, len = a1 - a0 - 0.035, out = (rnd() - 0.5) * 0.06;
+          const ox = alongX ? mid : out, oz = alongX ? out : mid;
+          stones.push([cx + ox * Math.cos(rot) + oz * Math.sin(rot), y0 + k * ch + 0.012, cz - ox * Math.sin(rot) + oz * Math.cos(rot),
+            alongX ? len : D * (0.93 + rnd() * 0.07), ch - 0.028, alongX ? D * (0.93 + rnd() * 0.07) : len,
+            rot + (rnd() - 0.5) * 0.06, 0.72 + rnd() * 0.36]);
+        }
+      }
+    }
+    for (const [cx, y0, cz, sx, sy, sz, rot, shade] of stones) {
       const c = Math.cos(rot), sn = Math.sin(rot);
       const corner = (lx, ly, lz) => [cx + lx * c + lz * sn, y0 + ly, cz - lx * sn + lz * c];
       const faces = [
@@ -323,6 +361,9 @@ export class Terrain {
           const [wx, wy, wz] = corner(lx * sx, ly * sy, lz * sz);
           pos.push(wx, wy, wz);
           nor.push(nx, n[1], nz);
+          // A little darker at the foot of each stone.
+          const v = shade * (0.82 + 0.18 * ly);
+          col.push(v, v, v);
           if (n[1]) uv.push(wx * S, wz * S);
           else if (Math.abs(nx) > Math.abs(nz)) uv.push(wz * S, wy * S);
           else uv.push(wx * S, wy * S);
@@ -340,7 +381,9 @@ export class Terrain {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
+    mat.vertexColors = true;
     const mesh = new THREE.Mesh(g, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -487,9 +530,15 @@ function liquidMaterial(kind) {
   {
     vec2 p = vFowWorld.xz; float t = uTime;
     float n = lqNoise(p * 0.7 + vec2(t * 0.05, -t * 0.04)) * 0.6 + lqNoise(p * 1.9 - vec2(t * 0.11, t * 0.07)) * 0.4;
-    float crust = smoothstep(0.45, 0.66, n);
-    vec3 hot = mix(vec3(1.5, 0.3, 0.04), vec3(2.6, 1.15, 0.22), lqNoise(p * 3.1 + t * 0.2));
-    totalEmissiveRadiance = hot * (1.0 - crust) * (0.85 + 0.15 * sin(t * 1.7 + p.x * 0.5));
+    // Black crust in plates; the fire shows in the cracks between them and in a few open pools.
+    float n2 = lqNoise(p * 4.3 + vec2(-t * 0.06, t * 0.05));
+    float crack = max(1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)), (1.0 - smoothstep(0.0, 0.05, abs(n2 - 0.5))) * 0.6);
+    float pool = 1.0 - smoothstep(0.3, 0.38, n);
+    float glow = max(crack * 0.9, pool);
+    vec3 hot = mix(vec3(0.8, 0.12, 0.02), vec3(1.25, 0.4, 0.05), lqNoise(p * 3.1 + t * 0.2) * pool);
+    totalEmissiveRadiance = hot * glow * (0.85 + 0.15 * sin(t * 1.7 + p.x * 0.5)) + vec3(0.05, 0.008, 0.0) * (1.0 - glow);
+    // The crust itself rough and uneven.
+    diffuseColor.rgb *= 0.45 + 0.7 * n2;
   }`];
   } else {
     m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, emissive: 0xffffff });

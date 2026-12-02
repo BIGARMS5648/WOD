@@ -29,6 +29,8 @@ export class Rig {
         o.receiveShadow = true;
         o.frustumCulled = false;
         o.material = o.material.clone();
+        // No mirror-smooth armour: under a fireball's light a glossy helm burns to a white square.
+        if (o.material.roughness !== undefined) o.material.roughness = Math.max(o.material.roughness, 0.48);
         patchWorldMaterial(o.material);
       }
     });
