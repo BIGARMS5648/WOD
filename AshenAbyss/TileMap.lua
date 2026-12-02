@@ -18,6 +18,7 @@ local TOWN_FALLBACK = { cart = "crate", sign = "stump", anvil = "logs", stump = 
 
 -- Tileset and tint for each zone look named in Data.lua.
 ns.ZONE_LOOK = {
+    oblivion   = { "grassland", 0.75, 0.7, 0.9 },
     -- Act I: the Salt Coast
     town_coast = { "grassland", 1.0, 1.0, 1.0 },
     shore      = { "grassland", 1.0, 0.98, 0.9 },

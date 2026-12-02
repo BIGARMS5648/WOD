@@ -40,6 +40,8 @@ export const MONSTER_MODEL = {
   hierophant: ['mon_caster', 1.05, [0.75, 0.65, 1]],
   gloomcharger: ['mon_hound', 1.1, [0.62, 0.66, 0.95]],
   titan: ['mon_minotaur', 1.1, [0.75, 0.8, 1.05]],
+  // The hidden field.
+  forgotten: ['mon_ghoul', 1.0, [0.82, 0.8, 0.95]],
   // The bosses of the acts.
   brine: ['mon_fishman', 1.5, [0.7, 0.95, 0.9]],
   jorn: ['mon_troll', 1.35, [0.72, 0.86, 1.15]],

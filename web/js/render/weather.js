@@ -31,7 +31,7 @@ const BY_LOOK = {
   town_ash: ['ash'], cinder: ['ash', 'embers'], charred: ['ash', 'embers'], obsidian: ['dust'], ashpit: ['embers', 'dust'],
   rift: ['motes'], sanctum: ['embers'], stair: ['dust'], altar: ['embers'],
   town_peak: ['snow'], slope: ['snow'], falls: ['blizzard'], windscar: ['dust'], observatory: ['dust'],
-  voidsnow: ['voidsnow', 'motes'], hollows: ['motes'], lightless: ['motes'], summit: ['voidsnow'],
+  voidsnow: ['voidsnow', 'motes'], hollows: ['motes'], lightless: ['motes'], summit: ['voidsnow'], oblivion: ['ash', 'motes'],
 };
 
 const VERT = `

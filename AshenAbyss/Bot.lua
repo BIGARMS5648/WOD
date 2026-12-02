@@ -235,6 +235,8 @@ function Bot:Verdict(item)
         if item.unid then return "keep" end
         return (self:JewelGain(item) > 0 or not o.sell) and "keep" or "sell"
     end
+    -- The Lightless Key is kept for the Field of Oblivion.
+    if item.leg == ns.LIGHT_KEY.id then return "keep" end
     -- Charms: the best few that add something are kept in the bags; the rest go.
     if ns.BASES[item.base].charm then
         if item.unid then return "keep" end
@@ -697,6 +699,10 @@ function Bot:Destination()
             self.clean = 0
             return nil
         end
+    end
+    -- The Lightless Key and a Dawnstone essence in hand, past the first difficulty: the Field of Oblivion.
+    if char.diff >= 2 and o.progress and G:HiddenKeys() and (self.clean or 0) >= 1 and not self:Farming() then
+        return ns.HIDDEN_ZONE
     end
     -- Three seals in hand and things going well: the Sealed Chamber.
     if char.diff >= 3 and o.progress and G:CanOpenSeal() and (self.clean or 0) >= 1 and not self:Farming() then

@@ -594,9 +594,17 @@ function G:EnterZone(zoneId, fromId)
         -- A side dungeon: up the way it was entered, nothing further down.
         prev, nextZone, wantChest, named = def.side, nil, false, nil
     end
+    local packs = D.packs
+    if def.hidden then
+        -- The Field of Oblivion: thick with the Forgotten, and their King among them.
+        prev, nextZone = "town", nil
+        named = { id = "oblivion_king", base = "forgotten", mods = { "frenzied", "stoneskin", "aura_doom" },
+            target = { "망각의 왕", "The King of Oblivion" } }
+        packs = (packs or 0) + 12
+    end
     local map = Map.Generate({
         zone = def, prev = prev, next = nextZone and nextZone.id, townName = act.town.name,
-        questChest = wantChest, named = named, level = level, packs = D.packs,
+        questChest = wantChest, named = named, level = level, packs = packs,
         side = ns.SIDE[zoneId], hoard = def.hoard,
     }, rng:int(1, 2000000000))
     local zone = {
@@ -891,9 +899,28 @@ function G:SealKill(m)
     end
 end
 
+-- The Lightless Key and a Dawnstone essence or better, both in hand.
+function G:HiddenKeys()
+    local char = self.char
+    local key
+    for i, it in ipairs(char.inv) do if it.leg == ns.LIGHT_KEY.id then key = i; break end end
+    if not key then return nil end
+    for rank = 3, #ns.STONE_RANKS do
+        if (char.stones["dawn" .. rank] or 0) > 0 then return key, rank end
+    end
+    return nil
+end
+
+function G:OpenHidden()
+    local key, rank = self:HiddenKeys()
+    if not key then return false end
+    return self:Combine({ key }, { { "dawn", rank } }) and true or false
+end
+
 function G:WaygateTravel(target)
     local char = self.char
     if target == ns.SEAL_ZONE then return self:OpenSeal() end
+    if target == ns.HIDDEN_ZONE then return self:OpenHidden() end
     if not self.zone.isTown or not self:Near("waygate", 4) then return false end
     if type(target) == "number" then
         if target < 1 or target > self:MaxAct() then return false end
@@ -1991,6 +2018,16 @@ function G:KillMonster(m, pkt)
             self:Fx({ type = "banner", text = T(m.name), sub = ns.tr("처치했습니다", "Slain") })
         end
         char.bossKills = (char.bossKills or 0) + 1
+        -- An act lord may leave the Lightless Key (the last one always does, the first time on each
+        -- difficulty).
+        if not m.noReward and not zone.def.special then
+            char.keyDrops = char.keyDrops or {}
+            local first = m.def.id == ns.FINAL_BOSS and not char.keyDrops[char.diff]
+            if first or rng:chance(0.12) then
+                char.keyDrops[char.diff] = true
+                self:SpawnDrop(m.x, m.y, { item = Items.LightKey(zone.level) })
+            end
+        end
         -- Beating the last boss on the highest Abyss tier reached opens the next one. There is no last tier.
         self:SealKill(m)
         if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward and not zone.def.special then
@@ -2696,6 +2733,9 @@ function G:CrucibleRecipe(items, stones)
     end
     if nI == 1 then
         local it = char.inv[items[1]]
+        if it.leg == ns.LIGHT_KEY.id then
+            return (nS == 1 and stones[1][1] == "dawn" and stones[1][2] >= 3) and "oblivion" or nil
+        end
         local most = ns.MaxSockets(it.base)
         local sockets = it.sockets or 0
         if nS == 0 then
@@ -2757,6 +2797,14 @@ function G:Combine(items, stones)
     local it = items[1] and char.inv[items[1]]
     for _, sn in ipairs(stones) do char.stones[sn[1] .. sn[2]] = char.stones[sn[1] .. sn[2]] - 1 end
     local out
+    if id == "oblivion" then
+        removeItems()
+        self:Sound("portal")
+        self:Log(ns.tr("열쇠가 녹아내리며 망각의 들판으로 가는 길이 열렸습니다.", "The key melts away and the way to the Field of Oblivion opens."), 0.8, 0.65, 1)
+        self:EnterZone(ns.HIDDEN_ZONE, nil)
+        self.dirty.inv = true
+        return ns.tr("망각의 들판", "The Field of Oblivion")
+    end
     if id == "embed" then
         local a = char.inv[items[1]]
         local ji, ti = items[1], items[2]

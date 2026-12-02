@@ -262,6 +262,7 @@ local function plainName(item)
     end
     if item.leg then
         if item.leg == ns.SEAL_EMBER.id then return T(ns.SEAL_EMBER.name) end
+        if item.leg == ns.LIGHT_KEY.id then return T(ns.LIGHT_KEY.name) end
         for _, l in ipairs(ns.LEGENDARIES) do
             if l.id == item.leg then return T(l.name) end
         end
@@ -694,6 +695,11 @@ function Items.SetPartial(item)
     return n > 0 and out or nil
 end
 
+-- The Lightless Key: carried in the bags, it does nothing but open the Field of Oblivion.
+function Items.LightKey(ilvl)
+    return { base = ns.LIGHT_KEY.base, ilvl = ilvl or 1, ql = ilvl or 1, rarity = 5, affixes = {}, leg = ns.LIGHT_KEY.id }
+end
+
 local function canBeEthereal(base)
     local b = ns.BASES[base]
     if b.slot == "weapon" then return b.id ~= "bow" end     -- bows wear no durability in Diablo II
@@ -960,6 +966,10 @@ function Items.Tooltip(item, classId, equip)
             add(ns.tr("일반 장비의 소켓을 정해진 순서로 채우면 각인이 새겨집니다.",
                 "Filling a plain item's sockets in the right order makes an inscription."), 0.6, 0.6, 0.6)
         end
+    end
+    if item.leg == ns.LIGHT_KEY.id then
+        add(ns.tr("도가니에 여명석 정수 이상 1개와 함께 넣으면", "In the crucible with a Dawnstone essence or better"), 0.75, 0.65, 1)
+        add(ns.tr("어디로도 이어지지 않는 들판이 열립니다.", "it opens a field no road leads to."), 0.75, 0.65, 1)
     end
     if item.set and ns.SETS[item.set] then
         local set = ns.SETS[item.set]

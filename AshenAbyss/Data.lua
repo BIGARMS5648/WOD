@@ -513,6 +513,9 @@ ns.MONSTERS = {
     gloomcharger = { name = { "어둠 돌격수", "Gloom Charger" }, sprite = "spider", scale = 1.3, tint = { 0.55, 0.6, 0.9 }, ai = "charger", hp = 1.15, dmg = 1.3, speed = 4.2, r = 0.4, atk = 1.15, pack = { 2, 4 } },
     titan        = { name = { "별 없는 거상", "Starless Titan" }, hardy = true, sprite = "minotaur", scale = 1.3, tint = { 0.7, 0.75, 1 }, ai = "melee", element = "cold", chill = 1.5, hp = 3.4, dmg = 2.1, speed = 2.5, r = 0.64, atk = 1.9, xp = 2.8, pack = { 1, 2 } },
 
+    -- The Field of Oblivion (the hidden place): the Forgotten, in their hundreds.
+    forgotten = { name = { "잊힌 자", "The Forgotten" }, sprite = "zombie", tint = { 0.85, 0.82, 0.95 }, ai = "melee", hp = 1.1, dmg = 1.1, speed = 3.6, r = 0.38, atk = 1.2, xp = 1.2, pack = { 5, 8 } },
+
     -- Act bosses
     brine = { name = { "익사한 선장 브라인", "Captain Brine the Drowned" }, sprite = "skeleton", scale = 1.8, tint = { 0.5, 0.95, 0.9 }, boss = true, ai = "boss", hp = 20, dmg = 1.5, speed = 3.0, r = 0.8, atk = 1.5, xp = 25,
         abilities = {
@@ -570,6 +573,7 @@ do
         titan = { "c_icebeast", 1.25, { 0.72, 0.76, 1 } },
         brine = { "c_ichtian", 1.6, { 0.6, 0.95, 0.9 } }, jorn = { "c_icebeast", 1.55 },
         mykarr = { "c_redspider", 2.0, { 0.75, 1, 0.5 } }, umbrael = { "c_demon", 1.5 }, nocturne = { "c_demon", 1.8, { 0.62, 0.72, 1 } },
+        forgotten = { "c_ghoul", 1.0, { 0.85, 0.82, 0.95 } },
     }
     for id, l in pairs(LOOK) do
         local m = ns.MONSTERS[id]
@@ -1337,6 +1341,17 @@ do
     z.id, z.special = ns.SEAL_ZONE, true       -- (it keeps the last lair's place in the level curve)
     z.name = { "봉인의 방", "The Sealed Chamber" }
     ns.ZONES[z.id] = z
+end
+-- The Field of Oblivion: a place no road or waygate leads to, opened in the crucible with the Lightless
+-- Key and a Dawnstone essence or better (as Diablo II's cube opens its secret field). Packed with the
+-- Forgotten and ruled by their King; deeper than the hero (at least two levels above).
+ns.HIDDEN_ZONE = "oblivion"
+ns.LIGHT_KEY = { id = "lightkey", base = "charm_s", name = { "빛 잃은 열쇠", "The Lightless Key" } }
+do
+    local last = ns.ACTS[#ns.ACTS].zones[#ns.ACTS[#ns.ACTS].zones]
+    ns.ZONES[ns.HIDDEN_ZONE] = { id = ns.HIDDEN_ZONE, name = { "망각의 들판", "The Field of Oblivion" }, gen = "field",
+        tiles = "oblivion", monsters = { "forgotten" }, act = #ns.ACTS, index = 1, order = last.order, special = true,
+        hidden = true, pits = 2 }
 end
 for parentId, d in pairs(SIDE_DEFS) do
     local parent = ns.ZONES[parentId]

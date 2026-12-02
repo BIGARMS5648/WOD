@@ -66,6 +66,8 @@ export const LOOKS = {
   hollows:    T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.7, 0.7, 1.05] }),
   lightless:  T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.62, 0.62, 0.88] }),
   summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.95, 0.95, 1.05] }),
+  // The hidden Field of Oblivion: pale, dead grass under a violet dark.
+  oblivion:   T('forest_leaves_02', 'rock_06', { ground2: 'burned_ground_01', mood: 'peak', kind: 'outdoor', tint: [0.78, 0.74, 0.92] }),
 };
 
 // What fills the pits: water, swamp, ice, lava or the void (nothing: a drop into the dark).
@@ -74,7 +76,7 @@ const LIQUID = {
   ice: ['town_snow', 'snow', 'ice', 'ridge', 'crystal', 'rimecave', 'ossuary', 'keep', 'slope', 'falls', 'windscar'],
   swamp: ['town_moss', 'fungal', 'fen', 'glow', 'burrow', 'root', 'catacomb', 'heart', 'garden'],
   lava: ['town_ash', 'cinder', 'charred', 'obsidian', 'ashpit', 'sanctum', 'stair', 'altar'],
-  void: ['town_peak', 'voidsnow', 'hollows', 'observatory', 'lightless', 'summit', 'rift'],
+  void: ['town_peak', 'voidsnow', 'hollows', 'observatory', 'lightless', 'summit', 'rift', 'oblivion'],
 };
 for (const kind in LIQUID) for (const k of LIQUID[kind]) LOOKS[k].liquid = kind;
 

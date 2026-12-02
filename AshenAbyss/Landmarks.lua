@@ -217,6 +217,7 @@ local OUTDOOR = {
     slope = { "observatory", "stones", "cairns", "tower", "arches", "ruinhall" },
     falls = { "cairns", "observatory", "crystals", "camp", "stones" },
     voidsnow = { "observatory", "stones", "bones", "chapel", "crystals", "ruinhall" },
+    oblivion = { "graveyard", "stones", "ruinhall", "bones", "observatory", "graveyard" },
 }
 local CAVE = {
     grotto = { "cache", "boat", "bones", "cache" }, tidepool = { "cache", "bones", "crystals" },

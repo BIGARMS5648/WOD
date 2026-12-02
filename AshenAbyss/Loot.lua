@@ -428,6 +428,9 @@ ns.RECIPES = {
     { id = "meld", name = { "용융", "Meld" },
       desc = { "같은 등급의 장비 3개 → 첫 장비와 같은 종류의 새 장비 1개 (가장 높은 아이템 레벨). 고유·세트 3개는 다른 고유·세트 1개",
                "Three items of one rarity → one new item of the first one's type at the highest item level. Three uniques or set pieces make another of either" } },
+    { id = "oblivion", name = { "망각의 문", "Gate of Oblivion" },
+      desc = { "빛 잃은 열쇠 + 여명석 정수 이상 1개 → 망각의 들판이 열림 (열쇠는 사라짐)",
+               "The Lightless Key + one Dawnstone essence or better → the Field of Oblivion opens (the key is spent)" } },
 }
 ns.RECIPE_BY_ID = {}
 for _, r in ipairs(ns.RECIPES) do ns.RECIPE_BY_ID[r.id] = r end
