@@ -462,6 +462,16 @@ function M.install(w, h, locale)
     _G.GetTime = function() return M.now end
     -- Sounds are only counted: which files were asked for, and that each is a real file.
     M.sounds = {}
+    _G.PlayMusic = function(path)
+        assert(type(path) == "string", "PlayMusic(path)")
+        local rel = path:gsub("\\", "/"):gsub("^Interface/AddOns/", "")
+        local fh = io.open(rel, "rb")
+        assert(fh, "missing music file " .. rel)
+        fh:close()
+        _G.MUSIC_PLAYS = (_G.MUSIC_PLAYS or 0) + 1
+        _G.MUSIC_NOW = rel
+    end
+    _G.StopMusic = function() _G.MUSIC_NOW = nil end
     _G.PlaySoundFile = function(path, channel)
         assert(type(path) == "string" and channel == "SFX", "PlaySoundFile(path, \"SFX\")")
         local rel = path:gsub("\\", "/"):gsub("^Interface/AddOns/", "")

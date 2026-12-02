@@ -32,6 +32,7 @@ function G:SpawnMonster(s, extra)
     m.acc = 40 + 14 * level
     m.eva = 20 + 9 * level
     m.res = {}
+    m.kind = ns.MONSTER_KIND[ns.LOOT_FAMILY[def.sprite] or ""] or "beast"
     -- Creatures of an element shrug off their own (all but immune on Torment and below it).
     if def.element and def.element ~= "phys" then m.res[def.element] = (char.diff >= 3) and 80 or 50 end
     if rarity == 3 then

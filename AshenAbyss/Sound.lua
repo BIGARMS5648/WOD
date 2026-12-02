@@ -28,6 +28,22 @@ function Sound.Play(key)
     PlaySoundFile(PATH .. key .. i .. ".ogg", "SFX")
 end
 
+-- Background music: one looping track at a time (nil stops it). Uses the client's music channel,
+-- so its volume and on/off follow the client's own music settings as well.
+local MUSIC = "Interface\\AddOns\\" .. ns.ADDON .. "\\Music\\"
+function Sound.Music(key)
+    local db = AshenAbyssDB
+    if db and (db.mute or db.music == false) then key = nil end
+    if key and not (ns.MUSIC and ns.MUSIC[key]) then key = nil end
+    if key == Sound.musicKey then return end
+    Sound.musicKey = key
+    if key then
+        if PlayMusic then PlayMusic(MUSIC .. key .. ".ogg") end
+    elseif StopMusic then
+        StopMusic()
+    end
+end
+
 -- Plays what the game queued since the last frame.
 function Sound.Flush(queue)
     for i = 1, #queue do Sound.Play(queue[i]) end

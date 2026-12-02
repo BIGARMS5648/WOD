@@ -560,6 +560,7 @@ function UI:Create()
     f:SetScript("OnKeyDown", function(_, key) UI:OnKey(key) end)
     f:SetScript("OnHide", function()
         UI.held = nil
+        ns.Sound.Music(nil)
         if UI.kbd then
             UI.kbd = false
             if not (InCombatLockdown and InCombatLockdown()) then f:EnableKeyboard(false) end
@@ -1030,7 +1031,15 @@ function UI:GatherLights()
         elseif e.kind == "sentry" then add(e.x, e.y, 3.5, 0.5) end
     end
     self.nLights = n
-    self.ambient = zone.isTown and 0.46 or (look and AMBIENT[look[1]] or 0.34)
+    local amb = zone.isTown and 0.46 or (look and AMBIENT[look[1]] or 0.34)
+    -- Under the open sky the day turns: a full round takes sixteen minutes, noon to midnight.
+    if not indoors then
+        self.daylight = 0.5 + 0.5 * math.cos(G.time / 960 * 2 * math.pi)
+        amb = amb * (0.62 + 0.6 * self.daylight)
+    else
+        self.daylight = nil
+    end
+    self.ambient = amb
 end
 
 -- Colour multipliers for something standing at a world point.
@@ -1526,6 +1535,22 @@ function UI:Render(dt)
         ns.Sound.Flush(G.snd)
         G.snd = {}
     end
+    -- Music follows the place: the town's, the wilds', the deeps', a boss's once it has woken.
+    do
+        local key
+        if zone.isTown then
+            key = "town"
+        else
+            local lk1 = map.look and map.look[1]
+            key = (G.char.diff > 3) and "abyss" or (lk1 == "cave") and "cave" or (lk1 == "dungeon") and "dungeon" or "wild"
+            local list = zone.monsters
+            for i = 1, #list do
+                local m = list[i]
+                if m.rarity == 3 and m.awake and not m.dead then key = "boss"; break end
+            end
+        end
+        ns.Sound.Music(key)
+    end
 
     -- Queued visual events become timed effects.
     local q = G.fx
@@ -1645,6 +1670,9 @@ function UI:CreateOverlay()
     o.target.info = UI.Font(o.target, 10)
     o.target.info:SetPoint("CENTER", o.target, "CENTER", 0, -2)
     o.target.info:SetTextColor(0.9, 0.9, 0.9)
+    o.target.kind = UI.Font(o.target, 10)
+    o.target.kind:SetPoint("TOP", o.target, "BOTTOM", 0, 2)
+    o.target.kind:SetTextColor(0.75, 0.7, 0.6)
     o.target:Hide()
 
     o.zone = UI.Font(o, 12)
@@ -1831,6 +1859,20 @@ function UI:UpdateOverlay(dt)
         o.target.nameText:SetText(T(tgt.name))
         o.target.nameText:SetTextColor(c[1], c[2], c[3])
         o.target.info:SetText(ns.tr("레벨 ", "Level ") .. tgt.level .. "   " .. ns.comma(max(0, tgt.life)) .. " / " .. ns.comma(tgt.maxLife))
+        -- What it is and what it shrugs off.
+        local kind = ns.MONSTER_KINDS[tgt.kind or "beast"]
+        local parts = { T(kind.name) }
+        if tgt.physRes and tgt.physRes > 0 then
+            parts[#parts + 1] = "|cffc8c8c8" .. T(ns.ELEMENT_NAMES.phys) .. " " .. floor(tgt.physRes * 100) .. "%|r"
+        end
+        for _, el in ipairs({ "fire", "cold", "light", "poison" }) do
+            local r = tgt.res and tgt.res[el] or 0
+            if r > 0 then
+                local ec = ns.ELEMENT_COLORS[el]
+                parts[#parts + 1] = string.format("|cff%02x%02x%02x%s %d%%|r", ec[1] * 255, ec[2] * 255, ec[3] * 255, T(ns.ELEMENT_NAMES[el]), r)
+            end
+        end
+        o.target.kind:SetText(table.concat(parts, "  "))
     else
         o.target:Hide()
     end
@@ -1847,7 +1889,8 @@ function UI:UpdateOverlay(dt)
 
     local zname = T(zone.name)
     if not zone.isTown then zname = zname .. "  (" .. ns.tr("레벨 ", "Lv ") .. zone.level .. ")" end
-    o.zone:SetText(zname .. "  ·  " .. T(G:Diff().name))
+    o.zone:SetText(zname .. "  ·  " .. T(G:Diff().name)
+        .. (G.zone.blight and ("  ·  |cffff6050" .. ns.tr("재앙", "Blighted") .. "|r") or ""))
     if Bot.enabled then
         o.status:SetText(ns.tr("자동사냥: ", "Auto: ") .. (Bot.status or ""))
     else
@@ -2443,6 +2486,7 @@ function UI:StartChar(index)
 end
 
 function UI:OpenStart()
+    if not G.char then ns.Sound.Music("title") end
     local db = AshenAbyssDB
     if db.current and db.chars[db.current] then
         self:StartChar(db.current)

@@ -64,3 +64,9 @@ The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr
 `tests/fixtures/automap_*.lua` are excerpts of Flare's test maps used to check the rule interpreter.
 
 All icons are shipped with the addon; nothing is taken from the game client's own icon files.
+
+## Music
+
+| Files | Source | Authors | Licence |
+| --- | --- | --- | --- |
+| `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |

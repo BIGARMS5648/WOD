@@ -600,12 +600,16 @@ end
 -- Death: past the first difficulty it costs experience; a one-life hero does not come back.
 do
     local char = G.char
+    -- (The zone before this one may have been blighted and too much for the test hero.)
+    if G.player.dead then G:Respawn() end
     char.diff, char.level, char.xp = 2, 50, 0
     G:GainXp(math.floor(ns.XpForLevel(50) * 0.5))
     local before = char.xp
     G:EnterZone("a1z1", nil)
+    assert(not G.player.dead, "the hero should be alive before the death test")
     G:PlayerDie(nil)
-    assert(char.xp < before and char.xp > before * 0.8, "death on Veteran should cost a twentieth of the level")
+    assert(char.xp < before and char.xp > before * 0.8, "death on Veteran should cost a twentieth of the level ("
+        .. before .. " -> " .. char.xp .. ", level " .. char.level .. ")")
     frames(5)
     assert(UI.overlay.dead:IsShown(), "the death screen should show")
     UI.overlay.dead.btn:Click()
@@ -628,6 +632,108 @@ do
     end
     assert(shown and not shown.play:IsShown(), "a fallen hero cannot be continued")
     char.fallen, char.hardcore = nil, nil
+end
+
+-- Unlearning, level requirements, monster kinds, the blight, the stash's tabs and the music.
+do
+    local char = G.char
+    for i, c in ipairs(AshenAbyssDB.chars) do
+        if c == char then UI:StartChar(i) end
+    end
+    char = G.char
+    char.diff = 1
+    frames(5)
+    local Items = ns.Items
+    G:EnterTown(1)
+    frames(3)
+    assert(not G.player.dead, "the hero died during: start")
+    assert(MUSIC_NOW and MUSIC_NOW:find("town.ogg", 1, true), "the town's music should play in town")
+    -- Unlearning skills returns every point but the first skill's, free once.
+    char.respec, char.gold = 1, 0
+    local spent = 0
+    for id, r in pairs(char.skills) do
+        local cls = ns.CLASSES[char.class]
+        spent = spent + r - ((id == cls.first or id == cls.second) and 1 or 0)
+    end
+    local had = char.skillPts
+    assert(spent > 0 and G:RespecCost() == 0 and G:Respec("skills"), "a free unlearning should work")
+    assert(char.skillPts == had + spent and char.respec == 0, "every skill point should come back")
+    assert(G:RespecCost() > 0 and not G:Respec("stats"), "the next one costs gold the hero does not have")
+    char.gold = G:RespecCost()
+    local pts = char.statPts
+    assert(G:Respec("stats") and char.statPts > pts and char.gold == 0, "attributes are unlearned for gold")
+    ns.Bot:SpendPoints()
+    assert(char.skillPts == 0 or char.statPts == 0, "auto-play spends the points again")
+    UI:ShowPanel("skills")
+    UI:ShowPanel("char")
+    frames(3)
+    assert(not G.player.dead, "the hero died during: respec")
+    -- Gear above the hero's level cannot be worn.
+    local lvl = char.level
+    char.level = 10
+    local high = Items.Generate(ns.rng, 60, { rarity = 3, base = "ring" })
+    char.inv = { high }
+    assert(Items.ReqLevel(high) > 10 and G:PowerWith(high) == 0 and not G:Equip(1), "gear above the hero's level stays in the bag")
+    char.level = lvl
+    assert(G:Equip(1), "and goes on once the level is there")
+    -- Every monster is of a kind, and gear made against that kind hurts it more.
+    G:EnterZone("a1z1", nil)
+    frames(3)
+    local m
+    for _, x in ipairs(G.zone.monsters) do if not x.dead then m = x; break end end
+    assert(m and ns.MONSTER_KINDS[m.kind], "every monster should be of a kind")
+    m.maxLife, m.life = 1e9, 1e9
+    G.player.st.sunder, G.player.st.execute = 0, 0
+    local plain = G:Hit(G.player, m, { fire = 1000 })
+    G.player.st.slay[m.kind] = 100
+    m.life = 1e9
+    local keen = G:Hit(G.player, m, { fire = 1000 })
+    assert(keen >= plain * 1.9, "a slayer's bonus should raise damage to that kind (" .. plain .. " -> " .. keen .. ")")
+    G:Recalc()
+    assert(not G.player.dead, "the hero died during: slay")
+    -- The blight settles on a found zone, raises its monsters to the hero's level and moves on.
+    char.diff = 1
+    for _, z in ipairs(ns.ZONE_ORDER) do if z.act == 1 then char.ways[1][z.id] = true end end
+    G.blightSlot = nil
+    local bz = G:Blight()
+    assert(bz and not ns.ZONES[bz].boss, "the blight should lie on a found zone that is no boss's lair")
+    G:EnterZone(bz, nil)
+    assert(G.zone.blight and G.zone.level >= char.level + 1, "a blighted zone is of the hero's level or better")
+    frames(4)
+    shot("18_blight")
+    local moved = false
+    for _ = 1, 12 do
+        char.played = char.played + ns.BLIGHT_TIME
+        if G:Blight() ~= bz then moved = true; break end
+    end
+    assert(moved, "the blight should move on with time")
+    assert(not G.player.dead, "the hero died during: blight")
+    -- The stash has four tabs.
+    G:EnterTown(1)
+    frames(3)
+    walkTo("stash")
+    local vp = UI.panels.vault
+    assert(vp:IsShown(), "the stash should open (dead=" .. tostring(G.player.dead) .. ", bot=" .. tostring(ns.Bot.enabled)
+        .. ", town=" .. tostring(G.zone.isTown) .. ", intent=" .. tostring(G.player.intent) .. ")")
+    assert(#vp.pages == 4 and ns.VAULT_SIZE == 240, "the stash should have four tabs of sixty")
+    AshenAbyssDB.vault = {}
+    G.vault = AshenAbyssDB.vault
+    for i = 1, 61 do G.vault[i] = Items.Generate(ns.rng, 20, { rarity = 2 }) end
+    vp.pages[2]:Click()
+    assert(vp.cells[1].item == G.vault[61] and not vp.cells[2].item, "the second tab shows the sixty-first item")
+    char.inv = {}
+    vp.cells[1]:Click()
+    assert(#G.vault == 60 and #char.inv == 1, "taking from the second tab takes the right item")
+    AshenAbyssDB.vault = {}
+    G.vault = AshenAbyssDB.vault
+    UI:CloseAllPanels()
+    -- Music stops with the window.
+    UI.frame:Hide()
+    assert(not MUSIC_NOW, "music should stop when the window closes")
+    UI.frame:Show()
+    frames(3)
+    assert(MUSIC_NOW and (MUSIC_PLAYS or 0) >= 3, "and start again when it opens")
+    print("  unlearning, level requirements, monster kinds, blight, stash tabs, music: ok (" .. MUSIC_PLAYS .. " tracks started)")
 end
 
 -- Sounds were asked for along the way, each an existing file, of several different kinds.

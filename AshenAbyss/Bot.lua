@@ -526,6 +526,9 @@ function Bot:AbyssZone()
             if z.boss == ns.FINAL_BOSS then return z.id end
         end
     end
+    -- The blighted zone pays best, when things are going well.
+    local blight = G:Blight()
+    if blight and clean >= 1 and blight ~= self.lastZone and rng:chance(0.4) then return blight end
     for _ = 1, 20 do
         local z = ns.ZONE_ORDER[rng:int(1, #ns.ZONE_ORDER)]
         if z.id ~= self.lastZone and (not z.boss or clean >= 1) then return z.id end
@@ -592,6 +595,9 @@ function Bot:Destination()
         end
         return best and best.id or ns.ACTS[1].zones[1].id
     end
+    -- With nothing pressing and no deaths to recover from, the blighted zone is worth the trip.
+    local blight = G:Blight()
+    if blight and not farming and ways[blight] and rng:chance(0.5) then return blight end
     local pool = {}
     for _, c in ipairs(cands) do
         if c[2] <= bestLvl and c[2] >= bestLvl - 2 then pool[#pool + 1] = c[1] end

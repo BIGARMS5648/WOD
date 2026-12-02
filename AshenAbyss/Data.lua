@@ -4,7 +4,8 @@ local floor, min, max = math.floor, math.min, math.max
 
 ns.MAX_LEVEL = 99
 ns.INV_SIZE = 40
-ns.VAULT_SIZE = 60
+ns.VAULT_SIZE = 240
+ns.VAULT_PAGE = 60
 ns.MAX_POTIONS = 20
 ns.RANK_POINTS = 3                  -- attribute points per Ascension rank (after the level cap)
 ns.QUEST_XP = 0.25                  -- quest experience as a share of one level
@@ -656,6 +657,10 @@ ns.AFFIXES = {
     { id = "recovery", name = { "균형의", "of Balance" },     slots = set("boots", "belt", "chest", "shield"), a = 8, b = 0.5, w = 4, minLvl = 6, fmt = { "경직 회복 +%s%%", "+%s%% Stagger Recovery" } },
     { id = "cdr",      name = { "되울림의", "of Echoes" },    slots = set("amulet", "helm", "tome", "staff", "wand"), a = 3, b = 0.06, w = 2.5, minLvl = 18, fmt = { "재사용 대기시간 -%s%%", "-%s%% Cooldowns" } },
     { id = "potionPct",name = { "약초꾼의", "of the Herbalist" }, slots = set("belt"), a = 10, b = 0.4, w = 6, fmt = { "물약 효과 +%s%%", "+%s%% Potion Effect" } },
+    { id = "slayDead", name = { "묘지기의", "of the Gravewarden" }, slots = set(W, "amulet", "gloves"), a = 8, b = 0.5, w = 2, minLvl = 5, fmt = { "망자에게 주는 피해 +%s%%", "+%s%% Damage to the Dead" } },
+    { id = "slayFiend",name = { "퇴마의", "of Banishing" },     slots = set(W, "amulet", "gloves"), a = 8, b = 0.5, w = 2, minLvl = 5, fmt = { "악마에게 주는 피해 +%s%%", "+%s%% Damage to Fiends" } },
+    { id = "slayBeast",name = { "사냥꾼의", "of the Huntsman" }, slots = set(W, "amulet", "gloves"), a = 8, b = 0.5, w = 2, minLvl = 5, fmt = { "짐승에게 주는 피해 +%s%%", "+%s%% Damage to Beasts" } },
+    { id = "slayFolk", name = { "집행자의", "of the Headsman" }, slots = set(W, "amulet", "gloves"), a = 8, b = 0.5, w = 2, minLvl = 5, fmt = { "약탈자에게 주는 피해 +%s%%", "+%s%% Damage to Marauders" } },
     { id = "stagger",  name = { "뒤흔드는", "of Reeling" },   slots = set("sword", "axe2h", "gloves"), a = 4, b = 0.12, w = 3, minLvl = 12, fmt = { "근접 적중 시 %s%% 확률로 적을 비틀거리게 함", "%s%% chance for melee hits to stagger" } },
 }
 ns.AFFIX_BY_ID = {}

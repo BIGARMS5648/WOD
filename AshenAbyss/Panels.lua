@@ -423,6 +423,21 @@ local function buildChar()
         UI:ShowPanel("start")
     end)
     sw:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -12, 10)
+    local rs = UI.Button(p, 130, 24, tr("능력치 되돌리기", "Unlearn attributes"), function()
+        if not (IsShiftKeyDown and IsShiftKeyDown()) or not G:Respec("stats") then ns.Sound.Play("deny") end
+        p:Refresh()
+    end, function()
+        local cost = G:RespecCost()
+        return {
+            { tr("능력치 되돌리기", "Unlearn attributes"), 1, 0.82, 0.4 },
+            { tr("나눠 준 능력치 점수를 모두 돌려받습니다.", "Returns every attribute point spent."), 0.9, 0.9, 0.9 },
+            (cost == 0) and { tr("무료 (남은 횟수 ", "Free (left: ") .. (G.char.respec or 0) .. ")", 0.4, 1, 0.4 }
+                or { tr("비용: ", "Cost: ") .. ns.comma(cost) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
+            { tr("마을에서 Shift+클릭. 난이도를 새로 열 때마다 무료 횟수가 하나 생깁니다.",
+                "Shift+click in town. Each difficulty opened grants one free use."), 0.5, 0.8, 1 },
+        }
+    end)
+    rs:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 12, 10)
 
     function p:Refresh()
         local char, pl = G.char, G.player
@@ -722,6 +737,21 @@ local function buildSkills()
     UI.NineSlice(p.ptsBox, "ui_inset", 6, "BACKGROUND", 0.125)
     p.pts = UI.Font(p.ptsBox, 18)
     p.pts:SetPoint("CENTER", p.ptsBox, "CENTER", 0, 0)
+    local unlearn = UI.Button(p, RW, 26, tr("되돌리기", "Unlearn"), function()
+        if not (IsShiftKeyDown and IsShiftKeyDown()) or not G:Respec("skills") then ns.Sound.Play("deny") end
+        p:Refresh()
+    end, function()
+        local cost = G:RespecCost()
+        return {
+            { tr("기술 되돌리기", "Unlearn skills"), 1, 0.82, 0.4 },
+            { tr("배운 기술 점수를 모두 돌려받습니다.", "Returns every skill point spent."), 0.9, 0.9, 0.9 },
+            (cost == 0) and { tr("무료 (남은 횟수 ", "Free (left: ") .. (G.char.respec or 0) .. ")", 0.4, 1, 0.4 }
+                or { tr("비용: ", "Cost: ") .. ns.comma(cost) .. tr(" 금화", " gold"), 1, 0.85, 0.3 },
+            { tr("마을에서 Shift+클릭. 난이도를 새로 열 때마다 무료 횟수가 하나 생깁니다.",
+                "Shift+click in town. Each difficulty opened grants one free use."), 0.5, 0.8, 1 },
+        }
+    end)
+    unlearn:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 284))
     p.tabs = {}
     for t = 1, 3 do
         local b = UI.Button(p, RW, 64, "", function() p.tab = t; p:Refresh() end)
@@ -734,7 +764,7 @@ local function buildSkills()
         p.tabs[t] = b
     end
     p.hint = UI.Font(p, 10, "OVERLAY", "")
-    p.hint:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 286))
+    p.hint:SetPoint("TOPLEFT", p, "TOPLEFT", RX, -(GY + 320))
     p.hint:SetWidth(RW)
     p.hint:SetJustifyH("LEFT")
     p.hint:SetTextColor(0.65, 0.65, 0.65)
@@ -1728,16 +1758,25 @@ local function buildVault()
     p.banner = p:CreateTexture(nil, "ARTWORK")
     p.banner:SetTexture(UI.File("ui_banner"))
     p.banner:SetTexCoord(0, 1, 0.19, 0.84)
-    p.banner:SetSize(340, 110)
+    p.banner:SetSize(262, 84)
     p.banner:SetPoint("TOP", p, "TOP", 0, -36)
     slab(p, 10, 148, 348, 212)
     p.cells = {}
-    for i = 1, ns.VAULT_SIZE do
+    p.page = 1
+    local PAGE = ns.VAULT_PAGE
+    p.pages = {}
+    for i = 1, ns.VAULT_SIZE / PAGE do
+        local b = UI.Button(p, 40, 22, ns.TIER_NUMERALS[i], function() p.page = i; p:Refresh() end,
+            tr("보관함 칸막이 ", "Stash tab ") .. i)
+        b:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + (i - 1) * 44, -122)
+        p.pages[i] = b
+    end
+    for i = 1, PAGE do
         local c = itemCell(p, 32)
         c:SetPoint("TOPLEFT", p, "TOPLEFT", 14 + ((i - 1) % 10) * 34, -152 - floor((i - 1) / 10) * 34)
         c.index = i
         c:SetScript("OnClick", function(self)
-            if self.item and G:VaultTake(self.index) then
+            if self.item and G:VaultTake((p.page - 1) * PAGE + self.index) then
                 GameTooltip:Hide()
                 p:Refresh()
                 if UI.panels.inv:IsShown() then UI.panels.inv:Refresh() end
@@ -1757,12 +1796,17 @@ local function buildVault()
     p.hint:SetWidth(340)
     p.hint:SetJustifyH("LEFT")
     p.hint:SetTextColor(0.65, 0.65, 0.65)
-    p.hint:SetText(tr("모든 영웅이 함께 쓰는 보관함입니다. 가방의 아이템을 우클릭하면 넣습니다.",
-        "Shared by all of your heroes. Right-click an item in your bags to store it."))
+    p.hint:SetText(tr("모든 영웅이 함께 쓰는 보관함입니다(칸막이 넷, 각 60칸). 가방의 아이템을 우클릭하면 넣습니다.",
+        "Shared by all of your heroes, four tabs of sixty. Right-click an item in your bags to store it."))
 
     function p:Refresh()
         local v = G.vault or {}
-        for i = 1, ns.VAULT_SIZE do self.cells[i]:SetItem(v[i]) end
+        local first = (self.page - 1) * PAGE
+        for i = 1, PAGE do self.cells[i]:SetItem(v[first + i]) end
+        for i, b in ipairs(self.pages) do
+            local on = (i == self.page)
+            b.label:SetTextColor(on and 1 or 0.7, on and 0.9 or 0.62, on and 0.5 or 0.45)
+        end
         self.count:SetText(#v .. " / " .. ns.VAULT_SIZE)
     end
 end
@@ -1871,7 +1915,9 @@ local function buildWaygate()
             if zone then
                 local known = open and ways[zone.id]
                 b.zoneId = zone.id
-                b.label:SetText(known and (T(zone.name) .. "  " .. ns.ZoneLevel(zone, char.diff)) or "???")
+                local blight = known and G:Blight() == zone.id
+                b.label:SetText(known and (T(zone.name) .. "  " .. (blight and G:BlightLevel(zone) or ns.ZoneLevel(zone, char.diff))
+                    .. (blight and ("  |cffff6050" .. tr("재앙", "Blighted") .. "|r") or "")) or "???")
                 UI.SetDisabled(b, not known)
                 b:Show()
             else
@@ -1926,8 +1972,12 @@ local function buildAuto()
     p.checks[#p.checks + 1] = kb
     local snd = checkBox(p, tr("효과음", "Sound effects"),
         function() return not AshenAbyssDB.mute end, function(v) AshenAbyssDB.mute = not v end)
-    snd:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y); y = y - 28
+    snd:SetPoint("TOPLEFT", p, "TOPLEFT", 14, y)
     p.checks[#p.checks + 1] = snd
+    local mus = checkBox(p, tr("배경 음악", "Music"),
+        function() return AshenAbyssDB.music ~= false end, function(v) AshenAbyssDB.music = v end)
+    mus:SetPoint("TOPLEFT", p, "TOPLEFT", 150, y); y = y - 28
+    p.checks[#p.checks + 1] = mus
 
     p.cycles = {}
     local function addCycle(label, values, get, set, fmt)

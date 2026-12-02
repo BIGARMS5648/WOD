@@ -25,6 +25,14 @@ ns.LOOT = {
     vermin = { item = 0.6, gold = 0.5, potion = 1.5, stone = 1.4, group = { arms = 1, armor = 2, trinket = 4 } },
     fiend  = { item = 1.2, gold = 1.2, potion = 0.6, stone = 1.5, group = { arms = 4, armor = 3, trinket = 3 } },
 }
+-- The four kinds of foe, for gear that is made to kill one of them.
+ns.MONSTER_KIND = { undead = "dead", fiend = "fiend", beast = "beast", vermin = "beast", raider = "folk", brute = "folk", cult = "folk" }
+ns.MONSTER_KINDS = {
+    dead  = { name = { "망자", "The Dead" }, stat = "slayDead" },
+    fiend = { name = { "악마", "Fiend" }, stat = "slayFiend" },
+    beast = { name = { "짐승", "Beast" }, stat = "slayBeast" },
+    folk  = { name = { "약탈자", "Marauder" }, stat = "slayFolk" },
+}
 ns.LOOT_DEFAULT = { item = 1, gold = 1, potion = 1, stone = 1, group = { arms = 1, armor = 1, trinket = 1 } }
 
 function ns.BaseGroup(baseId)

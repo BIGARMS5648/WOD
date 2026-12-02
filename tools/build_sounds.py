@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Converts the sound effects listed below to OGG and writes AshenAbyss/Sounds.lua.
 
-Usage: python3 tools/build_sounds.py <sound packs dir>
+Usage: python3 tools/build_sounds.py <sound packs dir> [<flare-game checkout>]
+
+With the Flare checkout given, its soundtrack is re-encoded into AshenAbyss/Music as well.
 
 <sound packs dir> holds the extracted packs listed in CREDITS.md under these folder names:
   x_rpg_sound_pack  RPG Sound Pack (HaelDB)
@@ -87,6 +89,27 @@ def convert(src, dst, keep, gain):
     subprocess.run(cmd, check=True)
 
 
+# Background music: key -> track of the Flare soundtrack (mods/fantasycore/music), CC-BY-SA 3.0.
+MUSIC = {
+    "title": "title_theme", "town": "town_theme", "wild": "overworld_theme", "cave": "cave_theme",
+    "dungeon": "dungeon_theme", "boss": "boss_theme", "abyss": "unrest_theme",
+}
+
+
+def build_music(flare):
+    out = os.path.join(ROOT, "AshenAbyss", "Music")
+    os.makedirs(out, exist_ok=True)
+    total = 0
+    for key in sorted(MUSIC):
+        src = os.path.join(flare, "mods", "fantasycore", "music", MUSIC[key] + ".ogg")
+        dst = os.path.join(out, key + ".ogg")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", "loudnorm=I=-23:TP=-2:LRA=11",
+                        "-ar", "44100", "-ac", "2", "-c:a", "libvorbis", "-q:a", "1", dst], check=True)
+        total += os.path.getsize(dst)
+    print("%d music tracks, %.1f MB" % (len(MUSIC), total / 1048576))
+    return sorted(MUSIC)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
@@ -103,7 +126,12 @@ def main():
             convert(src, dst, keep, gain)
             total += os.path.getsize(dst)
         lines.append("    %s = %d," % (key, len(files)))
-    lines += ["}", ""]
+    lines += ["}"]
+    if len(sys.argv) > 2:
+        lines += ["-- Background music (files are Music\\<key>.ogg).", "ns.MUSIC = {"]
+        lines += ["    %s = true," % k for k in build_music(sys.argv[2])]
+        lines += ["}"]
+    lines += [""]
     with open(LUA, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print("%d sounds, %d files, %.0f KB" % (len(SOUNDS), sum(len(v[0]) for v in SOUNDS.values()), total / 1024))

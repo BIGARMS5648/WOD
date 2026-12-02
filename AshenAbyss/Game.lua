@@ -131,6 +131,7 @@ function G:NewChar(classId, name)
         seen = {},      -- story moments already shown
         stones = {},    -- inscription stones held: "ember1" = count
     }
+    c.respec = 1    -- free relearnings left (one more with each difficulty opened)
     for _, k in ipairs(ns.STAT_KEYS) do c.stats[k] = cls.base[k] end
     c.skills[cls.first] = 1
     c.slots[1] = cls.first
@@ -289,6 +290,7 @@ function G:ComputeStats(char, equip, buffs)
     st.boltOnHit, st.chillOnHit, st.stunOnHit = a.boltOnHit or 0, a.chillOnHit or 0, min(25, a.stunOnHit or 0)
     st.lifeOnHit, st.goldOnHit, st.reflectPct = a.lifeOnHit or 0, a.goldOnHit or 0, a.reflectPct or 0
     st.eliteDmg, st.lowLifeDmg, st.fullLifeDmg = a.eliteDmg or 0, a.lowLifeDmg or 0, a.fullLifeDmg or 0
+    st.slay = { dead = a.slayDead or 0, fiend = a.slayFiend or 0, beast = a.slayBeast or 0, folk = a.slayFolk or 0 }
     st.execute, st.killHaste, st.barrierOnKill = min(20, a.execute or 0), a.killHaste or 0, a.barrierOnKill or 0
     st.leech = min(20, a.leech or 0)
     st.lifeOnKill = a.lifeOnKill or 0
@@ -334,6 +336,7 @@ function G:Power(st, classId)
         + st.cdr / 200 + st.xpPct / 400 + st.minionPct / 300 + st.pen / 300 + st.stagger / 600 + st.recovery / 1500
         + st.fullLifeDmg / 500 + st.lowLifeDmg / 800 + st.killHaste / 300 + st.execute / 150 + st.boltOnHit / 300
         + (st.maxRes - 75) / 100 + st.barrierOnKill / 60
+        + (st.slay.dead + st.slay.fiend + st.slay.beast + st.slay.folk) / 1200
     return dps * (ehp ^ 0.65) * util
 end
 
@@ -443,11 +446,39 @@ function G:EnterTown(actIndex, viaRecall)
     self:Fx({ type = "banner", text = T(act.town.name), sub = T(act.name) })
 end
 
+-- The blight: every twenty minutes of play it settles on another of the zones the hero has found
+-- (never a boss's lair). There the monsters are of the hero's own level or better, more of them
+-- are champions, and they give more experience and loot. Returns the zone id, or nil.
+ns.BLIGHT_TIME, ns.BLIGHT_XP, ns.BLIGHT_LOOT = 1200, 1.3, 1.5
+function G:Blight()
+    local char = self.char
+    local slot = floor(char.played / ns.BLIGHT_TIME)
+    if self.blightSlot ~= slot or self.blightDiff ~= char.diff or self.blightChar ~= char then
+        local ways, cands = self:Ways(), {}
+        for _, z in ipairs(ns.ZONE_ORDER) do
+            if ways[z.id] and not z.boss then cands[#cands + 1] = z.id end
+        end
+        local was = (self.blightChar == char) and self.blightZone or nil
+        self.blightSlot, self.blightDiff, self.blightChar = slot, char.diff, char
+        self.blightZone = (#cands >= 3) and cands[(slot * 7919 + #char.name * 31 + char.diff) % #cands + 1] or nil
+        if self.blightZone and was and was ~= self.blightZone then
+            self:Log(ns.tr("재앙이 옮겨 갔습니다: ", "The blight has moved: ") .. T(ns.ZONES[self.blightZone].name), 1, 0.45, 0.35)
+        end
+    end
+    return self.blightZone
+end
+
+function G:BlightLevel(def)
+    return max(ns.ZoneLevel(def, self.char.diff), min(ns.MAX_LEVEL + 1, self.char.level + 1))
+end
+
 function G:EnterZone(zoneId, fromId)
     local char, p = self.char, self.player
     local def = ns.ZONES[zoneId]
     local act = ns.ACTS[def.act]
     local level = ns.ZoneLevel(def, char.diff)
+    local blight = (self:Blight() == zoneId)
+    if blight then level = self:BlightLevel(def) end
     local D = self:Diff()
     local quests = self:Quests()
     local wantChest, named = false, nil
@@ -470,7 +501,17 @@ function G:EnterZone(zoneId, fromId)
     for _, o in ipairs(zone.objects) do o.uid = self:NextUid() end
     self.zone = zone
     self.away = nil
-    for _, s in ipairs(map.spawns) do self:SpawnMonster(s) end
+    zone.blight = blight
+    for _, s in ipairs(map.spawns) do
+        -- Under the blight one in eight of the rank and file is a champion.
+        if blight and (s.rarity or 0) == 0 and not s.named and rng:chance(0.125) then
+            local c = {}
+            for k, v in pairs(s) do c[k] = v end
+            c.rarity = 1
+            s = c
+        end
+        self:SpawnMonster(s)
+    end
     p.x, p.y = map.spawn.x, map.spawn.y
     if fromId and fromId ~= prev then
         for _, o in ipairs(zone.objects) do
@@ -482,7 +523,12 @@ function G:EnterZone(zoneId, fromId)
     resetTransient(self)
     self:UpdateVision(true)
     self:Fx({ type = "banner", text = T(def.name),
-        sub = T(D.name) .. "  ·  " .. ns.tr("몬스터 레벨 ", "Monster level ") .. level })
+        sub = T(D.name) .. "  ·  " .. ns.tr("몬스터 레벨 ", "Monster level ") .. level
+            .. (blight and ("  ·  |cffff6050" .. ns.tr("재앙이 내린 곳", "Blighted") .. "|r") or "") })
+    if blight then
+        self:Log(ns.tr("재앙이 내린 곳입니다: 괴물이 강해지고 경험치 +30%, 전리품 +50%.",
+            "The blight lies here: stronger monsters, +30% experience, +50% loot."), 1, 0.45, 0.35)
+    end
     self.dirty.quests = true
 end
 
@@ -1024,6 +1070,8 @@ function G:Hit(src, tgt, pkt)
         if src == p and total > 0 then
             local st = p.st
             if st.eliteDmg > 0 and (tgt.rarity or 0) >= 1 then total = total * (1 + st.eliteDmg / 100) end
+            local slay = st.slay[tgt.kind or ""]
+            if slay and slay > 0 then total = total * (1 + slay / 100) end
             if st.fullLifeDmg > 0 and tgt.life >= tgt.maxLife then total = total * (1 + st.fullLifeDmg / 100) end
             if st.lowLifeDmg > 0 and p.life <= st.maxLife * 0.5 then total = total * (1 + st.lowLifeDmg / 100) end
             -- Sunder: a share of what life the target has left, less against the mighty.
@@ -1287,6 +1335,7 @@ function G:DropLoot(m)
         items = rng:int(4, 6); bonus = 6
     end
     local mf, tier = p.st.mf + self:Diff().mf, self:Tier()
+    if self.zone.blight then bonus = bonus * ns.BLIGHT_LOOT end
     for _ = 1, items do
         self:SpawnDrop(m.x, m.y, { item = Items.Generate(rng, l,
             { class = char.class, mf = mf, bonus = bonus, tier = tier, group = fam.group }) })
@@ -1299,6 +1348,7 @@ function G:DropLoot(m)
     if rng:chance((0.045 + rar * 0.08) * fam.potion) then self:SpawnDrop(m.x, m.y, { potion = "mana" }) end
     -- Inscription stones: rare from the rank and file, likely from champions, certain from bosses.
     local sc = ((rar == 0) and 0.007 or (rar == 1) and 0.09 or (rar == 2) and 0.28 or 1) * fam.stone
+    if self.zone.blight then sc = sc * ns.BLIGHT_LOOT end
     for _ = 1, (rar == 3) and 2 or 1 do
         if rng:chance(min(1, sc)) then
             local rank = 1
@@ -1368,6 +1418,7 @@ function G:KillMonster(m, pkt)
         local xp = m.xp * self:Diff().xp
         local insight = p.buffs.shrine_insight
         if insight then xp = xp * (1 + insight.xp) end
+        if zone.blight then xp = xp * ns.BLIGHT_XP end
         local over = char.level - m.level - 5
         if over > 0 then xp = xp * max(0.1, 1 - over * 0.15) end
         self:GainXp(xp)
@@ -1410,6 +1461,7 @@ function G:KillMonster(m, pkt)
         -- Beating the last boss on the highest Abyss tier reached opens the next one. There is no last tier.
         if m.def.id == ns.FINAL_BOSS and char.diff > 3 and char.diff == char.maxDiff and not m.noReward then
             char.maxDiff = char.maxDiff + 1
+            if char.maxDiff <= 3 then char.respec = (char.respec or 0) + 1 end
             self:Log(ns.tr("더 깊은 심연이 열렸습니다: ", "A deeper Abyss opens: ") .. T(ns.Difficulty(char.maxDiff).name), 0.75, 0.6, 1)
             self.dirty.quests = true
         end
@@ -1533,6 +1585,7 @@ function G:QuestTurnIn(id)
         elseif char.diff == char.maxDiff then
             -- The campaign's end opens the next difficulty; after the third comes the endless Abyss.
             char.maxDiff = char.maxDiff + 1
+            if char.maxDiff <= 3 then char.respec = (char.respec or 0) + 1 end
             self:Log(ns.tr("새 난이도 개방: ", "New difficulty unlocked: ") .. T(ns.Difficulty(char.maxDiff).name), 1, 0.5, 0.1)
             if char.maxDiff == 4 then
                 self:Log(ns.tr("심연은 끝이 없습니다. 마지막 우두머리를 쓰러뜨릴 때마다 다음 단계가 열립니다.",
@@ -1559,6 +1612,10 @@ function G:Equip(index, ringSlot)
     local b = ns.BASES[item.base]
     if not Items.Usable(item, char.class) then
         self:Log(ns.tr("이 직업은 사용할 수 없는 장비입니다.", "Your class cannot use that."), 1, 0.4, 0.4)
+        return false
+    end
+    if char.level < Items.ReqLevel(item) then
+        self:Log(ns.tr("레벨이 모자랍니다: ", "Your level is too low: ") .. Items.ReqLevel(item), 1, 0.4, 0.4)
         return false
     end
     local slot = b.slot
@@ -1969,7 +2026,7 @@ end
 function G:PowerWith(item)
     local char = self.char
     local b = ns.BASES[item.base]
-    if not Items.Usable(item, char.class) then return 0 end
+    if not Items.Usable(item, char.class) or char.level < Items.ReqLevel(item) then return 0 end
     local best, bestSlot = 0, nil
     local slots = (b.slot == "ring") and { "ring1", "ring2" } or { b.slot }
     for _, slot in ipairs(slots) do
@@ -2022,6 +2079,50 @@ function G:AddStat(key, n)
     return true
 end
 
+-- Unlearning: every skill point (what = "skills") or attribute point (what = "stats") comes back
+-- to be spent again. Free while a relearning is left, gold after that.
+function G:RespecCost()
+    local char = self.char
+    if (char.respec or 0) > 0 then return 0 end
+    return 30 * char.level * char.level
+end
+
+function G:Respec(what)
+    local char, cls = self.char, CLASSES[self.char.class]
+    local cost = self:RespecCost()
+    if char.gold < cost or not self.zone.isTown then return false end
+    local back = 0
+    if what == "skills" then
+        for id, r in pairs(char.skills) do
+            local keep = (id == cls.first or id == cls.second) and 1 or 0
+            if r > keep then back = back + r - keep end
+            char.skills[id] = (keep > 0) and keep or nil
+        end
+        if back <= 0 then return false end
+        char.skillPts = char.skillPts + back
+        for i = 1, 6 do
+            if char.slots[i] and not char.skills[char.slots[i]] then char.slots[i] = nil end
+        end
+        char.aura = nil
+        self.player.buffs = {}
+        self.allies = {}
+    else
+        for _, k in ipairs(ns.STAT_KEYS) do
+            back = back + char.stats[k] - cls.base[k]
+            char.stats[k] = cls.base[k]
+        end
+        if back <= 0 then return false end
+        char.statPts = char.statPts + back
+    end
+    if cost > 0 then char.gold = char.gold - cost else char.respec = char.respec - 1 end
+    self:Recalc()
+    self:EnsureHire()
+    self:Sound("learn")
+    self:Log(ns.tr("배운 것을 되돌렸습니다. 점수를 다시 나누세요.", "What was learned is unlearned. Spend the points anew."), 1, 0.8, 0.3)
+    self.dirty.skills, self.dirty.hud, self.dirty.stats, self.dirty.inv = true, true, true, true
+    return true
+end
+
 function G:CanLearn(id)
     local char, s = self.char, SKILLS[id]
     if not s or s.basic or s.class ~= char.class then return false end
@@ -2068,6 +2169,7 @@ function G:Update(dt)
     if dt > 0.1 then dt = 0.1 end
     self.time = self.time + dt
     self.char.played = self.char.played + dt
+    if floor(self.char.played / ns.BLIGHT_TIME) ~= self.blightSlot then self:Blight() end
     local bot = ns.Bot
     if bot and bot.enabled then bot:Update(dt) end
     self:UpdatePlayer(dt)
@@ -2095,6 +2197,7 @@ end
 function G:Sanitize(c)
     if c.hire and not ns.HIRE_BY_ID[c.hire] then c.hire = nil end
     c.stones = c.stones or {}
+    c.respec = c.respec or 1
     if c.aura and not (SKILLS[c.aura] and SKILLS[c.aura].kind == "aura" and SKILLS[c.aura].class == c.class) then c.aura = nil end
     c.potions = c.potions or { life = 0, mana = 0 }
     c.slots = c.slots or {}

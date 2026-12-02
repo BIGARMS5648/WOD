@@ -22,6 +22,12 @@ function Items.Usable(item, classId)
     return (not b.class) or b.class == ns.Gear(classId)
 end
 
+-- The level a hero must have reached to wear it. Plain and crude gear can be worn by anyone.
+function Items.ReqLevel(item)
+    if item.rarity <= 1 then return 1 end
+    return max(1, min(90, floor(item.ilvl * 0.85) - 1))
+end
+
 function Items.SlotOf(item)
     return ns.BASES[item.base].slot
 end
@@ -628,6 +634,11 @@ function Items.Tooltip(item, classId, equip)
                 add("(" .. need .. ") " .. table.concat(parts, ", "), on and 0.4 or 0.5, on and 1 or 0.5, on and 0.6 or 0.5)
             end
         end
+    end
+    local req = Items.ReqLevel(item)
+    if req > 1 then
+        local lvl = ns.Game.char and ns.Game.char.level or 99
+        add(ns.tr("요구 레벨 ", "Requires Level ") .. req, (lvl >= req) and 0.7 or 1, (lvl >= req) and 0.7 or 0.25, (lvl >= req) and 0.7 or 0.25)
     end
     if b.class then
         local ok = (not classId) or b.class == ns.Gear(classId)

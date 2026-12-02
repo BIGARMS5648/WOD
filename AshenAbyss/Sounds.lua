@@ -46,3 +46,13 @@ ns.SOUNDS = {
     trade = 2,
     trap = 3,
 }
+-- Background music (files are Music\<key>.ogg).
+ns.MUSIC = {
+    abyss = true,
+    boss = true,
+    cave = true,
+    dungeon = true,
+    title = true,
+    town = true,
+    wild = true,
+}
