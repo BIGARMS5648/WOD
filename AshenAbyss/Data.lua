@@ -1260,9 +1260,9 @@ function ns.ArmorValue(l)   return 5 + 2.4 * l + 0.02 * l * l end
 -- Experience for the next level, expressed as a number of same-level kills that grows with level.
 -- The last levels are a long haul on purpose: the cap is a goal for the endgame, not for the campaign.
 function ns.KillsForLevel(l)
-    -- The first levels come quickly; from the teens on a level takes a quarter more than it used to,
-    -- which is what sets the length of the campaign.
-    local k = (14 + 5.4 * l + 0.6 * l * l) * min(1.25, 1 + l * 0.02)
+    -- The first levels come quickly; from the teens on a level takes two fifths more than the bare
+    -- curve, which is what sets the length of the campaign.
+    local k = (14 + 5.4 * l + 0.6 * l * l) * min(1.4, 1 + l * 0.024)
     if l > 90 then k = k + 900 * (l - 90) * (l - 90) end
     return k
 end
