@@ -53,7 +53,7 @@ export const MONSTER_MODEL = {
 
 // Models whose pictures are near black (the undead archer's leathers): lifted so that they read
 // as dark gear in the lantern's light, not as a cut-out silhouette.
-const GAIN = { mon_archer: 3.2 };
+const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4 };
 // Models whose pictures are too loud for the dark (the archer's raw flesh read as pink once lifted):
 // their colours drawn toward grey, kept to this much of their own.
 const SAT = { mon_archer: 0.3 };
