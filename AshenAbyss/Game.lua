@@ -1814,8 +1814,12 @@ function G:PlayerDie(src)
     char.deaths = char.deaths + 1
     local lost = floor(char.gold * 0.05)
     char.gold = char.gold - lost
-    self:Log(ns.tr("사망했습니다. 금화 ", "You died. Lost ") .. ns.comma(lost)
-        .. ns.tr("개를 잃었습니다.", " gold."), 1, 0.3, 0.3)
+    if lost > 0 then
+        self:Log(ns.tr("사망했습니다. 금화 ", "You died. Lost ") .. ns.comma(lost)
+            .. ns.tr("개를 잃었습니다.", " gold."), 1, 0.3, 0.3)
+    else
+        self:Log(ns.tr("사망했습니다.", "You died."), 1, 0.3, 0.3)
+    end
     -- Past the first difficulty death also costs experience: a share of what the level needs,
     -- never the level itself.
     local lostXp = 0

@@ -1295,7 +1295,7 @@ function Bot:WantDrop(d)
     if d.taken or d.unreachable or d.dropped then return false end
     if d.gold or d.stone then return true end
     if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
-    if d.item and G:CanCarry(d.item) then
+    if d.item then
         if d.botWant == nil then
             local it = d.item
             local b = ns.BASES[it.base]
@@ -1313,6 +1313,12 @@ function Bot:WantDrop(d)
                 d.botWant = false
             end
         end
+        if not G:CanCarry(d.item) then
+            -- (something worth having that does not fit: room is made for it, or it is the
+            -- reason for a trip to town)
+            if d.botWant == true then self.wantRoom = { drop = d, zone = G.zone } end
+            return false
+        end
         if d.botWant == "spare" then
             local w, h = Items.Size(d.item)
             return G:BagFree() - w * h >= 12
@@ -1320,6 +1326,42 @@ function Bot:WantDrop(d)
         return d.botWant
     end
     return false
+end
+
+-- Room in the bags for something worth more, as a Diablo II player drops a blue to pick up a
+-- gold: magic pieces carried only to be sold go back on the ground, the cheapest first, and only
+-- when dropping them makes room. (it went to town whenever a body armor would not fit, with the
+-- bags half full of such pieces: a trip every minute or two in the Abyss)
+function Bot:MakeRoom(item)
+    local char, o = G.char, self.opts
+    local spare = {}
+    for _, it in ipairs(char.inv) do
+        local b = ns.BASES[it.base]
+        if it.rarity <= 2 and not b.charm and not b.jewel and not it.leg
+            and not (o.equip and not it.unid and G:IsUpgrade(it)) then
+            spare[#spare + 1] = it
+        end
+    end
+    if #spare == 0 then return false end
+    table.sort(spare, function(a, b) return Items.Value(a) < Items.Value(b) end)
+    -- (how many must go: the fewest, cheapest first, that let it in)
+    local gone, need = {}, nil
+    for n, it in ipairs(spare) do
+        gone[it] = true
+        local list = { item }
+        for _, x in ipairs(char.inv) do
+            if not gone[x] then list[#list + 1] = x end
+        end
+        if #list <= ns.INV_SIZE and Items.BagLayout(list) then need = n; break end
+    end
+    if not need then return false end
+    for n = 1, need do
+        for i, x in ipairs(char.inv) do
+            if x == spare[n] then G:DropItem(i); break end
+        end
+    end
+    self.invSig = nil
+    return true
 end
 
 function Bot:BestDrop()
@@ -1336,9 +1378,9 @@ function Bot:BestDrop()
     end
     local best, bd
     for _, d in ipairs(G.zone.drops) do
-        if self:WantDrop(d) and map:isExplored(floor(d.x), floor(d.y)) then
+        if map:isExplored(floor(d.x), floor(d.y)) then
             local dd = dist(p, d)
-            if dd < 16 and (not bd or dd < bd) then best, bd = d, dd end
+            if dd < 16 and (not bd or dd < bd) and self:WantDrop(d) then best, bd = d, dd end
         end
     end
     if best then self.dropGoal = { drop = best, t = G.time, zone = G.zone } end
@@ -1475,8 +1517,16 @@ function Bot:Field()
         end
     end
 
-    -- Bags full or potions gone: quick trip to town and back.
-    if o.sell and G:BagsFull() and not self.bagsStuck then return self:Recall(true) end
+    -- Something worth having that the bags have no room for: make room by dropping what was
+    -- carried only to be sold, or take a quick trip to town and back. Bags nearly full do too.
+    local wr = self.wantRoom
+    if wr and (wr.zone ~= G.zone or wr.drop.taken or G:CanCarry(wr.drop.item)) then wr, self.wantRoom = nil, nil end
+    if wr and o.sell and not self.bagsStuck then
+        self.wantRoom = nil
+        if not self:MakeRoom(wr.drop.item) then return self:Recall(true) end
+    end
+    if o.sell and G:BagFree() < 4 and not self.bagsStuck then return self:Recall(true) end
+    -- Potions gone: quick trip to town and back.
     if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(not self:Routed()) end
     -- A broken weapon or body armor that can be mended: back to the merchant with it.
     if o.equip then
