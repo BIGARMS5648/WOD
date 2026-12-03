@@ -25,14 +25,16 @@ server.listen(0, async () => {
   await pg.waitForTimeout(1000);
   await pg.evaluate(() => window.game.panels.closeTop());
   // (KIND=reaver: beside the first pack of that kind instead of the first champion)
-  await pg.evaluate(async ([z, kind]) => {
+  await pg.evaluate(async ([z, kind, lv]) => {
     window.game.web.Call('EnterZone', z);
     await window.game.lua.doString(`
       local ns = Web.ns
       local G = ns.Game
       -- A sturdier hero, beside the first pack.
-      G.char.level = 12
-      for k in pairs(G.char.stats) do G.char.stats[k] = G.char.stats[k] + 20 end
+      -- (LVL=n for a later act's areas)
+      local lvl = ${lv}
+      G.char.level = lvl
+      for k in pairs(G.char.stats) do G.char.stats[k] = G.char.stats[k] + math.max(20, lvl * 2) end
       G:Recalc()
       G.player.life = G.player.st.maxLife
       local m = G.zone.monsters[1]
@@ -45,7 +47,7 @@ server.listen(0, async () => {
       G:UpdateVision(true)
     `);
     window.game.web.Bot(true);
-  }, [zone, process.env.KIND || '']);
+  }, [zone, process.env.KIND || '', Number(process.env.LVL || 12)]);
   await pg.waitForTimeout(500);
   await built();
   for (let k = 0; k < 4; k++) {
