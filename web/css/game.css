@@ -198,10 +198,12 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #veil { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; }
 #veil.on { opacity: 1; transition: opacity .2s ease; }
 /* (an area that takes a while to arrive - the first town on a phone's network - names itself over a
-   filling bar, so the dark is seen to be loading and not stuck; low, in the black band under an act's
-   story told meanwhile, and over it) */
-#areaload { position: absolute; left: 50%; bottom: max(10px, 3.2vh); transform: translateX(-50%); z-index: 36; pointer-events: none;
+   filling bar, so the dark is seen to be loading and not stuck: in the middle of the darkened view,
+   clear of the console; while an act's story is told meanwhile, low in the black band under it, and
+   over it) */
+#areaload { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 36; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transition: opacity .4s ease; }
+#game.cine #areaload { top: auto; bottom: max(10px, 3.2vh); transform: translateX(-50%); }
 #areaload.on { opacity: 1; }
 #areaload .name { font-family: "Kodia", "Myeongjo", serif; font-size: 20px; color: var(--gold); letter-spacing: 4px;
   text-shadow: 0 0 18px rgba(255,140,40,.3); white-space: nowrap; }
@@ -221,7 +223,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
 #title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
-@media (max-height: 520px) { #areaload .name { display: none; } #areaload .bar { width: 240px; } }
+@media (max-height: 520px) { #game.cine #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 @media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
   #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
   #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; } #title .newfoot { margin-top: 6px; } }
