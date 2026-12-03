@@ -9,7 +9,7 @@ Usage: python3 tools/build_web_assets.py <packs dir> [--tex] [--models]   (no fl
   1024 pixels, enough for ground and walls seen from the game's camera.
 - Models: run through Blender (tools/web_models_blender.py): decimated, textures shrunk, written
   as web/assets/models/<name>.glb, then made smaller to download (tools/slim_glb.py, then its
-  pictures stored as WebP by tools/webp_glb.py).
+  pictures stored as WebP by tools/webp_glb.py, a small prop's at 512 pixels by tools/prop_textures_glb.py).
 """
 import os
 import subprocess
@@ -20,6 +20,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slim_glb  # noqa: E402
 import webp_glb  # noqa: E402
+import prop_textures_glb  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
@@ -199,6 +200,8 @@ def build_models(packs):
         slim_glb.slim(p, p)
         # (and its pictures as WebP, a third to a tenth of the JPEGs' and PNGs' download)
         webp_glb.convert(p, p)
+        # (a small prop's pictures at 512 pixels: it covers a hundred or so on screen)
+        prop_textures_glb.convert(p, p)
         print("  ", name, before // 1024, "->", os.path.getsize(p) // 1024, "KB", flush=True)
 
 
