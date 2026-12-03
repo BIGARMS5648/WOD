@@ -65,7 +65,10 @@ float bayer4(vec2 p) {
 `;
 
 // Adds fog of war (and, with cut = true, the cutaway) to a built-in material.
-export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
+// glow: a face that turns away from every light (a near wall's outer face, seen from behind the
+// hero) is lit by its own picture near the hero, as the light radius lights all about it, fading
+// out at that many tiles.
+export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
   if (cut && MSAA && !mat.transparent) mat.alphaToCoverage = true;
@@ -75,6 +78,10 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     Object.assign(shader.uniforms, worldUniforms);
     shader.vertexShader = VERT_HEAD + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
     let frag = FRAG_HEAD + shader.fragmentShader;
+    if (glow) {
+      frag = frag.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance *= smoothstep(${glow.toFixed(2)}, 1.5, length(vFowWorld.xz - uHero.xz));`);
+    }
     if (cut) {
       frag = frag.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float cutA = 1.0;
@@ -120,6 +127,6 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     }
     shader.fragmentShader = frag;
   };
-  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (fow ? 'fow' : '') + (prev ? 'p' : '');
+  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
   return mat;
 }

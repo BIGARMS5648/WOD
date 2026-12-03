@@ -130,14 +130,14 @@ export class Terrain {
 
   tintColor() { const c = this.look.tint || [1, 1, 1]; return new THREE.Color(c[0], c[1], c[2]); }
 
-  material(name, { repeat = 0.25, cut = false, color } = {}) {
+  material(name, { repeat = 0.25, cut = false, color, glow = 0 } = {}) {
     const set = pbr(name, 1);
     const m = new THREE.MeshStandardMaterial({
       map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1, metalness: 0,
       color: color || this.tintColor(), vertexColors: false,
     });
     m.normalScale.set(1, 1);
-    patchWorldMaterial(m, { cut });
+    patchWorldMaterial(m, { cut, glow });
     return m;
   }
 
@@ -525,38 +525,77 @@ export class Terrain {
     }
     const outdoor = kind === 'outdoor';
     const H = kind === 'dungeon' ? 3.2 : (outdoor ? 2.4 : 3.0);
-    const geo = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1);
-    geo.translate(0, 0.5, 0);
-    // Side faces repeat the texture once per unit of height.
-    const uvs = geo.attributes.uv;
-    for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i), uvs.getY(i) * H / 2);
+    // One box per height, its side faces repeating the texture once per two units of height.
+    const geos = new Map();
+    const boxOf = (hh) => {
+      let g = geos.get(hh);
+      if (g) return g;
+      g = new THREE.BoxGeometry(1, 1, 1, 1, 1, 1).translate(0, 0.5, 0);
+      const uvs = g.attributes.uv;
+      for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i), uvs.getY(i) * Math.max(0.5, hh) / 2);
+      geos.set(hh, g);
+      return g;
+    };
     const side = this.material(this.look.wall, { cut: true });
-    const top = new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 1 });
-    patchWorldMaterial(top, { cut: true });
-    const mats = [side, side, top, side, side, side];
-    const mesh = new THREE.InstancedMesh(geo, mats, list.length);
+    // (the wall's crown in its own stone, darker: the low front walls show theirs whole)
+    const top = this.material(this.look.wall, { cut: true, color: this.tintColor().multiplyScalar(0.38) });
+    // Masonry between the camera and a room (the room lies beyond it, away from the camera) is
+    // built only as high as leaves the room in sight, as the cutaway views of Diablo's dungeons:
+    // waist high right at the room's edge, rising row by row further out (the far wall of the next
+    // passage stands in front of this room as well). Far walls stand at full height.
+    // (a wall rising hh over the ground hides the floor up to hh * 1.11 tiles behind it)
+    const heightAt = (x, y) => {
+      if (kind !== 'dungeon') return H;
+      let d = 99;
+      for (let dy = 0; dy <= 4; dy++) for (let dx = 0; dx <= 4; dx++) {
+        if ((dx || dy) && dx + dy < d && this.open(x - dx, y - dy)) d = dx + dy;
+      }
+      return d <= 2 ? 0.85 : d === 3 ? 1.5 : d === 4 ? 2.2 : H;
+    };
+    // A front wall's outer face looks at the camera and away from every torch in the room: lit by
+    // the hero's light radius alone, else it would read as a black hole along the room's edge.
+    // (they hide no more than the hero's knees: never cut away, as an opening in them would show
+    // the black under the dungeon instead of the hero)
+    const face = this.material(this.look.wall, { glow: 7.5 });
+    face.emissive.copy(this.tintColor()).multiplyScalar(0.42);
+    face.emissiveMap = face.map;
+    const lowSide = this.material(this.look.wall);
+    const lowTop = this.material(this.look.wall, { color: this.tintColor().multiplyScalar(0.38) });
+    const groups = new Map();
+    for (const [x, y] of list) {
+      const hh = heightAt(x, y);
+      if (!groups.has(hh)) groups.set(hh, []);
+      groups.get(hh).push([x, y]);
+    }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
-    list.forEach(([x, y], i) => {
-      const r = hash(x, y, 5);
-      let hh = H, sx = 1, sz = 1, rot = 0, ox = 0, oz = 0;
-      if (kind !== 'dungeon') {
-        hh = H * (0.75 + 0.6 * fbm(x * 0.3, y * 0.3, 9));
-        sx = 1.05 + r * 0.35; sz = 1.05 + hash(x, y, 6) * 0.35;
-        rot = (r - 0.5) * 0.5;
-        ox = (hash(x, y, 7) - 0.5) * 0.25; oz = (hash(x, y, 8) - 0.5) * 0.25;
-      }
-      p.set(x + 0.5 + ox, 0, y + 0.5 + oz);
-      q.setFromAxisAngle(up, rot);
-      s.set(sx, hh, sz);
-      m4.compose(p, q, s);
-      mesh.setMatrixAt(i, m4);
-    });
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.name = 'walls';
-    this.group.add(mesh);
-    this.walls = mesh;
+    for (const [hh0, tiles] of groups) {
+      const front = hh0 < H;
+      const mats = front ? [face, lowSide, lowTop, lowSide, face, lowSide] : [side, side, top, side, side, side];
+      const mesh = new THREE.InstancedMesh(boxOf(hh0), mats, tiles.length);
+      tiles.forEach(([x, y], i) => {
+        const r = hash(x, y, 5);
+        let hh = hh0, sx = 1, sz = 1, rot = 0, ox = 0, oz = 0;
+        if (kind !== 'dungeon') {
+          hh = H * (0.75 + 0.6 * fbm(x * 0.3, y * 0.3, 9));
+          sx = 1.05 + r * 0.35; sz = 1.05 + hash(x, y, 6) * 0.35;
+          rot = (r - 0.5) * 0.5;
+          ox = (hash(x, y, 7) - 0.5) * 0.25; oz = (hash(x, y, 8) - 0.5) * 0.25;
+        }
+        p.set(x + 0.5 + ox, 0, y + 0.5 + oz);
+        q.setFromAxisAngle(up, rot);
+        s.set(sx, hh / hh0, sz);
+        m4.compose(p, q, s);
+        mesh.setMatrixAt(i, m4);
+      });
+      // (the box is built at its height, so the instances keep a unit scale up)
+      boxOf(hh0).scale(1, hh0, 1);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.name = 'walls';
+      this.group.add(mesh);
+      if (!front) this.walls = mesh;
+    }
   }
 
   // Scenery tiles (trees, rocks, ruins) and the town's furniture, as 3D models where the area has

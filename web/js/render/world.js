@@ -404,7 +404,7 @@ export class World {
     this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
     // Held high (an arch or a wall beside the hero must not burn white under it); brighter to make up.
     this.lantern.position.set(this.heroPos.x + 0.5, 4.0, this.heroPos.y + 0.5);
-    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 60 : 82) * (0.96 + 0.04 * Math.sin(this.clock * 9));
+    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 60 : 70) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);
     this.fill.intensity = this.look && this.look.kind === 'outdoor' ? 6 : 12;
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
