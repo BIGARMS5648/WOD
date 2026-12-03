@@ -177,7 +177,8 @@ function loadModel(name) {
           if (mat.map) mat.map.anisotropy = 4;
           // Leaves and the like: cut out, not blended. (A JPEG picture has no transparency: a
           // stone whose material asks for cutting out would only fade through a screen of dots.)
-          const opaquePic = mat.map && mat.map.userData.mimeType === 'image/jpeg' && !mat.alphaMap;
+          // (pictures stored as WebP carry the mark of having been JPEGs: tools/webp_glb.py)
+          const opaquePic = mat.map && (mat.map.userData.mimeType === 'image/jpeg' || mat.userData.opaquePic) && !mat.alphaMap;
           if (opaquePic) { mat.transparent = false; mat.alphaTest = 0; }
           if (mat.transparent || mat.alphaMap || (mat.map && mat.alphaTest > 0)) {
             mat.transparent = false;
@@ -200,15 +201,21 @@ function loadModel(name) {
 
 
 export const Models = {
-  // Every model an area of this look may use, to load before it is built.
-  namesFor(look) {
+  // Every model an area of this look may use, to load before it is built: of the named pieces,
+  // only those this area sets out (every town's houses and stalls were fetched for every field).
+  namesFor(look, townProps) {
     const names = new Set();
     const add = (set) => set.forEach(([n]) => names.add(n));
     if (look.kind === 'outdoor') { add(treesFor(look)); add(SETS.rocks); }
     else if (look.kind === 'cave') { add(SETS.rocks); add(caveSetFor(look)); }
     else { add(SETS.ruins); add(SETS.clutter); }
-    Object.values(TOWN).forEach((t) => { t.m.forEach((n) => names.add(n)); (t.void || []).forEach((n) => names.add(n)); });
-    PALISADE.forEach((n) => names.add(n));
+    for (const tp of townProps || []) {
+      const k = tp[2];
+      if (k === '_' || k === 'guard' || k === 'ruinwall' || k === 'stonewall') continue;
+      if (k === 'palisade') { PALISADE.forEach((n) => names.add(n)); continue; }
+      const def = TOWN[k] || TOWN.crate;
+      (def.void && look.liquid === 'void' ? def.void : def.m).forEach((n) => names.add(n));
+    }
     if (look.kind === 'dungeon') names.add(look.kit || 'dungeon_kit');
     if (look.kind !== 'dungeon') wallRocksFor(look).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
@@ -252,8 +259,8 @@ export const Models = {
     return loadModel(name);
   },
 
-  async ensure(look) {
-    await Promise.all(this.namesFor(look).map(loadModel));
+  async ensure(look, townProps) {
+    await Promise.all(this.namesFor(look, townProps).map(loadModel));
   },
 
   // Places the scenery: spots are { x, y, belt } on scenery tiles. Returns a group.
