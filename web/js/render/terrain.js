@@ -2,7 +2,7 @@
 // The map knows wall (0), floor (1), pit (2) and scenery (3); 1 tile = 1 world unit, x and y of the
 // game are x and z here.
 import * as THREE from 'three';
-import { patchWorldMaterial, worldUniforms } from './shaders.js';
+import { patchWorldMaterial, worldUniforms, capTexture } from './shaders.js';
 import { Models } from './models.js';
 import { dressWalls } from './dungeonwalls.js';
 import { ROADS, ROAD_SCALE } from './biomes.js';
@@ -34,7 +34,7 @@ export function pbr(name, repeat = 1) {
   const base = `assets/tex/${name}`;
   const set = {};
   for (const [k, file, srgb] of [['map', '_diff.jpg', true], ['normalMap', '_nor.jpg', false], ['roughnessMap', '_rough.jpg', false]]) {
-    const t = loader.load(base + file);
+    const t = loader.load(base + file, (tx) => capTexture(tx));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat, repeat);
     t.anisotropy = 8;

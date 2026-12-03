@@ -16,6 +16,37 @@ export function quality() {
 // leaves) is blended (CUT_BLEND), not faded through a screen-door pattern of dots.
 export const MSAA = quality() === 'low' ? 0 : 4;
 
+// A phone's browser holds little picture memory: a world's models carry some 150 pictures of
+// 1024 x 1024 (near 700 MB once drawn), enough to have the page closed. On a phone or tablet, and
+// at low quality, pictures are drawn at most this wide (a quarter of the memory at 512).
+const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches);
+export const TEX_CAP = Number(new URLSearchParams(location.search).get('tex'))
+  || (COARSE ? (quality() === 'high' ? 1024 : 512) : (quality() === 'low' ? 512 : 0));
+const capped = new WeakSet();
+export function capTexture(t) {
+  if (!TEX_CAP || !t || !t.source || capped.has(t.source)) return t;
+  const im = t.image;
+  if (!im || !im.width || Math.max(im.width, im.height) <= TEX_CAP) return t;
+  capped.add(t.source);
+  const k = TEX_CAP / Math.max(im.width, im.height);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  if (im.close) im.close();
+  t.image = c;
+  t.needsUpdate = true;
+  return t;
+}
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap', 'specularMap'];
+// Every picture of a loaded model (its materials), held to TEX_CAP.
+export function capTextures(root) {
+  if (!TEX_CAP || !root) return;
+  root.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) for (const k of MAPS) if (m[k]) capTexture(m[k]);
+  });
+}
+
 // A light's glare on what comes close to it is held to what it gives a little way off (an eighth
 // of its reach; for the hero's lantern, the one light reaching past 16, what it gives the hero's
 // head): a pale arch or a tree's crown beside the lantern is lit, not burnt white.

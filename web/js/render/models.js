@@ -3,7 +3,7 @@
 // instanced meshes. Until a model has loaded, a plain stand-in shape takes its place.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { patchWorldMaterial } from './shaders.js';
+import { patchWorldMaterial, capTextures } from './shaders.js';
 
 function hash(x, y, s = 0) {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
@@ -159,6 +159,7 @@ function loadModel(name) {
   if (cache.has(name)) return cache.get(name);
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${name}.glb`, (gltf) => {
+      capTextures(gltf.scene);
       const parts = [];
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene);

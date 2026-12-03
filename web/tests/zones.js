@@ -1,6 +1,6 @@
 // Screenshots areas of the browser version for checking how they look: each area named, with the
 // hero standing at one of its places (landmarks) or at the way in.
-// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n, INFO=1, SEED=n)
+// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n, INFO=1, SEED=n, TEX=n)
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -26,7 +26,7 @@ server.listen(0, async () => {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}`);
+  await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}${process.env.TEX ? '&tex=' + process.env.TEX : ''}`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   await page.evaluate(() => window.game.newHero('vanguard', '', false));
   await page.evaluate(() => window.game.title.hide());

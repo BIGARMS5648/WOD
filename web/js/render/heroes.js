@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { patchWorldMaterial } from './shaders.js';
+import { patchWorldMaterial, capTextures } from './shaders.js';
 import { StandIn } from './actors.js';
 
 const loader = new GLTFLoader();
@@ -13,7 +13,7 @@ const cache = new Map();
 export function loadHero(key) {
   if (cache.has(key)) return cache.get(key);
   const pr = new Promise((resolve) => {
-    loader.load(`assets/models/${key}.glb`, (gltf) => resolve(gltf), undefined, () => resolve(null));
+    loader.load(`assets/models/${key}.glb`, (gltf) => { capTextures(gltf.scene); resolve(gltf); }, undefined, () => resolve(null));
   });
   cache.set(key, pr);
   return pr;
