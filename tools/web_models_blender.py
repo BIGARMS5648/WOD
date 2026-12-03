@@ -213,7 +213,7 @@ NPC_JOBS = {
 # across skeletons. Several kinds of monster share a model, told apart by colour and size (world.js).
 def _own(stance, run, attack, die, hit):
     return dict(stance=(stance,), run=(run,), attack=(attack,), die=(die,), hit=hit if isinstance(hit, tuple) else (hit,))
-from render_actors import SOLUS, LUCILLE, CASTER, ARCHER  # noqa: E402  (clip sources)
+from render_actors import SOLUS, LUCILLE, CASTER, ARCHER, TROLL, TROLL_JOINTS  # noqa: E402  (clip sources)
 _MELEE = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"), attack=(LUCILLE, "SwordHeavy_1_g"),
               die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
 _HEAVY = dict(stance=(SOLUS, "anim_idle_heavy_weapon"), run=(SOLUS, "anim_run_heavy_weapon_in_place"),
@@ -278,7 +278,10 @@ MONSTER_JOBS = {
                         clips=_own("@-Idle_01", "@-walk_01", "@-attack_01", "@-death_01", "@-hit_01")),
     "mon_hound": dict(model="2b661389de024343b17cab26e75c108f", height=1.1,
                       clips=_own("idle01", "run_fast", "attack01", "death_1_1", "hit01")),
-    "mon_minotaur": dict(model="42da47ae59574ed5a6b86b49734294cc", height=2.5, clips=_HEAVY),
+    # (a hulking, long-armed brute in shackles; it lumbers and pounds as the cave troll does)
+    "mon_minotaur": dict(model="df87cbf6beff47439f6ca24aca651caf", height=2.5, tris=36000, tex=512, normalize=True, src_joints={TROLL: TROLL_JOINTS},
+                         clips=dict(stance=(TROLL, "idle"), run=(TROLL, "walk"), attack=(TROLL, "attack1"),
+                                    die=(TROLL, "death"), hit=(TROLL, "take_damage"))),
     "mon_warlord": dict(model="ad34cf21d5a94d2594784b65c9c79985", height=2.5, clips=_HEAVY),
     "mon_revenant": dict(model="a781a2803d8e4da9af2a1a1c95077399", height=2.5, clips=_CAST2),
 }
@@ -921,12 +924,15 @@ def actor(key):
         tr.strips.new(a.name, 1, a)
         tr.mute = True
     root.location = Vector((0, 0, job.get("lift", 0.0)))
+    # (each piece at most 30000 triangles, and the whole at most the job's "tris", where it gives one)
+    total = sum(tris(m) for m in meshes) or 1
     for m in meshes:
         t = tris(m)
-        if t > 30000:
+        r = min(1.0, 30000 / max(t, 1), job.get("tris", total) / total)
+        if r < 1.0:
             md = m.modifiers.new("dec", "DECIMATE")
-            md.ratio = 30000 / t
-    shrink_images(1024, os.path.join(TMP, key))
+            md.ratio = r
+    shrink_images(job.get("tex", 1024), os.path.join(TMP, key))
     keep = [root, arm] + [m for m in meshes if m.name in bpy.data.objects]
     keep += [o for o in bpy.data.objects if o.parent in keep and o not in keep]
     export(os.path.join(OUT, key + ".glb"), keep, animations=True)

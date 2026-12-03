@@ -317,7 +317,7 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 | `mon_orc` | [Low-poly orc](https://sketchfab.com/3d-models/low-poly-orc-62f1637181cb4f6aa38897f5b7ab5edf) | Riltariki | CC-BY 4.0 |
 | `mon_fishman` | [fishman](https://sketchfab.com/3d-models/fishman-26bb758a58b949eb8639e5338b939646) | MakeCrow | CC-BY 4.0 |
 | `mon_hound` | [Hellhound](https://sketchfab.com/3d-models/hellhound-2b661389de024343b17cab26e75c108f) | Kolbaca | CC-BY 4.0 |
-| `mon_minotaur` | [Minotaur Berserker - Free Game-Ready Character](https://sketchfab.com/3d-models/minotaur-berserker-free-game-ready-character-42da47ae59574ed5a6b86b49734294cc) | Yury Misiyuk | CC-BY 4.0 |
+| `mon_minotaur` (the colossus and titan) | [Monster from Wolf. Old Blood](https://sketchfab.com/3d-models/monster-from-wolf-old-blood-df87cbf6beff47439f6ca24aca651caf) | Nazar Okruzhko | CC-BY 4.0 |
 | `mon_warlord` | [Hollow War Lord Demon](https://sketchfab.com/3d-models/hollow-war-lord-demon-ad34cf21d5a94d2594784b65c9c79985) | DemonDogsRevenge666 | CC-BY 4.0 |
 | `mon_revenant` | [Infernal Revenant](https://sketchfab.com/3d-models/infernal-revenant-a781a2803d8e4da9af2a1a1c95077399) | DemonDogsRevenge666 | CC-BY 4.0 |
 | clips for casting (monsters that cast) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio | CC-BY 4.0 |
