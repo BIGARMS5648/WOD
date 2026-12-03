@@ -1,7 +1,7 @@
 // Ashen Abyss (web): shader additions shared by the world's materials.
 // - Fog of war: a texture over the map (0 never seen, ~0.35 seen before, 1 in sight) darkens
 //   everything drawn on it.
-// - Cutaway: walls and trees standing between the camera and the hero thin out (dithered) about
+// - Cutaway: walls and trees standing between the camera and the hero fade (blended) about
 //   the hero's shape on the screen, so the hero is never lost behind them.
 import * as THREE from 'three';
 
@@ -11,8 +11,9 @@ export function quality() {
   if (q) return q;
   try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
 }
-// Above low quality the world is drawn multisampled, and what is cut away fades through its
-// coverage (alpha to coverage) instead of a coarse dither; leaves' edges smooth the same way.
+// Above low quality the world is drawn multisampled: leaves' cut-out edges, and the leaves of a tree
+// cut away, fade through their coverage (alpha to coverage). Anything else cut away is blended
+// (CUT_BLEND): coverage fades through a screen-door pattern, a grid of dots over a wall.
 export const MSAA = quality() === 'low' ? 0 : 4;
 
 export const worldUniforms = {
@@ -68,10 +69,22 @@ float bayer4(vec2 p) {
 // glow: a face that turns away from every light (a near wall's outer face, seen from behind the
 // hero) is lit by its own picture near the hero, as the light radius lights all about it, fading
 // out at that many tiles.
-export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = {}) {
+// cutFrom: the cutaway's hole about the hero takes only what stands higher than that above the
+// hero's feet (a model's: a barrel or a chest at the hero's feet hides nothing but the feet, and
+// whatever stands a stride or more in front rises over the hero higher than that).
+export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0 } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
-  if (cut && MSAA && !mat.transparent) mat.alphaToCoverage = true;
+  // (a copy of a patched material keeps its flags but not its defines: it is marked again)
+  if (cut && (mat.userData.cutBlend || !mat.transparent)) {
+    if (mat.alphaTest > 0) { if (MSAA) mat.alphaToCoverage = true; }
+    else {
+      // (drawn among the see-through things, after the hero and the ground it uncovers)
+      mat.transparent = true;
+      mat.userData.cutBlend = true;
+      mat.defines = Object.assign({}, mat.defines, { CUT_BLEND: '' });
+    }
+  }
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prev) prev(shader, renderer);
@@ -94,8 +107,8 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = 
     // a soft oval about it, thins out; things beside the hero stay whole.
     float up = (vFowWorld.y - uHero.y) * 0.743 - ahead * 0.669;
     float d = length(vec2(side, (up - 0.7) * 0.85));
-    // (a clean hole with a narrow soft rim: a wide thinning band reads as a screen of dots)
-    float near = smoothstep(2.05, 1.7, d) * smoothstep(0.2, 0.6, ahead);
+    float near = smoothstep(2.15, 1.65, d) * smoothstep(0.2, 0.6, ahead);
+    ${cutFrom ? `near *= smoothstep(${(cutFrom - 0.3).toFixed(2)}, ${(cutFrom + 0.3).toFixed(2)}, vFowWorld.y - uHero.y);` : ''}
     // A tree or a stretch of wall that stands in front of the hero, near the line of sight, fades
     // as a whole where it rises over the hero's ground on the screen (as Diablo's walls turn to
     // glass), so the fight about the hero is seen through it, not only the hero through a hole.
@@ -109,7 +122,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = 
       * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg))
       * smoothstep(1.0, 1.6, vFowWorld.y - uHero.y);
     near = max(near, fade * 0.62);
-    #ifdef ALPHA_TO_COVERAGE
+    #if defined(ALPHA_TO_COVERAGE) || defined(CUT_BLEND)
     cutA = 1.0 - near * uCut;
     if (cutA < 0.04) discard;
     #else
@@ -117,7 +130,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = 
     #endif
   }`);
       frag = frag.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-  #ifdef ALPHA_TO_COVERAGE
+  #if defined(ALPHA_TO_COVERAGE) || defined(CUT_BLEND)
   gl_FragColor.a *= cutA;
   #endif`);
     }
@@ -130,6 +143,6 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = 
     }
     shader.fragmentShader = frag;
   };
-  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
+  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (cutFrom ? 'f' + cutFrom : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
   return mat;
 }

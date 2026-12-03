@@ -165,13 +165,16 @@ function loadModel(name) {
           g.applyMatrix4(o.matrixWorld);
           const mat = o.material.clone();
           if (mat.map) mat.map.anisotropy = 4;
-          // Leaves and the like: cut out, not blended.
+          // Leaves and the like: cut out, not blended. (A JPEG picture has no transparency: a
+          // stone whose material asks for cutting out would only fade through a screen of dots.)
+          const opaquePic = mat.map && mat.map.userData.mimeType === 'image/jpeg' && !mat.alphaMap;
+          if (opaquePic) { mat.transparent = false; mat.alphaTest = 0; }
           if (mat.transparent || mat.alphaMap || (mat.map && mat.alphaTest > 0)) {
             mat.transparent = false;
             mat.alphaTest = Math.max(mat.alphaTest || 0, 0.5);
             mat.side = THREE.DoubleSide;
           }
-          patchWorldMaterial(mat, { cut: true });
+          patchWorldMaterial(mat, { cut: true, cutFrom: 1 });
           parts.push({ geometry: g, material: mat, name: o.name });
         }
       });
@@ -200,7 +203,7 @@ const standMat = {
   rock: [new THREE.MeshStandardMaterial({ color: 0x3a3631, roughness: 1 })],
   block: [new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 })],
 };
-for (const k in standMat) standMat[k].forEach((m) => patchWorldMaterial(m, { cut: true }));
+for (const k in standMat) standMat[k].forEach((m) => patchWorldMaterial(m, { cut: true, cutFrom: 1 }));
 
 export const Models = {
   // Every model an area of this look may use, to load before it is built.
@@ -446,7 +449,7 @@ function instance(group, byModel, tint) {
           mat = mat.clone(); mat.color.multiply(tone);
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
           if (own && mat.emissive) mat.emissive.multiply(tone).multiplyScalar(0.6);
-          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true });
+          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1 });
         }
         const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
         list.forEach(([x, z, s, rot, sink], i) => {

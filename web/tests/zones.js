@@ -119,6 +119,20 @@ server.listen(0, async () => {
           end
           if best then x, y = best % m.w + 3, math.floor(best / m.w) + 5 end
         end
+        if "${which || ''}" == "behind" then
+          -- Just behind a wall (from the camera, which looks from +x, +y), the nearest to the middle:
+          -- what the cutaway thins out stands between the camera and the hero.
+          local function wall(px, py) return m:get(px, py) == ns.Map.WALL end
+          local best, bd = nil, 1e9
+          for i = 0, m.w * m.h - 1 do
+            local px, py = i % m.w, math.floor(i / m.w)
+            local ok = m:walkable(px, py) and m:walkable(px - 1, py) and m:walkable(px, py - 1)
+              and wall(px + 1, py + 1) and wall(px + 2, py + 2) and wall(px + 2, py + 1) and wall(px + 1, py + 2)
+            local d = (px - m.w / 2) ^ 2 + (py - m.h / 2) ^ 2
+            if ok and d < bd then bd, best = d, i end
+          end
+          if best then x, y = best % m.w + 0.5, math.floor(best / m.w) + 0.5 end
+        end
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end
