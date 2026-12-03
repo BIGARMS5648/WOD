@@ -13,6 +13,9 @@ WoW 포에버(클라이언트 1.60.1, Interface 16001) 안의 창에서 돌아�
 같은 게임 규칙(`AshenAbyss/*.lua`)을 브라우저에서 그대로 돌리고(wasmoon, Lua 5.4), 세계는 Three.js로 3D로 그립니다.
 실사 질감의 지형, 실시간 조명과 그림자, 안개, 블룸, 3D 영웅·마을 사람·소품 모델을 씁니다.
 
+- 바로 해보기: 저장소가 공개라서 설치 없이 https://raw.githack.com/bigarms5648/wod/HEAD/web/index.html 에서
+  기본 브랜치의 최신 상태를 열 수 있습니다(raw.githack.com이 GitHub의 파일을 웹페이지로 전해 줍니다. 푸시 뒤 몇 분 걸려 바뀝니다).
+  첫 방문에는 마을까지 50MB 남짓을 받습니다.
 - 실행: 저장소 맨 위에서 `python3 -m http.server 8000`을 켜고 `http://localhost:8000/web/index.html`을 엽니다
   (파일을 바로 열면 브라우저가 모듈을 막습니다). 주소 뒤에 `?q=low|medium|high`(그래픽 품질), `?lang=en`(영어)을 붙일 수 있습니다.
 - 다시 만들기: Lua 파일을 고친 뒤 `python3 tools/build_web.py`(규칙 묶음과 그림), 3D 모델과 질감은
