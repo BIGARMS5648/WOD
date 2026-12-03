@@ -369,7 +369,8 @@ MONSTER_JOBS = {
                        src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS}),
     "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
                       clips=_own("idle", "Run", "attack_1", "death_1", "hit_1")),
-    "mon_skeleton": dict(model="dfeb342871204ecba0ae25f48c487738", height=1.8, clips=_MELEE),
+    "mon_skeleton": dict(model="f07677875193492592aa45a6f5b61836", height=1.8, clips=_MELEE, tris=9000, join=True, drop=("Icosphere",),
+                         hold=dict(model="24c257d9f3ed4a1db7b757b86adf5f8e", crop=(-0.03, 0.03, -0.1, 0.1, -1, 1), length=0.9)),
     "mon_mummy": dict(model="250d1e5c12ae413884813bb25860ef9d", height=1.85, clips=_MELEE),
     "mon_crab": dict(model="881ccf6cf2854014808058025e713e70", height=0.9,
                      clips=_own("idle", "walkRight", "ClawAttackLeft", "death", ("idle", 0.0, 0.12))),
@@ -1042,6 +1043,78 @@ def tone_base_colour(meshes, k):
     print("toned", sorted(done), k, flush=True)
 
 
+def hold_weapon(arm, spec):
+    """A weapon in the actor's hand: spec = dict(model=Sketchfab uid, crop=(x0, x1, y0, y1, z0, z1)
+    keeping one of a pack's weapons by its pieces, length=metres, hand="hand.R"). The weapon is
+    modelled upright (pommel up, along +Z); it is parented to the hand bone, its blade out past the
+    index finger, its edge along the knuckles."""
+    import bmesh
+    import render_actors as RA
+    from mathutils import Matrix
+    before = set(bpy.data.objects)
+    import_any(("sketchfab", spec["model"], None))
+    meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and len(o.data.polygons)]
+    normalize_materials(meshes)
+    with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+    w = meshes[0]
+    for o in [o for o in bpy.data.objects if o not in before and o is not w]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    w.name = w.data.name = "weapon"
+    if spec.get("crop"):
+        bm = bmesh.new()
+        bm.from_mesh(w.data)
+        keep_stones(bm, spec["crop"])
+        bm.to_mesh(w.data)
+        bm.free()
+    vs = [v.co.copy() for v in w.data.vertices]
+    z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
+    # (the guard: the widest slice in the upper half; the grip halfway from it to the pommel)
+    bins = {}
+    for v in vs:
+        b = int((v.z - z0) / max(1e-6, z1 - z0) * 40)
+        lo, hi = bins.get(b, (1e9, -1e9))
+        bins[b] = (min(lo, v.x), max(hi, v.x))
+    gb = max((b for b in bins if b >= 20), key=lambda b: bins[b][1] - bins[b][0])
+    zg = z0 + (gb + 0.5) / 40 * (z1 - z0)
+    cx = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+    cy = (min(v.y for v in vs) + max(v.y for v in vs)) / 2
+    grip = Vector((cx, cy, zg + 0.45 * (z1 - zg)))
+    w.data.transform(Matrix.Translation(-grip))
+    # The hand: where the grip sits, which way the blade and the edge point (armature rest space).
+    J = RA.joints(arm)
+    hand = arm.data.bones[J[spec.get("hand", "hand.R")]]
+    desc = [b for b in hand.children_recursive]
+
+    def first(word):
+        c = [b for b in desc if word in b.name.lower()]
+        return min(c, key=lambda b: len(b.parent_recursive)) if c else None
+    idx, pinky, mid = first("index"), first("pinky") or first("little"), first("middle")
+    h = hand.head_local
+    knuck = mid.head_local if mid else hand.tail_local
+    g = (h + knuck) / 2
+    if idx and pinky:
+        d = (idx.head_local - pinky.head_local).normalized()
+    else:
+        d = (hand.matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
+    f = (knuck - h)
+    f = (f - d * f.dot(d)).normalized()
+    rot = Matrix((f, (-d).cross(f), -d)).transposed()      # columns: x -> f, z -> -d
+    k = spec.get("length", 0.9) / arm.matrix_world.to_scale().z / max(1e-6, z1 - z0)
+    want = Matrix.Translation(g) @ rot.to_4x4() @ Matrix.Diagonal((k, k, k, 1))
+    tail = hand.matrix_local @ Matrix.Translation((0, hand.length, 0))
+    w.parent = arm
+    w.parent_type = "BONE"
+    w.parent_bone = hand.name
+    w.matrix_parent_inverse = Matrix.Identity(4)
+    w.matrix_basis = tail.inverted() @ want
+    print("weapon in", hand.name, "tris", tris(w), flush=True)
+    return w
+
+
 def actor(key):
     import render_actors as RA
     job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MONSTER_JOBS[key]
@@ -1109,12 +1182,19 @@ def actor(key):
         tr.strips.new(a.name, 1, a)
         tr.mute = True
     root.location = Vector((0, 0, job.get("lift", 0.0)))
+    if job.get("hold"):
+        hold_weapon(arm, job["hold"])
     # (each piece at most 30000 triangles, and the whole at most the job's "tris", where it gives one)
     total = sum(tris(m) for m in meshes) or 1
     for m in meshes:
         t = tris(m)
         r = min(1.0, 30000 / max(t, 1), job.get("tris", total) / total)
         if r < 1.0:
+            # (shape keys stop the exporter from applying the modifier: a sculpt's face controls
+            # would send out a million triangles, slowly)
+            if m.data.shape_keys:
+                with bpy.context.temp_override(object=m, active_object=m):
+                    bpy.ops.object.shape_key_remove(all=True, apply_mix=False)
             md = m.modifiers.new("dec", "DECIMATE")
             md.ratio = r
     shrink_images(job.get("tex", 1024), os.path.join(TMP, key))

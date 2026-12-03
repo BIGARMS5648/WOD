@@ -14,7 +14,7 @@ export const MONSTER_MODEL = {
   hulk: ['mon_troll', 1.0, [0.72, 0.95, 0.88]],
   // Act II: the Rime Highlands
   wolf: ['mon_scorpion', 0.7, [0.78, 0.92, 1.1]],
-  wight: ['mon_mummy', 1.0, [0.75, 0.88, 1.1]],
+  wight: ['mon_skeleton', 1.0, [0.75, 0.88, 1.1]],
   hunter: ['mon_archer', 1.0, [0.95, 0.9, 0.85]],
   caller: ['mon_caster2', 1.0, [0.8, 0.9, 1.1]],
   skitter: ['mon_spider', 0.6, [0.72, 0.92, 1.1]],
@@ -41,7 +41,7 @@ export const MONSTER_MODEL = {
   gloomcharger: ['mon_hound', 1.1, [0.62, 0.66, 0.95]],
   titan: ['mon_minotaur', 1.1, [0.75, 0.8, 1.05]],
   // The hidden field.
-  forgotten: ['mon_ghoul', 1.0, [0.82, 0.8, 0.95]],
+  forgotten: ['mon_mummy', 1.0, [0.82, 0.8, 0.95]],
   // The bosses of the acts.
   brine: ['mon_fishman', 1.5, [0.7, 0.95, 0.9]],
   jorn: ['mon_troll', 1.35, [0.72, 0.86, 1.15]],

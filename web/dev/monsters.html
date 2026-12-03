@@ -23,7 +23,7 @@ const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 1000)
 const rows = Math.ceil(names.length / cols);
 const cx = (cols - 1) * gap / 2, cz = (rows - 1) * gap / 2;
 // The game's camera: 42 degrees up, looking down the (-1,-1) diagonal.
-const D = 34, P = 42 * Math.PI / 180;
+const D = Number(q.get('d')) || 34, P = 42 * Math.PI / 180;
 cam.position.set(cx + Math.cos(P) * D / Math.SQRT2, Math.sin(P) * D, cz + Math.cos(P) * D / Math.SQRT2); cam.lookAt(cx, 0.8, cz);
 const grid = new THREE.GridHelper(60, 60, 0x555555, 0x444444); grid.position.set(cx, 0, cz); scene.add(grid);
 const loader = new GLTFLoader(); const labels = document.getElementById('l'); const mixers = [];

@@ -288,6 +288,13 @@ def joints(arm):
             cand["thigh." + side] = [sh[0]]
             cand["shin." + side] = sh[1:]
     found = {k: v[0] for k, v in cand.items()}
+    if "hips" not in found:
+        # (a Rigify metarig, not its generated rig: the root of the spine, "spine", is the pelvis,
+        # the thighs hanging from it)
+        for b in ordered(arm):
+            if strip_suffix(b.name).lower() == "spine" and any(canon(c.name) in ("thigh.L", "thigh.R") for c in b.children):
+                found["hips"] = b.name
+                break
     top = found.get("neck") or found.get("head")
     if "hips" in found and top:
         chain = []
@@ -745,6 +752,38 @@ def mesh_bounds(meshes):
     return lo, hi
 
 
+def join_skin(meshes, budget):
+    """A sculpt cut into pieces of 65k vertices (as glTF's 16-bit indices left it): one mesh again,
+    its seams welded, its spare UV sets dropped and brought down to `budget` triangles before it is
+    posed (a million triangles posed for every frame of every clip would take hours)."""
+    import bmesh
+    skin = [o for o in meshes if any(md.type == "ARMATURE" for md in o.modifiers)]
+    if not skin:
+        return meshes
+    gone = set(o.name for o in skin[1:])
+    keep = [o for o in meshes if o.name not in gone]
+    m = skin[0]
+    if len(skin) > 1:
+        with bpy.context.temp_override(active_object=m, object=m, selected_editable_objects=skin, selected_objects=skin):
+            bpy.ops.object.join()
+    while len(m.data.uv_layers) > 1:
+        m.data.uv_layers.remove(m.data.uv_layers[-1])
+    bm = bmesh.new()
+    bm.from_mesh(m.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0001)
+    bm.to_mesh(m.data)
+    bm.free()
+    t = sum(len(p.vertices) - 2 for p in m.data.polygons)
+    if budget and t > budget:
+        md = m.modifiers.new("dec", "DECIMATE")
+        md.ratio = budget / t
+        with bpy.context.temp_override(object=m, active_object=m):
+            bpy.ops.object.modifier_move_to_index(modifier="dec", index=0)
+            bpy.ops.object.modifier_apply(modifier="dec")
+    print("joined", len(skin), "pieces", t, "->", sum(len(p.vertices) - 2 for p in m.data.polygons), "triangles", flush=True)
+    return keep
+
+
 def prepare_job(key, job):
     """Imports a job's model and its clips' sources, stands it on the origin at its height, and
     returns what posing it needs (see render_job, and tools/web_models_blender.py)."""
@@ -755,6 +794,8 @@ def prepare_job(key, job):
         if any(x in o.name for x in job.get("drop", ())):
             bpy.data.objects.remove(o, do_unlink=True)
             meshes.remove(o)
+    if job.get("join"):
+        meshes = join_skin(meshes, job.get("tris"))
     BEAST[0] = bool(job.get("rig") or job.get("beast"))
     if job.get("rig"):
         arm, meshes = autorig(meshes, job["rig"])
