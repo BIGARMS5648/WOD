@@ -340,7 +340,7 @@ GLYPHS = {
     "w_fork": "6.78", "w_eye": "5.74", "w_stormcraft": "2.19", "w_thunderhead": "5.7",
     "w_rake": "6.20", "w_hide": "6.33", "w_bear": "7.86", "w_maul": "1.31", "w_roar": "4.42", "w_pounce": "2.72",
     "w_feral": "1.21", "w_swipe": "8.29", "w_primal": "4.64", "w_shaker": "3.75",
-    "w_brood": "1.99", "w_kin": "2.20", "w_bramble": "2.41", "w_bearpal": "7.85", "w_mend": "2.26", "w_swarm": "2.8",
+    "w_kin": "2.20", "w_bramble": "2.41", "w_bearpal": "7.85", "w_mend": "2.26", "w_swarm": "2.8",
     "w_howl": "6.59", "w_bark": "2.6", "w_warden": "8.58", "w_stampede": "1.97",
     # Nightblade
     "n_cut": "2.43", "n_finesse": "6.6", "n_flurry": "6.70", "n_fan": "4.45", "n_dance": "3.50", "n_gash": "1.13",

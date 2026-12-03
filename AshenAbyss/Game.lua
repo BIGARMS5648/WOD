@@ -487,6 +487,16 @@ function G:Start(char)
     }
     -- Heroes from before rejuvenation potions.
     char.potions.rejuv, char.potions.full = char.potions.rejuv or 0, char.potions.full or 0
+    -- Skills since taken out of the game (the Wildcaller's broodlings) give their points back.
+    for id, r in pairs(char.skills) do
+        if not SKILLS[id] then
+            char.skills[id] = nil
+            char.skillPts = (char.skillPts or 0) + r
+        end
+    end
+    for i = 1, 6 do
+        if char.slots[i] and not SKILLS[char.slots[i]] then char.slots[i] = nil end
+    end
     -- A corpse holding gear when the game was left waits in its act's town.
     if char.corpse and char.corpse.items and not char.corpse.inTown then
         char.corpse.inTown = true

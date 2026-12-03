@@ -552,7 +552,7 @@ end
 
 function G:Summon(s, rank)
     local p, map = self.player, self.zone.map
-    -- One kind of beast at a time: calling another sends the others home.
+    -- Companions of one group exclude one another: calling one sends the others home.
     if s.group then
         local i = 1
         while i <= #self.allies do

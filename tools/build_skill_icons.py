@@ -136,7 +136,7 @@ ICONS = {
     "w_shaker": "p:rock-acid-2@earth", "w_kin": "p:link-royal-2@nature", "w_bramble": "p:vines-acid-2@nature",
     "w_mend": "p:leaf-jade-2@nature", "w_swarm": "p:fire-arrows-jade-2@poison", "w_bark": "e:30@nature",
     "w_howl": "e:13@earth", "w_stampede": "p:wild-eerie-2@earth", "w_warden": "e:25@poison",
-    "w_brood": "q:100@poison", "w_eagle": "h:48@earth|p:wind-sky-1", "w_wolf": "s:p19@earth",
+    "w_eagle": "h:48@earth|p:wind-sky-1", "w_wolf": "s:p19@earth",
     "w_boar": "h:38@earth|p:fog-air-1", "w_bearpal": "h:36@earth|p:wild-jade-1",
     "w_tiger": "h:42@earth|p:fog-orange-1", "w_gorilla": "s:mobiszon997@earth",
 }
