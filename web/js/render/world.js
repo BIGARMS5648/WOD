@@ -457,7 +457,8 @@ export class World {
     this.fx.camForward.copy(this.camForward);
     this.fx.update(dt, this.heroPos);
     worldUniforms.uHero.value.set(this.heroPos.x, 0, this.heroPos.y);
-    worldUniforms.uCut.value = this.cine ? 0 : 1;
+    // (the cutaway is off while the story is filmed from afar, and comes back as the camera settles)
+    worldUniforms.uCut.value = !this.cine ? 1 : this.cine.closing ? this.cine.back * this.cine.back : 0;
     worldUniforms.uTime.value = this.clock;
     if (snap.shake) this.shake = Math.max(this.shake, snap.shake);
     if (snap.hurt) this.hurt = Math.max(this.hurt, snap.hurt);

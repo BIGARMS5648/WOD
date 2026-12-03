@@ -36,8 +36,9 @@ SCENERY = {
     "dead_conifer": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Tree_6"}), 5.2, 2000, 1024),
     "dead_conifer_2": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Tree 2_7"}), 4.4, 1500, 1024),
     "conifer_log": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Log_5"}), 0.6, 800, 512),
-    "mossy_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropMossyLarge_9"}), 1.8, 4000, 1024),
-    "mossy_boulder_m": (("sketchfab", CONIFER, {"parent": "BoulderOutcropMossyMedium_10"}), 1.4, 3000, 1024),
+    # (scanned mossy boulders: the forest pack's own were heaps of round lumps, like a cauliflower)
+    "mossy_boulder": (("polyhaven", "rock_moss_set_01", {"objects": ("rock_moss_set_01_rock04",)}), 1.8, 4000, 512),
+    "mossy_boulder_m": (("polyhaven", "rock_moss_set_02", {"objects": ("rock_moss_set_02_rock11",)}), 1.4, 3000, 512),
     "plain_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropPlainLarge_11"}), 1.8, 4000, 1024),
     "dead_fir": (("sketchfab", FIRS, {"objects": ["Object_2"]}), 4.8, 6000, 1024),
     "dead_fir_2": (("sketchfab", FIRS, {"objects": ["Object_4"]}), 5.4, 6000, 1024),
@@ -311,6 +312,11 @@ def shrink_images(size, tmp):
         img.file_format = "PNG" if alpha else "JPEG"
         img.save()
         img.source = "FILE"
+        if img.packed_file:
+            # (a picture packed in by a .gltf import would go out as packed, whole size)
+            img.unpack(method="REMOVE")
+            img.filepath_raw = path
+            img.reload()
 
 
 def place_uvs(objs, mat, tnode):
@@ -454,8 +460,8 @@ def export(path, objects, animations=False):
 def import_any(src):
     before = set(bpy.data.objects)
     if isinstance(src, tuple):
-        _, uid, index = src
-        d = os.path.join(PACKS, "sketchfab", uid)
+        kind, uid, index = src
+        d = os.path.join(PACKS, "polyhaven" if kind == "polyhaven" else "sketchfab", uid)
         files = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".glb")]
         if not files:
             files = [os.path.join(dp, f) for dp, _, fs in os.walk(d) for f in fs if f.endswith(".gltf")]

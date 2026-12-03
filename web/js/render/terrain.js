@@ -689,7 +689,8 @@ function liquidMaterial(kind) {
   let m, hook;
   if (kind === 'water' || kind === 'swamp') {
     const swamp = kind === 'swamp';
-    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.26 : 0.1, metalness: 0.25,
+    // (a swamp's murk is duller than open water: glossy, the lights near it turned its ripples to foil)
+    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.52 : 0.1, metalness: swamp ? 0.08 : 0.25,
       emissive: swamp ? 0x0a1306 : 0x040b12, transparent: true, opacity: swamp ? 0.93 : 0.84, depthWrite: false });
     // Ripples: the surface's normal moves with two drifting noises; scum floats on the swamp.
     hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -699,12 +700,21 @@ function liquidMaterial(kind) {
     float w = lqWave(p, t);
     float dx = (lqWave(p + vec2(E, 0.0), t) - lqWave(p - vec2(E, 0.0), t)) / (2.0 * E);
     float dz = (lqWave(p + vec2(0.0, E), t) - lqWave(p - vec2(0.0, E), t)) / (2.0 * E);
-    vec3 nW = normalize(vec3(-dx * ${swamp ? '0.18' : '0.28'}, 1.0, -dz * ${swamp ? '0.18' : '0.28'}));
+    float scum = 0.0;
+    ${swamp ? `// Scum and duckweed drifting in soft rafts over black water (three octaves: one octave
+    // with a hard edge read as a soldier's camouflage), matte and still where it lies.
+    float sn = lqNoise(p * 0.45 + vec2(t * 0.015, 0.0)) * 0.55 + lqNoise(p * 1.6 - vec2(0.0, t * 0.012)) * 0.3
+             + lqNoise(p * 5.3) * 0.15;
+    scum = smoothstep(0.5, 0.7, sn);
+    float fleck = smoothstep(0.6, 0.85, lqNoise(p * 13.0 + vec2(t * 0.01))) * smoothstep(0.42, 0.6, sn);
+    diffuseColor.rgb = mix(diffuseColor.rgb * 0.5, vec3(0.13, 0.17, 0.06), scum * 0.85) + vec3(0.05, 0.06, 0.012) * fleck;
+    roughnessFactor = mix(roughnessFactor, 0.9, scum);` : ''}
+    float rip = ${swamp ? '0.18' : '0.28'} * (1.0 - scum * 0.85);
+    vec3 nW = normalize(vec3(-dx * rip, 1.0, -dz * rip));
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
     float a = w * 0.7 + 0.5, b = a;
-    ${swamp ? 'diffuseColor.rgb *= 0.75 + 0.6 * smoothstep(0.55, 0.8, lqNoise(p * 0.9 + vec2(t * 0.02, 0.0)));' : ''}
     // The night sky caught on the crests of the ripples.
-    totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35);
+    totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35) * (1.0 - scum);
   }`];
   } else if (kind === 'ice') {
     // A frozen lake: scratched, frosted ice (photo texture), dark and cold under the snow, glossy

@@ -1,6 +1,6 @@
 // Screenshots areas of the browser version for checking how they look: each area named, with the
 // hero standing at one of its places (landmarks) or at the way in.
-// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n, INFO=1)
+// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n, INFO=1, SEED=n)
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -38,8 +38,10 @@ server.listen(0, async () => {
     const [zid, which] = spec.split(':');
     const t0 = Date.now();
     // Into the area, everything seen, the monsters asleep; the hero stood at a place of it.
-    const placed = await page.evaluate(async ([zid, which, mons]) => {
+    const placed = await page.evaluate(async ([zid, which, mons, seed]) => {
       const lua = window.game.lua;
+      // (SEED=n: the same area laid out the same way every run, for comparing pictures)
+      if (seed) await lua.doString(`Web.ns.rng.s = ${seed}`);
       // town<n>: the act's town; anything else an area.
       if (/^town\d$/.test(zid)) await window.game.lua.doString(`Web.ns.Game:EnterTown(${zid.slice(4)})`);
       else window.game.web.Call('EnterZone', zid);
@@ -169,14 +171,28 @@ server.listen(0, async () => {
         return #list .. " places; at " .. math.floor(G.player.x) .. "," .. math.floor(G.player.y)
       `);
       return r;
-    }, [zid, which, !!process.env.MONS]).catch((e) => 'eval failed ' + e.message);
+    }, [zid, which, !!process.env.MONS, Number(process.env.SEED || 0)]).catch((e) => 'eval failed ' + e.message);
     await page.waitForTimeout(Number(process.env.WAIT || 6000));
-    // (A new act's opening words shut.)
+    // (A new act's opening words shut, and the camera settles back from the story's shot.)
     await page.evaluate(() => { while (window.game.panels.closeTop()) { /* next */ } }).catch(() => {});
+    await page.waitForFunction(() => !window.game.world.cine, null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(300);
     const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
+    // PRE='<js>': run in the page before the picture is taken (world = window.game.world).
+    if (process.env.PRE) { console.log('  pre: ' + await page.evaluate((code) => String(new Function('world', code)(window.game.world)), process.env.PRE)); await page.waitForTimeout(400); }
     await page.screenshot({ path: file });
     console.log(spec, placed, (Date.now() - t0) + 'ms', file);
+    // HEROXY=1: where the hero stands on the screen (pixels).
+    if (process.env.HEROXY) console.log('  hero at ' + await page.evaluate(async (hide) => {
+      const w = window.game.world;
+      const a = w.heroes && w.heroes.avatar && w.heroes.avatar.root;
+      const v = a ? a.getWorldPosition(new w.camera.position.constructor()) : null;
+      if (hide) w.scene.traverse((o) => { if (o.isInstancedMesh && o.material && o.material.alphaTest > 0) o.visible = false; });
+      const p = v || new w.camera.position.constructor(w.heroPos.x + 0.5, 0, w.heroPos.y + 0.5);
+      p.project(w.camera);
+      return Math.round((p.x + 1) / 2 * innerWidth) + ',' + Math.round((1 - p.y) / 2 * innerHeight);
+    }, !!process.env.HIDETREES));
+    if (process.env.HIDETREES) { await page.waitForTimeout(500); await page.screenshot({ path: file.replace('.png', '_notrees.png') }); }
     // INFO=1: what one frame drew in all its passes (draw calls, triangles), and the frame time.
     if (process.env.INFO) {
       console.log('  ' + await page.evaluate(async () => {
