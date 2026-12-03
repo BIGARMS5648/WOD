@@ -29,10 +29,11 @@ export const LOOKS = {
   cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 1, 0.95] }),
   lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 0.95, 1] }),
   // Act II: the Rime Highlands
-  town_snow:  T('snow_02', 'rock_face_04', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [1, 1, 1], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [1, 1, 1], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.88, 0.96, 1.05], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.95, 0.93, 0.92], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  // (snow laid a little grey: under the lantern pure white burned out)
+  town_snow:  T('snow_02', 'rock_face_04', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.82, 0.84, 0.9], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [0.84, 0.86, 0.93], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.78, 0.85, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.85, 0.83, 0.82], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.66, 0.74, 0.9], rockSat: 0.25, lantern: 0xd0dcf4 }),
   // (a cold light in the ice caves: a warm lantern turns rime to sand)
   rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.58, 0.66, 0.82], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee }),
@@ -59,12 +60,12 @@ export const LOOKS = {
   stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.9, 0.72, 0.8] }),
   altar:      T('volcanic_rock_tiles', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [1, 0.72, 0.62] }),
   // Act V: the Starless Peak
-  town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.88, 0.9, 1.05], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.85, 0.88, 1.05], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.82, 0.9, 1.05], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.8, 0.82, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.79, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.74, 0.81, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   windscar:   T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.78, 0.82, 1.05] }),
   observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.82, 0.82, 1.05] }),
-  voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.85, 0.78, 1.05], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.7, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   hollows:    T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.7, 0.7, 1.05] }),
   lightless:  T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.62, 0.62, 0.88] }),
   summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.95, 0.95, 1.05] }),

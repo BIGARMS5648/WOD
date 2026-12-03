@@ -289,6 +289,7 @@ export class World {
     if (v.root) this.scene.remove(v.root);
     if (v.card) v.card.dispose();
     if (v.mats) v.mats.forEach((m) => m.dispose());
+    if (v.swirl) this.fx.drop(v.swirl);
   }
 
   applyFog(f) {
@@ -757,7 +758,12 @@ export class World {
       root.add(glow);
       v.glow = glow;
       v.motes = { color: [1, 0.7, 0.3], rate: 1.2, r: 0.8, rise: 2.4 };
-      v.light = { color: 0xffa040, power: 1.6, radius: 9, h: 1.2 };
+      // The way home stands open over its spot: a swirl of dim gold (its light held high, so one
+      // stepping into it is not burned white).
+      // (a little behind the spot, so one standing in it is seen in front of it; its light faint,
+      // on snow a stronger one burned the ground about it white)
+      v.swirl = this.fx.keep('portal_gold', x - 0.3, y - 0.3, 1.55, 3.1);
+      v.light = { color: 0xffa040, power: 0.45, radius: 7, h: 2.2 };
     } else if (kind === 'chest') {
       model('treasure_chest', info.hoard ? 1.45 : (info.quest ? 1.15 : 0.95), rnd * 6.28);
       if (info.quest) v.motes = { color: [1, 0.8, 0.3], rate: 0.25, r: 0.5 };
@@ -927,7 +933,8 @@ export class World {
         v.rig.update(this.lastDt);
         if (vis > 0) this.labels.plate(x, y, 2.15, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
-      if (v.glow) v.glow.material.opacity = 0.38 + 0.12 * Math.sin(this.clock * 3 + x);
+      if (v.glow) v.glow.material.opacity = (0.38 + 0.12 * Math.sin(this.clock * 3 + x)) * (kind === 'portal' ? 0.45 : 1);
+      if (v.swirl) v.swirl.sprite.visible = vis > 0;
       if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x + (v.light.dx || 0), y + (v.light.dy || 0), v.light.h, v.light.color, v.light.power, v.light.radius);
       // Motes of light rising from waygates, portals, shrines and quest chests.
       if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
@@ -938,7 +945,7 @@ export class World {
       if (vis > 0 && !v.card && (kind === 'waygate' || kind === 'portal' || kind === 'stash' || kind === 'herocorpse'
         || (kind === 'chest' && !used) || kind === 'exit')) {
         const near = Math.hypot(x - this.heroPos.x, y - this.heroPos.y) < 10;
-        const lh = kind === 'waygate' ? 2.3 : (kind === 'exit' && (v.info.style === 'up' || v.info.style === 'down') ? 2.6 : 1.3);
+        const lh = kind === 'waygate' ? 2.3 : kind === 'portal' ? 2.9 : (kind === 'exit' && (v.info.style === 'up' || v.info.style === 'down') ? 2.6 : 1.3);
         if (kind !== 'exit' || near) this.labels.plate(x, y, lh, { name: { kind: 'oname', text: v.info.name || '', color: kind === 'exit' ? '#b8c8e0' : '#a8d8ff' }, pri: -3 });
       }
     }

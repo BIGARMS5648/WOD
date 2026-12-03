@@ -114,6 +114,9 @@ class Particles {
 }
 
 // ---------------------------------------------------------------- flipbooks and decals
+// (laid over what is behind it by the sheet's own alpha, not added to it: added, it was lost on
+// snow and sand and burned white on the hero)
+const GATE_TINT = [1.05, 0.88, 0.58];
 class Flip {
   constructor(fx, def, x, y, z, size, color, dur, follow, add = true, loop = false) {
     this.def = def;
@@ -138,9 +141,11 @@ class Flip {
     this.mat.map.offset.set((f % cols) / cols, 1 - (Math.floor(f / cols) + 1) / rows);
     if (this.follow) {
       const p = fx.resolve(this.follow);
-      if (p) this.sprite.position.set(p.x, this.z, p.y);
+      // (back: that far behind the one it follows, away from the camera)
+      if (p) this.sprite.position.set(p.x - (this.back || 0), this.z, p.y - (this.back || 0));
     }
-    this.mat.opacity = this.loop ? Math.min(1, (1 - k) * 3) : 1;
+    // (gain: a sheet whose alpha never passes a half, laid over the scene, shown more solid)
+    this.mat.opacity = (this.gain || 1) * (this.loop ? Math.min(1, (1 - k) * 3) : 1);
     return this.t < this.dur;
   }
   dispose(fx) { fx.scene.remove(this.sprite); this.mat.map.dispose(); this.mat.dispose(); }
@@ -294,6 +299,17 @@ export class Fx {
     this.flash(x, y, z + 0.6, lc, Math.min(1.6, 0.6 + size * 0.2) * (el === 'poison' ? 0.5 : 1), 3 + size * 1.2, 0.3);
   }
 
+  // A flipbook that stays (a portal's swirl over its spot) until dropped.
+  keep(key, x, y, z, size) {
+    const def = this.fxDefs[key];
+    if (!def) return null;
+    const f = new Flip(this, def, x, y, z, size, GATE_TINT, Infinity, null, false, true);
+    f.gain = 1.8;
+    this.list.push(f);
+    return f;
+  }
+  drop(f) { if (f) f.dur = 0; }
+
   // A queued game event.
   event(e) {
     const ty = e.type;
@@ -318,7 +334,14 @@ export class Fx {
       }
     } else if (ty === 'loop') {
       const def = this.fxDefs[e.key];
-      if (def) this.list.push(new Flip(this, def, x, y, 0.9, (e.size || 2), e.color, e.dur || 1, e.follow, true, true));
+      // (a portal's swirl opening behind the hero as the scroll is read, in its own dim gold: at full
+      // white it burned into a pale ball over the hero)
+      const gate = e.key === 'portal_gold' || e.key === 'portal';
+      if (def) {
+        const f = new Flip(this, def, x, y, gate ? 1.35 : 0.9, (e.size || 2) * (gate ? 1.2 : 1), e.color || (gate ? GATE_TINT : null), e.dur || 1, e.follow, !gate, true);
+        if (gate) { f.back = 0.35; f.gain = 1.8; }
+        this.list.push(f);
+      }
     } else if (ty === 'shock') {
       const c = e.color || [1, 1, 1];
       this.list.push(new Decal(this, 'p_ring', x, y, e.size || 3, c, e.dur || 0.35, { grow: 1 }));
