@@ -53,7 +53,7 @@ export const LOOKS = {
   cinder:     T('burned_ground_01', 'rock_06', { ground2: 'red_laterite_soil_stones', mood: 'ash', kind: 'outdoor', tint: [1, 0.78, 0.68] }),
   charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
   obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.7, 0.66, 0.85] }),
-  ashpit:     T('red_laterite_soil_stones', 'rock_06', { mood: 'cave', kind: 'cave', tint: [1, 0.78, 0.65] }),
+  ashpit:     T('rocky_trail', 'rock_06', { ground2: 'burned_ground_01', mood: 'cave', kind: 'cave', tint: [0.95, 0.76, 0.66] }),
   rift:       T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.62, 0.54, 0.86], rockTint: [0.56, 0.5, 0.72], rockSat: 0.2, lantern: 0xcab8ee }),
   sanctum:    T('granite_tile', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [1, 0.82, 0.7] }),
   stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.9, 0.72, 0.8] }),
