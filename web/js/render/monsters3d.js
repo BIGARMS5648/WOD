@@ -50,6 +50,10 @@ export const MONSTER_MODEL = {
   nocturne: ['mon_warlord', 1.25, [0.7, 0.75, 1.05]],
 };
 
+// Models whose pictures are near black (the undead archer's leathers): lifted so that they read
+// as dark gear in the lantern's light, not as a cut-out silhouette.
+const GAIN = { mon_archer: 4.5 };
+
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,
   mon_scorpion2: 0.75, mon_spider: 0.9, mon_archer: 1.8, mon_caster: 1.85, mon_caster2: 1.8, mon_blob: 1.1, mon_troll: 2.3,
@@ -86,7 +90,7 @@ export class MonsterModel {
     const size = def[1];
     this.root.scale.setScalar(size);
     this.height = entry.height * size;
-    const tint = def[2] ? new THREE.Color(def[2][0], def[2][1], def[2][2]) : null;
+    const tint = def[2] || GAIN[def[0]] ? new THREE.Color(...(def[2] || [1, 1, 1])).multiplyScalar(GAIN[def[0]] || 1) : null;
     this.mats = [];
     this.root.traverse((o) => {
       if (!o.isMesh) return;
