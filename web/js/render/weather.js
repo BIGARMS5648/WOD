@@ -1,9 +1,11 @@
 // Ashen Abyss (web): the weather and the air of each area: rain over the Salt Coast, snow in the
 // highlands and on the peak, spores drifting in the Mycelium Deep, ash and embers under the Dead Sun,
 // dust hanging in caves and halls. Thousands of points moved in the vertex shader (nothing per point
-// on the CPU), in a box that travels with the hero.
+// on the CPU), in a box that travels with the hero. Each point is a sprite of Kenney's Particle Pack:
+// a streak for a raindrop, a ring for its splash, a soft glow for a flake, a spore or a mote.
 import * as THREE from 'three';
 import { worldUniforms } from './shaders.js';
+import { sheetTexture } from './actors.js';
 
 // kind: count, box size (x, y, z), fall velocity (x, y, z), size in pixels at 20 m, colour, alpha,
 // streak (rain), glow (additive), sway.
@@ -94,6 +96,8 @@ uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uStreak;
 uniform float uSplash;
+uniform sampler2D uTex;
+uniform sampler2D uDot;
 uniform sampler2D uFogTex;
 uniform vec2 uFogSize;
 uniform float uFogFloor;
@@ -105,18 +109,20 @@ void main() {
   vec2 c = gl_PointCoord - 0.5;
   float a;
   if (uSplash > 0.0) {
-    // A ring lying on the ground (squashed by the camera's tilt), widening and fading, and the
-    // spray of the drop at its heart for the first moment.
-    float r = length(vec2(c.x, c.y / 0.67));
-    float rad = 0.08 + 0.38 * vPhase;
-    a = (1.0 - smoothstep(0.0, 0.05, abs(r - rad))) * (1.0 - vPhase) * (1.0 - vPhase) * (1.0 - vPhase);
-    a += (1.0 - smoothstep(0.0, 0.07, r)) * (1.0 - smoothstep(0.0, 0.25, vPhase)) * 0.8;
+    // The ring lying on the ground (squashed by the camera's tilt), widening and fading, and the
+    // glow of the drop at its heart for the first moment.
+    vec2 q = vec2(c.x, c.y / 0.67);
+    float grow = 0.12 + 0.88 * vPhase;
+    vec2 ru = q / grow + 0.5;
+    float fade = (1.0 - vPhase) * (1.0 - vPhase);
+    a = (ru.x < 0.0 || ru.y < 0.0 || ru.x > 1.0 || ru.y > 1.0) ? 0.0 : texture2D(uTex, ru).a * fade;
+    vec2 du = q / 0.16 + 0.5;
+    if (du.x > 0.0 && du.y > 0.0 && du.x < 1.0 && du.y < 1.0) a += texture2D(uDot, du).a * (1.0 - smoothstep(0.0, 0.25, vPhase)) * 0.8;
   } else if (uStreak > 0.5) {
-    // A falling streak: thin and long, brightest at its leading end and fading up its tail.
-    a = (1.0 - smoothstep(0.0, 0.045, abs(c.x + c.y * 0.08))) * (1.0 - smoothstep(0.3, 0.5, abs(c.y)));
-    a *= 0.2 + 0.8 * smoothstep(-0.5, 0.4, c.y);
+    // A falling streak, leaning a little with the wind.
+    a = texture2D(uTex, vec2(c.x + c.y * 0.08, c.y) + 0.5).a;
   } else {
-    a = 1.0 - smoothstep(0.15, 0.5, length(c));
+    a = texture2D(uTex, gl_PointCoord).a;
   }
   // Only over ground that has been seen (outdoors, weather shows a little over the rest).
   vec2 fuv = vWorld / uFogSize;
@@ -154,7 +160,9 @@ export class Weather {
           uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...d.box) },
           uVel: { value: new THREE.Vector3(...d.vel) }, uSize: { value: d.size }, uSway: { value: d.sway || 0 },
           uScale: { value: 1 }, uColor: { value: new THREE.Vector3(c.r, c.g, c.b) }, uAlpha: { value: d.alpha },
-          uStreak: { value: d.streak || 0 }, uSplash: { value: d.splash || 0 }, uFogTex: worldUniforms.uFogTex, uFogSize: worldUniforms.uFogSize,
+          uStreak: { value: d.streak || 0 }, uSplash: { value: d.splash || 0 },
+          uTex: { value: sheetTexture(d.splash ? 'p_ring' : d.streak ? 'p_trace' : 'p_glow') }, uDot: { value: sheetTexture('p_glow') },
+          uFogTex: worldUniforms.uFogTex, uFogSize: worldUniforms.uFogSize,
           uFogFloor: { value: outdoor ? 0.3 : 0 },
         },
         vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
