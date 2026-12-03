@@ -261,7 +261,7 @@ function Bot:Verdict(item)
     if not o.vault then return "keep" end
     local i = self:VaultCopy(item)
     if i then
-        if copyScore(G.vault[i]) < copyScore(item) then return "vault" end
+        if copyScore(G.vault[i]) < copyScore(item) and G:VaultFitsFor(item, i) then return "vault" end
     elseif G:VaultFits(item) then
         return "vault"
     end
@@ -279,7 +279,7 @@ function Bot:Deposit()
         local item = char.inv[i]
         if item and self:Verdict(item) == "vault" then
             local old = self:VaultCopy(item)
-            if G:VaultPut(i) and old then G:VaultTake(old) end
+            if old then G:VaultSwap(i, old) else G:VaultPut(i) end
         end
     end
 end
@@ -438,29 +438,43 @@ local function stonesFor(seq)
     return out
 end
 
+-- The most power an inscription the stones held can spell out in this plain item would give when
+-- worn, and its stones (nil when none can be made).
+local function inscriptionPower(item)
+    local b = ns.BASES[item.base]
+    local best, bestStones
+    for _, ins in ipairs(ns.INSCRIPTIONS) do
+        if ins.slot == b.slot and #ins.seq == item.sockets and (not ins.two or b.twoHand) and (not ins.shield or b.block)
+            and item.ilvl >= (ns.INSCRIPTION_LEVEL[item.sockets] or 1) then
+            local stones = stonesFor(ins.seq)
+            if stones then
+                item.stones = stones
+                Items.Invalidate(item)
+                local pw = G:PowerWith(item)
+                item.stones = nil
+                Items.Invalidate(item)
+                if not best or pw > best then best, bestStones = pw, stones end
+            end
+        end
+    end
+    return best, bestStones
+end
+
+-- Whether an inscription the stones held can spell out in it would beat what is worn.
+local function worthInscribing(item)
+    local pw = inscriptionPower(item)
+    return pw ~= nil and pw > G:CurrentPower() * 1.05
+end
+
 -- Spells out an inscription in a plain item carried, when the stones are there and the result
 -- would beat what is worn. Returns true if one was made.
 function Bot:TryInscribe()
     local char = G.char
-    local cur = G:CurrentPower()
-    local best, bestI, bestStones = cur * 1.05, nil, nil
+    local best, bestI, bestStones = G:CurrentPower() * 1.05, nil, nil
     for i, item in ipairs(char.inv) do
         if inscribable(item, char.class) then
-            local b = ns.BASES[item.base]
-            for _, ins in ipairs(ns.INSCRIPTIONS) do
-                if ins.slot == b.slot and #ins.seq == item.sockets and (not ins.two or b.twoHand) and (not ins.shield or b.block)
-                    and item.ilvl >= (ns.INSCRIPTION_LEVEL[item.sockets] or 1) then
-                    local stones = stonesFor(ins.seq)
-                    if stones then
-                        item.stones = stones
-                        Items.Invalidate(item)
-                        local pw = G:PowerWith(item)
-                        item.stones = nil
-                        Items.Invalidate(item)
-                        if pw > best then best, bestI, bestStones = pw, i, stones end
-                    end
-                end
-            end
+            local pw, stones = inscriptionPower(item)
+            if pw and pw > best then best, bestI, bestStones = pw, i, stones end
         end
     end
     if not bestI then return false end
@@ -1283,8 +1297,25 @@ function Bot:WantDrop(d)
     if d.potion then return char.potions[d.potion] < ns.MAX_POTIONS end
     if d.item and G:CanCarry(d.item) then
         if d.botWant == nil then
-            d.botWant = d.item.rarity >= o.lootMin or (o.equip and G:IsUpgrade(d.item))
-                or (o.equip and inscribable(d.item, char.class) and d.item.ilvl >= char.level - 6) or false
+            local it = d.item
+            local b = ns.BASES[it.base]
+            -- (a plain socketed piece only when the stones held spell out something in it that beats
+            -- what is worn: picked up whatever the stones, they filled the bags and were sold)
+            if (o.equip and G:IsUpgrade(it))
+                or (o.equip and inscribable(it, char.class) and it.ilvl >= char.level - 6 and worthInscribing(it)) then
+                d.botWant = true
+            elseif it.rarity >= o.lootMin then
+                -- (a magic piece, only to be sold, is taken while the bags keep room for better: with
+                -- the charms in them, the bags filled after two or three and every few fights were
+                -- a trip to town)
+                d.botWant = (it.rarity <= 2 and not b.charm and not b.jewel) and "spare" or true
+            else
+                d.botWant = false
+            end
+        end
+        if d.botWant == "spare" then
+            local w, h = Items.Size(d.item)
+            return G:BagFree() - w * h >= 12
         end
         return d.botWant
     end

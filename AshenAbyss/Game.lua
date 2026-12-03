@@ -3088,6 +3088,37 @@ function G:VaultFits(item)
     return Items.VaultLayout(list) ~= nil
 end
 
+-- Whether a thing would find room in the stash in place of the one at index vi.
+function G:VaultFitsFor(item, vi)
+    local v = self.vault
+    if not v or not v[vi] then return false end
+    local list = {}
+    for i = 1, #v do list[i] = v[i] end
+    list[vi] = item
+    return Items.VaultLayout(list) ~= nil
+end
+
+-- A better copy of something stashed goes into the stash in its place, and the old copy comes out
+-- into the bags where the new one was. (put in first and the old taken out after, it never went
+-- in once the stash was full: the better copy stayed in the bags for good, and with a few of
+-- them the bags were full after one more pickup, and auto-play went to town for every item)
+function G:VaultSwap(index, vi)
+    local char, v = self.char, self.vault
+    local item, old = char.inv[index], v and v[vi]
+    if not item or not old or not self.zone.isTown or not self:Near("stash", 4) then return false end
+    if not self:VaultFitsFor(item, vi) then return false end
+    table.remove(char.inv, index)
+    if not self:CanCarry(old) then
+        table.insert(char.inv, index, item)
+        return false
+    end
+    v[vi] = item
+    old.unid = nil
+    char.inv[#char.inv + 1] = old
+    self.dirty.inv, self.dirty.vault = true, true
+    return true
+end
+
 -- The stash is shared by every hero on the account.
 function G:VaultPut(index)
     local char, v = self.char, self.vault

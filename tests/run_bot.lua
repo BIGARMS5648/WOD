@@ -49,6 +49,24 @@ else
 end
 Bot:SetEnabled(true)
 local char = G.char
+-- The last blows the hero took (when, from what, how much, of which kinds), for a death's report.
+local hits = {}
+do
+    local hit = G.Hit
+    G.Hit = function(self, a, t, pkt, ...)
+        local was = (t == self.player) and self.player.life
+        local r1, r2 = hit(self, a, t, pkt, ...)
+        if was and was - self.player.life > 0 then
+            local kinds = {}
+            for _, k in ipairs({ "phys", "fire", "cold", "light", "poison" }) do
+                if (pkt and pkt[k] or 0) > 0 then kinds[#kinds + 1] = k end
+            end
+            hits[#hits + 1] = { self.time, a and a.def and a.def.name and a.def.name[2] or "?", was - self.player.life, table.concat(kinds, "+") }
+            if #hits > 12 then table.remove(hits, 1) end
+        end
+        return r1, r2
+    end
+end
 local function save()
     if not saveTo then return end
     local out = { "return " }
@@ -102,7 +120,15 @@ while G.time < limit do
     end
     if verbose and char.deaths ~= lastDeaths then
         lastDeaths = char.deaths
-        print(string.format("   [%6.1f min] DIED in %s (zone lvl %d, char lvl %d)", G.time / 60, G.zone.id, G.zone.level, char.level))
+        print(string.format("   [%6.1f min] DIED in %s (zone lvl %d, char lvl %d)  max life %d  pots life %d mana %d rejuv %d full %d",
+            G.time / 60, G.zone.id, G.zone.level, char.level, G.player.st.maxLife, char.potions.life, char.potions.mana,
+            char.potions.rejuv or 0, char.potions.full or 0))
+        -- (the blows of its last four seconds)
+        local last = {}
+        for _, h in ipairs(hits) do
+            if G.time - h[1] <= 4 then last[#last + 1] = string.format("%.1fs %s %d %s", G.time - h[1], h[2], h[3], h[4]) end
+        end
+        if #last > 0 then print("      hits: " .. table.concat(last, " | ")) end
         -- (what stood about the hero: name, rarity, modifiers, life left, physical resistance)
         local p, near = G.player, {}
         for _, m in ipairs(G.zone.monsters or {}) do
