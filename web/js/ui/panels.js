@@ -818,7 +818,7 @@ export class Panels {
   }
 
   help() {
-    const el = h('div', { class: 'scroll help', style: { width: '520px', maxHeight: '74vh' } });
+    const el = h('div', { class: 'scroll help', style: { width: '520px' } });
     el.innerHTML = rich(HELP);
     return { title: '도움말', el };
   }
@@ -836,6 +836,7 @@ Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 
 가까이 가서 클릭하면 창이 열립니다.
 
 |cffffd060죽음|r
-죽으면 잃은 금화와 경험치가 시체에 남습니다. 그 지역으로 돌아가 시체를 클릭하면 되찾습니다.`;
+죽으면 입고 있던 장비와 잃은 금화·경험치가 시체에 남고, 마을에서 맨몸으로 일어납니다. 그 지역으로 돌아가 시체를 클릭하면 모두 되찾습니다.
+맨몸으로 돌아가기 어려우면 게임 메뉴에서 저장하고 나갔다 들어오세요. 시체가 그 막의 마을 모닥불 옆으로 옮겨집니다.`;
 
 export { KEYS };
