@@ -85,7 +85,7 @@ const TOWN = {
   coffin: { m: ['sarcophagus'], fit: 0.95, tint: '0.7,0.66,0.6' },
   altar: { m: ['stone_altar'], fit: 1.0 },
   tower: { m: ['tower_damaged', 'tower_ruined'], fit: 1.3, tint: '0.66,0.6,0.56' },
-  arch: { m: ['stone_arch'], fit: 1.0 },
+  arch: { m: ['stone_arch'], fit: 1.0, tint: '0.6,0.56,0.52' },
   wreck: { m: ['shipwreck'], fit: 1.0 },
   boat: { m: ['old_boat'], fit: 1.0 },
   cabinet: { m: ['GothicCabinet_01'], h: 2.0 },
