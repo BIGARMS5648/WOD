@@ -136,6 +136,10 @@ server.listen(0, async () => {
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end
+        if "${which || ''}" == "down" then
+          -- Before the way down (stairs, a crypt's door, a mine's mouth).
+          for _, o in ipairs(m.objects) do if o.kind == "exit" and o.style == "down" then x, y = o.x + 3, o.y + 3 end end
+        end
         if "${which || ''}" == "door" or "${which || ''}" == "trap" then
           -- In front of the first door (closed: it opens within 2.4 tiles) or trap.
           for _, o in ipairs(m.objects) do

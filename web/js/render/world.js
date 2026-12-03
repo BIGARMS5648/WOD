@@ -783,20 +783,24 @@ export class World {
       v.motes = { color: [0.75, 0.82, 1], rate: 0.4, r: 0.6, rise: 2.2 };
       v.light = { color: 0xbfd0ff, power: 0.9, radius: 6, h: 2.0 };
     } else if (kind === 'exit') {
-      // The way down: an old stone arch over a doorway into the dark; the way up: the same arch with
-      // pale light falling through it. A road off the edge: only a faint light on the ground.
+      // The way down: a crypt's door (in a cave, a mine's timbered mouth) over the dark; the way up:
+      // the same with pale light falling through it. A road off the edge: only a faint light on the
+      // ground. (It stands a little back from the spot, facing the camera, so the hero halts before it.)
       if (info.style === 'up' || info.style === 'down') {
         const down = info.style === 'down';
-        const arch = model('stone_arch', 0.52, Math.PI / 4);
-        if (!arch) model('large_iron_gate', 0.8, Math.PI / 4);
-        const door = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.05).translate(0, 1.02, 0), new THREE.MeshBasicMaterial({
+        const cave = this.look && this.look.kind === 'cave';
+        const gate = model(cave ? 'mine_gate' : 'crypt_gate', cave ? 0.78 : 0.74, Math.PI / 4)
+          || model('stone_arch', 0.52, Math.PI / 4) || model('large_iron_gate', 0.8, Math.PI / 4);
+        if (gate) gate.position.set(-0.42, 0, -0.42);
+        const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.7).translate(0, 0.85, 0), new THREE.MeshBasicMaterial({
           map: doorwayTexture(down), transparent: true, depthWrite: false, fog: false,
           blending: down ? THREE.NormalBlending : THREE.AdditiveBlending }));
         patchWorldMaterial(door.material);
         door.rotation.y = Math.PI / 4;
-        door.position.set(-0.04, 0, -0.04);
+        door.position.set(-0.5, 0, -0.5);
         root.add(door);
-        v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.35 : 0.3, radius: 5, h: 2.6 };
+        // (lit from before its door, so the face is seen and the roof does not burn white)
+        v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.35 : 0.3, radius: 5, h: 1.8, dx: 0.9, dy: 0.9 };
       }
       // A soft pool of pale light on the ground before it (no hard-edged disc).
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({
@@ -909,7 +913,7 @@ export class World {
       }
       if (v.glow) v.glow.material.opacity = 0.38 + 0.12 * Math.sin(this.clock * 3 + x);
       if (v.groove) v.groove.material.opacity = 0.62 + 0.22 * Math.sin(this.clock * 2.2 + x);
-      if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x, y, v.light.h, v.light.color, v.light.power, v.light.radius);
+      if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x + (v.light.dx || 0), y + (v.light.dy || 0), v.light.h, v.light.color, v.light.power, v.light.radius);
       // Motes of light rising from waygates, portals, shrines and quest chests.
       if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
         const a = Math.random() * Math.PI * 2, d = Math.random() * v.motes.r, c = v.motes.color;

@@ -272,6 +272,8 @@ author chose):
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
 | `tower_damaged`, `tower_ruined` | [Pack of old towers in ruins](https://sketchfab.com/3d-models/pack-of-old-towers-in-ruins-f213359c6cbb4c29bf8880764faa0fb8) | JB3D | CC-BY 4.0 |
 | `stone_arch` | [Old broken stone arch](https://sketchfab.com/3d-models/old-broken-stone-arch-4a9698dc1922414bae070ad6ad9c4591) | halkiridze | CC-BY 4.0 |
+| `crypt_gate` | [Weathered Stone Crypt Entrance](https://sketchfab.com/3d-models/weathered-stone-crypt-entrance-9595297ceeb8487c847e6dba9f875d95) | Pigcraft (s8819296) | CC-BY 4.0 |
+| `mine_gate` | [Abandoned Mine Entrance Portal](https://sketchfab.com/3d-models/abandoned-mine-entrance-portal-3610d41ccd0e4b8e834ec73cb61a70f6) | Pigcraft (s8819296) | CC-BY 4.0 |
 | `dungeon_kit` (the dungeons' masonry: slices of its wall block's courses, the jamb of its doorway as pilasters, its arched doorway, a brick as capstones) | [Sewer Brick Walls Set 2 \|MidPoly\| \|UE5\| \|NANITE\|](https://sketchfab.com/3d-models/sewer-brick-walls-set-2-midpoly-ue5-nanite-5a5ae221432444f898336627dc192567) | MightyPinecone | CC-BY 4.0 |
 | `dungeon_kit_keep` (the masonry of the cold, burnt and starlit halls of acts II, IV and V: slices of its curtain wall's outer face, its buttress as pilasters and capstones, the pointed arch of its gatehouse) | [Modular Medieval Wall Set](https://sketchfab.com/3d-models/modular-medieval-wall-set-97fbe997261748ce984e8a7bafae7bed) | Andrei.D | CC-BY 4.0 |
 | `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |

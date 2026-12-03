@@ -137,6 +137,9 @@ SCENERY = {
     "tower_ruined": (("sketchfab", "f213359c6cbb4c29bf8880764faa0fb8", {"objects": ["Object_4"]}), 5.0, 4000, 1024),
     "stone_arch": (("sketchfab", "4a9698dc1922414bae070ad6ad9c4591", {"objects": ["lp_Material_0"]}), 4.2, 2000, 1024),
     "door_panel": (("sketchfab", "c31f74412c884fe0b3d92faadaec3356", None), 2.3, 1500, 1024),
+    # The ways down and up between areas: a crypt's door, a mine's mouth.
+    "crypt_gate": (("sketchfab", "9595297ceeb8487c847e6dba9f875d95", None), 3.4, 7000, 1024),
+    "mine_gate": (("sketchfab", "3610d41ccd0e4b8e834ec73cb61a70f6", None), 3.0, 7000, 1024),
     "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
     "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
     "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),
@@ -541,11 +544,23 @@ def scenery(name, spec):
         bm.free()
         print("dropped turf faces", len(gone), "specks", len(drop), flush=True)
     t = tris(obj)
-    if t > budget:
+    # (a scan cut into chunks keeps their seams through one pass: it takes a few, welded first)
+    if t > budget * 4:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002 * max(obj.dimensions))
+        bm.to_mesh(obj.data)
+        bm.free()
+        t = tris(obj)
+    for _ in range(4):
+        if t <= budget * 1.15:
+            break
         md = obj.modifiers.new("dec", "DECIMATE")
         md.ratio = budget / t
         with bpy.context.temp_override(object=obj, active_object=obj):
             bpy.ops.object.modifier_apply(modifier="dec")
+        t = tris(obj)
     lo, hi = bounds([obj])
     k = height / max(0.01, hi.z - lo.z)
     centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
