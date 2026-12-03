@@ -172,7 +172,13 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
       * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg))
       * smoothstep(1.0, 1.6, vFowWorld.y - uHero.y);
+    // (foliage further: a grove's crowns stand two or three deep in front of the hero, and each
+    // faded only so far, together they would still hide the fight)
+    #ifdef CUT_LEAF
+    near = max(near, fade * 0.82);
+    #else
     near = max(near, fade * 0.62);
+    #endif
     #if defined(ALPHA_TO_COVERAGE) || defined(CUT_BLEND)
     cutA = 1.0 - near * uCut;
     if (cutA < 0.04) discard;
