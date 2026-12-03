@@ -233,9 +233,24 @@ def _ue(pre):
                   "hand." + S: pre + "hand_" + s, "thigh." + S: pre + "thigh_" + s, "shin." + S: pre + "calf_" + s,
                   "foot." + S: pre + "foot_" + s, "toe." + S: pre + "ball_" + s})
     return j
+ZOMBIE_CLIPS = "73ef58af341e46afba1da53366ed79cf"     # (the first zombie: its clips, and its joints)
+ZOMBIE_JOINTS = {"hips": "Base HumanPelvis", "neck": "Base HumanNeck", "head": "Base HumanHead",
+                 "spine": ["Base HumanSpine1", "Base HumanSpine2", "Base HumanRibcage"],
+                 "thigh.R": "Base HumanRThigh", "shin.R": "Base HumanRCalf", "foot.R": "Base HumanRFoot", "toe.R": "Base HumanRDigit11",
+                 "thigh.L": "Base HumanLLegThigh", "shin.L": "Base HumanLLegCalf", "foot.L": "Base HumanLLegFoot", "toe.L": "Base HumanLLegDigit11",
+                 **{k + "." + s: "Base Human" + s + "Arm" + v for s in ("L", "R") for k, v in (
+                     ("shoulder", "Collarbone"), ("arm", "Upperarm"), ("forearm", "Forearm"), ("hand", "Palm"))}}
 MONSTER_JOBS = {
-    "mon_zombie": dict(model="73ef58af341e46afba1da53366ed79cf", height=1.8,
-                       clips=_own("Idle", "Walk_InPlace", "Attack", "FallingBack", ("FallingBack", 0.0, 0.18))),
+    # (a rotting corpse; it moves as the plainer zombie it replaced did, whose clips are made for it)
+    "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True,
+                       clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Walk_InPlace"), attack=(ZOMBIE_CLIPS, "Attack"),
+                                  die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
+                       joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
+                               "spine": ["spine_01.x", "spine_02.x", "spine_03.x", "spine_04.x", "spine_05.x", "c_subneck_1.x"],
+                               **{k + "." + s.upper(): v + "." + s for s in ("l", "r") for k, v in (
+                                   ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
+                                   ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
+                       src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS}),
     "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
                       clips=_own("idle", "Run", "attack_1", "death_1", "hit_1")),
     "mon_skeleton": dict(model="dfeb342871204ecba0ae25f48c487738", height=1.8, clips=_MELEE),

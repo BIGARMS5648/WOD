@@ -300,7 +300,8 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 
 | Used for | Model | Author | License |
 | --- | --- | --- | --- |
-| `mon_zombie` | [Zombie](https://sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf) | pxltiger | CC-BY 4.0 |
+| `mon_zombie` | [Zombie (Rigged & Animated)](https://sketchfab.com/3d-models/zombie-rigged-animated-131688807ad444609ed9b2ed572dc4aa) | Aiden Studios | CC-BY 4.0 |
+| `mon_zombie` (animations) | [Zombie](https://sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf) | pxltiger | CC-BY 4.0 |
 | `mon_ghoul` | [Nightmare Creature 1#](https://sketchfab.com/3d-models/nightmare-creature-1-9fb509d207d744babeb5d87a486f7de1) | Mr.Prizz | CC-BY 4.0 |
 | `mon_skeleton` | [Skeleton Warrior - Animated Low-Poly Enemy](https://sketchfab.com/3d-models/skeleton-warrior-animated-low-poly-enemy-dfeb342871204ecba0ae25f48c487738) | Arsyuta777 | CC-BY 4.0 |
 | `mon_mummy` | [Ancient Undead Egyptian Warrior Rigged Animated](https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d) | fabip | CC-BY 4.0 |
