@@ -40,6 +40,8 @@ SCENERY = {
     "mossy_boulder": (("polyhaven", "rock_moss_set_01", {"objects": ("rock_moss_set_01_rock04",)}), 1.8, 4000, 512),
     "mossy_boulder_m": (("polyhaven", "rock_moss_set_02", {"objects": ("rock_moss_set_02_rock11",)}), 1.4, 3000, 512),
     "plain_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropPlainLarge_11"}), 1.8, 4000, 1024),
+    # (the two dead firs as shipped were cut down again, from these builds to 3600 triangles, by
+    # decimating the built files: built afresh today they come out at 27000, their twigs loose)
     "dead_fir": (("sketchfab", FIRS, {"objects": ["Object_2"]}), 4.8, 6000, 1024),
     "dead_fir_2": (("sketchfab", FIRS, {"objects": ["Object_4"]}), 5.4, 6000, 1024),
     "angel_statue": (("sketchfab", ANGELS, {"objects": ["Object_3"]}), 2.1, 3000, 1024),
