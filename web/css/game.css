@@ -30,7 +30,8 @@
 html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; }
 body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; }
-#view { position: absolute; inset: 0; }
+#view { position: absolute; inset: 0; touch-action: none; }
+#hud, #panels, #labels { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 #view canvas { display: block; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M2 2 L20 9 L12 12 L9 20 Z' fill='%23d8b878' stroke='%23140f0a' stroke-width='1.5'/></svg>") 2 2, default; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .hidden { display: none !important; }

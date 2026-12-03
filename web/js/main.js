@@ -202,22 +202,48 @@ class Game {
   bindInput() {
     const view = document.getElementById('view');
     view.addEventListener('contextmenu', (e) => e.preventDefault());
-    view.addEventListener('mousemove', (e) => { this.mouse.x = e.clientX; this.mouse.y = e.clientY; });
-    view.addEventListener('mousedown', (e) => {
+    // (pointer events: a mouse, a finger or a pen; one pointer steers at a time, the first)
+    view.addEventListener('pointermove', (e) => {
+      if (this.mouse.id != null && e.pointerId !== this.mouse.id) return;
+      this.mouse.x = e.clientX; this.mouse.y = e.clientY;
+    });
+    view.addEventListener('pointerdown', (e) => {
       this.audio.unlock();
+      if (e.pointerType !== 'mouse') this.touch = true;
+      if (this.mouse.down && e.pointerType !== 'mouse') return;
+      this.mouse.x = e.clientX; this.mouse.y = e.clientY;
       if (!this.playing || !this.snap || this.snap.p.dead) return;
-      this.mouse.down = e.button === 2 ? 'right' : 'left';
+      if (e.pointerType !== 'mouse') e.preventDefault();
+      try { view.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+      this.mouse.id = e.pointerId;
+      this.mouse.down = e.pointerType === 'mouse' && e.button === 2 ? 'right' : 'left';
       this.mouse.heldT = 0;
       this.mouse.target = null;
       this.web.UserActed();
       this.act(true);
     });
-    window.addEventListener('mouseup', () => { this.mouse.down = null; });
-    document.getElementById('labels').addEventListener('mousedown', (e) => {
+    const up = (e) => { if (this.mouse.id == null || e.pointerId === this.mouse.id) { this.mouse.down = null; this.mouse.id = null; } };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    document.getElementById('labels').addEventListener('pointerdown', (e) => {
       const uid = e.target && e.target.dataset && e.target.dataset.uid;
       if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
     });
     window.addEventListener('keydown', (e) => this.key(e));
+  }
+
+  // A skill slot tapped on a touch screen: cast it at what the hero is fighting, else the nearest
+  // creature, else where the finger last was.
+  touchSkill(slot) {
+    if (!this.playing || !this.snap || this.snap.p.dead) return;
+    const p = this.snap.p;
+    const cands = this.world.hoverCandidates || [];
+    let m = (p.target && cands.find((c) => c.uid === p.target)) || null;
+    if (!m) { let bd = 14; for (const c of cands) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; m = c; } } }
+    const g = m ? { x: m.x, y: m.y } : this.world.pick(this.mouse.x, this.mouse.y).ground;
+    this.audio.unlock();
+    this.web.UserActed();
+    this.web.Skill(slot + 1, m ? m.uid : null, g ? g.x : null, g ? g.y : null);
   }
 
   updateHover() {
@@ -228,7 +254,7 @@ class Game {
 
   // A click (fresh) or a held button: attack what is under the cursor, pick up, use, or walk.
   act(fresh) {
-    const h = this.world.pick(this.mouse.x, this.mouse.y);
+    const h = this.world.pick(this.mouse.x, this.mouse.y, this.touch ? 1.7 : 1);
     this.hover = h;
     if (!h.ground) return;
     const shift = this.shiftDown;

@@ -1034,16 +1034,16 @@ export class World {
   }
 
   // ------------------------------------------------------------ what is under the cursor
-  pick(px, py) {
+  pick(px, py, slack = 1) {
     const g = this.groundAt(px, py);
-    let best = null, bd = 48;
+    let best = null, bd = 48 * slack;
     for (const c of this.hoverCandidates || []) {
       const s = this.labels.project(c.x, c.y, c.top * 0.5);
       if (!s) continue;
       const d = Math.hypot(s[0] - px, (s[1] - py) * 0.8);
       if (d < bd) { bd = d; best = c; }
     }
-    let obj = null, od = 46;
+    let obj = null, od = 46 * slack;
     for (const [uid, v] of this.objects) {
       if (v.kind === 'door' || v.kind === 'trap') continue;
       const [x, y] = [v.root.position.x || v.info.x, v.root.position.z || v.info.y];
@@ -1054,7 +1054,7 @@ export class World {
       if (d < od) { od = d; obj = uid; }
     }
     // A thing on the ground under the pointer (its picture, not only its name).
-    let drop = null, dd = 26;
+    let drop = null, dd = 26 * slack;
     for (const [uid, v] of this.drops) {
       if (!v.vis) continue;
       const s = this.labels.project(v.x, v.y, 0.15);

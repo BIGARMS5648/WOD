@@ -43,5 +43,20 @@ export async function startLua(lang) {
     web("data", ns, Json)
     web("view", ns, Json)
   `);
-  return { lua, Web: lua.global.get('Web') };
+  // (wasmoon cannot pass a JS null into Lua: it throws. Every call to Web passes them as nil.)
+  const raw = lua.global.get('Web');
+  const wrapped = new Map();
+  const Web = new Proxy(raw, {
+    get(t, k) {
+      const f = t[k];
+      if (typeof f !== 'function') return f;
+      let w = wrapped.get(k);
+      if (!w || w.f !== f) {
+        w = { f, call: (...a) => f(...a.map((v) => (v === null ? undefined : v))) };
+        wrapped.set(k, w);
+      }
+      return w.call;
+    },
+  });
+  return { lua, Web };
 }

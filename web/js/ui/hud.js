@@ -68,7 +68,19 @@ export class Hud {
       const ic = el('div', 'ic', c);
       const cd = el('div', 'ic cd', c);
       el('div', 'key', c, keys[i]);
-      c.addEventListener('mousedown', (e) => { e.stopPropagation(); P().toggle('skills'); });
+      // (a mouse opens the skills; a finger casts, and a long press opens them)
+      c.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (e.pointerType === 'mouse') { P().toggle('skills'); return; }
+        e.preventDefault();
+        clearTimeout(this.longPress);
+        this.longPress = setTimeout(() => { this.longPress = null; P().toggle('skills'); }, 550);
+        const drop = () => { c.removeEventListener('pointerup', lift); c.removeEventListener('pointercancel', drop); clearTimeout(this.longPress); this.longPress = null; };
+        const lift = () => { c.removeEventListener('pointerup', lift); c.removeEventListener('pointercancel', drop); if (this.longPress) { clearTimeout(this.longPress); this.longPress = null; if (slot.id && i > 0) this.game.touchSkill(i); else P().toggle('skills'); } };
+        c.addEventListener('pointerup', lift);
+        c.addEventListener('pointercancel', drop);
+      });
+      c.addEventListener('contextmenu', (e) => e.preventDefault());
       const slot = { c, ic, cd, id: null };
       withTip(c, () => {
         const sk = slot.id && this.game.data.skills[slot.id];
@@ -91,7 +103,7 @@ export class Hud {
       Object.assign(ic.style, iconStyle(icon, 40));
       el('div', 'key', c, k);
       const n = el('div', 'n', c);
-      c.addEventListener('mousedown', (ev) => { ev.stopPropagation(); this.game.usePotion(kind); });
+      c.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); this.game.usePotion(kind); });
       withTip(c, () => [[name, GOLD], `${n.textContent}개  ·  ${k} 키`]);
       this.pots.push({ c, ic, n, kind });
     });
