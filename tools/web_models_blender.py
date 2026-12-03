@@ -123,8 +123,8 @@ SCENERY = {
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
     "ice_cluster_2": (("sketchfab", "eb83bbed188e47bf9910b08e41e2956b", None), 1.2, 2500, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
-    "skull_pile": (("sketchfab", "9c1aa210a0e746889d885acd01ac5250", None), 0.45, 1200, 512),
-    "bone_pile": (("sketchfab", "5ec580b41a934cea86d4297980d1378f", None), 0.35, 600, 512),
+    "skull_pile": (("sketchfab", "9c1aa210a0e746889d885acd01ac5250", {"tone": (0.6, 0.55, 0.45)}), 0.45, 1200, 512),
+    "bone_pile": (("sketchfab", "5ec580b41a934cea86d4297980d1378f", {"tone": (0.6, 0.55, 0.45)}), 0.35, 600, 512),
     "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
@@ -406,7 +406,7 @@ def scenery(name, spec):
     objs = import_any(src)
     meshes = [o for o in objs if o.type == "MESH" and len(o.data.polygons)]
     sel = src[2] if isinstance(src, tuple) else None
-    if sel:
+    if sel and any(key in sel for key in ("parent", "parents", "under", "without", "objects")):
         # One piece of a pack: by its parent's name, or by object names.
         if "parent" in sel:
             keep = [o for o in meshes if o.parent is not None and o.parent.name == sel["parent"]]
@@ -460,6 +460,9 @@ def scenery(name, spec):
     for o in list(bpy.data.objects):
         if o is not obj:
             bpy.data.objects.remove(o, do_unlink=True)
+    if sel and sel.get("tone"):
+        # (a colour factor for a sculpt painted too pale or too clean: bones as white as plaster)
+        tone_base_colour([obj], sel["tone"])
     if sel and sel.get("drop_sand"):
         # A ground plate the model was made standing on (sand under a wreck): faces whose picture is
         # sand-coloured go.
@@ -711,10 +714,11 @@ def tone_base_colour(meshes, k):
                     if src.type == "TEX_IMAGE" and src.image and src.image.name not in done:
                         img = src.image
                         px = list(img.pixels[:])
+                        kr, kg, kb = (k, k, k) if isinstance(k, (int, float)) else k
                         for i in range(0, len(px), 4):
-                            px[i] *= k
-                            px[i + 1] *= k
-                            px[i + 2] *= k
+                            px[i] *= kr
+                            px[i + 1] *= kg
+                            px[i + 2] *= kb
                         # (into a new picture: a packed one keeps, and exports, its file's bytes
                         # whatever is done to its pixels)
                         toned = bpy.data.images.new(img.name + "_toned", img.size[0], img.size[1], alpha=True)
