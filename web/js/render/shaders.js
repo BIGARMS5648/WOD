@@ -100,11 +100,14 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0 } = 
     // as a whole where it rises over the hero's ground on the screen (as Diablo's walls turn to
     // glass), so the fight about the hero is seen through it, not only the hero through a hole.
     // (by the thing's own foot, so a whole crown fades together; meshes merged at the origin skip it)
+    // Only what stands higher than a chest does: a chest, a barrel or a rock beside the hero hides
+    // nothing, and fading it only speckles it.
     vec2 relO = vObjOrg.xz - uHero.xz;
     float aheadO = dot(relO, uCamDir);
     float sideO = length(relO - aheadO * uCamDir);
     float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
-      * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg));
+      * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg))
+      * smoothstep(1.0, 1.6, vFowWorld.y - uHero.y);
     near = max(near, fade * 0.62);
     #ifdef ALPHA_TO_COVERAGE
     cutA = 1.0 - near * uCut;
