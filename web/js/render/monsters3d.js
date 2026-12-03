@@ -72,7 +72,8 @@ export function monsterModelState(kind) {
   return r;
 }
 
-const FLASH = new THREE.Color(0.55, 0.12, 0.06);
+// (a glow of red, not a flat salmon silhouette over a dark hide)
+const FLASH = new THREE.Color(0.26, 0.05, 0.02);
 
 export class MonsterModel {
   constructor(kind, entry, info, shadows) {

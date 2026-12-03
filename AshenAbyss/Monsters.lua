@@ -564,6 +564,8 @@ function G:UpdateMonsters(dt)
         if m.dead then
             m.deadT = m.deadT + dt
             m.animT = m.animT + dt
+            -- (the killing blow's flash fades as any other: a body lay glowing red for half a minute)
+            if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
             knockback(self, m, dt)
             -- The fallen lie where they fell for half a minute, at most forty of them (oldest go first).
             if m.deadT > 30 or (bodies > 40 and m.deadT > 2) then
