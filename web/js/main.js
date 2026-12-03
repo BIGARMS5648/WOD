@@ -9,6 +9,7 @@ import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
 import { Cinema } from './ui/cinema.js';
+import { hideTip } from './ui/kit.js';
 
 const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
@@ -209,7 +210,8 @@ class Game {
     });
     view.addEventListener('pointerdown', (e) => {
       this.audio.unlock();
-      if (e.pointerType !== 'mouse') this.touch = true;
+      // (a finger leaves no pointer behind to move off a tooltip: a touch on the world closes it)
+      if (e.pointerType !== 'mouse') { this.touch = true; hideTip(); }
       if (this.mouse.down && e.pointerType !== 'mouse') return;
       this.mouse.x = e.clientX; this.mouse.y = e.clientY;
       if (!this.playing || !this.snap || this.snap.p.dead) return;
