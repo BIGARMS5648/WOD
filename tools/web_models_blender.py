@@ -129,6 +129,8 @@ SCENERY = {
     "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
+    # (the waypoints' dais: a round platform of carved stone, its rings of runes; about 3.7 m across)
+    "waystone_dais": (("sketchfab", "fb327bafd02e4b8d8f58e713e8299866", {"no_glow": True}), 0.21, 9000, 1024),
     "menhir_marz": (("sketchfab", "2b663b9f273b4d3087a52916c4957005", {"objects": ["tmp.o.001_menhir_0"], "drop_grass": True}), 2.6, 3000, 1024),
     "pillar_broken": (("sketchfab", "fa6b7acf284041428b8a0fbe9fd5e762", {"tone": (0.58, 0.56, 0.53)}), 3.0, 3000, 1024),
     # (a scanned tomb with a knight lying on its lid; the low one before was near black)
@@ -672,6 +674,15 @@ def scenery(name, spec):
                 b.inputs["Base Color"].default_value = (*sel["colour"], 1.0)
                 b.inputs["Roughness"].default_value = 0.85
                 b.inputs["Metallic"].default_value = 0.0
+    if sel and sel.get("no_glow"):
+        # (an emission picture that is black throughout: a download for nothing)
+        for m in obj.data.materials:
+            if m and m.use_nodes:
+                for lk in list(m.node_tree.links):
+                    if lk.to_socket.name in ("Emission Color", "Emission"):
+                        sock = lk.to_socket
+                        m.node_tree.links.remove(lk)
+                        sock.default_value = (0, 0, 0, 1)
     if sel and sel.get("tone"):
         # (a colour factor for a sculpt painted too pale or too clean: bones as white as plaster)
         tone_base_colour([obj], sel["tone"])

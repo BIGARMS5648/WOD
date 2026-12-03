@@ -265,6 +265,7 @@ author chose):
 | `glow_mushroom` | [Glowing Mushroom](https://sketchfab.com/3d-models/glowing-mushroom-cfc2172e2c414b708d8eadcd38d27b0c) | rabbiturnal | CC-BY 4.0 |
 | `amanita` | [Amanita muscaria mushroom](https://sketchfab.com/3d-models/amanita-muscaria-mushroom-e5964d20519f41afba07e01cf1aa96a4) | JevinJones | CC-BY 4.0 |
 | `boletus` | [Boletus edulis mushroom](https://sketchfab.com/3d-models/boletus-edulis-mushroom-d4ce6c6ce6e5449485936f9efb46a97c) | JevinJones | CC-BY 4.0 |
+| `waystone_dais` (the waypoints' carved stone dais) | [Ancient Stone Platform – Runic Ritual Floor](https://sketchfab.com/3d-models/ancient-stone-platform-runic-ritual-floor-fb327bafd02e4b8d8f58e713e8299866) | UNREAL JOELAB (Unreal_Joelab) | CC-BY 4.0 |
 | `menhir_marz` | ["Men Marz" Menhir](https://sketchfab.com/3d-models/men-marz-menhir-2b663b9f273b4d3087a52916c4957005) | Loïc Norgeot | CC-BY 4.0 |
 | `pillar_broken` | [Broken Stone Pillar](https://sketchfab.com/3d-models/broken-stone-pillar-fa6b7acf284041428b8a0fbe9fd5e762) | Aupuma | CC-BY 4.0 |
 | `sarcophagus` (decimated, its colours baked onto the cut-down mesh) | [Stone Sarcophagus with Effigy Lid](https://sketchfab.com/3d-models/stone-sarcophagus-with-effigy-lid-4f3d8c87a8614490bb616649d14fd27e) | Pigcraft | CC-BY 4.0 |

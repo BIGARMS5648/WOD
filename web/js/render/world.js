@@ -722,21 +722,10 @@ export class World {
     };
     const rnd = ((uid * 2654435761) >>> 0) / 4294967295;
     if (kind === 'waygate') {
-      // A waypoint of the old roads: a low round dais of dressed stone with a groove of blue light
-      // cut in it, and weathered standing stones about it.
-      const stone = this.terrain ? this.terrain.material('rock_face_03') : std(0x5a5650);
-      if (this.terrain) v.mats.push(stone);
-      const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.85, 0.1, 48), stone);
-      dais.position.y = 0.05;
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.3, 0.07, 40), stone);
-      top.position.y = 0.135;
-      for (const m of [dais, top]) { m.receiveShadow = true; root.add(m); }
-      const groove = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.04, 64), new THREE.MeshBasicMaterial({
-        color: 0x4f8cff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
-      groove.rotation.x = -Math.PI / 2; groove.position.y = 0.175;
-      root.add(groove);
-      v.mats.push(groove.material);
-      v.groove = groove;
+      // A waypoint of the old roads: a round dais of carved stone, rings of runes cut in it, a
+      // well of blue light over it and weathered standing stones about it.
+      const dais = model('waystone_dais', 1, rnd * 6.28);
+      if (dais) dais.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } });
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + 0.45 + rnd;
         const st = Models.mesh('menhir_marz', 0.42 + 0.12 * (((uid + i) * 7919) % 5) / 5);
@@ -754,38 +743,25 @@ export class World {
       v.motes = { color: [0.45, 0.7, 1], rate: 0.6, r: 1.0 };
       v.light = { color: 0x5a8aff, power: 1.1, radius: 9, h: 2.2 };
     } else if (kind === 'portal') {
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), new THREE.MeshBasicMaterial({
-        color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.07;
       root.add(glow);
       v.glow = glow;
       v.motes = { color: [1, 0.7, 0.3], rate: 1.2, r: 0.8, rise: 2.4 };
       v.light = { color: 0xffa040, power: 1.6, radius: 9, h: 1.2 };
     } else if (kind === 'chest') {
-      if (!model('treasure_chest', info.hoard ? 1.45 : (info.quest ? 1.15 : 0.95), rnd * 6.28)) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.6).translate(0, 0.28, 0), std(info.quest ? 0x6a4a1a : 0x3a2616));
-        box.castShadow = true;
-        root.add(box);
-      }
+      model('treasure_chest', info.hoard ? 1.45 : (info.quest ? 1.15 : 0.95), rnd * 6.28);
       if (info.quest) v.motes = { color: [1, 0.8, 0.3], rate: 0.25, r: 0.5 };
       // A side dungeon's hoard glows gold until it is opened.
       if (info.hoard) { v.motes = { color: [1, 0.78, 0.3], rate: 0.45, r: 0.8 }; v.light = { color: 0xffc060, power: 0.7, radius: 6, h: 1.4 }; }
     } else if (kind === 'stash') {
-      if (!model('treasure_chest', 1.6, 0.6)) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.4, 0), std(0x2a2016, { metalness: 0.3 }));
-        root.add(box);
-      }
+      model('treasure_chest', 1.6, 0.6);
     } else if (kind === 'urn') {
       const pick = ['ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01'][Math.floor(rnd * 3)];
-      if (!model(pick, 1, rnd * 6.28)) {
-        const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.7, 10).translate(0, 0.35, 0), std(0x4a3a2a));
-        root.add(urn);
-      }
+      model(pick, 1, rnd * 6.28);
     } else if (kind === 'shrine') {
-      if (!model('gothic_statue', 0.9, rnd * 6.28)) {
-        const stone = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.35).translate(0, 0.9, 0), std(0x3a3a40));
-        root.add(stone);
-      }
+      model('gothic_statue', 0.9, rnd * 6.28);
       v.motes = { color: [0.75, 0.82, 1], rate: 0.4, r: 0.6, rise: 2.2 };
       v.light = { color: 0xbfd0ff, power: 0.9, radius: 6, h: 2.0 };
     } else if (kind === 'exit') {
@@ -868,9 +844,6 @@ export class World {
           leaf.scale.set(half / Math.max(0.3, e.width) * 0.98, 1.2, 1.1);
           leaf.position.set(-side * half / 2, 0, 0);
           pivot.add(leaf);
-        } else {
-          const slab = new THREE.Mesh(new THREE.BoxGeometry(half, 2.6, 0.14).translate(-side * half / 2, 1.3, 0), std(0x3a2a1a));
-          pivot.add(slab);
         }
         frame.add(pivot);
         v.leaves.push({ pivot, side, open: 0 });
@@ -881,9 +854,19 @@ export class World {
       const head = model('lion_head', 0.75, a);
       if (head) head.position.set((info.dx || 0) * 0.55, 1.05, (info.dy || 0) * 0.55);
     } else if (kind === 'herocorpse') {
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.9, 4, 8), std(0x3a2a22));
-      body.rotation.z = Math.PI / 2; body.position.y = 0.25;
-      root.add(body);
+      // The hero's own body, fallen as it died (the last frame of its death), a little greyed.
+      const key = this.heroes.key;
+      if (key) {
+        loadHero(key).then((g) => {
+          if (!g || this.objects.get(uid) !== v) return;
+          const rig = new Rig(g);
+          rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiplyScalar(0.7); });
+          rig.play('die', 1);
+          rig.update(0);
+          rig.root.rotation.y = rnd * 6.28;
+          root.add(rig.root);
+        });
+      }
     }
     this.scene.add(root);
     this.objects.set(uid, v);
@@ -937,7 +920,6 @@ export class World {
         if (vis > 0) this.labels.plate(x, y, 2.15, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
       if (v.glow) v.glow.material.opacity = 0.38 + 0.12 * Math.sin(this.clock * 3 + x);
-      if (v.groove) v.groove.material.opacity = 0.62 + 0.22 * Math.sin(this.clock * 2.2 + x);
       if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x + (v.light.dx || 0), y + (v.light.dy || 0), v.light.h, v.light.color, v.light.power, v.light.radius);
       // Motes of light rising from waygates, portals, shrines and quest chests.
       if (v.motes && vis === 255 && !used && Math.random() < v.motes.rate) {
