@@ -56,8 +56,8 @@ export class Terrain {
     this.road = map.road || null;
     this.lights = [];     // fixed light sources (fires, braziers) for the light pool
     // Water, swamp, ice and lava lie in hollows of the ground with shelving banks (see shoreF);
-    // the void drops away in cliffs.
-    this.soft = { water: 1.05, swamp: 0.85, ice: 0.6, lava: 0.8 }[look.liquid] || 0;
+    // the void at the bottom of a deep, steep-sided sink.
+    this.soft = { water: 1.05, swamp: 0.85, ice: 0.6, lava: 0.8, void: 2.8 }[look.liquid] || 0;
     if (this.soft) this.prepareShore();
     this.buildGround();
     this.buildPitSides();
@@ -94,22 +94,26 @@ export class Terrain {
         if (X >= 0 && Y >= 0 && X < w && Y < h) this.near[Y * w + X] = 1;
       }
     }
-    this.waterLevel = this.shoreH(0.5);
+    // (the void's glow lies at the very bottom; the others fill to the bank's middle)
+    this.waterLevel = this.look.liquid === 'void' ? -this.soft + 0.04 : this.shoreH(0.5);
+    this.bankDark = this.look.liquid === 'void' ? 0.94 : 0.42;
   }
 
   shoreF(x, y) {
     const R = 1.7;
-    let sw = 0, sp = 0;
+    let sw = 0, sp = 0, bump = 0;
     for (let ty = Math.floor(y - R - 0.5); ty <= Math.floor(y + R - 0.5) + 1; ty++) {
       for (let tx = Math.floor(x - R - 0.5); tx <= Math.floor(x + R - 0.5) + 1; tx++) {
-        const d2 = ((tx + 0.5 - x) ** 2 + (ty + 0.5 - y) ** 2) / (R * R);
+        const dd = (tx + 0.5 - x) ** 2 + (ty + 0.5 - y) ** 2;
+        const d2 = dd / (R * R);
         if (d2 >= 1) continue;
         const k = (1 - d2) * (1 - d2);
         sw += k;
-        if (this.t(tx, ty) === PIT) sp += k;
+        if (this.t(tx, ty) === PIT) { sp += k; bump = Math.max(bump, 1 - dd / 0.7225); }
       }
     }
-    let f = sw ? sp / sw : 0;
+    // (a pit of a tile or two would be smoothed away: each pit is at least a round pool of its own)
+    let f = Math.max(sw ? sp / sw : 0, bump);
     if (f > 0 && f < 1) f = Math.max(0, Math.min(1, f + (fbm(x * 0.9 + 4, y * 0.9 + 2, 53) - 0.5) * 0.5 * 4 * f * (1 - f)));
     return f;
   }
@@ -213,7 +217,7 @@ export class Terrain {
       const n = fbm(fx * 0.08, fy * 0.08, seed);
       // Dark and wet down the bank, darker still under the water.
       const deep = Math.max(0, Math.min(1, -hh / Math.max(0.05, -this.waterLevel)));
-      const v = (0.82 + 0.3 * n) * cornerAO(Math.round(fx), Math.round(fy)) * (1 - 0.42 * deep * deep);
+      const v = (0.82 + 0.3 * n) * cornerAO(Math.round(fx), Math.round(fy)) * (1 - this.bankDark * deep * deep);
       const mix = blend ? Math.max(0, Math.min(1, (fbm(fx * 0.05 + 31, fy * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
       col.push(v, v, v, mix * (1 - deep));
       // (the road between its corners' shares, gone where the bank drops)
