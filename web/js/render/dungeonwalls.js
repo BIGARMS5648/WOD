@@ -33,17 +33,21 @@ function kitPieces(name) {
 // terrain: the area's Terrain; list: the wall tiles drawn ([x, y]); heightOf(x, y): a drawn wall's
 // height (0 for one not drawn); H: the full height. Returns a group of instanced meshes, or null
 // when the kit has not loaded (the blocks alone stand then).
-export function dressWalls(terrain, list, heightOf, H) {
-  const kit = kitPieces(terrain.look.kit || 'dungeon_kit');
+// opts: kit (a kit other than the look's), wallAt(x, y) (the tiles that count as wall, when not the
+// map's wall tiles: a town's wall), parapet(x, y) (the sides, [dx, dy], along whose edges a wall's
+// top carries the kit's merlons).
+export function dressWalls(terrain, list, heightOf, H, opts = {}) {
+  const kit = kitPieces(opts.kit || terrain.look.kit || 'dungeon_kit');
   if (!kit) return null;
   const tint = terrain.tintColor();
-  const wallAt = (x, y) => terrain.t(x, y) === WALL;
+  const wallAt = opts.wallAt || ((x, y) => terrain.t(x, y) === WALL);
   // Materials: far walls thin out in front of the hero (the cutaway); the outer faces of the walls
   // cut down in front of a room are lit by their own picture near the hero, as the blocks' are;
   // the crowns are darker.
   const make = (src, { cut = false, glow = 0, shade = 1 } = {}) => {
     const m = new THREE.MeshStandardMaterial({
       map: src.map, color: tint.clone().multiplyScalar(shade), roughness: 0.92, metalness: 0,
+      normalMap: src.normalMap || null,
     });
     if (glow) { m.emissive.copy(tint).multiplyScalar(0.42); m.emissiveMap = src.map; }
     patchWorldMaterial(m, { cut, glow });
@@ -177,6 +181,21 @@ export function dressWalls(terrain, list, heightOf, H) {
     lay('crown', h < H ? 'top' : 'crown', x + 0.5, h + 0.06, y + 0.5, ((x * 7 + y * 13) % 4) * Math.PI / 2, 1.02, 1.02, 0.6);
   }
 
+  // A parapet along the outer edges of a wall's top: the kit's merlons, a tile's length each.
+  if (opts.parapet && kit.merlon) {
+    const b = kit.merlon.box;
+    const sx = 1.02 / (b.max.x - b.min.x), d = (b.max.z - b.min.z) / 2 + 0.03;
+    for (const [x, y] of list) {
+      const h = heightOf(x, y);
+      if (!h) continue;
+      for (const [dx, dy] of opts.parapet(x, y)) {
+        const rot = dx ? Math.sign(dx) * Math.PI / 2 : (dy > 0 ? 0 : Math.PI);
+        const px = x + 0.5 + dx * (0.5 - d), pz = y + 0.5 + dy * (0.5 - d);
+        stand('merlon', 'far', px, h + 0.03, pz, rot, sx, 1, 1);
+      }
+    }
+  }
+
   // Pilasters: at the ends of every run of faces (the corners), where the slices start over (every
   // third tile), and where a wall steps up or down. At an outer corner one pilaster wraps it.
   const piers = new Map();
@@ -231,7 +250,7 @@ export function dressWalls(terrain, list, heightOf, H) {
     const mesh = new THREE.InstancedMesh(kit[b.piece].geometry, matFor(b.piece, b.role), b.list.length);
     b.list.forEach((m, i) => mesh.setMatrixAt(i, m));
     // (the blocks under the courses cast the walls' shadows; what stands out of them casts its own)
-    mesh.castShadow = /^(pilaster|arch)/.test(b.piece);
+    mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece);
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);

@@ -213,10 +213,10 @@ The browser version draws the world in 3D. Its models are made by `tools/web_mod
 `tools/build_web_assets.py`) from the packs below: pieces picked out of a pack, decimated, scaled, their
 pictures shrunk and re-encoded, a sand plate cut from under the wreck; nothing is redrawn. The heroes and the
 Wildcaller's beasts are the Sketchfab models listed under *Rendered heroes and companions*, as rigged models
-with the same clips. Ground, walls, roads, the towns' stone walls (boxes laid with a wall texture) and the
-surfaces of water, swamp, ice, lava and the void (shaders over the pits) are made at runtime from the textures;
-the dungeons' walls are clad in the pieces of `dungeon_kit` or `dungeon_kit_keep`, and the ruins' broken walls
-are lengths of `ruin_kit` (below).
+with the same clips. Ground, walls, roads and the surfaces of water, swamp, ice, lava and the void (shaders over
+the pits) are made at runtime from the textures; the dungeons' walls are clad in the pieces of `dungeon_kit` or
+`dungeon_kit_keep`, the stone walls of two towns in those of `dungeon_kit_keep`, and the ruins' broken walls are
+lengths of `ruin_kit` (below).
 
 Textures ([Poly Haven](https://polyhaven.com), CC0): aerial_beach_01, aerial_grass_rock, brown_mud_leaves_01, burned_ground_01, castle_wall_slates, cliff_side, coast_sand_rocks_02, cobblestone_floor_04, cobblestone_floor_08, dark_wood, dirt, forest_leaves_02, forrest_ground_01, granite_tile, granite_wall, medieval_blocks_05, metal_plate, mossy_rock, red_laterite_soil_stones, rock_06, rock_face_03, rock_face_04, rocks_ground_02, rocky_trail, rusty_metal_02, slate_floor_02, snow_02 (its scattered twigs filled in from the snow about them, by tools/build_web_assets.py), snow_field_aerial, stone_block_wall, volcanic_rock_tiles.
 
@@ -275,7 +275,7 @@ author chose):
 | `crypt_gate` | [Weathered Stone Crypt Entrance](https://sketchfab.com/3d-models/weathered-stone-crypt-entrance-9595297ceeb8487c847e6dba9f875d95) | Pigcraft (s8819296) | CC-BY 4.0 |
 | `mine_gate` | [Abandoned Mine Entrance Portal](https://sketchfab.com/3d-models/abandoned-mine-entrance-portal-3610d41ccd0e4b8e834ec73cb61a70f6) | Pigcraft (s8819296) | CC-BY 4.0 |
 | `dungeon_kit` (the dungeons' masonry: slices of its wall block's courses, the jamb of its doorway as pilasters, its arched doorway, a brick as capstones) | [Sewer Brick Walls Set 2 \|MidPoly\| \|UE5\| \|NANITE\|](https://sketchfab.com/3d-models/sewer-brick-walls-set-2-midpoly-ue5-nanite-5a5ae221432444f898336627dc192567) | MightyPinecone | CC-BY 4.0 |
-| `dungeon_kit_keep` (the masonry of the cold, burnt and starlit halls of acts II, IV and V: slices of its curtain wall's outer face, its buttress as pilasters and capstones, the pointed arch of its gatehouse) | [Modular Medieval Wall Set](https://sketchfab.com/3d-models/modular-medieval-wall-set-97fbe997261748ce984e8a7bafae7bed) | Andrei.D | CC-BY 4.0 |
+| `dungeon_kit_keep` (the masonry of the cold, burnt and starlit halls of acts II, IV and V, and the walls of the towns of acts II and IV: slices of its curtain wall's outer face, its buttress as pilasters and capstones, the pointed arch of its gatehouse, a tile's length of its parapet's merlons) | [Modular Medieval Wall Set](https://sketchfab.com/3d-models/modular-medieval-wall-set-97fbe997261748ce984e8a7bafae7bed) | Andrei.D | CC-BY 4.0 |
 | `ruin_kit` (the broken walls of the ruins: the whole wall, three lengths of it cut between its stones, the blocks fallen at its foot) | [Broken Stone Wall](https://sketchfab.com/3d-models/broken-stone-wall-75833c484d4c42a48f0593f443d16e4e) | Dennis (dennis.hafemann) | CC-BY 4.0 |
 | `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |
 | `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |

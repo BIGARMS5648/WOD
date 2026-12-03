@@ -1044,7 +1044,8 @@ local function buildTown(act, rng)
     elseif which == 2 then
         -- Hearthhollow: a hollow walled in stone against the snow, everyone gathered round the
         -- great hearth in the middle; a frozen pond in the corner, fur tents, the forge's smoke.
-        local function inside(x, y) return inRect(x, y, 7, 7, 41, 37, 6) end
+        -- (square: a castle's curtain wall turns its corners square, a buttress wrapping each)
+        local function inside(x, y) return inRect(x, y, 7, 7, 41, 37, 0) end
         lay(inside)
         gateRoad(40)
         ring(inside, "stonewall", 40)
@@ -1093,7 +1094,7 @@ local function buildTown(act, rng)
     elseif which == 4 then
         -- Last Lantern: a fortress of black stone with a moat of fire round it and a bridge to the
         -- gate; inside, a colonnade from the gate to the great lantern burning on its dais.
-        local function inside(x, y) return inRect(x, y, 9, 8, 40, 36, 4) end
+        local function inside(x, y) return inRect(x, y, 9, 8, 40, 36, 0) end
         local function moat(x, y) return not inside(x, y) and inRect(x, y, 6, 5, 43, 39, 2) end
         lay(inside, moat)
         gateRoad(39)

@@ -407,6 +407,8 @@ export class Terrain {
     // (the broken walls from the model of one, when it has loaded; blocks laid here otherwise)
     const kit = Models.parts('ruin_kit');
     if (at.size && kit && kit.length >= 5) { this.buildRuinKit(at, kit); at.clear(); }
+    // (a town's wall clad in a castle's curtain wall, when the kit has loaded)
+    if (whole.size && this.buildTownWall(whole)) whole.clear();
     if (!at.size && !whole.size) return;
     const isWall = (x, y) => at.has(y * this.w + x);
     const texName = { town_snow: 'rock_face_04', town_ash: 'rock_face_03', town_peak: 'rock_face_04' }[this.look.key]
@@ -517,6 +519,47 @@ export class Terrain {
     mesh.receiveShadow = true;
     mesh.name = 'ruins';
     this.group.add(mesh);
+  }
+
+  // A town's wall of the curtain wall of a castle (dungeon_kit_keep): a block on each wall tile,
+  // dressed on the faces the camera sees with the curtain's courses, buttresses at its corners and
+  // every third tile, its top laid in stone with a parapet of merlons along its outer edge (the side
+  // away from the town's middle), an arch over a gate three tiles wide. False while the kit has not
+  // loaded.
+  buildTownWall(whole) {
+    const W = this.w, H = 2.6;
+    const has = (x, y) => whole.has(y * W + x);
+    const list = [...whole].map((i) => [i % W, Math.floor(i / W)]);
+    let cx = 0, cy = 0;
+    for (const [x, y] of list) { cx += x; cy += y; }
+    cx /= list.length; cy /= list.length;
+    const parapet = (x, y) => {
+      const alongX = has(x - 1, y) || has(x + 1, y), alongY = has(x, y - 1) || has(x, y + 1);
+      const out = [];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (has(x + dx, y + dy)) continue;
+        if (dx && alongX && !alongY) continue;
+        if (dy && alongY && !alongX) continue;
+        if (dx * (x + 0.5 - cx) + dy * (y + 0.5 - cy) > 0) out.push([dx, dy]);
+      }
+      return out;
+    };
+    const masonry = dressWalls(this, list, (x, y) => (has(x, y) ? H : 0), H,
+      { kit: 'dungeon_kit_keep', wallAt: has, parapet });
+    if (!masonry) return false;
+    this.group.add(masonry);
+    // The blocks under the courses (dark: only their edges show between the pieces).
+    const texName = { town_snow: 'rock_face_04', town_ash: 'rock_face_03', town_peak: 'rock_face_04' }[this.look.key] || 'rock_06';
+    const core = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, 1).translate(0, H / 2, 0),
+      this.material(texName, { cut: true, color: this.tintColor().multiplyScalar(0.45) }), list.length);
+    const m4 = new THREE.Matrix4();
+    list.forEach(([x, y], i) => core.setMatrixAt(i, m4.makeTranslation(x + 0.5, 0, y + 0.5)));
+    core.castShadow = true;
+    core.receiveShadow = true;
+    core.computeBoundingSphere();
+    core.name = 'townwall';
+    this.group.add(core);
+    return true;
   }
 
   // The landmarks' broken walls, from a model of a drystone wall knocked down to a ragged top

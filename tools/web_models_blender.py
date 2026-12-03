@@ -208,6 +208,9 @@ KITS = {
         "arch": ("small_gate001_gate_0", (-31.1, -25.8, -6.9, -5.8, -0.1, 5.6), 3000, {"plumb": True}),
         "cap": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -16.9, -16.0, 7.7, 8.7), 200),
         "crown": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -5.0, 3.0, 6.0), 300),
+        # (the towns' walls: a tile's length of the curtain wall's parapet, its merlons standing
+        # along the wall's outer edge)
+        "merlon": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -4.3, 10.2, 12.5), 700),
     }),
 }
 # Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
