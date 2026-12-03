@@ -200,7 +200,7 @@ class Game {
     }
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;
-    await this.world.setMap(map);
+    await this.world.setMap(map, this.snap && this.snap.p && this.snap.p.sprite);
     this.world.applyFog(JSON.parse(this.web.Fog()));
     this.automap.setMap(map, this.world.look);
     this.zoneSerial = serial;

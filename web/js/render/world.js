@@ -144,13 +144,14 @@ export class World {
   }
 
   // ------------------------------------------------------------ the area
-  async setMap(map) {
+  async setMap(map, heroSprite) {
     this.clearArea();
     const info = map.info;
     this.info = info;
     const look = lookFor(info.look, info.gen);
     this.look = look;
-    await Promise.all([Models.ensure(look), preloadMonsters(info.monsters || [])]);
+    // (the hero's own model too, so that the area never comes up with a stand-in in the hero's place)
+    await Promise.all([Models.ensure(look), preloadMonsters(info.monsters || []), heroSprite ? loadHero(heroSprite) : null]);
     // The townsfolk of this town and the guards stand as rigged models: load them first.
     if (info.town) {
       const story = this.data.story.acts[(info.act || 1) - 1] || {};

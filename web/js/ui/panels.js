@@ -385,21 +385,46 @@ export class Panels {
 
   // ------------------------------------------------------------ quests
   quests() {
+    // As in Diablo II: the act's six quests as medallions, lit when done, glowing while under way,
+    // dark until offered; the one picked is told beneath them.
     const d = this.J(this.web.Quests());
-    const el = h('div', { class: 'scroll', style: { width: '420px', maxHeight: '70vh' } });
+    const el = h('div', { class: 'questlog', style: { width: '420px' } });
     this.questAct = this.questAct || d.act;
     const tabs = h('div', { class: 'tabs' });
-    d.acts.forEach((a, i) => tabs.appendChild(button(String(i + 1) + '막', () => { this.questAct = i + 1; this.render('quests'); }, { sel: this.questAct === i + 1, off: !a.open })));
+    d.acts.forEach((a, i) => tabs.appendChild(button(String(i + 1) + '막', () => { this.questAct = i + 1; this.questPick = null; this.render('quests'); }, { sel: this.questAct === i + 1, off: !a.open })));
     el.appendChild(tabs);
     const act = d.acts[this.questAct - 1];
     el.appendChild(h('h3', { class: 'acttitle' }, act.name));
-    for (const q of act.quests) {
-      const state = ['', '진행 중', '보고하기', '완료'][q.state] || (q.avail ? '받을 수 있음' : '');
-      const color = q.state === 3 ? '#7a7a7a' : (q.state === 2 ? '#66ff66' : (q.state === 1 ? '#ffd060' : '#e8dfcc'));
-      el.appendChild(h('div', { class: 'quest' },
-        h('div', { class: 'qn', style: { color } }, q.name, h('span', { class: 'st' }, state)),
-        h('div', { class: 'qd' }, q.desc + (q.count && q.state === 1 ? `  (${q.prog} / ${q.count})` : '')),
-        h('div', { class: 'qr dim' }, '보상: ' + q.reward)));
+    const list = act.quests;
+    let pick = list.find((q) => q.id === this.questPick);
+    if (!pick) pick = list.find((q) => q.state === 2) || list.find((q) => q.state === 1) || list.find((q) => q.state === 0 && q.avail)
+      || [...list].reverse().find((q) => q.state === 3) || list[0];
+    const GEMS = ['gem_diamond', 'gem_ruby', 'gem_emerald', 'gem_sapphire', 'amulet_3'];
+    const icon = (q) => ({ kill: 'basic_melee', named: 'g_reaper', boss: 'v_execute' })[q.kind] || GEMS[(this.questAct - 1) % GEMS.length];
+    const stateOf = (q) => (q.state === 3 ? 'done' : q.state === 2 ? 'report' : q.state === 1 ? 'active' : (q.avail ? 'open' : 'locked'));
+    const grid = h('div', { class: 'medals' });
+    for (const q of list) {
+      const st = stateOf(q);
+      const i = h('i');
+      Object.assign(i.style, iconStyle(icon(q), 54));
+      const m = h('button', { class: 'medal ' + st + (q === pick ? ' sel' : ''), title: q.name }, i, h('span', { class: 'mn' }, q.name));
+      m.addEventListener('click', () => { this.questPick = q.id; this.game.audio.play('click'); this.render('quests'); });
+      grid.appendChild(m);
+    }
+    el.appendChild(grid);
+    if (pick) {
+      const st = stateOf(pick);
+      const label = { done: '완료', report: '완료 — 마을에 보고하세요', active: '진행 중', open: '받을 수 있음 — 마을에서 이야기하세요', locked: '아직 열리지 않음' }[st];
+      const box = h('div', { class: 'slab qtell ' + st },
+        h('div', { class: 'qn' }, pick.name),
+        h('div', { class: 'qs' }, label + (pick.zone ? '  ·  ' + pick.zone : '')),
+        h('div', { class: 'qd' }, st === 'locked' ? '앞선 퀘스트를 마치면 열립니다.' : pick.desc));
+      if (pick.count && pick.state === 1) {
+        const f = Math.max(0, Math.min(1, pick.prog / pick.count));
+        box.appendChild(h('div', { class: 'qbar' }, h('i', { style: { width: (f * 100).toFixed(1) + '%' } }), h('span', {}, `${pick.prog} / ${pick.count}`)));
+      }
+      box.appendChild(h('div', { class: 'qr' }, '보상: ' + pick.reward));
+      el.appendChild(box);
     }
     return { title: '퀘스트', el };
   }

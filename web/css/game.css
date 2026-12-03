@@ -237,9 +237,38 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .pts b { margin-left: 4px; }
 .picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, 70px); gap: 4px; padding: 8px; background: rgba(10,8,6,.96); border: 1px solid #5a4630; }
 .acttitle { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
-.quest { padding: 6px 8px; margin-bottom: 6px; background: rgba(0,0,0,.35); border: 1px solid #1e1710; }
-.quest .qn { font-weight: 700; display: flex; justify-content: space-between; } .quest .st { font-weight: 400; font-size: 12px; }
-.quest .qd { font-size: 13px; margin-top: 2px; } .quest .qr { font-size: 12px; margin-top: 2px; }
+/* The quest log: six medallions in iron rings, the picked one told below. */
+.medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin: 8px 0 12px; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: inherit; font: inherit; }
+.medal > i { width: 54px; height: 54px; border-radius: 50%; display: block; position: relative;
+  box-shadow: 0 0 0 3px #1a140e, 0 0 0 5px #5a4528, 0 0 0 6px #0c0906, 0 3px 8px 5px rgba(0,0,0,.7); transition: filter .2s, box-shadow .2s; }
+.medal .mn { font-size: 11.5px; line-height: 1.25; text-align: center; max-width: 118px; color: #8a7d68; }
+.medal.done > i { box-shadow: 0 0 0 3px #1a140e, 0 0 0 5px #c9a24a, 0 0 0 6px #0c0906, 0 3px 8px 5px rgba(0,0,0,.7); }
+.medal.done .mn { color: #c8b890; }
+.medal.active > i, .medal.report > i { animation: medalGlow 1.8s ease-in-out infinite; }
+.medal.active .mn { color: #ffd060; }
+.medal.report > i { --glow: rgba(110,255,110,.55); }
+.medal.report .mn { color: #78ff78; }
+.medal.open > i { filter: grayscale(.85) brightness(.8); }
+.medal.open .mn { color: #e8dfcc; }
+.medal.locked > i { filter: grayscale(1) brightness(.32); }
+.medal.locked .mn { color: #5a5246; }
+.medal:hover > i { filter: brightness(1.2); }
+.medal.locked:hover > i { filter: grayscale(1) brightness(.45); }
+.medal.sel .mn { text-decoration: underline; text-decoration-color: var(--gold-dim); text-underline-offset: 3px; }
+@keyframes medalGlow {
+  0%, 100% { box-shadow: 0 0 0 3px #1a140e, 0 0 0 5px #c98a2a, 0 0 0 6px #0c0906, 0 0 10px 6px var(--glow, rgba(255,170,60,.25)); }
+  50% { box-shadow: 0 0 0 3px #1a140e, 0 0 0 5px #ffc25a, 0 0 0 6px #0c0906, 0 0 18px 9px var(--glow, rgba(255,170,60,.5)); }
+}
+.qtell { padding: 10px 12px; }
+.qtell .qn { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; }
+.qtell .qs { font-size: 12px; margin: 2px 0 6px; color: #9a8c74; }
+.qtell.active .qs { color: #ffd060; } .qtell.report .qs { color: #78ff78; } .qtell.done .qs { color: #c8b890; }
+.qtell .qd { font-size: 13px; line-height: 1.5; }
+.qtell .qr { font-size: 12px; margin-top: 6px; color: #b0a288; }
+.qbar { position: relative; height: 14px; margin-top: 8px; background: #0b0806; border: 1px solid #3a2c1a; }
+.qbar > i { display: block; height: 100%; background: linear-gradient(#a8741e, #6a4510); }
+.qbar > span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 13px; color: #f0e4c8; text-shadow: 0 1px 2px #000; }
 .talktop { display: flex; gap: 12px; align-items: flex-start; }
 .talk .face { width: 112px; height: 112px; border: 2px solid #3a2c1c; box-shadow: 0 0 0 1px #000; flex: none; }
 .talk .who { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }

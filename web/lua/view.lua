@@ -239,7 +239,7 @@ function Web.Quests()
         local list = {}
         for _, q in ipairs(act.quests) do
             local st = G:QuestState(q.id)
-            list[#list + 1] = { id = q.id, name = T(q.name), desc = T(q.desc), state = st,
+            list[#list + 1] = { id = q.id, kind = q.type, name = T(q.name), desc = T(q.desc), state = st,
                 avail = G:QuestAvailable(q.id) and true or false, prog = G:QuestProgress(q.id), count = q.count or false,
                 reward = rewardText(q), zone = T(ns.ZONES[q.zone].name) }
         end
