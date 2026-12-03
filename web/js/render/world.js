@@ -829,7 +829,12 @@ export class World {
         v.rig = rig;
       } else if (g) {
         const rig = new Rig(g);
-        if (look[1] !== undefined) rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(look[1], look[2], look[3])); });
+        if (look[1] !== undefined) rig.root.traverse((o) => {
+          if (!o.isMesh) return;
+          o.material.color.multiply(new THREE.Color(look[1], look[2], look[3]));
+          // (a darkened cloth keeps no mirror-bright sheen)
+          if (o.material.specularIntensity !== undefined) o.material.specularIntensity *= Math.max(look[1], look[2], look[3]) ** 2;
+        });
         rig.play('stance');
         rig.mixer.setTime(Math.random() * 3);
         rig.root.scale.setScalar(npcScale(look[0], rig.root));
@@ -1069,12 +1074,13 @@ export class World {
 
 
 // The townsfolk as 3D: person -> model (assets/models) and tint.
+// (The templar's white tabard burned out under the lantern: its captains are laid darker.)
 const NPC_MODEL = {
   maren: ['npc_woman'], tobin: ['npc_innkeeper'], bram: ['npc_smith'], sera: ['npc_crossbow'],
   ivar: ['npc_oldwizard'], helga: ['npc_woman', 0.85, 0.9, 1], ulf: ['npc_smith', 1, 0.92, 0.85], bryn: ['npc_crossbow', 0.9, 1, 0.88],
-  nell: ['npc_witch'], gurum: ['npc_plague'], mor: ['npc_smith', 0.88, 0.95, 0.85], luka: ['npc_templar', 0.85, 0.95, 0.85],
-  oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['npc_templar'],
-  ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['npc_templar', 0.85, 0.85, 1],
+  nell: ['npc_witch'], gurum: ['npc_plague'], mor: ['npc_smith', 0.88, 0.95, 0.85], luka: ['npc_templar', 0.58, 0.64, 0.56],
+  oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['npc_templar', 0.66, 0.62, 0.58],
+  ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['npc_templar', 0.58, 0.6, 0.7],
 };
 // Townsfolk without a skeleton: they stand as models, breathing and shifting their weight.
 const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager']);

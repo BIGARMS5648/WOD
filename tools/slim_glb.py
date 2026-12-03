@@ -12,6 +12,9 @@ how they look or what the code reads from them.
 - JPEG pictures saved near quality 100 are saved again at 86 (keeping their colour sampling, which
   normal maps need); every JPEG and PNG has its coding tables optimized (a picture is only replaced when the new file is smaller).
 
+- Parts a model's source carried only for its showcase (a turntable base under a figure) are
+  dropped with their meshes, materials and pictures (DROP_NODES).
+
 Positions and indices are left as they are (the scenery code bakes node transforms into its
 geometry, which quantized positions would not survive).
 
@@ -125,8 +128,69 @@ def slim_image(data, mime, palette=False):
 CLIPS = {'stance', 'run', 'attack', 'die', 'hit'}
 
 
+# Nodes (by name, with everything under them) whose meshes are dropped, per model.
+DROP_NODES = {'npc_templar': {'Cylinder001'}}
+
+
+def drop_nodes(j, names):
+    """The named nodes and their children lose their meshes (the nodes stay, so skins and clips keep
+    their indices); meshes, materials, textures and pictures nothing uses any more are removed."""
+    nodes = j.get('nodes', [])
+
+    def strip(i):
+        nodes[i].pop('mesh', None)
+        for c in nodes[i].get('children', []):
+            strip(c)
+    for i, n in enumerate(nodes):
+        if n.get('name') in names:
+            strip(i)
+
+    def renumber(items, used):
+        order = sorted(used)
+        return [items[i] for i in order], {old: new for new, old in enumerate(order)}
+
+    j['meshes'], mm = renumber(j.get('meshes', []), {n['mesh'] for n in nodes if 'mesh' in n})
+    for n in nodes:
+        if 'mesh' in n:
+            n['mesh'] = mm[n['mesh']]
+    prims = [p for m in j['meshes'] for p in m['primitives']]
+    j['materials'], mt = renumber(j.get('materials', []), {p['material'] for p in prims if 'material' in p})
+    for p in prims:
+        if 'material' in p:
+            p['material'] = mt[p['material']]
+
+    def texture_infos(x, out):
+        if isinstance(x, dict):
+            if isinstance(x.get('index'), int):
+                out.append(x)
+            for v in x.values():
+                texture_infos(v, out)
+        elif isinstance(x, list):
+            for v in x:
+                texture_infos(v, out)
+        return out
+    infos = texture_infos(j['materials'], [])
+    j['textures'], tm = renumber(j.get('textures', []), {t['index'] for t in infos})
+    for t in infos:
+        t['index'] = tm[t['index']]
+
+    def sources(t):
+        out = [t] if 'source' in t else []
+        return out + [e for e in (t.get('extensions') or {}).values() if isinstance(e, dict) and 'source' in e]
+    srcs = [s for t in j['textures'] for s in sources(t)]
+    j['images'], im = renumber(j.get('images', []), {s['source'] for s in srcs})
+    for s in srcs:
+        s['source'] = im[s['source']]
+    for key in ('meshes', 'materials', 'textures', 'images'):
+        if not j[key]:
+            del j[key]
+
+
 def slim(src, dst):
     j, binary = read_glb(src)
+    drop = DROP_NODES.get(os.path.basename(src)[:-4])
+    if drop:
+        drop_nodes(j, drop)
     anims = j.get('animations', [])
     if any(a.get('name') in CLIPS for a in anims):
         j['animations'] = [a for a in anims if a.get('name') in CLIPS]
