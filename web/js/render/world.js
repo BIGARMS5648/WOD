@@ -202,8 +202,9 @@ export class World {
     this.moon.visible = mood.moonI > 0;
     this.moon.color.setHex(mood.moon || 0);
     this.moon.intensity = mood.moonI;
-    this.lantern.color.setHex(mood.lantern);
-    this.fill.color.setHex(mood.lantern);
+    // (a look may carry its own: the frozen halls are seen by a colder light)
+    this.lantern.color.setHex(look.lantern || mood.lantern);
+    this.fill.color.setHex(look.lantern || mood.lantern);
     this.lantern.intensity = look.kind === 'outdoor' ? 75 : 99;
     // Fog of war.
     this.fogData = new Uint8Array(map.w * map.h);

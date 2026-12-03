@@ -1,6 +1,7 @@
 // Ashen Abyss (web): the dungeons' masonry. Over the wall blocks (terrain.js) stand pieces of a
-// modular stone kit (assets/models/dungeon_kit.glb, see tools/web_models_blender.py): courses of
-// sculpted blocks on every face the camera sees, a pilaster of quoins at the corners and every
+// modular stone kit (assets/models/dungeon_kit.glb, or the kit the look names; see
+// tools/web_models_blender.py): courses of sculpted blocks on every face the camera sees, a
+// pilaster of quoins at the corners and every
 // third tile along a wall, capstones on the pilasters, the crowns of the walls laid in stone, and
 // an arch over each door and each mouth of a passage three tiles wide in a wall standing high.
 // The camera looks from +x, +z: only faces towards +x and +z are ever seen.
@@ -15,8 +16,8 @@ const PIER = 0.28;                  // and a pilaster this far
 const CHUNK = 8;                    // instances are grouped by blocks of tiles, to be culled apart
 
 // The kit's pieces by name: geometry, material, and the box they fill.
-function kitPieces() {
-  const parts = Models.parts('dungeon_kit');
+function kitPieces(name) {
+  const parts = Models.parts(name);
   if (!parts || !parts.length) return null;
   const out = {};
   for (const p of parts) {
@@ -33,7 +34,7 @@ function kitPieces() {
 // height (0 for one not drawn); H: the full height. Returns a group of instanced meshes, or null
 // when the kit has not loaded (the blocks alone stand then).
 export function dressWalls(terrain, list, heightOf, H) {
-  const kit = kitPieces();
+  const kit = kitPieces(terrain.look.kit || 'dungeon_kit');
   if (!kit) return null;
   const tint = terrain.tintColor();
   const wallAt = (x, y) => terrain.t(x, y) === WALL;

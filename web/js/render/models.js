@@ -212,7 +212,7 @@ export const Models = {
     else { add(SETS.ruins); add(SETS.clutter); }
     Object.values(TOWN).forEach((t) => { t.m.forEach((n) => names.add(n)); (t.void || []).forEach((n) => names.add(n)); });
     PALISADE.forEach((n) => names.add(n));
-    if (look.kind === 'dungeon') names.add('dungeon_kit');
+    if (look.kind === 'dungeon') names.add(look.kit || 'dungeon_kit');
     if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
     add(scatterFor(look));

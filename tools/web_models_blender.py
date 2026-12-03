@@ -155,6 +155,7 @@ SCENERY = {
 # pilaster; the whole doorway, its arch of voussoirs over the corridors' mouths; a loose block, as
 # the capstone on the pilasters; a coarser slice of the courses, laid as the crowns of the walls.
 SEWER = "5a5ae221432444f898336627dc192567"        # Sewer Brick Walls Set 2 (MightyPinecone)
+CASTLE = "97fbe997261748ce984e8a7bafae7bed"       # Modular Medieval Wall Set (Andrei.D)
 KITS = {
     "dungeon_kit": (SEWER, 1024, 1 / 0.92, {
         "wall_a": ("Cube_01", (-1.38, -0.46, -1.7, -1.40, -0.1, 3.1), 900),
@@ -168,6 +169,23 @@ KITS = {
         "arch": ("Arch_Door_01", None, 4000),
         "cap": ("Brick_01", None, 120),
         "crown": ("Cube_01", (-0.46, 0.46, -1.7, -1.40, -0.1, 0.90), 160),
+    }),
+    # The cold and burnt halls (acts 2, 4, 5): the same pieces from a castle's rubble curtain wall,
+    # its outer face cut into slices and stood upright (a plinth ledge low, a cornice at the top), a
+    # buttress for the pilasters, the gatehouse's pointed arch over the doorways, the buttress's top
+    # as the capstone.
+    "dungeon_kit_keep": (CASTLE, 1024, 1 / 3.0, {
+        "wall_a": ("wall_large001_wall_large_0", (23.7, 26.7, -6.1, -5.0, -0.1, 10.2), 1400, {"plumb": True}),
+        "wall_b": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -5.0, -0.1, 10.2), 1400, {"plumb": True}),
+        "wall_c": ("wall_large001_wall_large_0", (29.7, 32.7, -6.1, -5.0, -0.1, 10.2), 1400, {"plumb": True}),
+        "low_a": ("wall_large001_wall_large_0", (23.7, 26.7, -6.1, -5.0, -0.1, 3.0), 500, {"plumb": True}),
+        "low_b": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -5.0, -0.1, 3.0), 500, {"plumb": True}),
+        "low_c": ("wall_large001_wall_large_0", (29.7, 32.7, -6.1, -5.0, -0.1, 3.0), 500, {"plumb": True}),
+        "pilaster": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -17.95, -15.9, -0.1, 8.7), 1200),
+        "pilaster_low": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -17.95, -15.9, -0.1, 3.0), 500),
+        "arch": ("small_gate001_gate_0", (-31.1, -25.8, -6.9, -5.8, -0.1, 5.6), 3000, {"plumb": True}),
+        "cap": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -16.9, -16.0, 7.7, 8.7), 200),
+        "crown": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -5.0, 3.0, 6.0), 300),
     }),
 }
 # Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
@@ -552,6 +570,30 @@ def cut(bm, crop, pad):
     bmesh.ops.delete(bm, geom=loose, context="VERTS")
 
 
+def plumb(bm, step=0.25):
+    """Stands a battered face upright: every height's median depth is moved onto the depth of the
+    face's upper part, keeping the stones' relief (a curtain wall leans back from a flared foot, which
+    would sink the face of a slice behind the block it dresses)."""
+    bins = {}
+    for v in bm.verts:
+        bins.setdefault(int(math.floor(v.co.z / step)), []).append(v.co.y)
+    med = {k: sorted(ys)[len(ys) // 2] for k, ys in bins.items() if len(ys) >= 8}
+    keys = sorted(med)
+    top = keys[len(keys) // 2:]
+    ref = sorted(med[k] for k in top)[len(top) // 2]
+
+    def depth(z):
+        # (between the bins' middles, so that the face bends without steps)
+        t = z / step - 0.5
+        k0 = int(math.floor(t))
+        a = med.get(k0, med.get(k0 + 1, ref))
+        b = med.get(k0 + 1, a)
+        f = t - k0
+        return a * (1 - f) + b * f
+    for v in bm.verts:
+        v.co.y += ref - depth(v.co.z)
+
+
 def kit(name, spec):
     """The pieces of a kit (see KITS), cut, decimated and set on their origins, in one file."""
     import bmesh
@@ -560,7 +602,7 @@ def kit(name, spec):
     objs = import_any(("sketchfab", uid, None))
     normalize_materials([o for o in objs if o.type == "MESH"])
     made = []
-    for piece, (src, crop, budget) in pieces.items():
+    for piece, (src, crop, budget, *opts) in pieces.items():
         top = bpy.data.objects[src]
         parts = [o for o in [top] + list(top.children_recursive) if o.type == "MESH" and len(o.data.polygons)]
         # A copy of the source's meshes, in world space, as one mesh.
@@ -574,6 +616,8 @@ def kit(name, spec):
         # along the cut, which would leave spikes along the slices' edges)
         if crop:
             cut(bm, crop, 0.04)
+        if opts and opts[0].get("plumb"):
+            plumb(bm)
         me = bpy.data.meshes.new(piece)
         bm.to_mesh(me)
         bm.free()
