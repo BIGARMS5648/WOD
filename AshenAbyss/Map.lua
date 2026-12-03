@@ -906,6 +906,8 @@ local function buildTown(act, rng)
             end
         end
     end
+    -- The square round the hearth, paved as the ways are (only the open ground at the time).
+    local function plaza(cx, cy, r) track(cx, cy, cx, cy, r) end
     -- The ground: inside open, sea(x, y) water (or fire, or the void), the rest the forest round
     -- the town, each tile of it knowing how far it is from the open ground (its belt).
     local function lay(inside, sea)
@@ -1021,7 +1023,7 @@ local function buildTown(act, rng)
         place("torch", 17, 12); place("torch", 20, 10)
         float("boat", 9, 8, 2, 3, 15, -0.42); float("boat", 7, 15, 2, 3, 100, -0.42); float("boat", 21, 4, 2, 3, -20, -0.42)
         float("wreck", 2, 2, 5, 5, 35, -0.6)
-        place("fire", 24, 20, 2, 2)
+        place("fire", 24, 20, 2, 2); plaza(25, 21.5, 5.2)
         place("logs", 22, 22, 1, 1, 30); place("logs", 27, 18, 1, 1, 120)
         -- The keeper's house by the jetty, the chandler's stall on the quay, nets and fish.
         place("house_timber", 9, 20, 5, 6, 0); place("banner", 15, 24, 1, 1, 45)
@@ -1047,7 +1049,7 @@ local function buildTown(act, rng)
         gateRoad(40)
         ring(inside, "stonewall", 40)
         pool(14, 13.5, 3.6, 2.6)
-        place("fire", 22, 19, 3, 3)
+        place("fire", 22, 19, 3, 3); plaza(23.5, 21, 5.2)
         place("menhir", 20, 17); place("menhir", 26, 17); place("menhir", 20, 23); place("menhir", 26, 23)
         place("logs", 19, 20, 1, 1, 80); place("logs", 27, 20, 1, 1, 100)
         place("house_stone", 8, 19, 6, 5, 0); place("banner", 15, 18, 1, 1, 45); place("torch", 15, 24)
@@ -1071,7 +1073,7 @@ local function buildTown(act, rng)
         gateRoad(40)
         ring(inside, "mushroom_big", 40, 4)
         pool(11.5, 28, 3, 2.4); pool(36, 11, 2.6, 2)
-        place("fire", 22, 20, 2, 2)
+        place("fire", 22, 20, 2, 2); plaza(23.5, 21.5, 5.2)
         place("stall", 13, 8, 5, 3, 0); place("stall", 19, 7, 5, 3, 0); place("stall", 25, 7, 5, 3, 0)
         place("canopy", 30, 11, 3, 3, 0); place("crate", 18, 11); place("barrel", 24, 11); place("hay", 30, 8)
         place("hut_tall", 8, 16, 5, 5, 0); place("banner", 14, 15, 1, 1, 45)
@@ -1096,7 +1098,7 @@ local function buildTown(act, rng)
         lay(inside, moat)
         gateRoad(39)
         ring(inside, "stonewall", 39)
-        place("fire", 23, 19, 2, 2)
+        place("fire", 23, 19, 2, 2); plaza(24, 21, 5.2)
         place("brazier", 21, 17); place("brazier", 26, 17); place("brazier", 21, 22); place("brazier", 26, 22)
         for _, pt in ipairs({ { 36, 26 }, { 36, 33 }, { 32, 24 }, { 32, 31 }, { 28, 22 }, { 28, 28 } }) do place("column", pt[1], pt[2]) end
         place("statue", 12, 11); place("statue", 37, 11); place("statue", 12, 33)
@@ -1128,7 +1130,7 @@ local function buildTown(act, rng)
             local a = k / 8 * math.pi * 2
             place("menhir", floor(cx + math.cos(a) * 3.6), floor(cy + math.sin(a) * 3.6))
         end
-        place("fire", 21, 21, 2, 2)
+        place("fire", 21, 21, 2, 2); plaza(22.5, 22.5, 5.2)
         place("tower", 11, 10, 3, 3)
         place("hut_tall", 8, 16, 6, 6, 0); place("banner", 15, 17, 1, 1, 45)
         place("hut_shed", 33, 10, 4, 4, 0)

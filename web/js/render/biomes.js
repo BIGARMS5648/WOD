@@ -19,7 +19,7 @@ export const MOODS = {
 // dungeon (how walls are built).
 export const LOOKS = {
   // Act I: the Salt Coast
-  town_coast: T('cobblestone_floor_04', 'cliff_side', { ground2: 'aerial_beach_01', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
+  town_coast: T('dirt', 'cliff_side', { ground2: 'coast_sand_rocks_02', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
   shore:      T('aerial_beach_01', 'cliff_side', { ground2: 'coast_sand_rocks_02', mood: 'coast', kind: 'outdoor', tint: [1, 0.97, 0.9] }),
   marsh:      T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'coast', kind: 'outdoor', tint: [0.85, 0.95, 0.85] }),
   cliffs:     T('aerial_grass_rock', 'cliff_side', { ground2: 'rocks_ground_02', mood: 'coast', kind: 'outdoor', tint: [0.95, 1, 0.95] }),
@@ -28,7 +28,7 @@ export const LOOKS = {
   cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 1, 0.95] }),
   lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 0.95, 1] }),
   // Act II: the Rime Highlands
-  town_snow:  T('snow_02', 'rock_face_04', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
+  town_snow:  T('snow_02', 'rock_face_04', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [1, 1, 1] }),
   snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [1, 1, 1] }),
   ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.88, 0.96, 1.05] }),
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.95, 0.93, 0.92] }),
@@ -37,7 +37,7 @@ export const LOOKS = {
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.8, 0.9, 1.05] }),
   keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.85, 1] }),
   // Act III: the Mycelium Deep
-  town_moss:  T('forest_leaves_02', 'mossy_rock', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [0.85, 1, 0.8] }),
+  town_moss:  T('forest_leaves_02', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'town', kind: 'outdoor', tint: [0.85, 1, 0.8] }),
   fungal:     T('forest_leaves_02', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'moss', kind: 'outdoor', tint: [0.8, 1, 0.8] }),
   fen:        T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'moss', kind: 'outdoor', tint: [0.8, 0.92, 0.7] }),
   glow:       T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.7, 1, 0.85] }),
@@ -47,7 +47,7 @@ export const LOOKS = {
   heart:      T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.95, 0.75, 0.95] }),
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.85, 1, 0.65] }),
   // Act IV: the Dead Sun
-  town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'cobblestone_floor_04', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
+  town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
   cinder:     T('burned_ground_01', 'rock_06', { ground2: 'red_laterite_soil_stones', mood: 'ash', kind: 'outdoor', tint: [1, 0.78, 0.68] }),
   charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
   obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.7, 0.66, 0.85] }),
@@ -57,7 +57,7 @@ export const LOOKS = {
   stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.9, 0.72, 0.8] }),
   altar:      T('volcanic_rock_tiles', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [1, 0.72, 0.62] }),
   // Act V: the Starless Peak
-  town_peak:  T('snow_02', 'granite_wall', { ground2: 'slate_floor_02', mood: 'town', kind: 'outdoor', tint: [0.88, 0.9, 1.05] }),
+  town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.88, 0.9, 1.05] }),
   slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.85, 0.88, 1.05] }),
   falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.82, 0.9, 1.05] }),
   windscar:   T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.78, 0.82, 1.05] }),
@@ -80,8 +80,11 @@ const LIQUID = {
 };
 for (const kind in LIQUID) for (const k of LIQUID[kind]) LOOKS[k].liquid = kind;
 
-// The road worn through open ground, by mood: a dirt track, a stony trail, an old paved way.
-export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'cobblestone_floor_08', peak: 'cobblestone_floor_08', town: 'dirt' };
+// The road worn through open ground, by mood: a dirt track, a stony trail, an old paved way; in
+// town the streets and the square are cobbled.
+export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'cobblestone_floor_08', peak: 'cobblestone_floor_08', town: 'cobblestone_floor_04' };
+// How many times a road's texture repeats over the ground's (cobbles laid at their own size).
+export const ROAD_SCALE = { cobblestone_floor_04: 1.0 };
 
 // Rock walls take a little of each look's tint.
 for (const k in LOOKS) { LOOKS[k].key = k; const t = LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
