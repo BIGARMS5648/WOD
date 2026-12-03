@@ -18,6 +18,7 @@ import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
+import { GroundLoot } from './loot.js';
 
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
@@ -253,6 +254,7 @@ export class World {
 
   removeVisual(v) {
     if (v.missile) v.missile.dispose();
+    if (v.loot) v.loot.dispose();
     if (v.root) this.scene.remove(v.root);
     if (v.card) v.card.dispose();
     if (v.mats) v.mats.forEach((m) => m.dispose());
@@ -871,34 +873,23 @@ export class World {
 
   updateDrops(snap, web) {
     const seen = new Set();
-    this.dropLabels = [];
     for (const [uid, x, y] of snap.d) {
       seen.add(uid);
       let info = this.dropInfo.get(uid);
       if (!info) { info = JSON.parse(web.Drop(uid)); if (!info) continue; this.dropInfo.set(uid, info); }
       let v = this.drops.get(uid);
       if (!v) {
-        const c = info.color || [1, 1, 1];
-        const col = new THREE.Color(c[0], c[1], c[2]);
-        const m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, roughness: 0.4, metalness: 0.5 });
-        const mesh = new THREE.Mesh(info.kind === 'gold' ? new THREE.CylinderGeometry(0.18, 0.18, 0.06, 12) : new THREE.OctahedronGeometry(0.16), m);
-        mesh.castShadow = true;
-        const root = new THREE.Group();
-        root.add(mesh);
-        this.scene.add(root);
-        v = { root, mesh, mats: [m], info };
+        v = { loot: new GroundLoot(this.data.art, info, this.scene), info };
         this.drops.set(uid, v);
       }
       const vis = this.fogAt(x, y) > 0;
-      v.root.visible = vis;
-      v.root.position.set(x, 0.18 + 0.05 * Math.sin(this.clock * 3 + uid), y);
-      v.mesh.rotation.y = this.clock * 1.5;
-      if (vis) {
+      v.loot.update(x, y, this.camera.quaternion, this.lastDt || 1 / 60, this.clock, vis);
+      // (named once it has landed)
+      if (vis && v.loot.age > 0.4) {
         const c = info.color || [1, 1, 1];
         const css = `rgb(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0})`;
-        const e = this.labels.text('drop', x, y, 0.55, info.text, css);
-        if (e) { e.dataset.uid = uid; this.dropLabels.push(e); }
-        if ((info.rarity || 0) >= 3) this.fx.lights.want(x, y, 0.6, new THREE.Color(c[0], c[1], c[2]).getHex(), 0.5, 3);
+        this.labels.tag(x, y, 0.5, info.text, css, uid, info.kind === 'item' ? (info.rarity || 0) : 1);
+        if ((info.rarity || 0) >= 3) this.fx.lights.want(x, y, 1.3, new THREE.Color(c[0], c[1], c[2]).getHex(), 0.28, 2.2);
       }
     }
     for (const [uid, v] of this.drops) if (!seen.has(uid)) { this.removeVisual(v); this.drops.delete(uid); this.dropInfo.delete(uid); }

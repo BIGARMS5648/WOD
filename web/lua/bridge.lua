@@ -443,19 +443,25 @@ end
 function Web.Drop(uid)
     local d = findDrop(uid)
     if not d then return "null" end
-    local o = { uid = d.uid, x = d.x, y = d.y }
+    -- (age: how long it has lain, so the page lets a fresh one tumble in; loot: its picture on the ground)
+    local o = { uid = d.uid, x = d.x, y = d.y, age = G.time - (d.t or 0) }
     if d.gold then
         o.kind, o.text, o.color = "gold", ns.comma(d.gold) .. ns.tr(" 금화", " gold"), { 0.9, 0.8, 0.3 }
+        o.loot = (d.gold >= 400) and "gold3" or (d.gold >= 60) and "gold2" or "gold1"
     elseif d.potion then
         o.kind, o.potion = "potion", d.potion
         local names = { life = ns.tr("생명 물약", "Life Potion"), mana = ns.tr("마나 물약", "Mana Potion"),
             rejuv = ns.tr("활력 물약", "Rejuvenation Potion"), full = ns.tr("대량의 활력 물약", "Full Rejuvenation") }
+        local tint = { life = { 1, 0.35, 0.35 }, mana = { 0.4, 0.6, 1 }, rejuv = { 0.8, 0.45, 1 }, full = { 0.85, 0.5, 1 } }
         o.text, o.color = names[d.potion] or d.potion, { 1, 1, 1 }
+        o.glow = tint[d.potion] or { 1, 1, 1 }
+        o.loot = (d.potion == "full") and "rejuvFull" or d.potion
     elseif d.stone then
         o.kind, o.stone = "stone", d.stone
         local fam = ns.STONES and ns.STONES[d.stone[1]]
         o.text = fam and T(fam.name) or tostring(d.stone[1])
         o.color = fam and fam.color or { 0.8, 0.8, 1 }
+        o.loot, o.tint, o.glow = "amulet", o.color, o.color
     elseif d.item then
         local it = d.item
         o.kind, o.base, o.rarity = "item", it.base, it.rarity
@@ -464,8 +470,12 @@ function Web.Drop(uid)
         o.color = c
         o.icon = Items.Icon(it) or false
         o.unid = it.unid or false
+        local b = ns.BASES[it.base] or {}
+        o.loot = b.charm and "scroll" or b.jewel and "ring" or (it.base == "offblade") and "dagger" or it.base
+        if b.jewel then o.tint = c end
     elseif d.seal then
         o.kind, o.text, o.color = "seal", tostring(d.seal), { 0.85, 0.7, 1 }
+        o.loot, o.glow = "scroll", o.color
     else
         o.kind, o.text, o.color = "other", "?", { 1, 1, 1 }
     end

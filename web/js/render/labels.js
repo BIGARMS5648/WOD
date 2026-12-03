@@ -13,6 +13,7 @@ export class Labels {
     this.camera = null;
     this.w = 1; this.h = 1;
     this.plates = [];
+    this.tags = [];
   }
 
   setView(camera, w, h) { this.camera = camera; this.w = w; this.h = h; }
@@ -87,10 +88,42 @@ export class Labels {
       }
     }
     this.plates.length = 0;
+    this.placed = placed;
+  }
+
+  // The name of a thing on the ground (clickable: uid). As in Diablo II, names never lie over one
+  // another: from the nearest back (the better thing first), each takes the first free row at or
+  // near its own, above or below, clear of the others and of the creatures' plates.
+  tag(x, y, z, text, color, uid, pri = 0) {
+    const s = this.project(x, y, z);
+    if (s) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
+  }
+
+  layoutTags() {
+    const list = this.tags.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
+    const placed = (this.placed || []).slice();
+    const H = 18;
+    const free = (cx, w, top) => {
+      for (const q of placed) if (Math.abs(q.cx - cx) * 2 < q.w + w && top < q.bottom && top + H > q.top) return false;
+      return true;
+    };
+    for (const t of list) {
+      const w = t.text.length * 11 + 14;
+      let top = t.sy - H;
+      for (let i = 1; i < 16 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
+      placed.push({ cx: t.sx, w, top, bottom: top + H });
+      const e = this.el('drop');
+      if (e._text !== t.text) { e.textContent = t.text; e._text = t.text; }
+      if (e._color !== t.color) { e.style.color = t.color; e._color = t.color; }
+      e.dataset.uid = t.uid;
+      e.style.transform = `translate(${t.sx.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, 0)`;
+    }
+    this.tags.length = 0;
   }
 
   end() {
     this.layoutPlates();
+    this.layoutTags();
     for (const kind in this.pools) {
       const pool = this.pools[kind], n = this.used[kind] || 0;
       for (let i = n; i < pool.length; i++) if (pool[i].style.display !== 'none') pool[i].style.display = 'none';
