@@ -432,11 +432,12 @@ function wallRocksFor(look) {
   return look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast);
 }
 
-function desaturateMap(shader) {
+// A picture's colours drawn toward grey by MAP_SAT (0..1) in the material's defines.
+export function desaturateMap(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-    #ifdef ROCK_SAT
-    sampledDiffuseColor.rgb = mix( vec3( dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), sampledDiffuseColor.rgb, ROCK_SAT );
+    #ifdef MAP_SAT
+    sampledDiffuseColor.rgb = mix( vec3( dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), sampledDiffuseColor.rgb, MAP_SAT );
     #endif
     diffuseColor *= sampledDiffuseColor;
   #endif`);
@@ -462,7 +463,7 @@ function instance(group, byModel, tint) {
           // (an area may also take the colour out of the picture first, so that any tint takes:
           // red sandstone stays warm under a cold tint)
           if (tone.sat !== undefined && tone.sat < 1) {
-            mat.defines = Object.assign({}, mat.defines, { ROCK_SAT: tone.sat.toFixed(2) });
+            mat.defines = Object.assign({}, mat.defines, { MAP_SAT: tone.sat.toFixed(2) });
             mat.onBeforeCompile = desaturateMap;
           }
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).

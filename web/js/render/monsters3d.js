@@ -3,6 +3,7 @@
 // share a body and are told apart by colour and size: kind -> [model, size, colour or null].
 import * as THREE from 'three';
 import { loadHero, Rig } from './heroes.js';
+import { desaturateMap } from './models.js';
 
 export const MONSTER_MODEL = {
   // Act I: the Salt Coast
@@ -52,7 +53,10 @@ export const MONSTER_MODEL = {
 
 // Models whose pictures are near black (the undead archer's leathers): lifted so that they read
 // as dark gear in the lantern's light, not as a cut-out silhouette.
-const GAIN = { mon_archer: 4.5 };
+const GAIN = { mon_archer: 3.2 };
+// Models whose pictures are too loud for the dark (the archer's raw flesh read as pink once lifted):
+// their colours drawn toward grey, kept to this much of their own.
+const SAT = { mon_archer: 0.3 };
 
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,
@@ -97,6 +101,11 @@ export class MonsterModel {
       o.castShadow = shadows;
       const m = o.material;
       if (tint) m.color.multiply(tint);
+      if (SAT[def[0]] !== undefined && m.map) {
+        m.defines = Object.assign({}, m.defines, { MAP_SAT: SAT[def[0]].toFixed(2) });
+        const prev = m.onBeforeCompile;
+        m.onBeforeCompile = (shader, renderer) => { desaturateMap(shader); prev.call(m, shader, renderer); };
+      }
       this.mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null });
     });
     this.hitT = 0;

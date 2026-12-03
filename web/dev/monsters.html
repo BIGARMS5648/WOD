@@ -13,6 +13,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const q = new URLSearchParams(location.search);
 const names = (q.get('m') || 'mon_zombie,mon_ghoul,mon_skeleton,mon_mummy,mon_crab,mon_scorpion,mon_scorpion2,mon_spider,mon_archer,mon_caster,mon_caster2,mon_blob,mon_troll,mon_orc,mon_fishman,mon_hound,mon_minotaur,mon_warlord,mon_revenant').split(',');
 const clip = q.get('clip') || 'stance', hold = q.get('t');
+// ?tint=r,g,b multiplies every material colour, as the game's per-monster tints do.
+const tint = q.get('tint') ? new THREE.Color(...q.get('tint').split(',').map(Number)) : null;
+// ?sat=0..1 draws the pictures toward grey, as the game's SAT does.
+const sat = q.get('sat');
 const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
 r.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x303030);
@@ -35,6 +39,9 @@ names.forEach((n, i) => {
     const root = SkeletonUtils.clone(g.scene);
     // Turned to face the camera (models face +z).
     root.rotation.y = Math.PI / 4; root.position.set(x, 0, z); scene.add(root);
+    if (tint) root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(tint); } });
+    if (sat !== null) root.traverse((o) => { if (o.isMesh && o.material.map) { o.material = o.material.clone(); o.material.defines = { MAP_SAT: Number(sat).toFixed(2) };
+      o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, MAP_SAT);'); }; } });
     const mx = new THREE.AnimationMixer(root);
     const c = g.animations.find((a) => a.name === clip);
     if (c) { const a = mx.clipAction(c); a.play(); if (hold !== null) { a.paused = true; a.time = Number(hold) * c.duration; } }

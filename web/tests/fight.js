@@ -24,7 +24,8 @@ server.listen(0, async () => {
   await built();
   await pg.waitForTimeout(1000);
   await pg.evaluate(() => window.game.panels.closeTop());
-  await pg.evaluate(async (z) => {
+  // (KIND=reaver: beside the first pack of that kind instead of the first champion)
+  await pg.evaluate(async ([z, kind]) => {
     window.game.web.Call('EnterZone', z);
     await window.game.lua.doString(`
       local ns = Web.ns
@@ -35,13 +36,16 @@ server.listen(0, async () => {
       G:Recalc()
       G.player.life = G.player.st.maxLife
       local m = G.zone.monsters[1]
-      for _, x in ipairs(G.zone.monsters) do if (x.rarity or 0) >= 1 then m = x; break end end
+      local kind = ${JSON.stringify(kind)}
+      for _, x in ipairs(G.zone.monsters) do
+        if (kind ~= '' and x.def.id == kind) or (kind == '' and (x.rarity or 0) >= 1) then m = x; break end
+      end
       local nx, ny = G.zone.map:nearestWalkable(math.floor(m.x + 4), math.floor(m.y + 4), 8)
       G.player.x, G.player.y = nx + 0.5, ny + 0.5
       G:UpdateVision(true)
     `);
     window.game.web.Bot(true);
-  }, zone);
+  }, [zone, process.env.KIND || '']);
   await pg.waitForTimeout(500);
   await built();
   for (let k = 0; k < 4; k++) {
