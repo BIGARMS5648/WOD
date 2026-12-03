@@ -28,7 +28,9 @@ server.listen(0, async () => {
     local rng = ns.NewRNG(42)
     local G = ns.Game
     G.vault = G.vault or {}
-    for i = 1, 34 do G.vault[#G.vault + 1] = ns.Items.Generate(rng, 10 + i, { rarity = 1 + i % 5 }) end`);
+    for i = 1, 34 do G.vault[#G.vault + 1] = ns.Items.Generate(rng, 10 + i, { rarity = 1 + i % 5 }) end
+    -- Three acts reached, for the waygate's tabs.
+    G.char.maxAct[G.char.diff] = 3`);
   const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
     ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']]];
   for (const [name, list] of shots) {

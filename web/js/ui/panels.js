@@ -92,6 +92,7 @@ export class Panels {
     if (!p) return;
     p.remove();
     this.open.delete(name);
+    if (name === 'waygate') this.wayAct = undefined;
     hideTip();
     this.fit();
   }
@@ -572,12 +573,18 @@ export class Panels {
 
   waygate() {
     const d = this.J(this.web.Waygate());
-    const el = h('div', { class: 'scroll', style: { width: '420px', maxHeight: '72vh' } });
+    const el = h('div', { style: { width: '420px' } });
     if (d.diffs.length > 1) {
       el.appendChild(h('div', { class: 'tabs' }, ...d.diffs.map((x) => button(x.name, () => { this.call('SetDifficulty', x.d); this.render('waygate'); }, { sel: x.d === d.diff }))));
     }
+    // As Diablo II's: a tab for each act reached (the one the hero is in first), its gates below.
+    const open = d.acts.map((a, i) => (a.open ? i : -1)).filter((i) => i >= 0);
+    if (this.wayAct === undefined || !open.includes(this.wayAct)) this.wayAct = open.includes(d.act - 1) ? d.act - 1 : open[open.length - 1];
+    if (open.length > 1) {
+      el.appendChild(h('div', { class: 'tabs acts' }, ...open.map((i) => button('제' + (i + 1) + '막', () => { this.wayAct = i; this.render('waygate'); }, { sel: i === this.wayAct }))));
+    }
     d.acts.forEach((a, ai) => {
-      if (!a.open) return;
+      if (!a.open || ai !== this.wayAct) return;
       el.appendChild(h('h3', { class: 'acttitle' }, a.name));
       el.appendChild(h('div', { class: 'way' }, button(a.town, () => { this.call('WaygateTravel', ai + 1); this.close('waygate'); })));
       const list = h('div', { class: 'ways' });

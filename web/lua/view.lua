@@ -379,7 +379,7 @@ function Web.Waygate()
     end
     local diffs = {}
     for d = 1, char.maxDiff do diffs[#diffs + 1] = { d = d, name = T(ns.Difficulty(d).name) } end
-    return enc({ acts = acts, diff = char.diff, diffs = diffs, seal = G:CanOpenSeal() and true or false })
+    return enc({ acts = acts, act = G.zone and G.zone.act or 1, diff = char.diff, diffs = diffs, seal = G:CanOpenSeal() and true or false })
 end
 
 function Web.Merc()
