@@ -123,8 +123,8 @@ SCENERY = {
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
     "ice_cluster_2": (("sketchfab", "eb83bbed188e47bf9910b08e41e2956b", None), 1.2, 2500, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
-    "skull_pile": (("sketchfab", "9c1aa210a0e746889d885acd01ac5250", {"tone": (0.6, 0.55, 0.45)}), 0.45, 1200, 512),
-    "bone_pile": (("sketchfab", "5ec580b41a934cea86d4297980d1378f", {"tone": (0.6, 0.55, 0.45)}), 0.35, 600, 512),
+    "skull_pile": (("sketchfab", "0bc374e4c7de42a8b2a3cd801b2bcc8d", {"bake": True}), 0.55, 5000, 1024),
+    "bone_pile": (("sketchfab", "950d0a46531f492ab8715777e312a5bf", {"under": ("SM_HumanSkeleton",), "lay": -90, "colour": (0.36, 0.35, 0.32)}), 0.24, 5000, 512),
     "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
@@ -532,6 +532,19 @@ def scenery(name, spec):
     for o in list(bpy.data.objects):
         if o is not obj:
             bpy.data.objects.remove(o, do_unlink=True)
+    if sel and sel.get("lay"):
+        # (a figure modelled standing, laid down on its back: a skeleton as the remains on the ground)
+        from mathutils import Matrix
+        obj.data.transform(Matrix.Rotation(math.radians(sel["lay"]), 4, "X"))
+        obj.data.update()
+    if sel and sel.get("colour"):
+        # (a sculpt with no picture, only a flat glossy colour: given a matte one)
+        for m in obj.data.materials:
+            b = m and m.use_nodes and next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if b:
+                b.inputs["Base Color"].default_value = (*sel["colour"], 1.0)
+                b.inputs["Roughness"].default_value = 0.85
+                b.inputs["Metallic"].default_value = 0.0
     if sel and sel.get("tone"):
         # (a colour factor for a sculpt painted too pale or too clean: bones as white as plaster)
         tone_base_colour([obj], sel["tone"])
