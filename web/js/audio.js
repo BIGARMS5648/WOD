@@ -1,8 +1,9 @@
 // Ashen Abyss (web): sound. Effects through Web Audio, panned and softened by where they happen
 // relative to the hero; music crossfades between places.
-const GAP = { hit: 0.08, swing: 0.12, shoot: 0.1, coins: 0.15, pick: 0.15, hurt: 0.3, block: 0.2, click: 0.05,
+const GAP = { hit: 0.08, swing: 0.12, shoot: 0.1, coins: 0.15, pick: 0.15, hurt: 0.5, block: 0.2, click: 0.05,
   die_beast: 0.12, die_undead: 0.12, die_slime: 0.12, die_goblin: 0.12, die_brute: 0.15, die_bug: 0.12,
-  boom: 0.12, quake: 0.15, fire: 0.12, frost: 0.12, shock: 0.12, roar: 1.5, boss: 4, level: 1, quest: 1 };
+  boom: 0.12, quake: 0.15, fire: 0.12, frost: 0.12, shock: 0.12, roar: 1.5, boss: 4, level: 1, quest: 1,
+  effort: 0.8, shout: 1.5, grunt: 0.6, dying: 3 };
 
 export class Audio {
   constructor(sounds, music) {

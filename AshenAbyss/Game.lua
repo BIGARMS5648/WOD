@@ -69,6 +69,25 @@ function G:Sound(key, late)
     end
 end
 
+-- The hero's voice as a skill begins: a shout behind a heavy blow or a skill with a cooldown, and
+-- a breath on every third plain swing, never on top of the last one. Only for the screen.
+local HEAVY = { slam = true, leap = true, charge = true, spin = true }
+function G:Voice(s, cd)
+    local p = self.player
+    if not self.hasUI or not p then return end
+    if (p.voiceT or 0) > self.time then return end
+    if HEAVY[s.kind] or cd > 0 or s.ai == "nuke" then
+        self:Sound("shout")
+        p.voiceT = self.time + 2.2
+    elseif s.kind == "melee" then
+        p.swings = (p.swings or 0) + 1
+        if p.swings % 3 == 0 then
+            self:Sound("effort")
+            p.voiceT = self.time + 1.2
+        end
+    end
+end
+
 -- Weight of blows, for the screen only: a shake of the view and a moment's pause. The headless
 -- simulations never set G.feel, so neither changes how fast the game runs there.
 function G:Shake(amount)
@@ -1240,6 +1259,7 @@ function G:BeginSkill(s, target, tx, ty)
     p.animT = 0
     self.dirty.hud = true
     self:Sound(ns.SkillSound(s))
+    self:Voice(s, cd)
     return true
 end
 
@@ -1588,10 +1608,12 @@ function G:Hit(src, tgt, pkt)
         tgt.act = nil
     end
 
+    local heavy = false
     if toPlayer then
         p.hitFlash = 0.15
         -- A heavy blow staggers the hero for a moment (not again for a while).
         if total >= p.st.maxLife * 0.08 then
+            heavy = true
             self:Shake(min(1, total / p.st.maxLife * 4))
             self.hurtFlash = min(1, total / p.st.maxLife * 5)
             self:Sound("grunt")
@@ -1605,7 +1627,7 @@ function G:Hit(src, tgt, pkt)
         end
         if total > 0 then
             self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3)
-            if total > p.st.maxLife * 0.06 then self:Sound("hurt") end
+            if total > p.st.maxLife * 0.06 and not heavy then self:Sound("hurt") end
         end
         if pkt.melee and p.st.thorns > 0 and src and src ~= p and not src.dead then
             self:Hit(p, src, { phys = p.st.thorns, proc = true })
@@ -1739,6 +1761,7 @@ function G:PlayerDie(src)
     p.life = 0
     p.act, p.intent, p.path = nil, nil, nil
     self:Sound("death")
+    self:Sound("dying")
     p.deathT = self.time
     setAnim(p, "die")
     char.deaths = char.deaths + 1

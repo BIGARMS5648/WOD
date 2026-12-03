@@ -48,16 +48,20 @@ Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the sou
 | --- | --- | --- | --- |
 | Swings, spells, coins, gear, potions, interface clicks, shades, slimes, ogres, giants | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | HaelDB | CC0 |
 | Fire spells, stones, blades, metal, locks, gems, books, creatures | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | NoirPhantom89 | CC0 |
-| Roars, hurts, bugs | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
+| Roars, bugs | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
 | Jingles, frost and lightning spells, traps, goblins, growls, bag opening | [Fantasy Sound Effects Library](https://opengameart.org/content/fantasy-sound-effects-library) | WolfTech (Little Robot Sound Factory, www.littlerobotsoundfactory.com) | CC-BY 3.0 |
 | Knives, chops, coins, doors, pages, things landing on the ground (leather, pots, clicks) | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (kenney.nl) | CC0 |
+| The hero's voice: breaths on a swing and shouts behind a heavy blow (`effort`, `shout`) | [Effort Sounds Male](https://opengameart.org/content/effort-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
+| The hero's voice: pain (`hurt`, `grunt`) | [Damage Sounds Male](https://opengameart.org/content/damage-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
+| The hero's voice: dying (`dying`) | [Death Sounds Male](https://opengameart.org/content/death-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
 
 License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/),
+[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
 `spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures still taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_icons5`, `ui_doll`) stay under CC-BY-SA 3.0.
+The hero's voice (`effort`, `shout`, `hurt`, `grunt`, `dying` in `AshenAbyss/Sound` and `web/assets/sound`) stays under CC-BY-SA 4.0.
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.
@@ -70,7 +74,7 @@ All icons are shipped with the addon; nothing is taken from the game client's ow
 | Files | Source | Authors | Licence |
 | --- | --- | --- | --- |
 | `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
-| `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,grunt,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
+| `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 
 ## Ambient sound and footsteps (browser version, `web/assets/ambience`, `web/assets/steps`)
 
