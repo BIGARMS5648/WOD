@@ -13,22 +13,23 @@ function hash(x, y, s = 0) {
 
 // Model sets: [model name, scale range, sink below ground]. Names are files in assets/models.
 const SETS = {
-  // (no tree_small_02: its leaves, thousands of loose cards, cost 42000 triangles a tree and,
-  // cut out, showed only as a few sticks)
+  // (no dead_trees or stalagmite_low: they came without any texture and showed as bare grey
+  // shapes, the dead trees as pale white worms in the ash; no tree_small_02: its leaves,
+  // thousands of loose cards, cost 42000 triangles a tree and, cut out, showed only as a few sticks)
   trees_coast: [['noble_fir', 0.7, 0.95], ['noble_fir', 0.8, 1.1], ['dead_conifer', 0.9, 1.1], ['conifer_shrub', 0.8, 1.1], ['shrub_01', 0.9, 1.3]],
   trees_snow: [['noble_fir', 0.85, 1.2], ['dead_fir', 0.85, 1.1], ['dead_fir_2', 0.8, 1.0], ['conifer_sapling', 0.9, 1.3], ['dead_conifer', 0.8, 1.0]],
   trees_moss: [['noble_fir', 0.7, 1.0], ['conifer_shrub', 0.9, 1.2], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2], ['fern_02', 1.0, 1.6]],
-  trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_trees', 0.9, 1.1], ['dead_conifer_2', 0.8, 1.0]],
+  trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_fir_2', 0.8, 1.0], ['dead_conifer_2', 0.8, 1.0]],
   trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
   rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
   ruins: [['gothic_statue', 0.85, 1.0], ['angel_statue', 0.9, 1.05], ['angel_statue_2', 0.9, 1.05], ['tombstone', 0.85, 1.1],
     ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
-  cave_stone: [['stalagmite_low', 0.8, 1.2], ['stalagmite_low', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
+  cave_stone: [['cave_pillar', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
-  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_4', 0.8, 1.1], ['ice_cluster_4', 0.65, 0.9], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
-  cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
-  cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
+  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_4', 0.8, 1.1], ['ice_cluster_4', 0.65, 0.9], ['ice_cluster', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
+  cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['cave_pillar', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
+  cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['rock_07', 0.9, 1.3], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
@@ -100,7 +101,7 @@ const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01
 // The widest a model may be, in tiles (models normalised by height can sprawl: a fallen trunk,
 // a spreading shrub, a stack of barrels).
 const CAP = {
-  dead_tree_trunk: 4, dead_tree_trunk_02: 4, dead_trees: 4.5, shrub_01: 1.8, shrub_02: 1.5, shrub_03: 1.4, fern_02: 1.4,
+  dead_tree_trunk: 4, dead_tree_trunk_02: 4, shrub_01: 1.8, shrub_02: 1.5, shrub_03: 1.4, fern_02: 1.4,
   wooden_barrels_01: 1.8, rock_moss_set_01: 1.8, root_cluster_01: 2.2, conifer_log: 2.6, wicker_basket_01: 0.6,
   wooden_crate_01: 1.0, wooden_crate_02: 1.0, rock_09: 1.2, rock_07: 1.1, namaqualand_boulder_02: 1.9, namaqualand_boulder_04: 1.8,
   namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, plain_boulder: 1.8, wooden_picnic_table: 1.8,
@@ -128,7 +129,7 @@ function caveSetFor(look) {
 const SCATTER = {
   green: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['fern_02', 0.5, 0.8], ['shrub_03', 0.3, 0.5], ['bone_pile', 0.8, 1.1]],
   bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
-  cave: [['stalagmite_low', 0.22, 0.38], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
+  cave: [['rock_07', 0.2, 0.4], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
   dungeon: [['bone_pile', 0.8, 1.1], ['skull_pile', 0.65, 0.85], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
   // (the wreck's beach: driftwood and roots the sea threw up, the bones of the drowned; no crates
   // or casks, which would read as things to break open)

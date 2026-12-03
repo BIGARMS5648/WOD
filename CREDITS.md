@@ -232,7 +232,6 @@ author chose):
 | `conifer_log`, `conifer_sapling`, `conifer_shrub`, `dead_conifer`, `dead_conifer_2`, `noble_fir`, `plain_boulder` | [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) | Dari | CC-BY 4.0 |
 | `dead_fir`, `dead_fir_2` | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib | CC-BY 4.0 |
 | `angel_statue`, `angel_statue_2` | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack | CC-BY 4.0 |
-| `dead_trees` | [Dead Trees](https://sketchfab.com/3d-models/dead-trees-0b36646f7e824d3b954052be91e7459a) | Caroli | CC-BY 4.0 |
 | `tombstone` | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan | CC-BY 4.0 |
 | `tent_big` | [Medieval Tent](https://sketchfab.com/3d-models/medieval-tent-acb06bbe35f44700800638b2ff657c24) | LucasPresoto | CC-BY 4.0 |
 | `canopy`, `tent_arched`, `tent_closed` | [Medieval Tents](https://sketchfab.com/3d-models/medieval-tents-eaa80cf29ceb4c0099698a5f5c7aea8d) | AnyRPG | CC-BY 4.0 |
@@ -256,7 +255,6 @@ author chose):
 | `house_plaster` | [Medieval House](https://sketchfab.com/3d-models/medieval-house-0596a274ff554e5c90c3f19bb8271572) | unrealmahin | CC-BY 4.0 |
 | `hut_log`, `hut_tall`, `hut_shed` (three of its houses) | [Medieval Houses Asset](https://sketchfab.com/3d-models/medieval-houses-asset-377413861d004cd6b33680a948904b51) | UgurYksk | CC-BY 4.0 |
 | `stalagmite` | [Stalagmite](https://sketchfab.com/3d-models/stalagmite-976ebf9b96ea4fdaa83746eed3272513) | DaniEve | CC-BY 4.0 |
-| `stalagmite_low` | [Stalagmite Obstacle 1](https://sketchfab.com/3d-models/stalagmite-obstacle-1-324030ea58934eb686de63c788154d4b) | Carter_Williamson | CC-BY 4.0 |
 | `cave_pillar` | [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609) | Kallvin | CC-BY 4.0 |
 | `ice_cluster` | [Ice Cluster (free)](https://sketchfab.com/3d-models/ice-cluster-free-4d2271f8bf7f400e9a5c8f10812a32de) | chrismartin1337 | CC-BY 4.0 |
 | `ice_cluster_4` | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |

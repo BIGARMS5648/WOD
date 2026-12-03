@@ -46,7 +46,6 @@ SCENERY = {
     "dead_fir_2": (("sketchfab", FIRS, {"objects": ["Object_4"]}), 5.4, 6000, 1024),
     "angel_statue": (("sketchfab", ANGELS, {"objects": ["Object_3"]}), 2.1, 3000, 1024),
     "angel_statue_2": (("sketchfab", ANGELS, {"objects": ["Object_6"]}), 1.7, 3000, 1024),
-    "dead_trees": (("sketchfab", "0b36646f7e824d3b954052be91e7459a", None), 4.2, 6000, 1024),
     "tombstone": (("sketchfab", "805187f02f8e424cb11b4f7c3a63a1c3", None), 1.3, 3000, 1024),
     "dead_tree_trunk": ("dead_tree_trunk", 3.4, 4000, 1024),
     "dead_tree_trunk_02": ("dead_tree_trunk_02", 3.6, 4000, 1024),
@@ -124,7 +123,6 @@ SCENERY = {
                  4.5, 9000, 1024),
     # Landmarks and the dressing of caves and dungeons (Sketchfab, CC-BY; see CREDITS.md).
     "stalagmite": (("sketchfab", "976ebf9b96ea4fdaa83746eed3272513", None), 2.6, 2500, 1024),
-    "stalagmite_low": (("sketchfab", "324030ea58934eb686de63c788154d4b", None), 1.3, 1000, 512),
     "cave_pillar": (("sketchfab", "736323ad07334c49be26da6f44f0c609", None), 3.6, 2500, 1024),
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
