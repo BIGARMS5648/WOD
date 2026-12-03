@@ -423,7 +423,20 @@ export const Models = {
       const sc = (s0 + (s1 - s0) * r) / Math.max(0.5, entry ? entry.width : 1.5);
       const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(y / 12);
       if (!byModel.has(key)) byModel.set(key, []);
-      byModel.get(key).push([x + 0.5 + (hash(x, y, 33) - 0.5) * 0.5, y + 0.5 + (hash(x, y, 34) - 0.5) * 0.5, sc, hash(x, y, 35) * Math.PI * 2, -0.12]);
+      // A boulder leans back from the open ground it faces (wider than its tile, it spilled into a
+      // narrow way and the hero walked through stone); a thin spur of wall, open on most sides,
+      // takes a smaller one.
+      let ox = 0, oy = 0, open = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((dx || dy) && terrain.open(x + dx, y + dy)) { ox += dx; oy += dy; open++; }
+      }
+      const len = Math.hypot(ox, oy), back = len > 0.1 ? 0.32 / len : 0;
+      const jx = (hash(x, y, 33) - 0.5) * 0.5, jy = (hash(x, y, 34) - 0.5) * 0.5;
+      // (the random shift keeps only its part along the wall, never toward the open side)
+      const along = len > 0.1 ? Math.min(0, (jx * ox + jy * oy) / len) : 0;
+      const px = x + 0.5 + jx - (len > 0.1 ? (ox / len) * ((jx * ox + jy * oy) / len - along) : 0) - ox * back;
+      const py = y + 0.5 + jy - (len > 0.1 ? (oy / len) * ((jx * ox + jy * oy) / len - along) : 0) - oy * back;
+      byModel.get(key).push([px, py, sc * (open >= 5 ? 0.78 : 1), hash(x, y, 35) * Math.PI * 2, -0.12]);
     }
     instance(group, byModel, look.wallTint);
     return group;
