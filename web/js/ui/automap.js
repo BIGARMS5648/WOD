@@ -7,7 +7,8 @@ const SQUASH = Math.sin(PITCH);
 const R2 = Math.SQRT1_2;
 const MODE_KEY = 'ashen-abyss-map';
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
-const LIQUID = { water: [70, 110, 160], swamp: [80, 110, 60], ice: [150, 190, 220], lava: [230, 90, 30], void: [120, 60, 200] };
+// (washes under the lines, not fills: a town ringed by the void showed as a bright violet slab)
+const LIQUID = { water: [70, 110, 160], swamp: [80, 110, 60], ice: [130, 165, 195], lava: [210, 80, 30], void: [86, 48, 150] };
 
 export class Automap {
   constructor(game) {
@@ -70,7 +71,7 @@ export class Automap {
         if (k === WALL) {
           // An edge where rock meets open ground.
           if (t(x - 1, y) !== WALL || t(x + 1, y) !== WALL || t(x, y - 1) !== WALL || t(x, y + 1) !== WALL) { r = 214; g = 190; b = 140; a = 235; }
-        } else if (k === PIT) { [r, g, b] = lq; a = 170; }
+        } else if (k === PIT) { [r, g, b] = lq; a = 105; }
         else if (k === PROP) { r = 120; g = 130; b = 95; a = 90; }
         else if (this.road && this.road.charCodeAt(i) === 49) { r = 185; g = 160; b = 115; a = 120; }
         else { r = 150; g = 140; b = 120; a = 46; }
