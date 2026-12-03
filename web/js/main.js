@@ -1,6 +1,7 @@
 // Ashen Abyss (web): boot, the game loop and input.
 import { startLua } from './engine/lua.js';
 import { World } from './render/world.js';
+import { allyModel } from './render/heroes.js';
 import { Hud } from './ui/hud.js';
 import { Title } from './ui/title.js';
 import { Panels } from './ui/panels.js';
@@ -184,6 +185,9 @@ class Game {
     }
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;
+    // (and, in the background, the bodies of the companions the hero's class can call)
+    const cls = this.snap && this.snap.p && this.snap.p.class;
+    for (const s of Object.values(this.data.skills)) if (s.class === cls && s.model) allyModel(s.model);
     await this.world.setMap(map, this.snap && this.snap.p && this.snap.p.sprite);
     this.world.applyFog(JSON.parse(this.web.Fog()));
     this.automap.setMap(map, this.world.look);

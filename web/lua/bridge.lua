@@ -159,8 +159,10 @@ local function allyRow(a)
     elseif a.maxLife then
         life = (a.life or a.maxLife) / max(1, a.maxLife)
     end
-    return { a.uid or 0, a.sprite, r3(a.x), r3(a.y), r2(a.fx or 0), r2(a.fy or 1), a.anim or "stance", r2(a.animT or 0),
-        r2(a.alpha or 1), (a.hitFlash or 0) > 0 and 1 or 0, a.hire and 1 or 0, r3(life), r2(a.scale or 1),
+    -- (a companion with a 3D body of its own in the browser shows that, at the body's own size)
+    return { a.uid or 0, a.model or a.sprite, r3(a.x), r3(a.y), r2(a.fx or 0), r2(a.fy or 1), a.anim or "stance", r2(a.animT or 0),
+        r2(a.alpha or 1), (a.hitFlash or 0) > 0 and 1 or 0, a.hire and 1 or 0, r3(life),
+        r2(a.model and a.modelScale or a.scale or 1),
         a.tint or false, a.dead and 1 or 0 }
 end
 
@@ -184,7 +186,7 @@ local function playerState(p)
         life = floor(p.life or 0), maxLife = floor(st.maxLife or 1), mana = floor(p.mana or 0), maxMana = floor(st.maxMana or 1),
         stamina = floor(p.stamina or 0), maxStamina = floor(st.maxStamina or 1), exhausted = p.exhausted or false,
         hit = (p.hitFlash or 0) > 0, chill = (p.chillUntil or 0) > G.time, poison = p.poison and true or false,
-        buffs = buffs, sprite = p.sprite, aura = G.char.aura or false,
+        buffs = buffs, sprite = p.sprite, class = G.char.class, aura = G.char.aura or false,
         -- (the creature the hero is going for, shown at the top when nothing is pointed at)
         target = tgt and not tgt.dead and tgt.uid or false,
         -- (walking, the run is played slower)

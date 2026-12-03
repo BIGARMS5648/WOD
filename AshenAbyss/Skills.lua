@@ -595,6 +595,7 @@ function G:Summon(s, rank)
         local a = {
             kind = "ally", uid = self:NextUid(), x = x, y = y, r = 0.3, skill = s, rank = rank,
             sprite = s.sprite, tint = s.tint, alpha = s.alpha or 1, scale = s.scale or 1,
+            model = s.model, modelScale = s.modelScale,
             face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.3 + rng:next() * 0.4,
             untilT = s.dur and (self.time + s.dur) or nil,
         }

@@ -10,7 +10,7 @@ function Web.Static()
         skills[id] = {
             id = id, class = s.class, tree = s.tree, row = s.row, col = s.col, name = s.name, kind = s.kind,
             icon = s.icon or id, element = s.element, desc = s.desc, req = s.req, passive = s.passive or false,
-            fx = s.fx, aura = s.aura or false,
+            fx = s.fx, aura = s.aura or false, model = s.model,
         }
     end
     local classes = {}

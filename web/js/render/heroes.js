@@ -124,11 +124,11 @@ export class Heroes {
   }
 }
 
-// Companions with a model of their own (the Wildcaller's beasts, the hireling): rigs keyed by the
+// Companions with a model of their own (the Wildcaller's beasts, the Gravecaller's dead, the hireling): rigs keyed by the
 // sprite the game names. Returns null when there is no model for it.
 const allyCache = new Map();
 export function allyModel(key) {
-  if (!/^(pet_|hero_|npc_)/.test(key)) return null;
+  if (!/^(pet_|hero_|npc_|mon_)/.test(key)) return null;
   if (!allyCache.has(key)) {
     allyCache.set(key, null);
     loadHero(key).then((g) => allyCache.set(key, g || false));
