@@ -55,6 +55,10 @@ export class Terrain {
     this.belt = map.belt ? map.belt : null;
     this.road = map.road || null;
     this.lights = [];     // fixed light sources (fires, braziers) for the light pool
+    // Water, swamp and ice lie in hollows of the ground with shelving banks (see shoreF);
+    // lava and the void drop away in cliffs.
+    this.soft = { water: 1.05, swamp: 0.85, ice: 0.6 }[look.liquid] || 0;
+    if (this.soft) this.prepareShore();
     this.buildGround();
     this.buildPitSides();
     this.buildLiquid();
@@ -66,6 +70,7 @@ export class Terrain {
   // Corners where a pit meets ground are moved a little, so that banks wander instead of running
   // straight along the tiles.
   bankShift(x, y) {
+    if (this.soft) return [0, 0];
     let pit = false, ground = false;
     for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
       const t = this.t(x + dx, y + dy);
@@ -74,6 +79,44 @@ export class Terrain {
     if (!pit || !ground) return [0, 0];
     const k = (v) => Math.max(-0.42, Math.min(0.42, (v - 0.5) * 2.4));
     return [k(fbm(x * 0.7 + 3, y * 0.7 + 1, 41)), k(fbm(x * 0.7 + 8, y * 0.7 + 5, 43))];
+  }
+
+  // Where the pits are, smoothed: 1 deep in one, 0 on open ground, 0.5 on the bank, which a
+  // noise pushes in and out so that shores wander in curves instead of following the tiles. It
+  // reaches no further than 1.7 tiles from a pit's middle, so ground two tiles off stays flat.
+  prepareShore() {
+    const { w, h } = this;
+    this.near = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (this.t(x, y) !== PIT) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const X = x + dx, Y = y + dy;
+        if (X >= 0 && Y >= 0 && X < w && Y < h) this.near[Y * w + X] = 1;
+      }
+    }
+    this.waterLevel = this.shoreH(0.5);
+  }
+
+  shoreF(x, y) {
+    const R = 1.7;
+    let sw = 0, sp = 0;
+    for (let ty = Math.floor(y - R - 0.5); ty <= Math.floor(y + R - 0.5) + 1; ty++) {
+      for (let tx = Math.floor(x - R - 0.5); tx <= Math.floor(x + R - 0.5) + 1; tx++) {
+        const d2 = ((tx + 0.5 - x) ** 2 + (ty + 0.5 - y) ** 2) / (R * R);
+        if (d2 >= 1) continue;
+        const k = (1 - d2) * (1 - d2);
+        sw += k;
+        if (this.t(tx, ty) === PIT) sp += k;
+      }
+    }
+    let f = sw ? sp / sw : 0;
+    if (f > 0 && f < 1) f = Math.max(0, Math.min(1, f + (fbm(x * 0.9 + 4, y * 0.9 + 2, 53) - 0.5) * 0.5 * 4 * f * (1 - f)));
+    return f;
+  }
+
+  shoreH(f) {
+    const t = Math.max(0, Math.min(1, (f - 0.28) / 0.62));
+    return -this.soft * t * t * (3 - 2 * t);
   }
 
   roadAt(x, y) { return !!this.road && x >= 0 && y >= 0 && x < this.w && y < this.h && this.road.charCodeAt(y * this.w + x) === 49; }
@@ -109,6 +152,13 @@ export class Terrain {
       for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 1; dx++) if (this.t(x + dx, y + dy) === WALL) walls++;
       return 1 - Math.min(0.55, walls * 0.05);
     };
+    // The road's share at a corner: of the four tiles round it, with a ragged edge.
+    const roadShare = (x, y) => {
+      if (!roadTex) return 0;
+      let n = 0;
+      for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.roadAt(x + dx, y + dy)) n++;
+      return n ? Math.max(0, Math.min(1, (n / 4) * 1.6 - 0.3 + (fbm(x * 0.4 + 5, y * 0.4 + 9, seed + 11) - 0.5) * 0.9)) : 0;
+    };
     const vmap = new Map();
     const vert = (x, y) => {
       const k = y * (w + 1) + x;
@@ -126,14 +176,7 @@ export class Terrain {
       // Vertex alpha carries the second ground's share.
       const mix = blend ? Math.max(0, Math.min(1, (fbm(x * 0.05 + 31, y * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
       col.push(v, v, v, mix);
-      // The road's share: of the four tiles round this corner, with a ragged edge.
-      let r = 0;
-      if (roadTex) {
-        let n = 0;
-        for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.roadAt(x + dx, y + dy)) n++;
-        if (n) r = Math.max(0, Math.min(1, (n / 4) * 1.6 - 0.3 + (fbm(x * 0.4 + 5, y * 0.4 + 9, seed + 11) - 0.5) * 0.9));
-      }
-      rd.push(hh < 0 ? 0 : r);
+      rd.push(hh < 0 ? 0 : roadShare(x, y));
       vmap.set(k, i);
       return i;
     };
@@ -155,10 +198,46 @@ export class Terrain {
       pmap.set(k, i);
       return i;
     };
+    // Near water, swamp or ice: four by four little quads to a tile, following the hollow.
+    const S = 4;
+    const smap = new Map();
+    const shoreVert = (X, Y) => {
+      const k = Y * (w * S + 1) + X;
+      let i = smap.get(k);
+      if (i !== undefined) return i;
+      i = pos.length / 3;
+      const fx = X / S, fy = Y / S;
+      const hh = this.shoreH(this.shoreF(fx, fy));
+      pos.push(fx, hh, fy);
+      uv.push(fx / 4, fy / 4);
+      const n = fbm(fx * 0.08, fy * 0.08, seed);
+      // Dark and wet down the bank, darker still under the water.
+      const deep = Math.max(0, Math.min(1, -hh / Math.max(0.05, -this.waterLevel)));
+      const v = (0.82 + 0.3 * n) * cornerAO(Math.round(fx), Math.round(fy)) * (1 - 0.42 * deep * deep);
+      const mix = blend ? Math.max(0, Math.min(1, (fbm(fx * 0.05 + 31, fy * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
+      col.push(v, v, v, mix * (1 - deep));
+      // (the road between its corners' shares, gone where the bank drops)
+      let r = 0;
+      if (roadTex) {
+        const x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, q = fy - y0;
+        r = (roadShare(x0, y0) * (1 - u) + roadShare(x0 + 1, y0) * u) * (1 - q) + (roadShare(x0, y0 + 1) * (1 - u) + roadShare(x0 + 1, y0 + 1) * u) * q;
+      }
+      rd.push(r * Math.max(0, 1 - deep * 3));
+      smap.set(k, i);
+      return i;
+    };
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const t = this.t(x, y);
         if (t === WALL) continue;
+        if (this.soft && this.near[y * w + x]) {
+          for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+            const X = x * S + i, Y = y * S + j;
+            const a = shoreVert(X, Y), b = shoreVert(X + 1, Y), c = shoreVert(X, Y + 1), d = shoreVert(X + 1, Y + 1);
+            idx.push(a, c, b, b, c, d);
+          }
+          continue;
+        }
         const vf = t === PIT ? pitVert : vert;
         const a = vf(x, y), b = vf(x + 1, y), c = vf(x, y + 1), d = vf(x + 1, y + 1);
         idx.push(a, c, b, b, c, d);
@@ -213,6 +292,7 @@ export class Terrain {
 
   // Rock faces down into the pits.
   buildPitSides() {
+    if (this.soft) return;
     const pos = [], uv = [], idx = [];
     const quad = (x0, z0, x1, z1) => {
       const i = pos.length / 3;
@@ -249,12 +329,13 @@ export class Terrain {
   buildLiquid() {
     const kind = this.look.liquid;
     if (!kind) return;
-    const level = { water: -0.55, swamp: -0.45, ice: -0.18, lava: -0.8, void: -PIT_DEPTH + 0.03 }[kind];
+    const level = this.soft ? this.waterLevel : { lava: -0.8, void: -PIT_DEPTH + 0.03 }[kind];
     const pos = [], idx = [], uv = [];
     const { w, h } = this;
     const blocks = new Set();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (this.t(x, y) !== PIT) continue;
+      // (over a soft hollow the surface spans its banks too: the ground above it hides the rest)
+      if (this.soft ? !this.near[y * w + x] : this.t(x, y) !== PIT) continue;
       const i = pos.length / 3;
       for (const [cx, cz] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) {
         const [bx, bz] = this.bankShift(cx, cz);
