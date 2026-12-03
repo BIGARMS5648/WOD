@@ -270,7 +270,7 @@ function G:FireSkill(act)
             self:SpawnProjectile({
                 x = p.x, y = p.y, vx = cos(a) * s.speed, vy = sin(a) * s.speed, r = 0.25,
                 life = (s.range or 9) / s.speed + 0.15, side = 1, pkt = self:SkillPacket(s, rank), fx = s.fx or "arrow",
-                element = el, splash = s.splash, pierce = s.pierceAll and 100 or p.st.pierce,
+                element = el, splash = s.splash, pierce = s.pierceAll and 100 or min(100, p.st.pierce + (s.pierceBase or 0)),
             })
         end
 

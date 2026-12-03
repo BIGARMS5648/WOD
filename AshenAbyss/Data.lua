@@ -350,9 +350,10 @@ ns.SKILLS = {
     -- Stalker: Marksmanship
     -----------------------------------------------------------------------
     s_shot = { class = "stalker", tree = 1, row = 1, col = 1, name = { "속사", "Quick Shot" }, ai = "single",
-        kind = "proj", mana = lin(1.5, 0), mult = lin(1.2, 0.10), element = "phys", speed = 17, range = 10, fx = "arrow",
+        kind = "proj", mana = lin(1.5, 0), mult = lin(1.6, 0.12), element = "phys", speed = 17, range = 10, fx = "arrow", pierceBase = 50,
         syn = { s_pierce = 3, s_snipe = 3 },
-        desc = { "빠르고 정확한 화살을 쏩니다.", "A fast, accurate arrow." } },
+        desc = { "빠르고 정확한 화살을 쏩니다. 50% 확률로 적을 꿰뚫고 뒤의 적까지 맞힙니다.",
+                 "A fast, accurate arrow. 50% chance to pass through a foe and strike the one behind." } },
     s_keen = { class = "stalker", tree = 1, row = 1, col = 3, name = { "매의 눈", "Keen Eye" },
         kind = "passive", passive = function(r) return { crit = 0.8 * r, accPct = 4 * r, pierce = 4 * r } end,
         desc = { "치명타 확률, 명중, 관통 확률이 영구히 증가합니다.",
