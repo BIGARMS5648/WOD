@@ -16,7 +16,8 @@ local TOWN_FALLBACK = { cart = "crate", sign = "stump", anvil = "logs", stump = 
     wagon = "cart", barrel = "crate", hay = "crate", forge = "fire", trough = "crate", banner = "sign", torch = "sign",
     brazier = "fire", well = "rock", guard = "stump", stonewall = "rock", ruinwall = "rock", mushroom_big = "stump",
     mushroom = "stump", boat = "logs", wreck = "logs", tower = "rock", menhir = "rock", column = "rock",
-    statue = "rock", crystal = "rock", rubble = "rock" }
+    statue = "rock", crystal = "rock", rubble = "rock", house_timber = "tent", house_stone = "tent", house_plaster = "tent",
+    house_balcony = "tent", hut_log = "tent", hut_tall = "tent", hut_shed = "tent" }
 
 -- Tileset and tint for each zone look named in Data.lua.
 ns.ZONE_LOOK = {

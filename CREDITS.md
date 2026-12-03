@@ -245,6 +245,11 @@ author chose):
 | `hay_bales` | [Hay Bales](https://sketchfab.com/3d-models/hay-bales-6b775049e57e4d9da87977905493ebfb) | FrodoUndead | CC-BY 4.0 |
 | `anvil` | [Blacksmith Anvil (game ready asset)](https://sketchfab.com/3d-models/blacksmith-anvil-game-ready-asset-e63f1154ee0b41f8a797db683526142a) | Aparicio Silva 3D | CC-BY 4.0 |
 | `smith_set` | [Anvil, Water Bucket And Water Trough](https://sketchfab.com/3d-models/anvil-water-bucket-and-water-trough-fddb4946ae574427a2d4ccc1fb17e33a) | RBG_illustrations | CC-BY 4.0 |
+| `house_timber` | [Medieval House](https://sketchfab.com/3d-models/medieval-house-2b269ad0b8634437b84d98897615e196) | Biddha | CC-BY 4.0 |
+| `house_stone` | [Medieval house](https://sketchfab.com/3d-models/medieval-house-a8ad9d2723444b1b8ac054c232e61f12) | DoniTodorov | CC-BY 4.0 |
+| `house_balcony` (without its ground) | [Romano-British House in Medieval London - free](https://sketchfab.com/3d-models/romano-british-house-in-medieval-london-free-a13b6ace269945a78918518d69378eef) | Andywoodhead | CC-BY 4.0 |
+| `house_plaster` | [Medieval House](https://sketchfab.com/3d-models/medieval-house-0596a274ff554e5c90c3f19bb8271572) | unrealmahin | CC-BY 4.0 |
+| `hut_log`, `hut_tall`, `hut_shed` (three of its houses) | [Medieval Houses Asset](https://sketchfab.com/3d-models/medieval-houses-asset-377413861d004cd6b33680a948904b51) | UgurYksk | CC-BY 4.0 |
 | `stalagmite` | [Stalagmite](https://sketchfab.com/3d-models/stalagmite-976ebf9b96ea4fdaa83746eed3272513) | DaniEve | CC-BY 4.0 |
 | `stalagmite_low` | [Stalagmite Obstacle 1](https://sketchfab.com/3d-models/stalagmite-obstacle-1-324030ea58934eb686de63c788154d4b) | Carter_Williamson | CC-BY 4.0 |
 | `cave_pillar` | [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609) | Kallvin | CC-BY 4.0 |

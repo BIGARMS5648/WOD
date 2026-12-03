@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 CONIFER = "240ce9cf0ad3474f809a59f9446e63cd"      # Coniferous Forest Assets Pack (Dari)
 FIRS = "e844586b21d04da9a7bfded2e1b55a10"         # 4 Dead Firs Trees pack (Sereib)
 ANGELS = "8ac9f760bc7e4931a491d56a57986199"       # Scanned Angel Statue Collection (That's Cool Jack)
+HUTS = "377413861d004cd6b33680a948904b51"         # Medieval Houses Asset (UgurYksk)
 SCENERY = {
     "noble_fir": (("sketchfab", CONIFER, {"parent": "NobleFirTree_2"}), 5.4, 9000, 1024),
     "conifer_shrub": (("sketchfab", CONIFER, {"parent": "ConiferousShrub_3"}), 3.2, 6000, 1024),
@@ -106,6 +107,15 @@ SCENERY = {
     "hay_bales": (("sketchfab", "6b775049e57e4d9da87977905493ebfb", None), 1.1, 3300, 1024),
     "anvil": (("sketchfab", "e63f1154ee0b41f8a797db683526142a", None), 0.8, 4500, 1024),
     "smith_set": (("sketchfab", "fddb4946ae574427a2d4ccc1fb17e33a", None), 1.0, 2100, 1024),
+    # The towns' houses (Sketchfab, CC-BY; see CREDITS.md).
+    "house_timber": (("sketchfab", "2b269ad0b8634437b84d98897615e196", None), 7.5, 9000, 1024),
+    "house_stone": (("sketchfab", "a8ad9d2723444b1b8ac054c232e61f12", None), 6.5, 16000, 1024),
+    "house_balcony": (("sketchfab", "a13b6ace269945a78918518d69378eef", {"without": ["Ground"]}), 6.5, 9000, 1024),
+    "house_plaster": (("sketchfab", "0596a274ff554e5c90c3f19bb8271572", None), 6.5, 6000, 1024),
+    "hut_log": (("sketchfab", HUTS, {"under": ["House_01.001", "House_01_Props.001", "House_01_Windows.001"]}), 5.5, 4000, 1024),
+    "hut_tall": (("sketchfab", HUTS, {"under": ["BaseBody.002", "Door...001", "Door...003", "Skeleton.001"]}), 7.0, 4000, 1024),
+    "hut_shed": (("sketchfab", HUTS, {"under": ["BaseSkeleton.001", "OutSkeleton.001", "Props.001", "Props_02.001", "Windows.001"]}),
+                 4.5, 9000, 1024),
     # Landmarks and the dressing of caves and dungeons (Sketchfab, CC-BY; see CREDITS.md).
     "stalagmite": (("sketchfab", "976ebf9b96ea4fdaa83746eed3272513", None), 2.6, 2500, 1024),
     "stalagmite_low": (("sketchfab", "324030ea58934eb686de63c788154d4b", None), 1.3, 1000, 512),
@@ -355,6 +365,15 @@ def scenery(name, spec):
             keep = [o for o in meshes if o.parent is not None and o.parent.name == sel["parent"]]
         elif "parents" in sel:
             keep = [o for o in meshes if o.parent is not None and o.parent.name in sel["parents"]]
+        elif "under" in sel or "without" in sel:
+            # (one building of a scene by the groups it is made of; or the scene less some of them:
+            # the ground plate it was modelled on)
+            def line(o):
+                while o is not None:
+                    yield o.name
+                    o = o.parent
+            keep = [o for o in meshes if ("under" not in sel or any(n in sel["under"] for n in line(o)))
+                    and not any(n in sel.get("without", ()) for n in line(o))]
         else:
             keep = [o for o in meshes if o.name in sel["objects"]]
         for o in meshes:
