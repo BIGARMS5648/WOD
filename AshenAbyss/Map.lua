@@ -1352,9 +1352,30 @@ local function genOverland(m, rng, entry, exit, opts)
         local i = open[rng:int(1, #open)] - 1
         return i % w, floor(i / w)
     end
+    -- (a marsh, a fen, a frozen mere: water or ice all through, in broad pools that keep to the
+    -- open ground as they spread, where a pond's wander would take it out into the cliffs)
+    local function free(x, y)
+        local i = y * w + x + 1
+        return x >= 3 and y >= 3 and x < w - 4 and y < h - 4 and t[i] == FLOOR and not keep[i]
+    end
+    local function pool(size, x, y)
+        for _ = 1, size do
+            for dy = 0, 1 do
+                for dx = 0, 1 do
+                    if free(x + dx, y + dy) then t[(y + dy) * w + x + dx + 1] = PIT end
+                end
+            end
+            local k = rng:int(1, 4)
+            for n = 0, 3 do
+                local d = DIRS[(k + n - 1) % 4 + 1]
+                if free(x + d[1], y + d[2]) or n == 3 then x, y = x + d[1], y + d[2]; break end
+            end
+        end
+    end
+    local wet = (opts.pits or 1) >= 2
     for _ = 1, floor(#open / 700) * (opts.pits or 1) do
         local x, y = somewhere()
-        if x then blob(PIT, rng:int(5, 14), x, y) end
+        if x and wet then pool(rng:int(24, 60), x, y) elseif x then blob(PIT, rng:int(5, 14), x, y) end
     end
     for _ = 1, floor(#open / 900) + 1 do
         local x, y = somewhere()
