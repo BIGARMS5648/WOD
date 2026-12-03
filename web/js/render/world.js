@@ -153,9 +153,15 @@ export class World {
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
-    // Wide windows see further across, not closer.
-    this.camera.fov = THREE.MathUtils.clamp(34 * (16 / 9) / Math.max(1.2, w / h), 26, 40);
+    // Wide windows see further across, not closer (but a phone held sideways, short as it is,
+    // must still see a bow's reach above and below the hero).
+    this.camera.fov = THREE.MathUtils.clamp(34 * (16 / 9) / Math.max(1.2, w / h), 31, 40);
     this.camera.updateProjectionMatrix();
+    // The hero stands in the middle of the world left above the console's bar, not of the whole
+    // window (the console's scale as hud.js lays it; its bar is the lower half of its height).
+    const hudS = Math.min(1, w / 1977, h * 0.24 / 237);
+    const lift = 0.5 * 0.55 * 237 * hudS;
+    this.heroLift = lift * 2 * CAM_DIST * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / h / Math.sin(CAM_PITCH);
     this.labels.setView(this.camera, w, h);
     this.w = w; this.h = h;
   }
@@ -514,7 +520,9 @@ export class World {
   updateCamera(dt) {
     const shot = this.cine ? this.cineShot(dt) : null;
     const zoom = shot ? shot.zoom : 1;
-    const target = new THREE.Vector3(this.heroPos.x + (shot ? shot.ox : 0), 0.8, this.heroPos.y + (shot ? shot.oy : 0));
+    // (towards the camera by the console's lift: the hero shows that much higher)
+    const lift = (this.heroLift || 0) * zoom / Math.SQRT2;
+    const target = new THREE.Vector3(this.heroPos.x + lift + (shot ? shot.ox : 0), 0.8, this.heroPos.y + lift + (shot ? shot.oy : 0));
     if (this.camSnap || shot) { this.camTarget.copy(target); this.camSnap = false; }
     else this.camTarget.lerp(target, Math.min(1, dt * 8));
     if (this.scene.fog && this.fogBase) { this.scene.fog.near = this.fogBase[0] * zoom; this.scene.fog.far = this.fogBase[1] * zoom; }
