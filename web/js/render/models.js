@@ -433,12 +433,20 @@ const WALL_ROCKS = {
   peak: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
   town: [['plain_boulder', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
   cave: [['plain_boulder', 1.7, 2.3], ['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
-  // (the ice caves: grey stone only; the red sandstone boulders stay warm under any tint)
-  ice: [['plain_boulder', 1.7, 2.3], ['plain_boulder', 1.5, 2.0]],
 };
 function wallRocksFor(look) {
   if (look.rockSet && WALL_ROCKS[look.rockSet]) return WALL_ROCKS[look.rockSet];
   return look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast);
+}
+
+function desaturateMap(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+    #ifdef ROCK_SAT
+    sampledDiffuseColor.rgb = mix( vec3( dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), sampledDiffuseColor.rgb, ROCK_SAT );
+    #endif
+    diffuseColor *= sampledDiffuseColor;
+  #endif`);
 }
 
 function instance(group, byModel, tint) {
@@ -460,6 +468,12 @@ function instance(group, byModel, tint) {
         // (A clone keeps the mark of the shader additions but not the additions themselves.)
         if (tone) {
           mat = mat.clone(); mat.color.multiply(tone);
+          // (an area may also take the colour out of the picture first, so that any tint takes:
+          // red sandstone stays warm under a cold tint)
+          if (tone.sat !== undefined && tone.sat < 1) {
+            mat.defines = Object.assign({}, mat.defines, { ROCK_SAT: tone.sat.toFixed(2) });
+            mat.onBeforeCompile = desaturateMap;
+          }
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
           if (own && mat.emissive) mat.emissive.multiply(tone).multiplyScalar(0.6);
           mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1 });
