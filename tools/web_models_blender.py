@@ -514,7 +514,8 @@ def actor(key):
     job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MONSTER_JOBS[key]
     ctx = RA.prepare_job(key, job)
     sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
-    if job.get("normalize"):
+    if job.get("normalize") or any(s.material and s.material.use_nodes and not any(
+            n.type == "BSDF_PRINCIPLED" for n in s.material.node_tree.nodes) for m in meshes for s in m.material_slots):
         # Older material forms (specular-glossiness) whose pictures the exporter would leave out.
         normalize_materials(meshes)
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.

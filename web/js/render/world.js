@@ -632,7 +632,9 @@ export class World {
           const old = this.allies.get(uid + ':' + sprite);
           if (old) { this.removeVisual(old); this.allies.delete(uid + ':' + sprite); }
         } else {
-          const sheet = this.data.art.sprites[sprite];
+          // (one with a model of its own appears once the model has loaded: the web has no sheets
+          // for those)
+          const sheet = !/^(pet_|hero_|npc_)/.test(sprite) && this.data.art.sprites[sprite];
           if (!sheet) continue;
           const card = new SheetCard(sheet, this.data.art.creatureSeq);
           this.scene.add(card.pivot);
