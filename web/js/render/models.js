@@ -129,8 +129,13 @@ const SCATTER = {
   bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
   cave: [['stalagmite_low', 0.22, 0.38], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
   dungeon: [['bone_pile', 0.8, 1.1], ['skull_pile', 0.65, 0.85], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
+  // (the wreck's beach: driftwood and roots the sea threw up, the bones of the drowned; no crates
+  // or casks, which would read as things to break open)
+  shore: [['rock_09', 0.2, 0.4], ['stone_01', 0.25, 0.5], ['dead_tree_trunk_02', 0.12, 0.18], ['root_cluster_01', 0.26, 0.38],
+    ['bone_pile', 0.8, 1.1], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35]],
 };
 function scatterFor(look) {
+  if (look.key === 'shore') return SCATTER.shore;
   if (look.kind === 'cave') return SCATTER.cave;
   if (look.kind === 'dungeon') return SCATTER.dungeon;
   return (look.mood === 'coast' || look.mood === 'moss') ? SCATTER.green : SCATTER.bare;
@@ -317,7 +322,7 @@ export const Models = {
   // Small things strewn over the open ground (not in town, not on the road, not by the ways out).
   scatter(terrain, look, keepClear) {
     const set = scatterFor(look);
-    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : 0.04);
+    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : set === SCATTER.shore ? 0.065 : 0.04);
     const byModel = new Map();
     const { w, h } = terrain;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
