@@ -60,6 +60,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #loading .bar > i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 0; max-width: calc(100% - 8px);
   background: url("../assets/img/con_gold.webp") center/176px; transition: width .2s; }
 #loading .msg { color: var(--ink-dim); font-size: 13px; }
+/* (a phone held upright: the game is laid out for a wide screen) */
+#rotate { display: none; position: absolute; inset: 0; z-index: 60; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #050403; }
+#rotate .logo { font-family: "Kodia", "Myeongjo", serif; font-size: 40px; color: var(--gold); letter-spacing: 5px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
+#rotate .msg { color: var(--ink-dim); font-size: 15px; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 
 /* Windows, in the Dark ARPG UI's pieces as the console is (tools/build_console.py): its stone, a
    shade darker, framed by the panel's metal lip and the carved frame's gold line; the title on the
@@ -207,6 +212,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #title .logo { margin-top: 6vh; width: min(620px, 80vw); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
 #title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
+/* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
+@media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
+  #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
+  #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; } #title .newfoot { margin-top: 6px; } }
 .newhero { width: min(960px, calc(100vw - 24px)); }
 .heroes { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); }
 .heroes canvas.lineup { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }

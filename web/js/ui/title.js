@@ -109,7 +109,7 @@ export class Title {
     this.root.innerHTML = '';
     this.fires();
     const logo = document.createElement('div');
-    logo.className = 'logo';
+    logo.className = 'logo small';
     logo.style.height = '18vh';
     logo.style.marginTop = '3vh';
     this.root.appendChild(logo);

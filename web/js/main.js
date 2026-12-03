@@ -230,6 +230,17 @@ class Game {
       if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
     });
     window.addEventListener('keydown', (e) => this.key(e));
+    // (on a phone, the first touch asks for the whole screen, held sideways; where the browser
+    // will not, the page stays as it is)
+    const whole = (e) => {
+      if (e.pointerType === 'mouse') return;
+      window.removeEventListener('pointerdown', whole, true);
+      const d = document.documentElement;
+      if (!document.fullscreenElement && d.requestFullscreen) {
+        d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', whole, true);
   }
 
   // A skill slot tapped on a touch screen: cast it at what the hero is fighting, else the nearest
