@@ -144,6 +144,32 @@ SCENERY = {
     "old_boat": (("sketchfab", "a9ce4ca0cac14f448c72bb94ad193437", None), 1.0, 4000, 1024),
     "shipwreck": (("sketchfab", "dc14bf79a89042b097f04ab83102e856", {"objects": ["Cube.002_0", "Cube.006_0"], "drop_sand": True}), 3.6, 4500, 1024),
 }
+# Kits: pieces cut out of a pack's models, written together into one file (one copy of their
+# pictures): name -> (Sketchfab uid, texture size, scale, {piece: (object, crop box or None,
+# triangle budget)}). A crop box (x0, x1, y0, y1, z0, z1) is in the pack's own metres, as imported;
+# every piece is scaled alike, stood on its own origin (centred across, its foot at 0), its front
+# (the pack's -Y) facing +Z in the game, and named as its piece.
+# The dungeons' masonry (web/js/render/dungeonwalls.js): a wall block of sculpted stone courses with
+# quoined corners, its face cut into three slices of one tile each (full height, and the lowest
+# courses for the walls cut down in front of a room); a doorway's jamb of quoins, standing as a
+# pilaster; the whole doorway, its arch of voussoirs over the corridors' mouths; a loose block, as
+# the capstone on the pilasters; a coarser slice of the courses, laid as the crowns of the walls.
+SEWER = "5a5ae221432444f898336627dc192567"        # Sewer Brick Walls Set 2 (MightyPinecone)
+KITS = {
+    "dungeon_kit": (SEWER, 1024, 1 / 0.92, {
+        "wall_a": ("Cube_01", (-1.38, -0.46, -1.7, -1.40, -0.1, 3.1), 900),
+        "wall_b": ("Cube_01", (-0.46, 0.46, -1.7, -1.40, -0.1, 3.1), 900),
+        "wall_c": ("Cube_01", (0.46, 1.38, -1.7, -1.40, -0.1, 3.1), 900),
+        "low_a": ("Cube_01", (-1.38, -0.46, -1.7, -1.40, -0.1, 0.90), 450),
+        "low_b": ("Cube_01", (-0.46, 0.46, -1.7, -1.40, -0.1, 0.90), 450),
+        "low_c": ("Cube_01", (0.46, 1.38, -1.7, -1.40, -0.1, 0.90), 450),
+        "pilaster": ("Arch_Door_01", (-5.2, -4.56, -0.3, 0.3, -0.1, 3.1), 1000),
+        "pilaster_low": ("Arch_Door_01", (-5.2, -4.56, -0.3, 0.3, -0.1, 0.90), 400),
+        "arch": ("Arch_Door_01", None, 4000),
+        "cap": ("Brick_01", None, 120),
+        "crown": ("Cube_01", (-0.46, 0.46, -1.7, -1.40, -0.1, 0.90), 160),
+    }),
+}
 # Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
 LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
 SOLUS = "566d1224b48e4765acad9593bd9637b8"
@@ -513,6 +539,81 @@ def scenery(name, spec):
     print("scenery", name, "tris", tris(obj), flush=True)
 
 
+def cut(bm, crop, pad):
+    """Keeps the part of a bmesh inside a box (x0, x1, y0, y1, z0, z1), grown by pad on every side
+    but the floor."""
+    import bmesh
+    x0, x1, y0, y1, z0, z1 = crop
+    for co, no in (((x0 - pad, 0, 0), (-1, 0, 0)), ((x1 + pad, 0, 0), (1, 0, 0)), ((0, y0 - pad, 0), (0, -1, 0)),
+                   ((0, y1 + pad, 0), (0, 1, 0)), ((0, 0, z0), (0, 0, -1)), ((0, 0, z1 + pad), (0, 0, 1))):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no,
+                               clear_outer=True)
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+
+def kit(name, spec):
+    """The pieces of a kit (see KITS), cut, decimated and set on their origins, in one file."""
+    import bmesh
+    uid, tex, k, pieces = spec
+    clear()
+    objs = import_any(("sketchfab", uid, None))
+    normalize_materials([o for o in objs if o.type == "MESH"])
+    made = []
+    for piece, (src, crop, budget) in pieces.items():
+        top = bpy.data.objects[src]
+        parts = [o for o in [top] + list(top.children_recursive) if o.type == "MESH" and len(o.data.polygons)]
+        # A copy of the source's meshes, in world space, as one mesh.
+        bm = bmesh.new()
+        for o in parts:
+            me = o.data.copy()
+            me.transform(o.matrix_world)
+            bm.from_mesh(me)
+            bpy.data.meshes.remove(me)
+        # (cut a little wide, thinned, then cut again to the box: thinning moves the vertices
+        # along the cut, which would leave spikes along the slices' edges)
+        if crop:
+            cut(bm, crop, 0.04)
+        me = bpy.data.meshes.new(piece)
+        bm.to_mesh(me)
+        bm.free()
+        for m in parts[0].data.materials:
+            me.materials.append(m)
+        # (the copies keep their material slots in the order of the first part's; the kit's pieces
+        # come from single-material models)
+        obj = bpy.data.objects.new(piece, me)
+        bpy.context.scene.collection.objects.link(obj)
+        t = tris(obj)
+        if t > budget:
+            md = obj.modifiers.new("dec", "DECIMATE")
+            md.ratio = budget / t
+            with bpy.context.temp_override(object=obj, active_object=obj):
+                bpy.ops.object.modifier_apply(modifier="dec")
+        me = obj.data
+        if crop:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            cut(bm, crop, 0)
+            bm.to_mesh(me)
+            bm.free()
+            me.update()
+        # (from the vertices: an object's bounds wait for the scene's next update)
+        lo = Vector([min(v.co[i] for v in me.vertices) for i in range(3)])
+        hi = Vector([max(v.co[i] for v in me.vertices) for i in range(3)])
+        centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+        for v in me.vertices:
+            v.co = (v.co - centre) * k
+        me.update()
+        made.append(obj)
+        print("kit piece", piece, "tris", tris(obj), "size", tuple(round(v * k, 3) for v in (hi - lo)), flush=True)
+    for o in list(bpy.data.objects):
+        if o not in made:
+            bpy.data.objects.remove(o, do_unlink=True)
+    shrink_images(tex, os.path.join(TMP, name))
+    export(os.path.join(OUT, name + ".glb"), made)
+    print("kit", name, "exported", flush=True)
+
+
 def bounds(objs):
     lo = Vector((1e9, 1e9, 1e9))
     hi = Vector((-1e9, -1e9, -1e9))
@@ -648,7 +749,7 @@ def actor(key):
 
 
 def main():
-    names = list(SCENERY) + ACTORS
+    names = list(SCENERY) + list(KITS) + ACTORS
     if "--list" in ARGS:
         print("NAMES " + " ".join(names), flush=True)
         return
@@ -660,6 +761,8 @@ def main():
         try:
             if name in SCENERY:
                 scenery(name, SCENERY[name])
+            elif name in KITS:
+                kit(name, KITS[name])
             else:
                 actor(name)
         except Exception as e:      # one bad model should not stop the rest

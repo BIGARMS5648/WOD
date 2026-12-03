@@ -214,7 +214,8 @@ The browser version draws the world in 3D. Its models are made by `tools/web_mod
 pictures shrunk and re-encoded, a sand plate cut from under the wreck; nothing is redrawn. The heroes and the
 Wildcaller's beasts are the Sketchfab models listed under *Rendered heroes and companions*, as rigged models
 with the same clips. Ground, walls, roads, the broken masonry of ruins (boxes laid with a wall texture) and the
-surfaces of water, swamp, ice, lava and the void (shaders over the pits) are made at runtime from the textures.
+surfaces of water, swamp, ice, lava and the void (shaders over the pits) are made at runtime from the textures;
+the dungeons' walls are clad in the pieces of `dungeon_kit` (below).
 
 Textures ([Poly Haven](https://polyhaven.com), CC0): aerial_beach_01, aerial_grass_rock, brown_mud_leaves_01, burned_ground_01, castle_wall_slates, cliff_side, coast_sand_rocks_02, cobblestone_floor_04, cobblestone_floor_08, dark_wood, dirt, forest_leaves_02, forrest_ground_01, granite_tile, granite_wall, medieval_blocks_05, metal_plate, mossy_rock, red_laterite_soil_stones, rock_06, rock_face_03, rock_face_04, rocks_ground_02, rocky_trail, rusty_metal_02, slate_floor_02, snow_02, snow_field_aerial, stone_block_wall, volcanic_rock_tiles.
 
@@ -271,6 +272,7 @@ author chose):
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
 | `tower_damaged`, `tower_ruined` | [Pack of old towers in ruins](https://sketchfab.com/3d-models/pack-of-old-towers-in-ruins-f213359c6cbb4c29bf8880764faa0fb8) | JB3D | CC-BY 4.0 |
 | `stone_arch` | [Old broken stone arch](https://sketchfab.com/3d-models/old-broken-stone-arch-4a9698dc1922414bae070ad6ad9c4591) | halkiridze | CC-BY 4.0 |
+| `dungeon_kit` (the dungeons' masonry: slices of its wall block's courses, the jamb of its doorway as pilasters, its arched doorway, a brick as capstones) | [Sewer Brick Walls Set 2 \|MidPoly\| \|UE5\| \|NANITE\|](https://sketchfab.com/3d-models/sewer-brick-walls-set-2-midpoly-ue5-nanite-5a5ae221432444f898336627dc192567) | MightyPinecone | CC-BY 4.0 |
 | `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |
 | `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
 | `old_boat` | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC-BY 4.0 |

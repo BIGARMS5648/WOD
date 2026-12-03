@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { patchWorldMaterial, worldUniforms } from './shaders.js';
 import { Models } from './models.js';
+import { dressWalls } from './dungeonwalls.js';
 import { ROADS, ROAD_SCALE } from './biomes.js';
 
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
@@ -540,13 +541,35 @@ export class Terrain {
     const side = this.material(this.look.wall, { cut: true });
     // (the wall's crown in its own stone, darker: the low front walls show theirs whole)
     const top = this.material(this.look.wall, { cut: true, color: this.tintColor().multiplyScalar(0.38) });
+    // Pillars standing free in a room (a small knot of wall, clear of the map's edge) rise whole:
+    // the cutaway thins them out when the hero passes behind.
+    const pillar = new Set();
+    {
+      const seen = new Set();
+      for (const [x0, y0] of list) {
+        if (seen.has(y0 * w + x0)) continue;
+        const knot = [], todo = [[x0, y0]];
+        seen.add(y0 * w + x0);
+        let edge = false;
+        while (todo.length) {
+          const [x, y] = todo.pop();
+          knot.push(y * w + x);
+          if (x <= 0 || y <= 0 || x >= w - 1 || y >= h - 1) { edge = true; continue; }
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const k = (y + dy) * w + x + dx;
+            if (this.t(x + dx, y + dy) === WALL && !seen.has(k)) { seen.add(k); todo.push([x + dx, y + dy]); }
+          }
+        }
+        if (!edge && knot.length <= 16) knot.forEach((k) => pillar.add(k));
+      }
+    }
     // Masonry between the camera and a room (the room lies beyond it, away from the camera) is
     // built only as high as leaves the room in sight, as the cutaway views of Diablo's dungeons:
     // waist high right at the room's edge, rising row by row further out (the far wall of the next
     // passage stands in front of this room as well). Far walls stand at full height.
     // (a wall rising hh over the ground hides the floor up to hh * 1.11 tiles behind it)
     const heightAt = (x, y) => {
-      if (kind !== 'dungeon') return H;
+      if (kind !== 'dungeon' || pillar.has(y * w + x)) return H;
       let d = 99;
       for (let dy = 0; dy <= 4; dy++) for (let dx = 0; dx <= 4; dx++) {
         if ((dx || dy) && dx + dy < d && this.open(x - dx, y - dy)) d = dx + dy;
@@ -563,8 +586,10 @@ export class Terrain {
     const lowSide = this.material(this.look.wall);
     const lowTop = this.material(this.look.wall, { color: this.tintColor().multiplyScalar(0.38) });
     const groups = new Map();
+    const heights = new Map();
     for (const [x, y] of list) {
       const hh = heightAt(x, y);
+      heights.set(y * w + x, hh);
       if (!groups.has(hh)) groups.set(hh, []);
       groups.get(hh).push([x, y]);
     }
@@ -597,6 +622,9 @@ export class Terrain {
       this.group.add(mesh);
       if (!front) this.walls = mesh;
     }
+    // Over the blocks, the masonry of a dungeon's kit: stone courses, pilasters, crowns, arches.
+    const masonry = dressWalls(this, list, (x, y) => heights.get(y * w + x) || 0, H);
+    if (masonry) this.group.add(masonry);
   }
 
   // Scenery tiles (trees, rocks, ruins) and the town's furniture, as 3D models where the area has
