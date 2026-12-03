@@ -108,9 +108,14 @@ export class Hud {
       };
     }
     const d = this.dead;
-    if (!p.dead) { if (!d.classList.contains('hidden')) d.classList.add('hidden'); return; }
+    const game = document.getElementById('game');
+    if (!p.dead) {
+      if (!d.classList.contains('hidden')) { d.classList.add('hidden'); game.classList.remove('dead'); }
+      return;
+    }
     if (d.classList.contains('hidden')) {
       d.classList.remove('hidden');
+      game.classList.add('dead');
       this.deadFallen = p.fallen;
       d.querySelector('.s').textContent = p.fallen ? '단 하나의 목숨을 건 영웅은 되살아나지 않습니다.'
         : (this.game.zoneInfo && this.game.zoneInfo.town ? '' : '시체와 장비는 쓰러진 자리에 남습니다.');
