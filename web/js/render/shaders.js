@@ -11,9 +11,8 @@ export function quality() {
   if (q) return q;
   try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
 }
-// Above low quality the world is drawn multisampled: leaves' cut-out edges, and the leaves of a tree
-// cut away, fade through their coverage (alpha to coverage). Anything else cut away is blended
-// (CUT_BLEND): coverage fades through a screen-door pattern, a grid of dots over a wall.
+// Above low quality the world is drawn multisampled. Whatever the cutaway thins (walls, trees, their
+// leaves) is blended (CUT_BLEND), not faded through a screen-door pattern of dots.
 export const MSAA = quality() === 'low' ? 0 : 4;
 
 export const worldUniforms = {
@@ -77,13 +76,11 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
   mat.userData.patched = true;
   // (a copy of a patched material keeps its flags but not its defines: it is marked again)
   if (cut && (mat.userData.cutBlend || !mat.transparent)) {
-    if (mat.alphaTest > 0) { if (MSAA) mat.alphaToCoverage = true; }
-    else {
-      // (drawn among the see-through things, after the hero and the ground it uncovers)
-      mat.transparent = true;
-      mat.userData.cutBlend = true;
-      mat.defines = Object.assign({}, mat.defines, { CUT_BLEND: '' });
-    }
+    // (drawn among the see-through things, after the hero and the ground it uncovers; leaves cut
+    // out of a picture keep their edges smooth by the same blending, not by a pattern of dots)
+    mat.transparent = true;
+    mat.userData.cutBlend = true;
+    mat.defines = Object.assign({}, mat.defines, mat.alphaTest > 0 ? { CUT_BLEND: '', CUT_LEAF: '' } : { CUT_BLEND: '' });
   }
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
@@ -96,6 +93,13 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
   totalEmissiveRadiance *= smoothstep(${glow.toFixed(2)}, 1.5, length(vFowWorld.xz - uHero.xz));`);
     }
     if (cut) {
+      // A leaf's edge: as alpha to coverage takes it (a pixel wide), but blended.
+      frag = frag.replace('#include <alphatest_fragment>', `#ifdef CUT_LEAF
+  diffuseColor.a = smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a );
+  if ( diffuseColor.a == 0.0 ) discard;
+  #else
+  #include <alphatest_fragment>
+  #endif`);
       frag = frag.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float cutA = 1.0;
   {

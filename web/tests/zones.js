@@ -51,6 +51,11 @@ server.listen(0, async () => {
         local keep = ${mons ? 'true' : 'false'}
         local target
         if keep then
+          -- (the hero kept standing for the picture: an act's monsters would kill a new hero)
+          if not G.__keepAlive then
+            G.__keepAlive = true
+            G.PlayerDie = function(self) self.player.life = (self.player.st and self.player.st.maxLife) or 100 end
+          end
           -- Beside a pack (of the kind named after "m=", or the first one).
           for _, mo in ipairs(z.monsters) do
             if not target and ("${which || ''}" == "" or "${which || ''}" == "m=" .. (mo.def and mo.def.id or "") or "${which || ''}" == "m") then target = mo end
