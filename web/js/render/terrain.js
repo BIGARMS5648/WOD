@@ -711,7 +711,9 @@ function liquidMaterial(kind) {
     // where it is clear.
     const set = pbr('lake_ice', 1);
     m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap,
-      color: 0x6a86a0, roughness: 1, metalness: 0, transparent: true, opacity: 0.96 });
+      color: 0x86a0b8, roughness: 0.62, metalness: 0, transparent: true, opacity: 0.96 });
+    // (a faint cold light of its own: unlit ice read as a hole in the snow)
+    m.emissive = new THREE.Color(0x0b121a);
     m.normalScale.set(0.55, 0.55);
     hook = null;
   } else if (kind === 'lava') {

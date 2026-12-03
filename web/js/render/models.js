@@ -19,14 +19,14 @@ const SETS = {
   trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_trees', 0.9, 1.1], ['dead_conifer_2', 0.8, 1.0]],
   trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
   rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
-    ['plain_boulder', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
+    ['namaqualand_boulder_04', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
   ruins: [['gothic_statue', 0.85, 1.0], ['angel_statue', 0.9, 1.05], ['angel_statue_2', 0.9, 1.05], ['tombstone', 0.85, 1.1],
     ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
-  cave_stone: [['stalagmite_low', 0.8, 1.2], ['stalagmite_low', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['plain_boulder', 0.6, 0.9],
+  cave_stone: [['stalagmite_low', 0.8, 1.2], ['stalagmite_low', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
-  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_2', 1.0, 1.4], ['ice_cluster_4', 0.8, 1.1], ['stalagmite_low', 0.8, 1.1], ['plain_boulder', 0.6, 0.9]],
+  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_2', 1.0, 1.4], ['ice_cluster_4', 0.8, 1.1], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
   cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
-  cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['plain_boulder', 0.6, 0.9]],
+  cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
@@ -320,7 +320,7 @@ export const Models = {
       const gl = GLOWS[name];
       if (gl && hash(s.x, s.y, 26) < 0.35) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: gl[2] * sc, color: gl[0], power: gl[1], flame: 0 });
     }
-    instance(group, byModel);
+    instance(group, byModel, look && look.rockOnlyTint);
     return group;
   },
 
@@ -341,7 +341,7 @@ export const Models = {
       byModel.get(key).push([px, pz, sc, hash(x, y, 96) * Math.PI * 2, -0.02]);
     }
     const group = new THREE.Group();
-    instance(group, byModel, look.kind === 'outdoor' ? null : look.wallTint);
+    instance(group, byModel, look.kind === 'outdoor' ? look.rockOnlyTint : look.wallTint);
     group.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     return group;
   },
@@ -426,13 +426,14 @@ export const Models = {
 };
 
 const WALL_ROCKS = {
-  coast: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0], ['namaqualand_boulder_04', 1.5, 2.1]],
-  snow: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0]],
+  // (no plain_boulder: a heap of round lumps, it read as a cauliflower)
+  coast: [['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0], ['namaqualand_boulder_04', 1.5, 2.1]],
+  snow: [['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.0]],
   moss: [['mossy_boulder', 1.5, 2.1], ['mossy_boulder_m', 1.4, 1.9], ['namaqualand_boulder_02', 1.5, 2.0]],
-  ash: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.1]],
-  peak: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
-  town: [['plain_boulder', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
-  cave: [['plain_boulder', 1.7, 2.3], ['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
+  ash: [['namaqualand_boulder_04', 1.5, 2.1], ['namaqualand_boulder_05', 1.5, 2.1]],
+  peak: [['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
+  town: [['namaqualand_boulder_04', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
+  cave: [['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
 };
 function wallRocksFor(look) {
   if (look.rockSet && WALL_ROCKS[look.rockSet]) return WALL_ROCKS[look.rockSet];
@@ -455,7 +456,9 @@ function instance(group, byModel, tint) {
     for (const [key, list] of byModel) {
       const [name, own] = key.split('|')[0].split('~');
       const entry = ready.get(name);
-      const tone = own ? new THREE.Color(...own.split(',').map(Number)) : tint;
+      // (a tint for the rocks alone leaves trees and ruins as they are)
+      const tone = own ? new THREE.Color(...own.split(',').map(Number))
+        : (tint && (!tint.rocksOnly || /rock|boulder|stone_0/.test(name)) ? tint : null);
       let parts;
       if (entry && entry.parts.length) {
         parts = entry.parts;
