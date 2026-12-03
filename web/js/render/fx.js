@@ -3,7 +3,7 @@
 // sparks, blood, dust), lights that come and go with the fire, rings and runes on the ground and
 // beams between points. Text (damage, banners) goes to the labels layer.
 import * as THREE from 'three';
-import { cloneSheet } from './actors.js';
+import { cloneSheet, sheetTexture } from './actors.js';
 
 const ELEMENT_RGB = {
   fire: [1, 0.55, 0.2], cold: [0.55, 0.8, 1], light: [0.75, 0.82, 1], poison: [0.5, 1, 0.35], phys: [1, 0.9, 0.75],
@@ -13,6 +13,10 @@ const BURST_ELEMENT = {
   fire_burst: 'fire', explosion: 'fire', fire_big: 'fire', cold_burst: 'cold', ice_hit: 'cold', poison_burst: 'poison',
   void_burst: 'shadow', gold_burst: 'holy', hit: 'phys', blood: 'blood', leaf_hit: 'poison', sparkle: 'light',
 };
+
+// The particle and decal pictures the effects (and missiles.js) draw with.
+const SHEETS = ['p_claw', 'p_elec', 'p_fireblob', 'p_flare', 'p_glint', 'p_glow', 'p_ring', 'p_rune', 'p_scorch', 'p_slash',
+  'p_smoke', 'p_trace', 'p_twirl'];
 
 function texFile(file) {
   return cloneSheet(file);
@@ -247,6 +251,10 @@ export class Fx {
     this.resolve = () => null;
     this.fxDefs = data.art.fx || {};
     this.groundDefs = data.art.ground || {};
+    // Every effect's picture is asked for now (some 2 MB in all): an area's first fireball shows its
+    // flames at once, not an empty card for the frames its picture takes to arrive.
+    for (const d of [...Object.values(this.fxDefs), ...Object.values(this.groundDefs)]) if (d && d.file) sheetTexture(d.file);
+    for (const f of SHEETS) sheetTexture(f);
   }
 
   flash(x, y, z, color, power, radius, dur) { this.flashes.push({ x, y, z, color, power, radius, dur, t: 0 }); }

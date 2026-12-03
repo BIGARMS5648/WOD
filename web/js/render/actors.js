@@ -27,7 +27,9 @@ export function sheetTexture(file) {
 export function cloneSheet(file) {
   const base = sheetTexture(file);
   const t = base.clone();
-  if (waiting.has(file)) waiting.get(file).push(t); else t.needsUpdate = true;
+  // (a copy made before the picture arrives is not marked for drawing until it has: it draws
+  // nothing meanwhile, without the renderer warning of a picture it cannot find)
+  if (waiting.has(file)) { t.version = 0; waiting.get(file).push(t); } else t.needsUpdate = true;
   return t;
 }
 
