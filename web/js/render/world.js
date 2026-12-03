@@ -595,8 +595,10 @@ export class World {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;
         const hovered = this.hover && this.hover.uid === uid;
-        const bar = (life < 1 || info.rarity > 0)
-          ? { w: info.rarity === 3 ? 90 : 42, frac: life, color: info.rarity > 0 ? RARITY_COLOR[info.rarity] : '#c0281a' } : null;
+        // (as in Diablo II, a creature's life shows at the top of the screen; over it only for a
+        // unique or a boss)
+        const bar = info.rarity >= 2
+          ? { w: info.rarity === 3 ? 90 : 42, frac: life, color: RARITY_COLOR[info.rarity] } : null;
         const name = (info.rarity >= 2 || (hovered && info.rarity > 0))
           ? { kind: info.rarity === 3 ? 'boss' : 'name', text: info.name, color: RARITY_COLOR[info.rarity] } : null;
         if (bar || name) this.labels.plate(ix, iy, top, { bar, name, pri: (hovered ? 4 : 0) + info.rarity });

@@ -175,6 +175,8 @@ local function playerState(p)
     for id, bf in pairs(p.buffs or {}) do buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0 } end
     local st = p.st or {}
     local walking = (p.walking and not G.zone.isTown) or (G.char.walk and not Bot.enabled)
+    local tgt = (act and act.target) or (p.intent and p.intent.target)
+    if type(tgt) ~= "table" or not tgt.uid or not tgt.xp then tgt = nil end    -- (monsters only)
     return {
         x = r3(p.x), y = r3(p.y), fx = r2(p.fx or 0), fy = r2(p.fy or 1), anim = p.anim or "stance",
         animT = r2(p.animT or 0), deadT = p.deathT and r2(G.time - p.deathT) or 0, act = a or false, dead = p.dead or false,
@@ -183,6 +185,8 @@ local function playerState(p)
         stamina = floor(p.stamina or 0), maxStamina = floor(st.maxStamina or 1), exhausted = p.exhausted or false,
         hit = (p.hitFlash or 0) > 0, chill = (p.chillUntil or 0) > G.time, poison = p.poison and true or false,
         buffs = buffs, sprite = p.sprite, aura = G.char.aura or false,
+        -- (the creature the hero is going for, shown at the top when nothing is pointed at)
+        target = tgt and not tgt.dead and tgt.uid or false,
         -- (walking, the run is played slower)
         speed = r2((st.moveSpeed or 1) * (walking and 0.55 or 1)),
     }
