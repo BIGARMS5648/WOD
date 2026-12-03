@@ -83,17 +83,23 @@ end
 -- The hero's voice as a skill begins: a shout behind a heavy blow or a skill with a cooldown, and
 -- a breath on every third plain swing, never on top of the last one. Only for the screen.
 local HEAVY = { slam = true, leap = true, charge = true, spin = true }
+-- The heroes whose models are women speak with a woman's voice (the "_f" sounds).
+local HEROINE = { ember = true, stalker = true, night = true }
+function G:HeroSound(key)
+    self:Sound((self.char and HEROINE[self.char.class]) and key .. "_f" or key)
+end
+
 function G:Voice(s, cd)
     local p = self.player
     if not self.hasUI or not p then return end
     if (p.voiceT or 0) > self.time then return end
     if HEAVY[s.kind] or cd > 0 or s.ai == "nuke" then
-        self:Sound("shout")
+        self:HeroSound("shout")
         p.voiceT = self.time + 2.2
     elseif s.kind == "melee" then
         p.swings = (p.swings or 0) + 1
         if p.swings % 3 == 0 then
-            self:Sound("effort")
+            self:HeroSound("effort")
             p.voiceT = self.time + 1.2
         end
     end
@@ -1627,7 +1633,7 @@ function G:Hit(src, tgt, pkt)
             heavy = true
             self:Shake(min(1, total / p.st.maxLife * 4))
             self.hurtFlash = min(1, total / p.st.maxLife * 5)
-            self:Sound("grunt")
+            self:HeroSound("grunt")
         end
         if total >= p.st.maxLife * 0.12 and (p.stagT or 0) <= self.time and not p.dead then
             p.stagT = self.time + 2
@@ -1638,7 +1644,7 @@ function G:Hit(src, tgt, pkt)
         end
         if total > 0 then
             self:Text(p.x, p.y, "-" .. total, 1, 0.25, 0.2, false, 1.3)
-            if total > p.st.maxLife * 0.06 and not heavy then self:Sound("hurt") end
+            if total > p.st.maxLife * 0.06 and not heavy then self:HeroSound("hurt") end
         end
         if pkt.melee and p.st.thorns > 0 and src and src ~= p and not src.dead then
             self:Hit(p, src, { phys = p.st.thorns, proc = true })
@@ -1772,7 +1778,7 @@ function G:PlayerDie(src)
     p.life = 0
     p.act, p.intent, p.path = nil, nil, nil
     self:Sound("death")
-    self:Sound("dying")
+    self:HeroSound("dying")
     p.deathT = self.time
     setAnim(p, "die")
     char.deaths = char.deaths + 1

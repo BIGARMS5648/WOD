@@ -15,6 +15,8 @@ With --only, just those sounds are converted again and every other file is left 
   x_vb_effort       Effort Sounds Male (VoiceBosch)
   x_vb_damage       Damage Sounds Male (VoiceBosch)
   x_vb_death        Death Sounds Male (VoiceBosch)
+  x_fgrunt          Female Gruntwork 1 (PlumpDev): one recording, cut by start and length below
+  x_fdying          Dying Voices - Female - RPG (Sky Rae for Galacti-Chron)
 Needs ffmpeg with libvorbis. Nothing is synthesised: files are trimmed, levelled and re-encoded.
 """
 import os
@@ -34,7 +36,20 @@ K = "x_kenney50/OGG/"
 VE = "x_vb_effort/"
 VD = "x_vb_damage/"
 VX = "x_vb_death/"
-FL = "@flare/"          # files from the Flare checkout's soundfx (second argument), CC-BY-SA 3.0
+FG = "x_fgrunt/FEMALE_Gruntwork_1.mp3"
+FD = "x_fdying/"
+FL = "@flare/"
+
+# The pieces of the female grunt recording, by number: (start, length) in seconds.
+FGP = {1: (0.19, 0.46), 2: (1.06, 0.65), 3: (2.15, 0.72), 4: (3.38, 0.47), 5: (4.33, 0.47), 8: (7.30, 0.50),
+       9: (8.28, 0.52), 10: (9.39, 0.86), 12: (11.81, 0.84), 13: (13.29, 0.59), 14: (14.49, 0.38),
+       15: (15.41, 0.43), 16: (16.29, 0.41), 18: (18.25, 1.26), 19: (20.42, 1.11), 20: (22.57, 0.96),
+       21: (24.20, 0.83), 22: (25.88, 1.12), 25: (29.44, 0.29), 26: (30.10, 0.34), 27: (30.91, 0.28),
+       28: (31.54, 0.30), 29: (32.15, 0.36), 32: (33.92, 0.24), 35: (35.34, 0.23), 36: (35.91, 0.28)}
+
+
+def fg(*nums):
+    return [(FG,) + FGP[n] for n in nums]          # files from the Flare checkout's soundfx (second argument), CC-BY-SA 3.0
 FE = FL + "enemies/"
 
 # key -> (variants, longest length kept in seconds, level in dB relative to the rest)
@@ -63,6 +78,12 @@ SOUNDS = {
     "hurt":     ([VD + "%02d._damage_grunt_male.wav" % i for i in (1, 4, 10, 14, 15, 16, 18, 22)], 0.9, -6),
     "grunt":    ([VD + "%02d._damage_grunt_male.wav" % i for i in (3, 5, 7, 8, 9, 13, 20)], 1.0, -3),
     "dying":    ([VX + "%02d._death_groan_male.wav" % i for i in (1, 2, 5, 7, 8)], 2.6, -2),
+    # ... and for the heroines (Emberweaver, Stalker, Nightblade)
+    "effort_f": (fg(25, 26, 27, 28, 29, 32, 35, 36), 0.65, -7),
+    "shout_f":  (fg(12, 18, 19, 22), 1.3, -5),
+    "hurt_f":   (fg(2, 4, 5, 8, 13, 14, 15, 16), 0.9, -6),
+    "grunt_f":  (fg(1, 3, 9, 21), 1.0, -3),
+    "dying_f":  ([FD + "DEATH -- HIgh dying noise.mp3"] + fg(10, 20), 2.6, -2),
     # monsters
     "die_beast":  ([N + "creature_die_01.ogg", N + "creature_hurt_01.ogg", N + "creature_hurt_02.ogg"], 1.1, -5),
     "die_undead": ([R + "NPC/shade/shade2.wav", R + "NPC/shade/shade5.wav", R + "NPC/shade/shade9.wav"], 1.2, -7),
@@ -113,12 +134,12 @@ SOUNDS = {
 }
 
 
-def convert(src, dst, keep, gain):
+def convert(src, dst, keep, gain, start=0.0):
     # Mono, levelled to a common loudness and then offset, with a short fade so a trimmed tail does not click.
     fade = max(0.05, min(0.25, keep * 0.3))
-    af = "aformat=channel_layouts=mono,atrim=0:%.2f,loudnorm=I=-18:TP=-2:LRA=11,volume=%ddB,afade=t=out:st=%.2f:d=%.2f" % (
-        keep, gain, max(0, keep - fade), fade)
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af, "-ar", "44100", "-c:a", "libvorbis", "-q:a", "3", dst]
+    af = ("aformat=channel_layouts=mono,atrim=%.2f:%.2f,asetpts=PTS-STARTPTS,loudnorm=I=-18:TP=-2:LRA=11,volume=%ddB,"
+          "afade=t=out:st=%.2f:d=%.2f") % (start, start + keep, gain, max(0, keep - fade), fade)
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-map_metadata", "-1", "-vn", "-af", af, "-ar", "44100", "-c:a", "libvorbis", "-q:a", "3", dst]
     subprocess.run(cmd, check=True)
 
 
@@ -163,6 +184,9 @@ def main():
         if only is not None and key not in only:
             continue
         for i, rel in enumerate(files, 1):
+            start, length = 0.0, keep
+            if isinstance(rel, tuple):
+                rel, start, length = rel[0], rel[1], min(keep, rel[2])
             if rel.startswith(FL):
                 if len(sys.argv) < 3:
                     sys.exit("sound %s needs the Flare checkout as the second argument" % key)
@@ -170,7 +194,7 @@ def main():
             else:
                 src = os.path.join(PACKS, rel)
             dst = os.path.join(OUT, "%s%d.ogg" % (key, i))
-            convert(src, dst, keep, gain)
+            convert(src, dst, length, gain, start)
             total += os.path.getsize(dst)
     lines += ["}"]
     music = None

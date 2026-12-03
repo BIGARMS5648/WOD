@@ -10,6 +10,7 @@ local GAP = { hit = 0.08, swing = 0.12, shoot = 0.1, coins = 0.15, pick = 0.15, 
               die_beast = 0.12, die_undead = 0.12, die_slime = 0.12, die_goblin = 0.12, die_brute = 0.15, die_bug = 0.12,
               boom = 0.12, quake = 0.15, fire = 0.12, frost = 0.12, shock = 0.12, roar = 1.5, boss = 4, level = 1, quest = 1,
               effort = 0.8, shout = 1.5, grunt = 0.6, dying = 3,
+              effort_f = 0.8, shout_f = 1.5, grunt_f = 0.6, hurt_f = 0.5, dying_f = 3,
               atk_beast = 0.25, atk_undead = 0.3, atk_slime = 0.25, atk_goblin = 0.25, atk_brute = 0.3, atk_bug = 0.2 }
 local last = {}
 local recent, recentT = 0, 0

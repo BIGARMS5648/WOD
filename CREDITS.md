@@ -54,6 +54,8 @@ Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the sou
 | The hero's voice: breaths on a swing and shouts behind a heavy blow (`effort`, `shout`) | [Effort Sounds Male](https://opengameart.org/content/effort-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
 | The hero's voice: pain (`hurt`, `grunt`) | [Damage Sounds Male](https://opengameart.org/content/damage-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
 | The hero's voice: dying (`dying`) | [Death Sounds Male](https://opengameart.org/content/death-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |
+| The heroines' voice (Emberweaver, Stalker, Nightblade): breaths, shouts and pain (`effort_f`, `shout_f`, `hurt_f`, `grunt_f`, and two of `dying_f`), cut from one recording | [Female Gruntwork - 1](https://opengameart.org/content/female-gruntwork-1) | PlumpDev | CC-BY-SA 4.0 (the notice in the pack says CC-BY 4.0) |
+| The heroines' voice: dying (`dying_f1`, "High dying noise") | [Dying Voices - Female - RPG](https://opengameart.org/node/99640) | Sky Rae (voice), posted by Galacti-Chron | CC0 / CC-BY 3.0 |
 
 License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/),
 [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
@@ -61,7 +63,7 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 
 The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
 `spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures still taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_icons5`, `ui_doll`) stay under CC-BY-SA 3.0.
-The hero's voice (`effort`, `shout`, `hurt`, `grunt`, `dying` in `AshenAbyss/Sound` and `web/assets/sound`) stays under CC-BY-SA 4.0.
+The heroes' voices (`effort`, `shout`, `hurt`, `grunt`, `dying` and the same with `_f`, in `AshenAbyss/Sound` and `web/assets/sound`) stay under CC-BY-SA 4.0 (`dying_f1` is CC0).
 
 `AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
 (`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.
