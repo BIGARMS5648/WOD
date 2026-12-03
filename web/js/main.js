@@ -192,6 +192,12 @@ class Game {
 
   async enterArea(serial) {
     this.loadingArea = true;
+    // The screen goes dark while the next area is made, and comes up on it.
+    const veil = document.getElementById('veil');
+    if (this.zoneSerial >= 0) {
+      veil.classList.add('on');
+      await new Promise((r) => setTimeout(r, 220));
+    }
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;
     await this.world.setMap(map);
@@ -199,6 +205,7 @@ class Game {
     this.automap.setMap(map, this.world.look);
     this.zoneSerial = serial;
     this.loadingArea = false;
+    requestAnimationFrame(() => veil.classList.remove('on'));
     const info = map.info;
     this.audio.music(info.town ? 'town' : (info.boss ? 'boss' : (info.gen === 'cave' ? 'cave' : (info.gen === 'rooms' ? 'dungeon' : 'wild'))));
   }
