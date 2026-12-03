@@ -118,10 +118,14 @@ def main():
         im = im.convert("RGBa").resize((KEY_PX, KEY_PX), Image.LANCZOS).convert("RGBA")
         atlas.paste(bleed(im, 2), (128 + i * KEY_PX, 0))
         lines.append("A.icons.k_%s = { %d, 0, %d, 5 }" % (k, 128 + i * KEY_PX, KEY_PX))
-    # Charms: the talismans, small to grand (the same eight pictures serve all three sizes).
+    # Charms: the carved beast fetishes (bear, owl, cat, tortoise), and the four again in other
+    # stones; small to grand (the same eight pictures serve all three sizes). (Flare's paper
+    # talismans, lettered in Chinese, read as scrolls in a grand charm's tall cell.)
     keys = []
+    fetish = [cell(216 + i) for i in range(4)]
+    fetish += [hue_turn(im, h) for im, h in zip(fetish, (0.6, 0.1, 0.33, 0.0))]
     for i in range(8):
-        atlas.paste(backed(cell(72 + i)), (i * 64, 64))
+        atlas.paste(backed(fetish[i]), (i * 64, 64))
         lines.append("A.icons.charm_%d = { %d, 64, 64, 5 }" % (i + 1, i * 64))
         keys.append('"charm_%d"' % (i + 1))
     for base in ("charm_s", "charm_l", "charm_g"):
