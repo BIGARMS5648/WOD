@@ -97,7 +97,7 @@ local function line(tag)
         before + G.time / 3600, tag, char.level, char.rank, ns.T(ns.Difficulty(char.diff).name), char.maxDiff, done(), #ns.QUEST_ORDER * 3,
         char.kills, char.deaths, char.gold, G:CurrentPower(), gear()))
 end
-local lastZone, lastDeaths, lastMax, lastLevel, nextReport = "", 0, 1, 1, every
+local lastZone, lastDeaths, lastMax, lastLevel, nextReport = "", char.deaths, 1, 1, every
 while G.time < limit do
     G:Update(dt)
     if char.maxDiff ~= lastMax then

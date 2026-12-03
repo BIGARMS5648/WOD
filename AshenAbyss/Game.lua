@@ -437,10 +437,16 @@ function G:Power(st, classId)
         local lvl = st.level
         dps = dps * (st.acc / (st.acc + (20 + 9 * lvl) * 0.6))
     end
+    -- What is left of a blow: some of it physical (armor takes its share), the rest elemental, a
+    -- part for each element against its own resistance, then the flat reduction on the whole.
+    -- (an average of the four resistances, weighed lightly, let auto-play trade them for damage:
+    -- in the Abyss its hero stood at -10% cold and lightning, and packs of archers felled it in two
+    -- seconds)
     local dr = self:ArmorReduction(st.armor, st.level)
-    local avgRes = (st.res.fire + st.res.cold + st.res.light + st.res.poison) / 400
-    avgRes = max(-1, min(0.75, avgRes))
-    local ehp = st.maxLife / (1 - dr * 0.6) / (1 - avgRes * 0.4) / (1 - st.block / 100 * 0.5)
+    local function left(r) return 1 - max(-100, min(st.maxRes or 75, r)) / 100 end
+    local taken = 0.4 * (1 - dr) + 0.15 * (left(st.res.fire) + left(st.res.cold) + left(st.res.light) + left(st.res.poison))
+    taken = taken * (1 - (st.dr or 0) / 100)
+    local ehp = st.maxLife / taken / (1 - st.block / 100 * 0.5)
     ehp = ehp * (1 + st.eva / (st.eva + 400) * 0.3)
     local util = 1 + st.mf / 500 + (st.moveSpeed / 5 - 1) * 0.3 + st.leech / 60 + st.manaLeech / 120 + st.freeze / 150 + st.plusSkills * 0.08
         + st.maxMana / 3000 + st.lifeRegen / 400
