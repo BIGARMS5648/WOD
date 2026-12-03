@@ -1,2 +1,5 @@
 # Kodia (Emigre / YoonDesign) is a commercial font, kept out of this public repository.
 web/assets/fonts/kodia.woff2
+
+# Python bytecode left by the build tools.
+__pycache__/
