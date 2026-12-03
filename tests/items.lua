@@ -381,9 +381,10 @@ cc.diff = 1
 G:EnterZone("a1z3", nil)
 for _, o in ipairs(G.zone.objects) do assert(o.kind ~= "herocorpse", "a corpse belongs to its difficulty") end
 cc.diff = 2
--- Auto-play goes back for it.
+-- Auto-play has it carried back to the town's fire (as leaving the game does), not run back for
+-- without the gear it keeps, and takes it back there.
 ns.Bot:SetEnabled(true)
 G:EnterTown(1)
-assert(ns.Bot:Destination() == "a1z3", "auto-play heads for the corpse")
+assert(ns.Bot:Destination() == 1 and cc.corpse.inTown, "auto-play has the corpse carried to town")
 ns.Bot:SetEnabled(false)
 print("item rules ok")
