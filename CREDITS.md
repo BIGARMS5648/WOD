@@ -308,7 +308,7 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 | `mon_crab` | [giant crab animation](https://sketchfab.com/3d-models/giant-crab-animation-881ccf6cf2854014808058025e713e70) | blam | CC-BY 4.0 |
 | `mon_scorpion` | [giant scorpion animation](https://sketchfab.com/3d-models/giant-scorpion-animation-651c17e0a3784c0386790e5b7c565f1a) | blam | CC-BY 4.0 |
 | `mon_scorpion2` | [Scorpion](https://sketchfab.com/3d-models/scorpion-4c0fd62d33ab4d2592ee0a1d985a480d) | anthonyvanoo | CC-BY 4.0 |
-| `mon_spider` | [Black giant spider / Araña gigante negra](https://sketchfab.com/3d-models/black-giant-spider-arana-gigante-negra-5ce2a6c5b4ba4b848bdbf915e65916cd) | Josean_3dev | CC-BY 4.0 |
+| `mon_spider` | [Animated Spider](https://sketchfab.com/3d-models/animated-spider-af87017501fc44e39a33c220f2435100) | Shadocks | CC-BY 4.0 |
 | `mon_archer` | [Cursed Undead Soldier Rig](https://sketchfab.com/3d-models/cursed-undead-soldier-rig-b2e39de76b834d978adee5716aec814d) | DM-913 | CC-BY 4.0 |
 | `mon_caster` | [Kharon](https://sketchfab.com/3d-models/kharon-850e1fc0ac024525867b890b6a49b863) | Jochon | CC-BY 4.0 |
 | `mon_caster2` | [Skorn](https://sketchfab.com/3d-models/skorn-10f3f71732b444649971826fe526a340) | Jochon | CC-BY 4.0 |

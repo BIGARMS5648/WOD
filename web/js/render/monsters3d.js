@@ -17,7 +17,7 @@ export const MONSTER_MODEL = {
   wight: ['mon_mummy', 1.0, [0.75, 0.88, 1.1]],
   hunter: ['mon_archer', 1.0, [0.95, 0.9, 0.85]],
   caller: ['mon_caster2', 1.0, [0.8, 0.9, 1.1]],
-  skitter: ['mon_spider', 1.0, [0.72, 0.92, 1.1]],
+  skitter: ['mon_spider', 0.85, [0.72, 0.92, 1.1]],
   mauler: ['mon_troll', 0.95, [0.85, 0.92, 1.05]],
   // Act III: the Mycelium Deep
   shambler: ['mon_zombie', 1.0, [0.78, 1, 0.6]],
@@ -31,7 +31,7 @@ export const MONSTER_MODEL = {
   cinderbat: ['mon_scorpion', 0.7, [1, 0.6, 0.35]],
   voidarcher: ['mon_archer', 1.0, [0.8, 0.65, 1]],
   acolyte: ['mon_caster2', 1.0, [1, 0.6, 0.5]],
-  voidhound: ['mon_spider', 1.15, [0.8, 0.62, 1]],
+  voidhound: ['mon_spider', 1.0, [0.8, 0.62, 1]],
   colossus: ['mon_minotaur', 1.0, [0.62, 0.58, 0.72]],
   // Act V: the Starless Peak
   starwraith: ['mon_ghoul', 1.0, [0.8, 0.74, 1.1]],
