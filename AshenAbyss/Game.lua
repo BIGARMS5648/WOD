@@ -1867,8 +1867,29 @@ function G:SpawnDrop(x, y, drop)
     if drop.item and drop.item.rarity >= 4 then
         self:Sound("prize")
         self:Fx({ type = "burst", key = "gold_burst", x = dx, y = dy, size = 3 })
+    else
+        self:DropSound(drop)
     end
     return drop
+end
+
+-- What a thing sounds like landing on the ground, as Diablo II has it: coins chink, mail clanks,
+-- leather thumps, a ring rattles, glass knocks. A pile from one kill makes each sound once.
+local DROP_SOUND = { weapon = "drop_metal", offhand = "drop_metal", helm = "drop_metal", chest = "drop_metal",
+    gloves = "drop_cloth", belt = "drop_cloth", boots = "drop_cloth",
+    ring = "drop_ring", amulet = "drop_ring", charm = "drop_ring", jewel = "drop_ring" }
+function G:DropSound(drop)
+    local key
+    if drop.gold then key = "coins"
+    elseif drop.potion then key = "drop_potion"
+    elseif drop.stone then key = "gem"
+    elseif drop.item then key = DROP_SOUND[Items.SlotOf(drop.item)] or "drop_cloth" end
+    if not key then return end
+    local heard = self.dropHeard
+    if not heard or heard.t ~= self.time then heard = { t = self.time }; self.dropHeard = heard end
+    if heard[key] then return end
+    heard[key] = true
+    self:Sound(key)
 end
 
 -- Rolls a treasure class (Loot.lua) at x, y: tc.picks picks, each nothing, gold, potions, gear

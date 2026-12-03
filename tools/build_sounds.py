@@ -68,6 +68,11 @@ SOUNDS = {
     "potion":   ([R + "inventory/bottle.wav", R + "inventory/bubble.wav"], 0.9, -4),
     "equip":    ([R + "inventory/chainmail1.wav", R + "inventory/chainmail2.wav", R + "inventory/armor-light.wav"], 0.9, -4),
     "anvil":    ([R + "inventory/metal-ringing.wav"], 1.2, -4),
+    # things landing on the ground, by what they are made of
+    "drop_metal":  ([R + "inventory/metal-small1.wav", R + "inventory/metal-small2.wav", R + "inventory/metal-small3.wav", K + "metalPot1.ogg"], 0.6, -7),
+    "drop_cloth":  ([K + "dropLeather.ogg", R + "inventory/cloth-heavy.wav", K + "handleSmallLeather.ogg"], 0.6, -7),
+    "drop_ring":   ([R + "inventory/beads.wav", K + "metalClick.ogg"], 0.6, -7),
+    "drop_potion": ([R + "inventory/bottle.wav"], 0.5, -8),
     "trade":    ([K + "handleCoins.ogg", K + "handleCoins2.ogg"], 0.9, -4),
     "chest":    ([N + "lock_01.ogg", N + "lock_02.ogg", K + "doorOpen_1.ogg"], 0.9, -3),
     # the wider game

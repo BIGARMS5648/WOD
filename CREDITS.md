@@ -50,7 +50,7 @@ Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the sou
 | Fire spells, stones, blades, metal, locks, gems, books, creatures | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | NoirPhantom89 | CC0 |
 | Roars, hurts, bugs | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
 | Jingles, frost and lightning spells, traps, goblins, growls, bag opening | [Fantasy Sound Effects Library](https://opengameart.org/content/fantasy-sound-effects-library) | WolfTech (Little Robot Sound Factory, www.littlerobotsoundfactory.com) | CC-BY 3.0 |
-| Knives, chops, coins, doors, pages | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (kenney.nl) | CC0 |
+| Knives, chops, coins, doors, pages, things landing on the ground (leather, pots, clicks) | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (kenney.nl) | CC0 |
 
 License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/),
 [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/),
