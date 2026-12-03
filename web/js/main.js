@@ -183,10 +183,15 @@ class Game {
     this.panels.update(snap);
     if (snap.snd) {
       const p = snap.p;
-      for (const key of snap.snd) this.audio.play(key);
+      // A sound may carry where it happens ("key|x|y"): heard from there, panned and softened.
+      for (const key of snap.snd) {
+        const k = key.split('|');
+        if (k.length === 3 && p) this.audio.play(k[0], +k[1], +k[2], p.x, p.y);
+        else this.audio.play(k[0]);
+      }
     }
     // (drops are heard as they land, after their flight out of the kill: see render/loot.js)
-    if (snap.sndLate) for (const key of snap.sndLate) setTimeout(() => this.audio.play(key), 480);
+    if (snap.sndLate) for (const key of snap.sndLate) setTimeout(() => this.audio.play(key.split('|')[0]), 480);
     if (snap.dirty && snap.dirty.includes('death') && snap.p.dead) {
       // The hero has fallen: the bot or the player brings them back in town.
     }

@@ -3,6 +3,12 @@
 local ADDON, ns = ...
 ns.SOUNDS = {
     anvil = 1,
+    atk_beast = 6,
+    atk_brute = 6,
+    atk_bug = 4,
+    atk_goblin = 5,
+    atk_slime = 6,
+    atk_undead = 6,
     blink = 1,
     block = 3,
     bone = 2,

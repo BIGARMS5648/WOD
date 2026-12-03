@@ -46,9 +46,9 @@ Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the sou
 
 | Sounds | Source | Author | License |
 | --- | --- | --- | --- |
-| Swings, spells, coins, gear, potions, interface clicks, shades, slimes, ogres, giants | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | HaelDB | CC0 |
+| Swings, spells, coins, gear, potions, interface clicks, shades, slimes, ogres, giants, guttural beasts, beetles | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | HaelDB | CC0 |
 | Fire spells, stones, blades, metal, locks, gems, books, creatures | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | NoirPhantom89 | CC0 |
-| Roars, bugs | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
+| Roars, bugs, trolls, grunts | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | Chasersgaming | CC0 |
 | Jingles, frost and lightning spells, traps, goblins, growls, bag opening | [Fantasy Sound Effects Library](https://opengameart.org/content/fantasy-sound-effects-library) | WolfTech (Little Robot Sound Factory, www.littlerobotsoundfactory.com) | CC-BY 3.0 |
 | Knives, chops, coins, doors, pages, things landing on the ground (leather, pots, clicks) | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney (kenney.nl) | CC0 |
 | The hero's voice: breaths on a swing and shouts behind a heavy blow (`effort`, `shout`) | [Effort Sounds Male](https://opengameart.org/content/effort-sounds-male-audio-pack) (SoundBiter SFX library) | VoiceBosch | CC-BY-SA 4.0 |

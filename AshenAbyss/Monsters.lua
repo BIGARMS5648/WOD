@@ -98,7 +98,7 @@ function G:SpawnMonster(s, extra)
 end
 
 function G:Wake(m)
-    if not m.awake and m.rarity >= 2 then self:Sound((m.rarity == 3) and "boss" or "roar") end
+    if not m.awake and m.rarity >= 2 then self:Sound((m.rarity == 3) and "boss" or "roar", false, m.x, m.y) end
     if m.awake then return end
     m.awake = true
     -- An act's boss has something to say on noticing the hero.
@@ -258,6 +258,7 @@ local function aiMelee(self, m, dt, d)
         if m.atkCd <= 0 then
             m.atkCd = m.atkTime
             setAnim(m, "attack"); m.animT = 0
+            self:MonsterCry(m)
             m.act = { t = m.atkTime * 0.35, fn = meleeStrike }
         elseif m.anim ~= "attack" or m.animT > m.atkTime * 0.6 then
             setAnim(m, "stance")
@@ -294,6 +295,7 @@ local function aiRanged(self, m, dt, d, castFn)
         if m.atkCd <= 0 then
             m.atkCd = m.atkTime
             setAnim(m, "attack"); m.animT = 0
+            self:MonsterCry(m)
             m.act = { t = m.atkTime * 0.3, fn = castFn or rangedShot }
         elseif d < 2.6 and (m.kiteCd or 0) <= self.time then
             m.kiteCd = self.time + 3

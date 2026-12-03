@@ -62,11 +62,22 @@ end
 
 -- Names a sound for the interface to play (see Sound.lua). late: it belongs to a thing still in
 -- the air (a drop tumbling out of a kill), heard as it lands where the interface draws that flight.
-function G:Sound(key, late)
+-- x, y: where it happens, so that it is heard from there ("key|x|y"; the addon plays it plainly).
+function G:Sound(key, late, x, y)
     if self.hasUI then
         local q = (late and self.sndLate) or self.snd
+        if x then key = string.format("%s|%.1f|%.1f", key, x, y) end
         if #q < 40 then q[#q + 1] = key end
     end
+end
+
+-- A monster's cry as it begins a blow or a shot, by its kind: the first time it attacks and then
+-- every third time, heard from where it stands.
+function G:MonsterCry(m)
+    if not self.hasUI then return end
+    m.cries = (m.cries or 0) + 1
+    if m.cries % 3 ~= 1 then return end
+    self:Sound("atk_" .. string.sub(DIE_SOUND[m.sprite] or "die_beast", 5), false, m.x, m.y)
 end
 
 -- The hero's voice as a skill begins: a shout behind a heavy blow or a skill with a cooldown, and
@@ -2041,7 +2052,7 @@ function G:KillMonster(m, pkt)
     m.goreF = rng:int(0, 5)
     m.act = nil
     setAnim(m, "die")
-    self:Sound((m.rarity == 3) and "boss" or (DIE_SOUND[m.sprite] or "die_beast"))
+    self:Sound((m.rarity == 3) and "boss" or (DIE_SOUND[m.sprite] or "die_beast"), false, m.x, m.y)
     zone.alive = zone.alive - 1
     char.kills = char.kills + 1
     if m.parent then m.parent.kids = max(0, (m.parent.kids or 1) - 1) end
@@ -2080,7 +2091,7 @@ function G:KillMonster(m, pkt)
     end
     if over and m.rarity ~= 3 then
         m.gibbed = true
-        self:Sound((ns.BONY[m.sprite] or frozen) and "shatter" or "gib")
+        self:Sound((ns.BONY[m.sprite] or frozen) and "shatter" or "gib", false, m.x, m.y)
         for _ = 1, 3 do
             self:Fx({ type = "burst", key = "blood", x = m.x + rng:range(-0.5, 0.5), y = m.y + rng:range(-0.5, 0.5),
                 lift = rng:range(0.2, 1.0), size = 2 + m.r * 2.5, color = c, dur = 0.6 })

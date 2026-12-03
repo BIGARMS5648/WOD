@@ -72,6 +72,13 @@ SOUNDS = {
     "die_bug":    ([C + "bug_01.ogg", C + "bug_03.ogg", R + "NPC/beetle/bite-small2.wav"], 0.9, -5),
     "roar":       ([C + "roar_01.ogg", C + "roar_02.ogg", C + "roar_03.ogg", N + "creature_roar_01.ogg"], 1.4, -3),
     "boss":       ([F + "Dragon_Growl_00.wav", F + "Dragon_Growl_01.wav"], 3.0, -2),
+    # a monster's cry as it strikes, by kind (heard from where it stands)
+    "atk_beast":  ([R + "NPC/gutteral beast/mnstr%d.wav" % i for i in (2, 4, 6, 8, 11, 13)], 0.8, -10),
+    "atk_undead": ([R + "NPC/shade/shade%d.wav" % i for i in (4, 10, 11, 13, 14, 15)], 1.0, -11),
+    "atk_slime":  ([R + "NPC/slime/slime%d.wav" % i for i in (2, 3, 5, 6, 8, 9)], 0.6, -10),
+    "atk_goblin": ([C + "troll_01.ogg", C + "troll_02.ogg", C + "troll_03.ogg", C + "grunt_02.ogg", C + "grunt_04.ogg"], 0.8, -10),
+    "atk_brute":  ([R + "NPC/ogre/ogre%d.wav" % i for i in (2, 4, 5)] + [R + "NPC/giant/giant%d.wav" % i for i in (1, 3, 4)], 0.8, -9),
+    "atk_bug":    ([R + "NPC/beetle/bite-small.wav", R + "NPC/beetle/bite-small3.wav", C + "bug_02.ogg", C + "bug_04.ogg"], 0.6, -10),
     # loot and gear
     "coins":    ([R + "inventory/coin.wav", R + "inventory/coin2.wav", R + "inventory/coin3.wav", N + "item_coins_01.ogg"], 0.7, -5),
     "pick":     ([R + "inventory/cloth.wav", R + "inventory/wood-small.wav", R + "inventory/metal-small1.wav"], 0.7, -5),
