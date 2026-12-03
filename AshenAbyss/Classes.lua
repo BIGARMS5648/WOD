@@ -749,6 +749,152 @@ CLASSES.ember.skillPlan.e_conduit = 1
 CLASSES.stalker.skillPlan.s_volley = 1.5
 CLASSES.stalker.skillPlan.s_double = 0.5
 
+---------------------------------------------------------------------------
+-- Four more for every class, so each has as many skills as the Wildcaller.
+---------------------------------------------------------------------------
+add({
+    -- Vanguard
+    v_berserk = { class = "vanguard", tree = 1, row = 6, col = 2, name = { "광전사의 일격", "Berserk" }, ai = "nuke",
+        kind = "melee", mana = lin(10, 0.3), cd = 4, mult = lin(2.6, 0.22), critBonus = 25, element = "phys", reach = 2.0, arc = 0,
+        pre = { "v_execute" }, syn = { v_strike = 2, v_execute = 2 },
+        desc = { "모든 것을 내던진 일격. 치명타 확률이 25% 높습니다.", "A blow that holds nothing back, with 25% more critical chance." } },
+    v_axes = { class = "vanguard", tree = 2, row = 6, col = 3, name = { "도끼 세례", "Axe Volley" }, ai = "multi",
+        kind = "proj", mana = lin(9, 0.3), cd = 2.5, mult = lin(1.1, 0.09), element = "phys", speed = 15, range = 9, spread = 0.18,
+        count = function(r) return 3 + floor(r / 10) end, fx = "axe", pre = { "v_shatter" }, syn = { v_throw = 3 },
+        desc = { "도끼 여러 자루를 부채꼴로 한꺼번에 던집니다.", "Hurl several axes at once in a spread." } },
+    v_orders = { class = "vanguard", tree = 3, row = 1, col = 2, name = { "전장의 결의", "Battle Resolve" }, ai = "longbuff",
+        kind = "buff", mana = lin(14, 0), cd = 20, dur = 120,
+        buff = function(r) return { lifePct = 10 + 1.5 * r, manaPct = 10 + 1.5 * r } end,
+        desc = { "2분 동안 최대 생명력과 마나가 증가합니다.", "For two minutes your maximum life and mana rise." } },
+    v_warcry = { class = "vanguard", tree = 3, row = 5, col = 2, name = { "전쟁의 외침", "War Cry" }, ai = "aoeSelf",
+        kind = "nova", mana = lin(14, 0.3), cd = 6, radius = 4, mult = lin(1.2, 0.1), element = "phys", stun = 1.0,
+        pre = { "v_break" }, syn = { v_taunt = 2, v_roar = 2 },
+        desc = { "땅을 울리는 외침으로 주위의 적에게 피해를 주고 기절시킵니다.",
+                 "A shout that shakes the ground, hurting and stunning the enemies around you." } },
+
+    -- Oathknight
+    o_fist = { class = "oath", tree = 1, row = 6, col = 3, name = { "천뢰", "Heavenstrike" }, ai = "multi",
+        kind = "chain", mana = lin(12, 0.4), cd = 2, mult = lin(1.1, 0.09), element = "light", range = 9, beam = { 1, 0.9, 0.55 },
+        jumps = function(r) return 4 + floor(r / 5) end, pre = { "o_crusade" }, syn = { o_heavens = 2, o_bolt = 2 },
+        desc = { "하늘에서 내리친 벼락이 적에게서 적으로 옮겨 갑니다.", "Lightning from the heavens leaps from foe to foe." } },
+    o_meditation = { class = "oath", tree = 2, row = 1, col = 2, name = { "고요의 서약", "Oath of Stillness" }, ai = "aura",
+        kind = "aura", mana = lin(6, 0), aura = function(r) return { manaRegenPct = 30 + 8 * r } end,
+        desc = { "서약을 지키는 동안 마나가 훨씬 빨리 차오릅니다.", "While you keep this oath your mana returns far faster." } },
+    o_salvation = { class = "oath", tree = 2, row = 6, col = 2, name = { "구원의 서약", "Oath of Salvation" }, ai = "aura",
+        kind = "aura", mana = lin(8, 0), aura = function(r) return { resAll = 10 + 2 * r } end, pre = { "o_oathkeeper" },
+        desc = { "서약을 지키는 동안 모든 저항이 크게 오릅니다.", "While you keep this oath all your resistances rise sharply." } },
+    o_dawnline = { class = "oath", tree = 3, row = 6, col = 2, name = { "빛의 행진", "March of Light" }, ai = "aoeTarget",
+        kind = "wave", mana = lin(14, 0.4), cd = 4, count = function(r) return 5 + floor(r / 8) end, step = 1.6, radius = 1.7,
+        mult = lin(1.0, 0.085), element = "fire", pre = { "o_lance" }, syn = { o_bolt = 2, o_consecrate = 2 },
+        desc = { "성스러운 불길이 대상 쪽으로 줄지어 터져 나갑니다.", "Holy fire bursts in a line marching toward the target." } },
+
+    -- Emberweaver
+    e_brazier = { class = "ember", tree = 1, row = 4, col = 2, name = { "불꽃 화로", "Fire Brazier" }, ai = "sentry",
+        kind = "sentry", mana = lin(16, 0.3), cd = 10, range = 8, dur = 10, rate = 0.55, reach = 7, mult = lin(0.55, 0.05),
+        element = "fire", speed = 13, fx = "firebolt", pre = { "e_ground" }, syn = { e_bolt = 3 },
+        desc = { "10초 동안 가까운 적에게 화염탄을 쏘아 대는 화로를 세웁니다.",
+                 "Raise a brazier that spits firebolts at nearby enemies for 10 seconds." } },
+    e_spike = { class = "ember", tree = 2, row = 6, col = 2, name = { "얼음 가시", "Ice Spike" }, ai = "nuke",
+        kind = "proj", mana = lin(12, 0.3), cd = 2, mult = lin(2.0, 0.17), element = "cold", chill = 4, stun = 0.8, speed = 16,
+        range = 10, splash = 1.8, fx = "ice", pre = { "e_orb" }, syn = { e_shard = 2, e_lance = 2 },
+        desc = { "거대한 얼음 가시가 맞은 자리에서 부서지며 주변까지 얼어붙게 합니다.",
+                 "A great spike of ice shatters where it strikes, freezing all around." } },
+    e_ball = { class = "ember", tree = 3, row = 6, col = 1, name = { "번개 구체", "Ball Lightning" }, ai = "line",
+        kind = "proj", mana = lin(12, 0.4), cd = 1.5, mult = lin(1.4, 0.12), element = "light", speed = 9, range = 11, pierceAll = true,
+        fx = "spark", pre = { "e_cell" }, syn = { e_dart = 2, e_arc = 2 },
+        desc = { "느리게 굴러가며 닿는 모든 적을 감전시키는 번개 구체를 날립니다.",
+                 "Send a slow ball of lightning that shocks everything it rolls through." } },
+    e_mantle = { class = "ember", tree = 3, row = 6, col = 3, name = { "마력 보호막", "Mana Mantle" }, ai = "longbuff",
+        kind = "buff", mana = lin(14, 0), cd = 20, dur = 120, shield = lin(15, 1.5),
+        buff = function(r) return { dr = 6 + 0.4 * r } end, pre = { "e_conduit" },
+        desc = { "2분 동안 받는 피해가 줄고, 최대 생명력의 일부만큼 피해를 대신 받는 보호막을 두릅니다.",
+                 "For two minutes you take less damage, and a barrier worth part of your life soaks harm." } },
+
+    -- Gravecaller
+    g_burst = { class = "grave", tree = 1, row = 6, col = 2, name = { "뼈 폭발", "Bone Burst" }, ai = "aoeTarget",
+        kind = "barrage", mana = lin(16, 0.4), cd = 3, range = 10, area = 1.8, radius = 1.7, over = 0.5, mult = lin(0.9, 0.075),
+        count = function(r) return 3 + floor(r / 6) end, element = "phys", pre = { "g_spirit" }, syn = { g_shard = 2, g_teeth = 2 },
+        desc = { "대상 자리에서 뼈가 연달아 터져 나와 주변의 적을 찢습니다.", "Bone erupts again and again at the target, shredding all around it." } },
+    g_decay = { class = "grave", tree = 2, row = 6, col = 2, name = { "노쇠의 저주", "Hex of Decay" }, ai = "mark",
+        kind = "curse", mana = lin(12, 0), cd = 14, range = 10, radius = 3.5, dur = 8, weak = lin(10, 1), vuln = lin(10, 1), slow = true,
+        pre = { "g_hexlore" },
+        desc = { "대상과 곁의 적을 늙게 하여 8초 동안 느려지고, 주는 피해는 줄며 받는 피해는 늘어납니다.",
+                 "Age the target and those beside it: for 8 seconds they are slow, deal less damage and take more." } },
+    g_ghoul = { class = "grave", tree = 3, row = 1, col = 2, name = { "구울 일으키기", "Raise Ghoul" }, ai = "summon",
+        kind = "minion", mana = lin(10, 0.2), cd = 1, count = cap(1, 6, 4), summon = 1,
+        sprite = "zombie", tint = { 0.75, 0.85, 0.6 }, alpha = 0.9, scale = 1.1, mult = lin(0.8, 0.07), poison = lin(0.4, 0.035),
+        rate = 1.2, reach = 1.7, speed = 4.8, element = "phys", corpse = 1,
+        desc = { "가까운 시체에서 독 묻은 이빨로 물어뜯는 구울을 일으킵니다.", "Raise a ghoul from a nearby corpse; its bite carries poison." } },
+    g_knight = { class = "grave", tree = 3, row = 6, col = 2, name = { "죽음의 기사", "Death Knight" }, ai = "summon",
+        kind = "minion", mana = lin(20, 0.3), cd = 12, count = function() return 1 end, summon = 1,
+        sprite = "skeleton", tint = { 0.55, 0.6, 0.85 }, alpha = 0.95, scale = 1.35, mult = lin(1.6, 0.14), rate = 1.1, reach = 2.0,
+        splash = 1.6, speed = 5.2, element = "cold", chill = 2, pre = { "g_colossus" },
+        desc = { "서리를 두른 검으로 대상 곁까지 베어 내는 죽음의 기사를 일으킵니다.",
+                 "Raise a death knight whose frost-bound blade cuts all around its target." } },
+
+    -- Stalker
+    s_vital = { class = "stalker", tree = 1, row = 6, col = 2, name = { "급소 사격", "Killing Shot" }, ai = "nuke",
+        kind = "proj", mana = lin(10, 0.3), cd = 2, mult = lin(2.2, 0.19), critBonus = 50, element = "phys", speed = 22, range = 12,
+        fx = "arrow", pre = { "s_snipe" }, syn = { s_shot = 2, s_snipe = 2 },
+        desc = { "급소를 노린 화살 한 발. 치명타 확률이 50% 높습니다.", "One arrow at the vitals, with 50% more critical chance." } },
+    s_shock = { class = "stalker", tree = 2, row = 6, col = 2, name = { "전격 포탑", "Shock Turret" }, ai = "sentry",
+        kind = "sentry", mana = lin(16, 0.3), cd = 10, range = 8, dur = 10, rate = 0.6, reach = 7, mult = lin(0.6, 0.05),
+        element = "light", bolt = true, pre = { "s_blast" }, syn = { s_turret = 3, s_blast = 2 },
+        desc = { "10초 동안 가까운 적에게 번개를 내리꽂는 포탑을 설치합니다.", "Set a turret that strikes nearby enemies with lightning for 10 seconds." } },
+    s_tough = { class = "stalker", tree = 3, row = 6, col = 1, name = { "질긴 목숨", "Hard to Kill" },
+        kind = "passive", passive = function(r) return { lifePct = 1.5 * r, dr = 0.3 * r } end, pre = { "s_predator" },
+        desc = { "최대 생명력이 오르고 받는 피해가 영구히 줄어듭니다.", "Permanently raises maximum life and lowers the damage you take." } },
+    s_shadowfall = { class = "stalker", tree = 3, row = 6, col = 3, name = { "그림자 화살비", "Shadowfall" }, ai = "aoeTarget",
+        kind = "barrage", mana = lin(16, 0.4), cd = 6, range = 9, area = 3.4, radius = 1.4, over = 1.6, mult = lin(0.75, 0.065),
+        count = function(r) return 7 + floor(r / 4) end, element = "cold", chill = 2, pre = { "s_focus" }, syn = { s_rain = 2 },
+        desc = { "어둠 속에서 차가운 화살을 비처럼 퍼부어 맞은 적을 느리게 합니다.",
+                 "Rain cold arrows out of the dark over an area, slowing whatever they strike." } },
+
+    -- Nightblade
+    n_tiger = { class = "night", tree = 1, row = 6, col = 3, name = { "맹호의 일격", "Tiger Strike" }, ai = "nuke",
+        kind = "melee", mana = lin(12, 0.3), cd = 4, mult = lin(2.5, 0.21), element = "phys", reach = 1.9, arc = 0.5,
+        pre = { "n_craft" }, syn = { n_cut = 2, n_heart = 2 },
+        desc = { "범처럼 덮쳐 대상과 그 곁의 적을 함께 벱니다.", "Pounce like a tiger, cutting the target and those beside it." } },
+    n_firedance = { class = "night", tree = 1, row = 6, col = 1, name = { "불꽃 칼춤", "Fire Dance" }, ai = "aoeSelf",
+        kind = "spin", mana = lin(10, 0.3), cd = 4, radius = 3, mult = lin(1.1, 0.09), element = "fire",
+        pre = { "n_heart" }, syn = { n_dance = 3 },
+        desc = { "불붙은 칼로 춤추듯 돌며 주위의 모든 적을 불태웁니다.", "Whirl with burning blades, setting every enemy around you aflame." } },
+    n_daze = { class = "night", tree = 2, row = 6, col = 2, name = { "현혹", "Bewilder" }, ai = "aoeSelf",
+        kind = "nova", mana = lin(12, 0.3), cd = 8, radius = 4, mult = lin(0.9, 0.075), element = "phys", stun = lin(1.2, 0.03),
+        pre = { "n_instinct" }, syn = { n_shroud = 2 },
+        desc = { "그림자를 터뜨려 주위의 적에게 피해를 주고 정신을 잃게 합니다.",
+                 "Burst into shadow, hurting the enemies around you and leaving them senseless." } },
+    n_viper = { class = "night", tree = 3, row = 6, col = 1, name = { "독사의 송곳니", "Viper's Fang" }, ai = "dot",
+        kind = "melee", mana = lin(8, 0.2), cd = 3, mult = lin(1.0, 0.08), poison = lin(3.2, 0.3), element = "phys", reach = 1.9, arc = 0,
+        pre = { "n_hamstring" }, syn = { n_coat = 2, n_dart = 2 },
+        desc = { "독니처럼 찔러 4초 동안 강한 독에 중독시킵니다.", "Strike like a viper's fang, poisoning the target heavily for 4 seconds." } },
+})
+
+CLASSES.vanguard.skillPlan.v_orders = 1
+CLASSES.vanguard.skillPlan.v_berserk = 0.8
+CLASSES.vanguard.skillPlan.v_warcry = 0.5
+CLASSES.vanguard.skillPlan.v_axes = 0.2
+CLASSES.oath.skillPlan.o_fist = 1
+CLASSES.oath.skillPlan.o_salvation = 0.5
+CLASSES.oath.skillPlan.o_dawnline = 0.3
+CLASSES.oath.skillPlan.o_meditation = 0.1
+CLASSES.ember.skillPlan.e_brazier = 1
+CLASSES.ember.skillPlan.e_mantle = 0.8
+CLASSES.ember.skillPlan.e_spike = 0.2
+CLASSES.ember.skillPlan.e_ball = 0.2
+CLASSES.grave.skillPlan.g_ghoul = 1.2
+CLASSES.grave.skillPlan.g_knight = 1.2
+CLASSES.grave.skillPlan.g_burst = 0.5
+CLASSES.grave.skillPlan.g_decay = 0.5
+CLASSES.stalker.skillPlan.s_vital = 1.2
+CLASSES.stalker.skillPlan.s_tough = 1
+CLASSES.stalker.skillPlan.s_shadowfall = 0.5
+CLASSES.stalker.skillPlan.s_shock = 0.3
+CLASSES.night.skillPlan.n_tiger = 1
+CLASSES.night.skillPlan.n_firedance = 1
+CLASSES.night.skillPlan.n_daze = 0.5
+CLASSES.night.skillPlan.n_viper = 0.5
+
 -- Arms for the Nightblade, and who else may use what.
 ns.BASES.dagger = { slot = "weapon", name = { "단검", "Dagger" }, dmg = 0.82, speed = 0.72, class = "night", wtype = "melee" }
 ns.BASES.offblade = { slot = "offhand", name = { "왼손 칼", "Off-hand Blade" }, class = "night", implicit = { "crit", 4, 0.06 } }

@@ -139,6 +139,15 @@ ICONS = {
     "w_eagle": "h:48@earth|p:wind-sky-1", "w_wolf": "s:p19@earth",
     "w_boar": "h:38@earth|p:fog-air-1", "w_bearpal": "h:36@earth|p:wild-jade-1",
     "w_tiger": "h:42@earth|p:fog-orange-1", "w_gorilla": "s:mobiszon997@earth",
+    # The four more every class but the Wildcaller gained
+    "v_berserk": "q:59@blood", "v_axes": "q:52@earth", "v_orders": "s:sztandar wojenny@blood",
+    "v_warcry": "s:moooob28@blood",
+    "o_fist": "q:2@holy", "o_meditation": "e:5@holy", "o_salvation": "s:odpornosc na magie@holy", "o_dawnline": "q:12@holy",
+    "e_brazier": "l:44@fire", "e_spike": "q:99@cold", "e_ball": "l:33@light", "e_mantle": "e:48@light",
+    "g_burst": "h:13@bone|p:fog-blue-1", "g_decay": "l:1@shadow", "g_ghoul": "s:mobiszon999@bone",
+    "g_knight": "s:mobeK1S@cold",
+    "s_vital": "q:95@steel", "s_shock": "q:5@light", "s_tough": "s:a10@shadow", "s_shadowfall": "q:85@cold",
+    "n_tiger": "q:98@steel", "n_firedance": "l:16@fire", "n_daze": "e:35@shadow", "n_viper": "q:13@poison",
 }
 CPX = {"k": "Free-RPG-Skill-Icons-for-Knight", "e": "free-rpg-night-elf-skill-icons",
        "l": "rpg-warlock-skill-icons"}

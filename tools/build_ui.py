@@ -328,6 +328,12 @@ GLYPHS = {
     "o_warding": "3.100", "o_oathkeeper": "6.92", "o_zealot": "3.38", "o_sanctuary": "4.53",
     "o_bolt": "1.76", "o_bless": "6.86", "o_ward": "3.13", "o_consecrate": "7.47", "o_rebuke": "4.58", "o_grace": "4.80",
     "o_lance": "3.81", "o_brand": "5.24", "o_martyr": "3.77", "o_dawn": "3.49",
+    # The four more every class but the Wildcaller gained (glyphs of the skills they resemble)
+    "v_berserk": "1.81", "v_axes": "7.28", "v_orders": "2.57", "v_warcry": "1.22", "o_fist": "8.49",
+    "o_meditation": "7.49", "o_salvation": "3.100", "o_dawnline": "3.77", "e_brazier": "7.10", "e_spike": "6.76",
+    "e_ball": "2.84", "e_mantle": "2.13", "g_burst": "4.38", "g_decay": "2.9", "g_ghoul": "1.57", "g_knight": "5.78",
+    "s_vital": "2.22", "s_shock": "7.2", "s_tough": "2.11", "s_shadowfall": "1.45", "n_tiger": "1.55",
+    "n_firedance": "3.50", "n_daze": "1.16", "n_viper": "1.73",
     # Gravecaller
     "g_shard": "7.14", "g_marrow": "8.38", "g_teeth": "4.38", "g_ward": "7.67", "g_spear": "5.28", "g_cage": "8.47",
     "g_splinter": "2.63", "g_spirit": "6.18", "g_storm": "5.90", "g_reaper": "1.47",
