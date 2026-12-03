@@ -132,7 +132,8 @@ const SCATTER = {
   // (the wreck's beach: driftwood and roots the sea threw up, the bones of the drowned; no crates
   // or casks, which would read as things to break open)
   shore: [['rock_09', 0.2, 0.4], ['stone_01', 0.25, 0.5], ['dead_tree_trunk_02', 0.12, 0.18], ['root_cluster_01', 0.26, 0.38],
-    ['bone_pile', 0.8, 1.1], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35]],
+    ['bone_pile', 0.8, 1.1], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35],
+    ['dry_branches_medium_01', 1.3, 1.9]],
 };
 function scatterFor(look) {
   if (look.key === 'shore') return SCATTER.shore;

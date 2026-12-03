@@ -57,6 +57,8 @@ SCENERY = {
     "shrub_03": ("shrub_03", 0.9, 3000, 512),
     "root_cluster_01": ("root_cluster_01", 1.4, 4000, 1024),
     "fern_02": ("fern_02", 0.7, 2000, 512),
+    # (dry branches for the beach)
+    "dry_branches_medium_01": ("dry_branches_medium_01", 0.35, 2500, 512),
     "namaqualand_boulder_02": ("namaqualand_boulder_02", 1.2, 1400, 1024),
     "namaqualand_boulder_04": ("namaqualand_boulder_04", 1.1, 1400, 1024),
     "namaqualand_boulder_05": ("namaqualand_boulder_05", 1.3, 1400, 1024),

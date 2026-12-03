@@ -141,7 +141,17 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     }
     if (cut) {
       // A leaf's edge: as alpha to coverage takes it (a pixel wide), but blended.
+      // Far off, the picture's smaller copies average thin blades and needles into faint alpha that
+      // the cut then drops (grass vanished): the alpha is raised with the copy's level to keep them.
       frag = frag.replace('#include <alphatest_fragment>', `#ifdef CUT_LEAF
+  #ifdef USE_MAP
+  {
+    vec2 texel = vMapUv * vec2(textureSize(map, 0));
+    vec2 ddx = dFdx(texel), ddy = dFdy(texel);
+    float lod = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
+    diffuseColor.a *= 1.0 + lod * 0.25;
+  }
+  #endif
   diffuseColor.a = smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a );
   if ( diffuseColor.a == 0.0 ) discard;
   #else
