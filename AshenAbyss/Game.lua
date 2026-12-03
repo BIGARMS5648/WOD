@@ -890,17 +890,28 @@ function G:ClaimCorpse(o)
     char.corpse = nil
     char.gold = char.gold + (cp.gold or 0)
     if (cp.xp or 0) > 0 then self:GainXp(cp.xp, true) end
-    -- The gear goes back on where its place is free, else into the bags, else at the hero's feet.
+    -- The gear goes back on where it was worn; whatever was put on there since goes into the bags,
+    -- else at the hero's feet. (it went into the bags itself, behind what had been put on: with the
+    -- bags full, a hero's best pieces were left lying in town)
     local p = self.player
     for _, e in ipairs(cp.items or {}) do
         local slot, it, set = e[1], e[2], e[3]
         local into = (set == 2) and char.equip2 or char.equip
-        if into and not into[slot] then
-            into[slot] = it
-        elseif self:CanCarry(it) then
-            char.inv[#char.inv + 1] = it
-        else
-            self:SpawnDrop(p.x, p.y, { item = it })
+        local spare = it
+        if into then spare, into[slot] = into[slot], it end
+        -- (a two-handed weapon back in hand takes the shield put on since off the arm)
+        if into and slot == "weapon" and ns.BASES[it.base].twoHand and into.offhand then
+            if spare then
+                if self:CanCarry(spare) then char.inv[#char.inv + 1] = spare else self:SpawnDrop(p.x, p.y, { item = spare }) end
+            end
+            spare, into.offhand = into.offhand, nil
+        end
+        if spare then
+            if self:CanCarry(spare) then
+                char.inv[#char.inv + 1] = spare
+            else
+                self:SpawnDrop(p.x, p.y, { item = spare })
+            end
         end
     end
     if cp.items then

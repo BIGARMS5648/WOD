@@ -199,7 +199,8 @@ end
 function Bot:Manage()
     local char = G.char
     if self.opts.points and (char.statPts > 0 or char.skillPts > 0) then self:SpendPoints() end
-    if self.opts.equip then
+    -- (nothing is put on from the bags while the corpse still holds the gear: it comes back on first)
+    if self.opts.equip and not (char.corpse and char.corpse.items) then
         local sig = #char.inv * 100 + char.level
         if sig ~= self.invSig then
             self:EquipUpgrades()
@@ -612,15 +613,26 @@ function Bot:NoteDeath()
     local log = self.deathLog or {}
     self.deathLog = log
     log[#log + 1] = G.time
-    local n = 0
+    local n, half, two = 0, 0, 0
     for i = #log, 1, -1 do
-        if G.time - log[i] <= 600 then n = n + 1 else table.remove(log, i) end
+        local age = G.time - log[i]
+        if age <= 7200 then
+            two = two + 1
+            if age <= 1800 then half = half + 1 end
+            if age <= 600 then n = n + 1 end
+        else
+            table.remove(log, i)
+        end
     end
-    if n < 2 then return end
+    -- Two deaths close together; or, with nothing left but farming, two in half an hour or three in
+    -- two hours (deaths spread out across a too-hard tier, each costing gold and experience, and
+    -- never two in ten minutes: it went on dying twice an hour)
+    local farmingOnly = not G:CurrentQuest() and char.diff > 1 and self.opts.progress
+    if n < 2 and not (farmingOnly and (half >= 2 or two >= 3)) then return end
     self.deathLog = {}
-    -- Two deaths close together: this corpse is not worth a third.
+    -- (this corpse is not worth a third)
     self.corpseGiveUp = char.corpse
-    if not G:CurrentQuest() and char.diff > 1 and self.opts.progress then
+    if farmingOnly then
         -- Nothing left to do here but farm, and it is too hard: step down and wait before trying again.
         self.fails = (self.fails or 0) + 1
         self.holdUntil = G.time + math.min(14400, 1200 * 2 ^ (self.fails - 1))
@@ -646,7 +658,8 @@ end
 function Bot:AbyssZone()
     local char = G.char
     local clean = self.clean or 0
-    if self.opts.progress and char.diff == char.maxDiff and clean >= 2 then
+    -- (four zones clean in a row first: two let it push on into a tier it could not yet hold)
+    if self.opts.progress and char.diff == char.maxDiff and clean >= 4 then
         for _, z in ipairs(ns.ZONE_ORDER) do
             if z.boss == ns.FINAL_BOSS then return z.id end
         end
@@ -707,7 +720,13 @@ function Bot:Destination()
                 G:SetDifficulty(char.diff - 1)
                 return nil
             end
-        elseif char.diff < char.maxDiff and G.time >= (self.holdUntil or 0) then
+        -- (back up after a step down only once the wait is over and a few zones have gone clean,
+        -- one after another without a death: otherwise it went straight back to the tier it had
+        -- just been dying on, and on up to the next, and died there again)
+        -- (in the Abyss, a tier at a time, each held clean first: a fresh start went from where it
+        -- was straight up to the top tier and died there)
+        elseif char.diff < char.maxDiff and G.time >= (self.holdUntil or 0)
+            and (((self.fails or 0) == 0 and char.diff < 4) or (self.clean or 0) >= 3) then
             G:SetDifficulty(char.diff + 1)
             self.clean = 0
             return nil

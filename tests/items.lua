@@ -354,12 +354,17 @@ cc.ways[2]["a1z2"], cc.ways[2]["a1z3"] = true, true
 cc.level = 10
 cc.gold, cc.xp = 10000, math.floor(ns.XpForLevel(10) / 2)
 local gold0, xp0 = cc.gold, cc.xp
+local w0 = cc.equip.weapon
 G:EnterZone("a1z2", nil)
 G:PlayerDie()
 assert(cc.corpse and cc.corpse.zone == "a1z2" and cc.gold < gold0 and cc.xp < xp0, "a death costs gold and experience")
 assert(cc.corpse.gold == gold0 - cc.gold and cc.corpse.xp == xp0 - cc.xp, "and the corpse keeps exactly that")
 G:Respawn()
 assert(G.zone.isTown and not G.player.dead, "the hero rises in town")
+assert(w0 and not cc.equip.weapon, "without the gear the corpse keeps")
+-- Something picked up and put on meanwhile goes into the bags when the corpse's own comes back.
+local stopgap = ns.Items.Generate(ns.NewRNG(5), 3, { rarity = 1, base = w0.base })
+cc.equip.weapon = stopgap
 G:EnterZone("a1z2", nil)
 local body
 for _, o in ipairs(G.zone.objects) do if o.kind == "herocorpse" then body = o end end
@@ -367,6 +372,11 @@ assert(body and G.zone.map:canFit(body.x, body.y, 0.3), "the corpse lies in that
 G.player.x, G.player.y = body.x, body.y
 assert(G:Interact(body), "it can be reached")
 assert(cc.gold == gold0 and cc.xp == xp0 and not cc.corpse, "reaching it gives back all that was lost")
+do
+    local inBag = false
+    for _, it in ipairs(cc.inv) do if it == stopgap then inBag = true end end
+    assert(cc.equip.weapon == w0 and inBag, "the corpse's weapon back in hand, the stopgap in the bags")
+end
 for _, o in ipairs(G.zone.objects) do assert(o.kind ~= "herocorpse", "and it is gone") end
 -- Dying again first: the new corpse replaces the old, whose goods are lost for good.
 G:PlayerDie()
@@ -387,4 +397,21 @@ ns.Bot:SetEnabled(true)
 G:EnterTown(1)
 assert(ns.Bot:Destination() == 1 and cc.corpse.inTown, "auto-play has the corpse carried to town")
 ns.Bot:SetEnabled(false)
+-- With nothing left but farming, deaths spread out (never two in ten minutes) still mean the tier
+-- is too hard: auto-play steps down a tier.
+do
+    local B, cq, t0 = ns.Bot, G.CurrentQuest, G.time
+    G.CurrentQuest = function() return nil end
+    B.deathLog, B.stepDown, B.fails = {}, nil, nil
+    for k = 0, 1 do G.time = t0 + k * 2400; B:NoteDeath() end
+    assert(not B.stepDown, "two deaths forty minutes apart are not yet a step down")
+    G.time = t0 + 5400; B:NoteDeath()
+    assert(B.stepDown and B.holdUntil > G.time, "three in two hours step the tier down")
+    B.deathLog, B.stepDown = {}, nil
+    G.time = t0 + 9000; B:NoteDeath()
+    G.time = t0 + 9000 + 1200; B:NoteDeath()
+    assert(B.stepDown, "and so do two in half an hour")
+    G.CurrentQuest, G.time = cq, t0
+    B.deathLog, B.stepDown, B.holdUntil, B.fails, B.clean, B.corpseGiveUp = {}, nil, nil, nil, nil, nil
+end
 print("item rules ok")
