@@ -173,7 +173,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
 #banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 #banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
-#target { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: 340px; z-index: 9; text-align: center; pointer-events: none; }
+#target { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: clamp(220px, calc(100vw - 480px), 340px); z-index: 9; text-align: center; pointer-events: none; }
 /* (the pack's gold frame round the orb's red liquid; the life just lost, its gold liquid) */
 #target .tb { position: relative; height: 28px; border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
 #target .tb > i, #target .tb > b { position: absolute; left: 0; top: 0; bottom: 0; display: block; }

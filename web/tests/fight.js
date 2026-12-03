@@ -1,5 +1,5 @@
 // Screenshots a fight: the hero (auto-play on) beside a pack in an area, a few frames apart.
-// Usage: node web/tests/fight.js <out dir> <zone> [class]   (env Q, CAM)
+// Usage: node web/tests/fight.js <out dir> <zone> [class]   (env Q, CAM, W, H)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..', '..');
@@ -13,7 +13,7 @@ server.listen(0, async () => {
   const [out, zone, cls] = [process.argv[2] || '/tmp/shots', process.argv[3] || 'a1z1', process.argv[4] || 'vanguard'];
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  const pg = await b.newPage({ viewport: { width: Number(process.env.W || 1280), height: Number(process.env.H || 720) } });
   pg.on('pageerror', (e) => console.log('pageerror', e.message));
   await pg.goto(`http://localhost:${server.address().port}/web/index.html?q=${process.env.Q || 'medium'}&cam=${process.env.CAM || 1}`);
   await pg.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
