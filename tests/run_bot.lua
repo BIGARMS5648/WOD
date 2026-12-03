@@ -93,9 +93,9 @@ local function gear()
     return string.format("+%d/%d set%d aby%d", plus, n, sets, aby)
 end
 local function line(tag)
-    print(string.format("[%6.1f h] %-14s lvl %2d rank %3d  %-9s (max %d)  quests %2d/%d  kills %6d  deaths %3d  gold %9d  power %.3g  %s",
+    print(string.format("[%6.1f h] %-14s lvl %2d rank %3d  %-9s (max %d)  quests %2d/%d  kills %6d  deaths %3d  gold %9d  power %.3g  %s  rej %d",
         before + G.time / 3600, tag, char.level, char.rank, ns.T(ns.Difficulty(char.diff).name), char.maxDiff, done(), #ns.QUEST_ORDER * 3,
-        char.kills, char.deaths, char.gold, G:CurrentPower(), gear()))
+        char.kills, char.deaths, char.gold, G:CurrentPower(), gear(), (char.potions.rejuv or 0) + (char.potions.full or 0)))
 end
 local lastZone, lastDeaths, lastMax, lastLevel, nextReport = "", char.deaths, 1, 1, every
 while G.time < limit do

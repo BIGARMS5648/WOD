@@ -669,11 +669,19 @@ function Bot:Ready(q)
 end
 
 -- A zone to farm in the Abyss: any of them, and now and then the last boss to open the next tier.
+-- Rejuvenations enough for a harder fight (as Diablo II players stock purple potions before an
+-- uber): most deaths at the top tier came after the last one was drunk, and they come back in
+-- an hour or two of farming, from drops and the cube's recipe.
+local function stocked()
+    local pots = G.char.potions
+    return (pots.rejuv or 0) + (pots.full or 0) >= 8
+end
+
 function Bot:AbyssZone()
     local char = G.char
     local clean = self.clean or 0
     -- (four zones clean in a row first: two let it push on into a tier it could not yet hold)
-    if self.opts.progress and char.diff == char.maxDiff and clean >= 4 then
+    if self.opts.progress and char.diff == char.maxDiff and clean >= 4 and stocked() then
         for _, z in ipairs(ns.ZONE_ORDER) do
             if z.boss == ns.FINAL_BOSS then return z.id end
         end
@@ -740,18 +748,20 @@ function Bot:Destination()
         -- (in the Abyss, a tier at a time, each held clean first: a fresh start went from where it
         -- was straight up to the top tier and died there)
         elseif char.diff < char.maxDiff and G.time >= (self.holdUntil or 0)
-            and (((self.fails or 0) == 0 and char.diff < 4) or (self.clean or 0) >= 3) then
+            and (((self.fails or 0) == 0 and char.diff < 4) or ((self.clean or 0) >= 3 and (char.diff < 4 or stocked()))) then
             G:SetDifficulty(char.diff + 1)
             self.clean = 0
             return nil
         end
     end
     -- The Lightless Key and a Dawnstone essence in hand, past the first difficulty: the Field of Oblivion.
-    if char.diff >= 2 and o.progress and G:HiddenKeys() and (self.clean or 0) >= 1 and not self:Farming() then
+    if char.diff >= 2 and o.progress and G:HiddenKeys() and (self.clean or 0) >= 1 and not self:Farming()
+        and (char.diff < 4 or stocked()) then
         return ns.HIDDEN_ZONE
     end
     -- Three seals in hand and things going well: the Sealed Chamber.
-    if char.diff >= 3 and o.progress and G:CanOpenSeal() and (self.clean or 0) >= 1 and not self:Farming() then
+    if char.diff >= 3 and o.progress and G:CanOpenSeal() and (self.clean or 0) >= 1 and not self:Farming()
+        and (char.diff < 4 or stocked()) then
         return ns.SEAL_ZONE
     end
     if char.diff > 3 then return self:AbyssZone() end
@@ -814,6 +824,25 @@ function Bot:Town()
             end
             return
         end
+    end
+
+    -- 1b. Something carried that broke in the field (a weapon swapped out for a spare when it
+    -- broke): the smith first, and it is worn again. (judged by what it does broken, nothing, a
+    -- legendary sword went into the stash before the smith was reached, and the hero fought on
+    -- with the magic mace it had picked up: six deaths in half an hour, a tier lower each time)
+    local broken = false
+    for _, it in ipairs(char.inv) do
+        if Items.Broken(it) and not it.eth then broken = true; break end
+    end
+    if broken and o.equip and not self.smithed and char.gold >= G:RepairAllCost() then
+        local npc = G:FindObject("npc_smith")
+        self.status = ns.tr("마을: 대장장이", "Town: the smith")
+        if self:Reach(npc, "smith") then
+            G:RepairAll()
+            self:EquipUpgrades()
+            self.invSig = nil
+        end
+        return
     end
 
     -- 2. Stash: store the best legendaries and set pieces, put on a set that has come together.
@@ -1528,13 +1557,15 @@ function Bot:Field()
     if o.sell and G:BagFree() < 4 and not self.bagsStuck then return self:Recall(true) end
     -- Potions gone: quick trip to town and back.
     if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(not self:Routed()) end
-    -- A broken weapon or body armor that can be mended: back to the merchant with it.
+    -- Worn gear nearly worn out, or broken, that can be mended: back to the smith with it before
+    -- it breaks, as Diablo II players go when the icon turns yellow. (only once broken, with fewer
+    -- trips to town for bag space, the hero's best weapon broke in the field)
     if o.equip then
-        local w, c = char.equip.weapon, char.equip.chest
         local cost = G:RepairAllCost()
-        if ((w and Items.Broken(w) and not w.eth) or (c and Items.Broken(c) and not c.eth))
-            and cost > 0 and char.gold >= cost then
-            return self:Recall(true)
+        if cost > 0 and char.gold >= cost then
+            for _, it in pairs(char.equip) do
+                if not it.eth and (Items.Worn(it) or Items.Broken(it)) then return self:Recall(true) end
+            end
         end
     end
 
