@@ -310,6 +310,7 @@ WoW 포에버(클라이언트 1.60.1, Interface 16001) 안의 창에서 돌아�
 | `tools/render_ui.py`, `tools/build_ui_skin.py` | 인터페이스 스킨(쇠 테두리 패널·어두운 가죽 바탕·버튼·슬롯·하단 띠)을 Poly Haven 액자 모델·녹슨 쇠·가죽 질감으로 렌더·재단하는 스크립트 |
 | `tools/render_title.py`, `tools/build_title.py` | 시작 화면(밤의 성문 배경, 녹슨 쇠 로고)을 Poly Haven·Sketchfab 에셋으로 렌더하고 게임 텍스처로 만드는 스크립트 |
 | `tools/render_preview.py` | 테스트가 남긴 화면 목록을 PNG 미리보기로 그리는 스크립트 |
+| `tools/slim_glb.py` | 브라우저판 3D 모델을 받기 가볍게 줄이는 스크립트(안 쓰는 UV 세트 제거, 법선·가중치·UV 정수 저장, 사진 재압축). `build_web_assets.py`가 모델마다 돌립니다 |
 | `tests/` | 게임 밖에서 돌리는 테스트 |
 
 진행 상황은 계정 단위 저장 변수 `AshenAbyssDB`에 저장됩니다(영웅 8명까지, 보관함은 공용).
