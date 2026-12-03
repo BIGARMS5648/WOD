@@ -230,8 +230,14 @@ export class Labels {
     let n = 0;
     for (const o of this.floats) if (o.t < 0.35 && Math.abs(o.x - x) + Math.abs(o.y - y) < 1.6) n++;
     const side = n % 2 ? 1 : -1, step = Math.ceil(n / 2);
-    this.floats.push({ x, y, z, text: String(text), color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0,
-      dx: (Math.random() - 0.5) * 10 + (n ? side * (10 + 12 * Math.min(2, step)) : 0), lift: Math.min(3, Math.floor(n / 2)) * 0.32 });
+    // (by the label's own width: a word - a miss, an immunity - is three digits wide, and words
+    // set apart as digits are ran together into one smear)
+    const str = String(text);
+    let w = 0;
+    for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8.5 : 15;
+    if (big) w *= 1.45;
+    this.floats.push({ x, y, z, text: str, color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0,
+      dx: (Math.random() - 0.5) * 10 + (n ? side * Math.max(22, w * 0.5 + 12) * Math.min(2, step) : 0), lift: Math.min(3, Math.floor(n / 2)) * 0.32 });
   }
 
   drawFloats(dt) {
