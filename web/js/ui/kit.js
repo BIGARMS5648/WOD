@@ -89,7 +89,7 @@ export function withTip(el, fn) {
 const PIP = { ember: '#ff7a30', frost: '#7ac8ff', storm: '#c0c8ff', venom: '#80ff60', dawn: '#ffe080', dusk: '#b080ff',
   stone: '#c8b090', blood: '#ff4040', jewel: '#ff60c0' };
 
-export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, mark, placeholder } = {}) {
+export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, mark, placeholder, ghost } = {}) {
   const W = w || size, H = hgt || size;
   const c = h('div', { class: 'cell', style: { width: W + 'px', height: H + 'px' } });
   const ic = h('div', { class: 'ic' });
@@ -112,6 +112,11 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
       c.appendChild(pips);
     }
     if (view.abyssal) c.appendChild(h('i', { style: { position: 'absolute', left: '3px', top: '3px', width: '6px', height: '6px', background: '#b070ff' } }));
+  } else if (ghost) {
+    // An empty place on the paper doll shows the dim outline of what goes in it.
+    const isz = Math.min(W, H) - 6;
+    Object.assign(ic.style, iconStyle(ghost, isz), { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
+    ic.classList.add('ghost');
   } else if (placeholder) {
     c.appendChild(h('div', { class: 'ph' }, placeholder));
   }

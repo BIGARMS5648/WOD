@@ -180,13 +180,15 @@ export class Panels {
       ring1: [120, 4 + 5 * U + 12, 1, 1], belt: [158, 4 + 5 * U + 12, 2, 1], ring2: [230, 4 + 5 * U + 12, 1, 1],
       offhand: [310, TOP, 2, 4], boots: [310, TOP + 4 * U + 8, 2, 2] };
     const NAMES = { weapon: '무기', offhand: '보조', helm: '머리', chest: '몸통', gloves: '손', boots: '발', belt: '허리', amulet: '목', ring1: '반지', ring2: '반지' };
+    const GHOST = { weapon: 'sword_2', offhand: 'shield_2', helm: 'helm_2', chest: 'chest_2', gloves: 'gloves_2', boots: 'boots_2',
+      belt: 'belt_1', amulet: 'amulet_1', ring1: 'ring_1', ring2: 'ring_1' };
     for (const slot in AT) {
       const v = d.equip[slot];
       const [x, y, cw, ch] = AT[slot];
       const c = itemCell(v, {
-        w: cw * U, h: ch * U, placeholder: v ? null : NAMES[slot],
+        w: cw * U, h: ch * U, ghost: v ? null : GHOST[slot],
         onClick: () => { if (v) { this.call('Unequip', slot); this.refresh(['inv', 'char']); } },
-        tipFn: () => v && this.J(this.web.ItemTip('equip', slot, false)),
+        tipFn: () => (v ? this.J(this.web.ItemTip('equip', slot, false)) : [[NAMES[slot] + ' (비어 있음)', '#a89880']]),
       });
       Object.assign(c.style, { position: 'absolute', left: x + 'px', top: y + 'px' });
       doll.appendChild(c);
