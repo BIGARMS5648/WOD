@@ -1306,8 +1306,10 @@ function Bot:Field()
 
     local threats = o.fight and self:Threats() or {}
     if #threats > 0 then
-        -- Out of potions and nearly dead: get out if nothing is on top of us.
-        if p.life < p.st.maxLife * 0.25 and char.potions.life == 0 and threats[1].botD > 5 then
+        -- Out of potions and nearly dead: get out if nothing is on top of us, or with a portal
+        -- scroll (a moment's casting) even if something is.
+        if char.potions.life == 0 and ((p.life < p.st.maxLife * 0.25 and threats[1].botD > 5)
+            or (p.life < p.st.maxLife * 0.35 and (char.scrolls.tp or 0) > 0)) then
             return self:Recall(true)
         end
         return self:Fight(threats)

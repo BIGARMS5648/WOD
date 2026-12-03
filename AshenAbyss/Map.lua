@@ -1634,7 +1634,7 @@ function Map.Generate(opts, seed)
     m.rooms, m.spine = nil, nil
     local size = max(w, h)
     -- Candidate tiles sorted into "anywhere" and "deep" lists.
-    local anywhere, deep = {}, {}
+    local anywhere, deep, past = {}, {}, {}
     for y = 2, h - 3 do
         for x = 2, w - 3 do
             local d = dist[y * w + x + 1]
@@ -1642,6 +1642,7 @@ function Map.Generate(opts, seed)
                 local ex, ey = x - fx, y - fy
                 if ex * ex + ey * ey > 49 then
                     anywhere[#anywhere + 1] = { x, y }
+                    if d >= 32 then past[#past + 1] = { x, y } end
                     if d >= far * 0.55 then deep[#deep + 1] = { x, y } end
                 end
             end
@@ -1816,7 +1817,9 @@ function Map.Generate(opts, seed)
     local packs = max(14, min(80, floor(floors / 230))) - #marks.guards + (opts.packs or 0)
     local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
-        local x, y = pickSpot(anywhere, 6)
+        -- (in the first areas a new hero meets ordinary packs first: no leader within the first
+        -- thirty-odd steps of the way in)
+        local x, y = pickSpot((lvl < 5 and p % eliteEvery == 0 and #past > 0) and past or anywhere, 6)
         if x then
             local mtype = rng:pick(zone.monsters)
             local def = ns.MONSTERS[mtype]
