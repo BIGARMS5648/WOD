@@ -31,6 +31,35 @@ export class Panels {
       auto: () => this.auto(), forge: () => this.forge(), menu: () => this.menu(),
     };
     window.addEventListener('resize', () => this.fit());
+    this.longPress(this.root);
+  }
+
+  // A finger held on a thing in a window does what a right click does (iOS sends no context menu;
+  // where the browser sends its own, only the first of the two counts).
+  longPress(root) {
+    let hold = null, fired = 0, eat = 0;
+    const cancel = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+    root.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      cancel();
+      const target = e.target, x = e.clientX, y = e.clientY;
+      hold = { x, y, t: setTimeout(() => {
+        hold = null;
+        fired = performance.now();
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }));
+      }, 480) };
+    });
+    root.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancel(); });
+    // (the finger lifted after a long press: the click that follows is not also a click)
+    window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && fired && performance.now() - fired < 4000) { eat = performance.now() + 800; fired = 0; } cancel(); }, true);
+    root.addEventListener('pointercancel', cancel);
+    root.addEventListener('contextmenu', (e) => {
+      if (!e.isTrusted) return;
+      // (the browser's own, after ours or in its place)
+      if (fired) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (hold) { cancel(); fired = performance.now(); }
+    }, true);
+    window.addEventListener('click', (e) => { if (performance.now() < eat) { eat = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
 
   // A window on each side that together are wider than the view are both scaled down to fit
@@ -782,6 +811,7 @@ const HELP = `|cffffd060조작|r
 Q W E R: 기술  ·  1 2 3: 생명·마나·활력 물약  ·  T: 마을로 귀환  ·  X: 무기 세트 바꾸기
 C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기 (열린 창이 없으면 게임 메뉴: 소리·화질·저장)
 Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 바닥의 모든 물건 이름 (평범한 장비는 평소 이름을 숨깁니다)
+터치 화면: 누르고 있으면 이동·공격  ·  기술 칸을 누르면 싸우는 적에게 시전, 길게 누르면 기술 창  ·  아이템을 길게 누르면 오른쪽 클릭
 
 |cffffd060마을|r
 퀘스트 주는 이, 상인(매매·물약·두루마리·도박), 대장장이(수리·강화), 용병 대장(고용·되살리기), 보관함, 차원문이 있습니다.
