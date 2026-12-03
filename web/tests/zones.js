@@ -179,7 +179,8 @@ server.listen(0, async () => {
     await page.waitForTimeout(300);
     const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
     // PRE='<js>': run in the page before the picture is taken (world = window.game.world).
-    if (process.env.PRE) { console.log('  pre: ' + await page.evaluate((code) => String(new Function('world', code)(window.game.world)), process.env.PRE)); await page.waitForTimeout(400); }
+    // (async: `await import('three')` reaches three.js)
+    if (process.env.PRE) { console.log('  pre: ' + await page.evaluate(async (code) => String(await new Function('world', `return (async () => { ${code} })()`)(window.game.world)), process.env.PRE)); await page.waitForTimeout(400); }
     await page.screenshot({ path: file });
     console.log(spec, placed, (Date.now() - t0) + 'ms', file);
     // HEROXY=1: where the hero stands on the screen (pixels).

@@ -15,6 +15,14 @@ export function quality() {
 // leaves) is blended (CUT_BLEND), not faded through a screen-door pattern of dots.
 export const MSAA = quality() === 'low' ? 0 : 4;
 
+// A light's glare on what comes close to it is held to what it gives a little way off (an eighth
+// of its reach; for the hero's lantern, the one light reaching past 16, what it gives the hero's
+// head): a pale arch or a tree's crown beside the lantern is lit, not burnt white.
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(
+  'float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
+  `float nearCap = cutoffDistance > 16.0 ? 3.4 : cutoffDistance * 0.13;
+\t\tfloat distanceFalloff = 1.0 / max( pow( max( lightDistance, nearCap ), decayExponent ), 0.01 );`);
+
 export const worldUniforms = {
   uFogTex: { value: null },
   uFogSize: { value: new THREE.Vector2(1, 1) },
