@@ -45,6 +45,28 @@ export function pbr(name, repeat = 1) {
   return set;
 }
 
+// A heap of earth: a sphere flattened into a dome a tile across, its surface pushed in and out
+// (by position, so the faces stay joined) and sunk a little below the ground.
+let mound = null;
+function moundGeometry() {
+  if (mound) return mound;
+  const g = new THREE.IcosahedronGeometry(0.62, 1);
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  const n = (a, b, c) => Math.sin(a * 7.1 + b * 3.7) * Math.cos(b * 5.3 - c * 6.1) + 0.5 * Math.sin(c * 11.3 + a * 9.7);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const x = +v.x.toFixed(4), y = +v.y.toFixed(4), z = +v.z.toFixed(4);
+    v.multiplyScalar(1 + 0.16 * n(x, y, z));
+    p.setXYZ(i, v.x, Math.max(-0.25, v.y) + 0.12, v.z);
+  }
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * 0.35, p.getZ(i) * 0.35);
+  g.computeVertexNormals();
+  mound = g;
+  return g;
+}
+
 export class Terrain {
   constructor(map, look, renderer) {
     this.map = map;
@@ -512,14 +534,21 @@ export class Terrain {
       this.group.add(rocks);
       // (dark earth and stone, lit only a little: the filler between the boulders reads as the
       // ground heaped under them, neither a black hole nor a box catching the light)
-      const coreGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-      const cu = coreGeo.attributes.uv;
-      for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * 0.35, cu.getY(i) * 0.35);
+      // A rough mound on each tile, turned and sized at random, overlapping the next: no straight
+      // edge or flat slab shows between two boulders (a box per tile read as paving under them).
+      const coreGeo = moundGeometry();
       const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(0.24) });
       const core = new THREE.InstancedMesh(coreGeo, coreMat, list.length);
-      const m4 = new THREE.Matrix4();
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+      const yAxis = new THREE.Vector3(0, 1, 0);
       // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
-      list.forEach(([x, y], i) => { m4.makeScale(1, 0.3, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
+      list.forEach(([x, y], i) => {
+        const r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+        const k = 1.05 + r * 0.3;
+        q.setFromAxisAngle(yAxis, r * 37.7);
+        m4.compose(pv.set(x + 0.5, 0, y + 0.5), q, sv.set(k, 0.26 + 0.12 * r, k));
+        core.setMatrixAt(i, m4);
+      });
       core.receiveShadow = true;
       this.group.add(core);
       this.walls = core;
