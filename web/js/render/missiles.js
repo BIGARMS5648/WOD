@@ -114,9 +114,16 @@ void main() {
   vec3 c = mix(uColor, vec3(1.0), across * across * across * 0.3 * (1.0 - vAlong));
   gl_FragColor = vec4(c * a, a);
 }`;
+// (the points it has passed are kept for this many frames; the ribbon is drawn through them at
+// even spacing over no more than maxLen of its path, however fast or slow the frames come: at a few
+// frames a second a ribbon of frames reached back to the caster like a drawn line)
+const TRAIL_KEEP = 32;
 class Trail {
-  constructor(scene, color, width, alpha) {
+  constructor(scene, color, width, alpha, maxLen) {
     const n = TRAIL_N;
+    this.maxLen = maxLen;
+    this.at = [];
+    for (let i = 0; i < n; i++) this.at.push(new THREE.Vector3());
     this.pts = [];
     this.geo = new THREE.BufferGeometry();
     this.pos = new Float32Array(n * 2 * 3);
@@ -143,17 +150,36 @@ class Trail {
     const last = this.pts[0];
     if (last && last.distanceToSquared(p) < 0.0025) { last.copy(p); return; }
     this.pts.unshift(p.clone());
-    if (this.pts.length > TRAIL_N) this.pts.length = TRAIL_N;
+    if (this.pts.length > TRAIL_KEEP) this.pts.length = TRAIL_KEEP;
+  }
+  // The points of the ribbon: evenly along the path behind the head, as far back as maxLen.
+  resample() {
+    const pts = this.pts, n = TRAIL_N;
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) total += pts[i].distanceTo(pts[i + 1]);
+    const len = Math.min(total, this.maxLen);
+    let seg = 0, segStart = 0, segLen = pts.length > 1 ? pts[0].distanceTo(pts[1]) : 0;
+    for (let i = 0; i < n; i++) {
+      const want = len * i / (n - 1);
+      while (seg < pts.length - 2 && segStart + segLen < want) {
+        segStart += segLen; seg++;
+        segLen = pts[seg].distanceTo(pts[seg + 1]);
+      }
+      const k = segLen > 1e-6 ? Math.min(1, (want - segStart) / segLen) : 0;
+      this.at[i].lerpVectors(pts[seg], pts[Math.min(seg + 1, pts.length - 1)], k);
+    }
   }
   update(camForward, visible) {
-    const n = TRAIL_N, pts = this.pts;
-    this.mesh.visible = visible && pts.length > 1;
+    const n = TRAIL_N;
+    this.mesh.visible = visible && this.pts.length > 1;
     if (!this.mesh.visible) return;
+    this.resample();
+    const pts = this.at;
     const d = new THREE.Vector3(), s = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
-      const p = pts[Math.min(i, pts.length - 1)];
-      const q = pts[Math.min(i + 1, pts.length - 1)];
-      const r = pts[Math.max(0, Math.min(i, pts.length - 1) - 1)];
+      const p = pts[i];
+      const q = pts[Math.min(i + 1, n - 1)];
+      const r = pts[Math.max(0, i - 1)];
       d.subVectors(r, q);
       if (d.lengthSq() < 1e-6) d.set(1, 0, 0);
       s.crossVectors(d, camForward).normalize().multiplyScalar(this.width * (1 - 0.6 * i / (n - 1)));
@@ -237,7 +263,8 @@ export class Missile {
         this.mats.push(m);
       }
     }
-    if (look.trail) this.trail = new Trail(fx.scene, c, look.trail[0], look.trail[1]);
+    // (a thrown blade's streak short, a spell's longer)
+    if (look.trail) this.trail = new Trail(fx.scene, c, look.trail[0], look.trail[1], look.trail[2] || (look.trail[0] < 0.1 ? 1.3 : 2.4));
     this.t = Math.random() * 10;
     this.emitT = 0;
     this.lastPos = null;
