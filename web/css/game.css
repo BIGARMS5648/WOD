@@ -82,7 +82,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .panel .x:active { background-position: 0 -32px; }
 .panel.left { left: 14px; top: 14px; }
 .panel.right { right: 14px; top: 14px; }
-.panel.center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.panel.center { left: 50%; top: calc(50% - 64px * var(--hud-s, 1)); transform: translate(-50%, -50%); }
 .slab { border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; padding: 4px 6px; }
 
 /* (the pack's wide button, its gold-framed stone, as a nine-slice; pressed, its pressed face) */

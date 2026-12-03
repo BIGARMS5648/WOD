@@ -85,6 +85,16 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH) s = Math.min(s, Math.max(0.62, roomH / need));
     }
+    // A middle window (the game menu, a talk) the same way, about its centre.
+    for (const p of this.open.values()) {
+      if (!p.classList.contains('center')) continue;
+      p.style.transform = ''; p.style.removeProperty('--fit');
+      p.style.maxHeight = 'none';
+      const need = p.offsetHeight, wide = p.offsetWidth;
+      p.style.maxHeight = '';
+      const c = Math.min(1, (window.innerWidth - 28) / Math.max(1, wide), need > roomH ? Math.max(0.62, roomH / need) : 1);
+      if (c < 1) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
+    }
     if (s >= 1) return;
     for (const p of [left, right]) {
       if (!p) continue;
