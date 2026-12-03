@@ -120,8 +120,16 @@ def slim_image(data, mime, palette=False):
     return new if len(new) < len(data) else data
 
 
+# The clips the game plays. A model that has them keeps no others (a source file's own take,
+# left over from the conversion, can outweigh all of the game's clips together).
+CLIPS = {'stance', 'run', 'attack', 'die', 'hit'}
+
+
 def slim(src, dst):
     j, binary = read_glb(src)
+    anims = j.get('animations', [])
+    if any(a.get('name') in CLIPS for a in anims):
+        j['animations'] = [a for a in anims if a.get('name') in CLIPS]
     acc, views = j.get('accessors', []), j.get('bufferViews', [])
     new_views = {}            # bufferView index -> new bytes (replacing its contents)
     extra_views = []          # (bytes, view dict) appended
