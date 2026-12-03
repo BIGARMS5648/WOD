@@ -206,6 +206,7 @@ class Game {
     // (pointer events: a mouse, a finger or a pen; one pointer steers at a time, the first)
     view.addEventListener('pointermove', (e) => {
       if (this.mouse.id != null && e.pointerId !== this.mouse.id) return;
+      if (e.pointerType === 'mouse') this.mouse.away = false;
       this.mouse.x = e.clientX; this.mouse.y = e.clientY;
     });
     view.addEventListener('pointerdown', (e) => {
@@ -213,7 +214,7 @@ class Game {
       // (a finger leaves no pointer behind to move off a tooltip: a touch on the world closes it)
       if (e.pointerType !== 'mouse') { this.touch = true; hideTip(); }
       if (this.mouse.down && e.pointerType !== 'mouse') return;
-      this.mouse.x = e.clientX; this.mouse.y = e.clientY;
+      this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.away = false;
       if (!this.playing || !this.snap || this.snap.p.dead) return;
       if (e.pointerType !== 'mouse') e.preventDefault();
       try { view.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
@@ -224,7 +225,11 @@ class Game {
       this.web.UserActed();
       this.act(true);
     });
-    const up = (e) => { if (this.mouse.id == null || e.pointerId === this.mouse.id) { this.mouse.down = null; this.mouse.id = null; } };
+    // (a lifted finger points at nothing: what lay under it is no longer hovered)
+    const up = (e) => {
+      if (this.mouse.id == null || e.pointerId === this.mouse.id) { this.mouse.down = null; this.mouse.id = null; }
+      if (e.pointerType !== 'mouse') this.mouse.away = true;
+    };
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     document.getElementById('labels').addEventListener('pointerdown', (e) => {
@@ -253,14 +258,14 @@ class Game {
     const cands = this.world.hoverCandidates || [];
     let m = (p.target && cands.find((c) => c.uid === p.target)) || null;
     if (!m) { let bd = 14; for (const c of cands) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; m = c; } } }
-    const g = m ? { x: m.x, y: m.y } : this.world.pick(this.mouse.x, this.mouse.y).ground;
+    const g = m ? { x: m.x, y: m.y } : this.mouse.away ? null : this.world.pick(this.mouse.x, this.mouse.y).ground;
     this.audio.unlock();
     this.web.UserActed();
     this.web.Skill(slot + 1, m ? m.uid : null, g ? g.x : null, g ? g.y : null);
   }
 
   updateHover() {
-    this.hover = this.world.pick(this.mouse.x, this.mouse.y);
+    this.hover = this.mouse.away ? { ground: null, monster: null, object: null, drop: null } : this.world.pick(this.mouse.x, this.mouse.y);
     this.world.hoverDrop = this.hover.monster ? null : this.hover.drop;
     this.world.showAll = !!this.altDown;
   }
