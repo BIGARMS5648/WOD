@@ -213,6 +213,103 @@ KITS = {
         "merlon": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -4.3, 10.2, 12.5), 700),
     }),
 }
+# Things in flight (web/js/render/missiles.js), in one file: name -> (Sketchfab uid, the model's long
+# axis as imported, length in metres, triangle budget). Each is laid along +X (an arrow's head
+# forward), centred on the origin, its pictures shrunk to 256 pixels.
+MISSILES = {
+    "arrow": ("8a85003c1d604fc5a3b1d298e88a9d2b", "x", 0.95, 1200),     # Arrow (BeerPuls)
+    "knife": ("1b310216444145debe023e30e43449f0", "x", 0.5, 800),       # Throwing Knife (Verus3d Assets)
+    "axe": ("8d7f22fb1a76409587eaa6d7262ccb33", "z", 0.55, 900),        # Medieval Throwing Axe (Michael Makivic)
+    "hammer": ("4f63e20880f9424faea2da13e73d23ba", "z", 0.62, 1000),    # War Hammer (oksana_grym)
+    "bone": ("a09c27fc914c4cd8baa338e0e7f33a54", "z", 0.78, 700),       # Old Human Femur (ProfMusanches)
+    # (the cluster's largest crystal alone, its point forward)
+    "shard": ("5f4edcd6f22242c197bb58405c6063ac", "tip", 0.5, 500),     # Ice crystal (the cave's ice_cluster_4)
+}
+
+
+def largest_piece(obj):
+    """Keeps the largest connected piece of a mesh (by faces)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    bm.faces.ensure_lookup_table()
+    seen, pieces = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        piece, todo = [], [f]
+        seen.add(f.index)
+        while todo:
+            g = todo.pop()
+            piece.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index)
+                        todo.append(h)
+        pieces.append(piece)
+    pieces.sort(key=len)
+    drop = [g for piece in pieces[:-1] for g in piece]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def missile_kit(name):
+    from mathutils import Matrix
+    clear()
+    made = []
+    for piece, (uid, axis, length, budget) in MISSILES.items():
+        before = set(bpy.data.objects)
+        import_any(("sketchfab", uid, None))
+        meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and len(o.data.polygons)]
+        normalize_materials(meshes)
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
+        with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
+            bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+            bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            if len(meshes) > 1:
+                bpy.ops.object.join()
+        obj = meshes[0]
+        for o in [o for o in bpy.data.objects if o not in before and o is not obj]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        obj.name = piece
+        obj.data.name = piece
+        if axis == "z":
+            obj.data.transform(Matrix.Rotation(math.radians(90), 4, "Y"))
+        elif axis == "tip":
+            # (one crystal: from its middle to its farthest point is laid along +X)
+            largest_piece(obj)
+            vs = obj.data.vertices
+            mid = sum((v.co for v in vs), Vector()) / len(vs)
+            tip = max(vs, key=lambda v: (v.co - mid).length).co - mid
+            obj.data.transform(Matrix.Translation(-mid))
+            obj.data.transform(tip.normalized().rotation_difference(Vector((1, 0, 0))).to_matrix().to_4x4())
+        t = tris(obj)
+        if t > budget * 1.15:
+            md = obj.modifiers.new("dec", "DECIMATE")
+            md.ratio = budget / t
+            with bpy.context.temp_override(object=obj, active_object=obj):
+                bpy.ops.object.modifier_apply(modifier="dec")
+        me = obj.data
+        lo = Vector([min(v.co[i] for v in me.vertices) for i in range(3)])
+        hi = Vector([max(v.co[i] for v in me.vertices) for i in range(3)])
+        k = length / max(0.001, hi.x - lo.x)
+        for v in me.vertices:
+            v.co = (v.co - (lo + hi) / 2) * k
+        me.update()
+        made.append(obj)
+        print("missile", piece, "tris", tris(obj), flush=True)
+    shrink_images(256, os.path.join(TMP, name))
+    export(os.path.join(OUT, name + ".glb"), made)
+    print("kit", name, "exported", flush=True)
+
+
 # Townsfolk and the camp's guards: only an idle, retargeted where the model has none of its own.
 LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
 SOLUS = "566d1224b48e4765acad9593bd9637b8"
@@ -1017,7 +1114,7 @@ def actor(key):
 
 
 def main():
-    names = list(SCENERY) + list(KITS) + ACTORS
+    names = list(SCENERY) + list(KITS) + ["missile_kit"] + ACTORS
     if "--list" in ARGS:
         print("NAMES " + " ".join(names), flush=True)
         return
@@ -1031,6 +1128,8 @@ def main():
                 scenery(name, SCENERY[name])
             elif name in KITS:
                 kit(name, KITS[name])
+            elif name == "missile_kit":
+                missile_kit(name)
             else:
                 actor(name)
         except Exception as e:      # one bad model should not stop the rest

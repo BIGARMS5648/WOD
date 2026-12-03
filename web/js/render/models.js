@@ -222,6 +222,8 @@ export const Models = {
     if (look.kind === 'dungeon') names.add(look.kit || 'dungeon_kit');
     if (look.kind !== 'dungeon') wallRocksFor(look).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
+    // (what flies: arrows, thrown blades, bones, ice)
+    names.add('missile_kit');
     // The ways down and up: a mine's mouth in a cave, a crypt's door elsewhere.
     names.add(look.kind === 'cave' ? 'mine_gate' : 'crypt_gate');
     add(scatterFor(look));

@@ -1,10 +1,11 @@
 // Ashen Abyss (web): things in flight. Each kind of missile the game names (pr.fx: arrow, firebolt,
-// ice, venom, spark, bone, knife, axe, hammer, twister) gets a body (a small 3D arrow, blade or
-// crystal), a glowing core (a sprite of the effect art), a flipbook where the art has one (fire, void,
+// ice, venom, spark, bone, knife, axe, hammer, twister) gets a body (a model of an arrow, a blade,
+// a bone or a crystal), a glowing core (a sprite of the effect art), a flipbook where the art has one (fire, void,
 // the twister), a ribbon of light behind it and what it sheds on the way (flames, frost, drips,
 // sparks). The game's own element picks the colour when the fx key says nothing of it.
 import * as THREE from 'three';
 import { cloneSheet } from './actors.js';
+import { Models } from './models.js';
 
 const RGB = {
   fire: [1, 0.5, 0.16], cold: [0.5, 0.8, 1], light: [0.72, 0.8, 1], poison: [0.42, 0.95, 0.28], phys: [0.95, 0.88, 0.72],
@@ -17,17 +18,17 @@ const RGB = {
 const LOOK = {
   arrow: { body: 'arrow', trail: [0.05, 0.28] },
   bone: { body: 'bone', trail: [0.07, 0.3] },
-  knife: { body: 'knife', scale: 1.7, spin: 22, trail: [0.06, 0.26] },
-  axe: { body: 'axe', scale: 1.6, spin: 15, trail: [0.09, 0.26] },
-  bola: { body: 'axe', scale: 1.5, spin: 18, trail: [0.07, 0.22] },
-  hammer: { body: 'hammer', spin: 13, core: ['p_glow', 0.8], el: 'holy', trail: [0.14, 0.45], light: 0.8, emit: 'glint' },
+  knife: { body: 'knife', scale: 1.3, spin: 22, trail: [0.06, 0.26] },
+  axe: { body: 'axe', scale: 1.5, spin: 15, trail: [0.09, 0.26] },
+  bola: { body: 'axe', scale: 1.3, spin: 18, trail: [0.07, 0.22] },
+  hammer: { body: 'hammer', scale: 1.1, spin: 13, core: ['p_glow', 0.8], el: 'holy', trail: [0.14, 0.45], light: 0.8, emit: 'glint' },
   firebolt: { flip: ['fire_orb', 1.15], flipTint: [1, 0.55, 0.25], core: ['p_glow', 0.42], coreTint: [1, 0.72, 0.38],
     swirl: [['p_fireblob', 0.95, [1, 0.42, 0.08], 9], ['p_fireblob', 0.7, [1, 0.62, 0.18], -13]],
     el: 'fire', color: [1, 0.36, 0.08], trail: [0.3, 0.8], light: 1.3, emit: 'flame', rate: 2.6 },
   fire_orb: { flip: ['fire_orb', 0.95], flipTint: [1, 0.55, 0.25], core: ['p_glow', 0.36], coreTint: [1, 0.72, 0.38],
     swirl: [['p_fireblob', 0.8, [1, 0.42, 0.08], 9], ['p_fireblob', 0.6, [1, 0.62, 0.18], -13]],
     el: 'fire', color: [1, 0.36, 0.08], trail: [0.26, 0.75], light: 1.1, emit: 'flame', rate: 2.2 },
-  ice: { body: 'shard', core: ['p_glint', 0.85], el: 'cold', trail: [0.16, 0.45], light: 0.7, emit: 'frost' },
+  ice: { body: 'shard', scale: 1.4, core: ['p_glint', 0.85], el: 'cold', trail: [0.16, 0.45], light: 0.7, emit: 'frost' },
   venom: { core: ['p_fireblob', 0.62], el: 'poison', trail: [0.18, 0.45], light: 0.5, emit: 'drip', blob: true },
   spark: { core: ['p_elec', 0.9], core2: ['p_flare', 0.45], el: 'light', color: [0.5, 0.56, 1], trail: [0.1, 0.5], light: 0.8, emit: 'spark', jitter: true },
   twister: { flip: ['tornado', 2.5], el: 'phys', light: 0, emit: 'dust', ground: true, flipTint: [0.8, 0.9, 1] },
@@ -36,58 +37,46 @@ const LOOK = {
 // An element's look when the fx key is a plain arrow (a fire arrow from the hireling, a trap's dart).
 const BY_ELEMENT = { fire: 'fire_orb', cold: 'ice', light: 'spark', poison: 'venom', shadow: 'void' };
 
-// ---------------------------------------------------------------- bodies (shared geometry)
+// ---------------------------------------------------------------- bodies (the missile kit's models)
+// (assets/models/missile_kit.glb: an arrow, a throwing knife, a throwing axe, a war hammer, a femur
+// and an ice crystal, each laid along +x, its head forward)
 let BODIES = null;
 function bodies() {
   if (BODIES) return BODIES;
-  const wood = new THREE.MeshStandardMaterial({ color: 0x5e4128, roughness: 0.8 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.75 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2a211b, roughness: 0.9 });
-  const feather = new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: 0.9, side: THREE.DoubleSide });
-  const bone = new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.7 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffcf6a, emissive: 0xb07a20, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.8 });
-  const ice = new THREE.MeshStandardMaterial({ color: 0xcdeeff, emissive: 0x3b8ec8, emissiveIntensity: 1.1, roughness: 0.08,
-    metalness: 0.1, transparent: true, opacity: 0.88 });
-  const part = (geo, mat) => new THREE.Mesh(geo, mat);
-  // Everything points along +x.
-  const arrow = () => {
-    const g = new THREE.Group();
-    g.add(part(new THREE.CylinderGeometry(0.016, 0.016, 0.82, 5).rotateZ(Math.PI / 2), wood));
-    g.add(part(new THREE.ConeGeometry(0.045, 0.15, 6).rotateZ(-Math.PI / 2).translate(0.48, 0, 0), iron));
-    const f = new THREE.PlaneGeometry(0.2, 0.07).translate(-0.32, 0.035, 0);
-    g.add(part(f, feather));
-    g.add(part(f.clone().rotateX(Math.PI * 2 / 3), feather));
-    g.add(part(f.clone().rotateX(-Math.PI * 2 / 3), feather));
-    return g;
+  const parts = Models.parts('missile_kit');
+  if (!parts) return {};
+  // Materials of their own: lit as the hero is, neither fogged nor thinned by the cutaway.
+  const own = (src, piece) => {
+    const m = new THREE.MeshStandardMaterial({
+      map: src.map, normalMap: src.normalMap, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
+      color: src.color.clone(), roughness: src.roughness, metalness: src.metalness,
+    });
+    if (piece === 'hammer') {
+      // (the oath's hammer: its steel lit gold from within)
+      m.emissive.setHex(0xd09030); m.emissiveMap = src.map; m.emissiveIntensity = 1.1;
+    } else if (piece === 'shard') {
+      m.color.multiplyScalar(1.25); m.emissive.setHex(0x3b8ec8); m.emissiveMap = src.map; m.emissiveIntensity = 1.6;
+      m.roughness = 0.12; m.transparent = true; m.opacity = 0.9;
+    }
+    return m;
   };
-  const boneSpike = () => {
-    const g = new THREE.Group();
-    g.add(part(new THREE.CylinderGeometry(0.012, 0.055, 0.78, 6).rotateZ(-Math.PI / 2), bone));
-    g.add(part(new THREE.SphereGeometry(0.06, 6, 5).translate(-0.4, 0, 0), bone));
-    return g;
+  const make = (piece) => {
+    const mine = parts.filter((p) => p.name === piece || p.name.startsWith(piece + '_'));
+    if (!mine.length) return null;
+    const mats = mine.map((p) => own(p.material, piece));
+    // (an axe's blade stands up, in the plane it turns in; the hammer's head already does)
+    const geos = mine.map((p) => (piece === 'axe' ? p.geometry.clone().rotateX(-Math.PI / 2) : p.geometry));
+    return () => {
+      const g = new THREE.Group();
+      mine.forEach((p, i) => g.add(new THREE.Mesh(geos[i], mats[i])));
+      return g;
+    };
   };
-  const knife = () => {
-    const g = new THREE.Group();
-    g.add(part(new THREE.BoxGeometry(0.3, 0.012, 0.06).translate(0.1, 0, 0), iron));
-    g.add(part(new THREE.ConeGeometry(0.03, 0.08, 4).rotateZ(-Math.PI / 2).scale(1, 0.3, 1).translate(0.29, 0, 0), iron));
-    g.add(part(new THREE.CylinderGeometry(0.02, 0.02, 0.13, 6).rotateZ(Math.PI / 2).translate(-0.11, 0, 0), dark));
-    return g;
-  };
-  const axe = (head) => () => {
-    const g = new THREE.Group();
-    g.add(part(new THREE.CylinderGeometry(0.02, 0.022, 0.55, 6).rotateZ(Math.PI / 2), head === gold ? gold : wood));
-    g.add(part(new THREE.BoxGeometry(0.1, 0.03, 0.22).translate(0.22, 0, 0.06), head));
-    return g;
-  };
-  const shard = () => {
-    const g = new THREE.Group();
-    const m = part(new THREE.OctahedronGeometry(0.11, 0).scale(3.4, 0.9, 0.9), ice);
-    g.add(m);
-    const s = part(new THREE.OctahedronGeometry(0.06, 0).scale(2.4, 1, 1).translate(-0.16, 0.05, 0.03), ice);
-    g.add(s);
-    return g;
-  };
-  BODIES = { arrow, bone: boneSpike, knife, axe: axe(iron), hammer: axe(gold), shard };
+  BODIES = {};
+  for (const piece of ['arrow', 'bone', 'knife', 'axe', 'hammer', 'shard']) {
+    const f = make(piece);
+    if (f) BODIES[piece] = f;
+  }
   return BODIES;
 }
 
@@ -216,8 +205,9 @@ export class Missile {
     this.root = new THREE.Group();
     this.mats = [];
     this.lift = look.ground ? 0.05 : 1.0;
-    if (look.body) {
-      this.body = bodies()[look.body]();
+    const body = look.body && bodies()[look.body];
+    if (body) {
+      this.body = body();
       if (look.scale) this.body.scale.setScalar(look.scale);
       this.spinner = new THREE.Group();
       this.spinner.add(this.body);
