@@ -103,6 +103,19 @@ while G.time < limit do
     if verbose and char.deaths ~= lastDeaths then
         lastDeaths = char.deaths
         print(string.format("   [%6.1f min] DIED in %s (zone lvl %d, char lvl %d)", G.time / 60, G.zone.id, G.zone.level, char.level))
+        -- (what stood about the hero: name, rarity, modifiers, life left, physical resistance)
+        local p, near = G.player, {}
+        for _, m in ipairs(G.zone.monsters or {}) do
+            local d = math.sqrt((m.x - p.x) ^ 2 + (m.y - p.y) ^ 2)
+            if not m.dead and d < 8 then
+                local mods = {}
+                for k in pairs(m.mods or {}) do mods[#mods + 1] = k end
+                table.sort(mods)
+                near[#near + 1] = string.format("%s r%d %s %.0f%% phys%.2f d%.1f", m.def and m.def.name and m.def.name[2] or "?",
+                    m.rarity or 0, table.concat(mods, "+"), 100 * (m.life or 0) / math.max(1, m.maxLife or 1), m.physRes or 0, d)
+            end
+        end
+        if #near > 0 then print("      near: " .. table.concat(near, " | ")) end
     end
 end
 line("end")

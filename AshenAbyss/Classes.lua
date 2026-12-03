@@ -756,8 +756,12 @@ add({
     -- Vanguard
     v_berserk = { class = "vanguard", tree = 1, row = 6, col = 2, name = { "광전사의 일격", "Berserk" }, ai = "nuke",
         kind = "melee", mana = lin(10, 0.3), cd = 4, mult = lin(2.6, 0.22), critBonus = 25, element = "phys", reach = 2.0, arc = 0,
+        -- (magic: its blow passes through physical immunity, as Diablo II's Berserk turns its damage
+        -- to magic; the one answer a sword has to the stone-skinned brutes of the late acts)
+        magic = true,
         pre = { "v_execute" }, syn = { v_strike = 2, v_execute = 2 },
-        desc = { "모든 것을 내던진 일격. 치명타 확률이 25% 높습니다.", "A blow that holds nothing back, with 25% more critical chance." } },
+        desc = { "모든 것을 내던진 일격. 분노가 피해를 마법의 힘으로 바꾸어 물리 면역도 뚫으며, 치명타 확률이 25% 높습니다.",
+                 "A blow that holds nothing back: fury turns its damage to magic, which passes through physical immunity, with 25% more critical chance." } },
     v_axes = { class = "vanguard", tree = 2, row = 6, col = 3, name = { "도끼 세례", "Axe Volley" }, ai = "multi",
         kind = "proj", mana = lin(9, 0.3), cd = 2.5, mult = lin(1.1, 0.09), element = "phys", speed = 15, range = 9, spread = 0.18,
         count = function(r) return 3 + floor(r / 10) end, fx = "axe", pre = { "v_shatter" }, syn = { v_throw = 3 },

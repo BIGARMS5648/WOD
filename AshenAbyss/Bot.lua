@@ -672,8 +672,11 @@ function Bot:Destination()
     -- A corpse to reach first, in a known place and on this difficulty. One that holds gear but cannot
     -- be reached (given up, a lord's lair, another difficulty) is carried back to town instead.
     local cp = char.corpse
-    if cp and cp.items and not cp.inTown and (cp == self.corpseGiveUp or cp.diff ~= char.diff or not ways[cp.zone]
-        or ns.ZONES[cp.zone].boss) then
+    -- (and one in the field is always given up: it is carried to the town's fire with all it keeps,
+    -- as Diablo II's is when the game is left, where a run back for it, without the gear on it and
+    -- often without potions after the gold the death cost, met what had killed the hero and died
+    -- again, three and four times over)
+    if cp and cp.items and not cp.inTown then
         G:CorpseToTown()
     end
     if cp and cp.inTown then return cp.act end
@@ -910,7 +913,8 @@ function Bot:Threats()
     local cur = self.target
     for i = 1, #list do
         local m = list[i]
-        if not m.dead and (self.blacklist[m.uid] or 0) <= t then
+        if not m.dead and (self.blacklist[m.uid] or 0) <= t
+            and not ((m.physRes or 0) >= 1 and (self.skipPhysImm or 0) > t and (m.rarity or 0) < 3 and not m.named) then
             local dx, dy = m.x - p.x, m.y - p.y
             local d2 = dx * dx + dy * dy
             -- A little extra range for the monster already being fought, so the bot does not
@@ -983,6 +987,12 @@ function Bot:Kite(threats)
 end
 
 -- The ready skill of a role with the most points in it. skipActive leaves out buffs still running.
+-- Skill roles that strike a target, and those that strike all about the hero (for Fight's answer
+-- to a physical immunity).
+local BITE_AT = { single = true, nuke = true, aoeTarget = true, line = true, multi = true, poke = true, dot = true,
+    opener = true, finisher = true, gap = true }
+local BITE_SELF = { aoeSelf = true, zoneSelf = true }
+
 function Bot:Pick(role, skipActive)
     local char, p = G.char, G.player
     local best, br
@@ -1071,6 +1081,10 @@ function Bot:Fight(threats)
         if G.time - self.watch0T > 12 then
             if self.watch0 - tgt.life < tgt.maxLife * 0.05 and tgt.rarity < 3 and not tgt.named then
                 self.blacklist[tgt.uid] = G.time + 90
+                -- (an immunity met once is met again: the others of its kind are passed by from the
+                -- first, not stood against for twelve seconds each; tried again after a while, when
+                -- the gear or the hireling may have changed)
+                if (tgt.physRes or 0) >= 1 then self.skipPhysImm = G.time + 1800 end
                 self.watch, self.target = nil, nil
                 return
             end
@@ -1109,6 +1123,25 @@ function Bot:Fight(threats)
     end
     -- Oaths, shapes and companions are kept up.
     if self:Upkeep() then return end
+    -- Something immune to blows: the build's best ready skill that is not a plain blow (magic, an
+    -- element, poison), as a player turns to the one skill that bites.
+    if (tgt.physRes or 0) >= 0.75 and (sight or d < 2.6) then
+        local best, br
+        for _, sid in ipairs(CLASSES[cls].skills) do
+            local s = SKILLS[sid]
+            local r = char.skills[sid] or 0
+            local bites = s.magic or s.poison or (s.element and s.element ~= "phys")
+            local self_ = BITE_SELF[s.ai]
+            if bites and s.mult and r > 0 and (BITE_AT[s.ai] or (self_ and d < 3)) and (not br or r > br)
+                and G:SkillReady(sid) then
+                best, br = sid, r
+            end
+        end
+        if best then
+            if BITE_SELF[SKILLS[best].ai] then return self:Use(best, nil, p.x, p.y) end
+            return self:Use(best, tgt, tgt.x, tgt.y)
+        end
+    end
     if elite or n >= 5 then
         id = self:Pick("horde")
         if id then return self:Use(id, nil, p.x, p.y) end

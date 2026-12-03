@@ -45,6 +45,8 @@ function G:SkillPacket(s, rank, mult)
     if s.bleed then pkt.bleed = avg * s.bleed(rank) end
     if s.chill then pkt.chill = max(pkt.chill or 0, s.chill) end
     if s.stun then pkt.stun = (type(s.stun) == "function") and s.stun(rank) or s.stun end
+    -- (magic: the physical part passes through a physical resistance or immunity)
+    if s.magic then pkt.magic = true end
     return pkt
 end
 

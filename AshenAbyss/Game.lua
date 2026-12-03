@@ -1561,7 +1561,7 @@ function G:Hit(src, tgt, pkt)
         local v = pkt.phys * mul
         if toPlayer then
             v = v * (1 - self:ArmorReduction(p.st.armor, pkt.level or 1))
-        elseif tgt.physRes then
+        elseif tgt.physRes and not pkt.magic then
             v = v * (1 - tgt.physRes)
         end
         total = total + v
