@@ -196,6 +196,7 @@ export class World {
     // the far edge of the view (everything on screen is about as far from the camera, so a fog by
     // density alone would darken it all alike).
     this.scene.fog = new THREE.Fog(mood.fog, CAM_DIST * 0.95, CAM_DIST * (1.25 + 0.035 / mood.fogD));
+    this.fogBase = [this.scene.fog.near, this.scene.fog.far];
     this.scene.background.setHex(mood.fog);
     this.hemi.color.setHex(mood.sky); this.hemi.groundColor.setHex(mood.earth); this.hemi.intensity = mood.amb;
     this.moon.visible = mood.moonI > 0;
@@ -435,7 +436,7 @@ export class World {
     this.fx.camForward.copy(this.camForward);
     this.fx.update(dt, this.heroPos);
     worldUniforms.uHero.value.set(this.heroPos.x, 0, this.heroPos.y);
-    worldUniforms.uCut.value = 1;
+    worldUniforms.uCut.value = this.cine ? 0 : 1;
     worldUniforms.uTime.value = this.clock;
     if (snap.shake) this.shake = Math.max(this.shake, snap.shake);
     if (snap.hurt) this.hurt = Math.max(this.hurt, snap.hurt);
@@ -456,11 +457,42 @@ export class World {
     return m;
   }
 
+  // The story told over the world is filmed: the camera stands back high over the place, off to
+  // one side, and drifts slowly in towards the hero while the pages are read, as an act's opening
+  // film would; when the story ends it settles back to the play view.
+  startCine() {
+    if (this.cine && !this.cine.closing) return;
+    this.cine = { t: 0, back: 0 };
+  }
+
+  endCine() { if (this.cine) this.cine.closing = true; }
+
+  cineShot(dt) {
+    const c = this.cine;
+    c.t += dt;
+    const ease = (k) => k * k * (3 - 2 * k);
+    // (along the screen: right is +x -y, up is -x -y in the game's ground)
+    const k = ease(Math.min(1, c.t / 40));
+    const right = 9 * (1 - k), up = 4.5 * (1 - k);
+    let zoom = 1.75 + (1.12 - 1.75) * k;
+    let ox = (right - up) / Math.SQRT2, oy = (-right - up) / Math.SQRT2;
+    if (c.closing) {
+      c.back = Math.min(1, c.back + dt / 1.6);
+      const b = ease(c.back);
+      zoom += (1 - zoom) * b; ox *= 1 - b; oy *= 1 - b;
+      if (c.back >= 1) this.cine = null;
+    }
+    return { zoom, ox, oy };
+  }
+
   updateCamera(dt) {
-    const target = new THREE.Vector3(this.heroPos.x, 0.8, this.heroPos.y);
-    if (this.camSnap) { this.camTarget.copy(target); this.camSnap = false; }
+    const shot = this.cine ? this.cineShot(dt) : null;
+    const zoom = shot ? shot.zoom : 1;
+    const target = new THREE.Vector3(this.heroPos.x + (shot ? shot.ox : 0), 0.8, this.heroPos.y + (shot ? shot.oy : 0));
+    if (this.camSnap || shot) { this.camTarget.copy(target); this.camSnap = false; }
     else this.camTarget.lerp(target, Math.min(1, dt * 8));
-    const h = Math.sin(CAM_PITCH) * CAM_DIST, d = Math.cos(CAM_PITCH) * CAM_DIST / Math.SQRT2;
+    if (this.scene.fog && this.fogBase) { this.scene.fog.near = this.fogBase[0] * zoom; this.scene.fog.far = this.fogBase[1] * zoom; }
+    const h = Math.sin(CAM_PITCH) * CAM_DIST * zoom, d = Math.cos(CAM_PITCH) * CAM_DIST * zoom / Math.SQRT2;
     const cam = this.camera;
     cam.position.set(this.camTarget.x + d, this.camTarget.y + h, this.camTarget.z + d);
     if (this.shake > 0) {

@@ -24,6 +24,7 @@ export class Cinema {
     this.open = true;
     this.el.classList.remove('hidden', 'out');
     document.getElementById('game').classList.add('cine');
+    if (this.game.world) this.game.world.startCine();
     this.el.querySelector('.title').textContent = story.title || '';
     // (the bars close in, then the first page)
     requestAnimationFrame(() => this.el.classList.add('in'));
@@ -54,6 +55,7 @@ export class Cinema {
     this.el.classList.add('out');
     this.el.classList.remove('in');
     document.getElementById('game').classList.remove('cine');
+    if (this.game.world) this.game.world.endCine();
     setTimeout(() => { if (!this.open) this.el.classList.add('hidden'); this.el.querySelector('.page').classList.remove('show'); }, 900);
   }
 
