@@ -174,6 +174,7 @@ local function playerState(p)
     local buffs = {}
     for id, bf in pairs(p.buffs or {}) do buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0 } end
     local st = p.st or {}
+    local walking = (p.walking and not G.zone.isTown) or (G.char.walk and not Bot.enabled)
     return {
         x = r3(p.x), y = r3(p.y), fx = r2(p.fx or 0), fy = r2(p.fy or 1), anim = p.anim or "stance",
         animT = r2(p.animT or 0), deadT = p.deathT and r2(G.time - p.deathT) or 0, act = a or false, dead = p.dead or false,
@@ -181,8 +182,16 @@ local function playerState(p)
         life = floor(p.life or 0), maxLife = floor(st.maxLife or 1), mana = floor(p.mana or 0), maxMana = floor(st.maxMana or 1),
         stamina = floor(p.stamina or 0), maxStamina = floor(st.maxStamina or 1), exhausted = p.exhausted or false,
         hit = (p.hitFlash or 0) > 0, chill = (p.chillUntil or 0) > G.time, poison = p.poison and true or false,
-        buffs = buffs, sprite = p.sprite, aura = G.char.aura or false, speed = r2(st.moveSpeed or 1),
+        buffs = buffs, sprite = p.sprite, aura = G.char.aura or false,
+        -- (walking, the run is played slower)
+        speed = r2((st.moveSpeed or 1) * (walking and 0.55 or 1)),
     }
+end
+
+-- The name of the weapon held in a set (1 or 2), or false.
+local function weaponName(c, set)
+    local w = ((c.weaponSet or 1) == set and c.equip or c.equip2 or {}).weapon
+    return w and Items.Name(w) or false
 end
 
 local function hud()
@@ -200,6 +209,7 @@ local function hud()
         scrolls = { c.scrolls and c.scrolls.tp or 0, c.scrolls and c.scrolls.id or 0 },
         slots = slots, statPts = c.statPts or 0, skillPts = c.skillPts or 0, bot = Bot.enabled or false,
         botStatus = Bot.enabled and (Bot.status or "") or "", weaponSet = c.weaponSet or 1,
+        weapons = { weaponName(c, 1), weaponName(c, 2) }, walk = c.walk or false,
         diff = T(ns.Difficulty(c.diff).name), class = c.class,
     }
 end
@@ -528,6 +538,7 @@ end
 
 function Web.Recall() return G:CastRecall() end
 function Web.Swap() return G:SwapWeapons() end
+function Web.ToggleWalk() G.char.walk = (not G.char.walk) or nil; G.dirty.hud = true; return G.char.walk or false end
 
 function Web.Bot(on)
     if on == nil then on = not Bot.enabled end

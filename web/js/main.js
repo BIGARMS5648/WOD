@@ -4,7 +4,6 @@ import { World } from './render/world.js';
 import { Hud } from './ui/hud.js';
 import { Title } from './ui/title.js';
 import { Panels } from './ui/panels.js';
-import { iconStyle } from './ui/icons.js';
 import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
@@ -56,7 +55,6 @@ class Game {
     this.panels = new Panels(this);
     this.cinema = new Cinema(this);
     this.automap = new Automap(this);
-    this.buildMenu();
     this.bindInput();
     this.progress(1, '');
     document.getElementById('loading').remove();
@@ -85,7 +83,6 @@ class Game {
     this.playing = true;
     this.zoneSerial = -1;
     this.hud.show(true);
-    document.getElementById('topmenu').classList.remove('hidden');
     this.save();
   }
 
@@ -96,38 +93,10 @@ class Game {
     this.audio.ambience({});
     this.panels.closeTop();
     this.hud.show(false);
-    document.getElementById('topmenu').classList.add('hidden');
     const dead = document.getElementById('death');
     if (dead) dead.classList.add('hidden');
     this.cinema.close();
     this.title.show();
-  }
-
-  // Picture buttons along the top, as in the addon's title bar.
-  buildMenu() {
-    const bar = document.createElement('div');
-    bar.id = 'topmenu';
-    bar.className = 'hidden';
-    const items = [['m_char', '캐릭터 (C)', 'char'], ['m_inv', '가방과 장비 (I)', 'inv'], ['m_skills', '기술 (K)', 'skills'],
-      ['m_quests', '퀘스트 (J)', 'quests'], ['m_forge', '도가니 (U)', 'forge'], ['m_map', '지도: 구석 / 전체 화면 / 끄기 (M, Tab)', 'map'],
-      ['m_auto', '자동사냥 (F)', 'auto'], ['m_setup', '자동사냥 설정', 'auto'],
-      ['m_help', '도움말 (H)', 'help']];
-    for (const [icon, tip, panel] of items) {
-      const b = document.createElement('button');
-      const i = document.createElement('i');
-      Object.assign(i.style, iconStyle(icon, 26));
-      b.appendChild(i);
-      b.title = tip;
-      b.addEventListener('mousedown', (e) => e.stopPropagation());
-      b.addEventListener('click', () => {
-        if (icon === 'm_auto') this.web.Bot();
-        else if (icon === 'm_map') this.automap.cycle();
-        else this.panels.toggle(panel);
-      });
-      bar.appendChild(b);
-    }
-    // In the bottom panel with the belt (scaled with it on a small window).
-    document.getElementById('hud').appendChild(bar);
   }
 
   // ------------------------------------------------------------ loop

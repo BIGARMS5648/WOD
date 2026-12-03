@@ -97,34 +97,67 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #tooltip .t1 { font-size: 15px; font-weight: 700; }
 #tooltip .dim { color: var(--ink-faint); }
 
-/* HUD */
-#hud { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; z-index: 10; pointer-events: none; transform-origin: 0 100%; }
-#hud[style*="scale"] { right: auto; }
-#hud > * { pointer-events: auto; }
-.orb { position: absolute; bottom: 4px; width: 128px; height: 128px; }
-.orb.life { left: 10px; }
-.orb.mana { right: 10px; }
-.orb > div { position: absolute; inset: 0; background-size: 100% 100%; }
-.orb .back { background-image: url("../assets/img/hud_orb_back.webp"); }
-/* The fill pictures are grey: tinted here as the addon tinted them. */
-.orb .fill { clip-path: inset(var(--empty, 0%) 0 0 0); background-image: url("../assets/img/hud_orb_fill0.webp"), linear-gradient(#e0241a, #6a0806);
-  background-blend-mode: multiply; -webkit-mask: url("../assets/img/hud_orb_fill0.webp") center/100% 100%; mask: url("../assets/img/hud_orb_fill0.webp") center/100% 100%; }
-.orb.mana .fill { background-image: url("../assets/img/hud_orb_fill1.webp"), linear-gradient(#3050ff, #0a1060);
-  -webkit-mask-image: url("../assets/img/hud_orb_fill1.webp"); mask-image: url("../assets/img/hud_orb_fill1.webp"); }
-.orb .glass { background-image: url("../assets/img/hud_orb_glass.webp"); }
-.orb .ring { background-image: url("../assets/img/hud_orb_ring.webp"); }
-.orb .num { position: absolute; inset: auto 0 44px 0; text-align: center; font-weight: 700; font-size: 14px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-.belt { position: absolute; left: 150px; right: 150px; bottom: 8px; height: 64px; display: flex; gap: 6px; align-items: center; justify-content: flex-start; padding-left: 16px;
-  background: linear-gradient(#17120e, #0b0907); border: 1px solid #3a2c1c; box-shadow: inset 0 0 0 1px #000, 0 -4px 14px rgba(0,0,0,.6); }
-.belt .cell { width: 52px; height: 52px; }
-.belt .key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: var(--gold); text-shadow: 0 0 2px #000; }
-.belt .cd { position: absolute; inset: 4px; background: rgba(0,0,0,.65); transform-origin: bottom; }
-.xp { position: absolute; left: 150px; right: 150px; bottom: 76px; height: 6px; background: #0a0806; border: 1px solid #2c2216; }
-.xp > i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a20, #e8c070); }
-.stam { position: absolute; left: 150px; right: 150px; bottom: 84px; height: 3px; }
-.stam > i { display: block; height: 100%; background: #c8b048; }
+/* HUD: the bottom console in the Dark ARPG UI pack's own pixels, scaled as one piece (hud.js). */
+#hud { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 10; pointer-events: none; }
+#hud .con { position: absolute; left: 50%; bottom: 0; width: 1977px; height: 237px; transform-origin: 50% 100%; pointer-events: none; }
+#hud .con > * { position: absolute; }
+.con .slab { background: url("../assets/img/con_panel.webp") 0 0 / 496px 128px repeat-x; pointer-events: auto; }
+.con .frame { border: 5px solid transparent; border-image: url("../assets/img/con_frame.webp") 5 fill / 5px; pointer-events: auto; }
+.con .divider { width: 13px; height: 116px; background: url("../assets/img/con_divider.webp"); }
+.con .joint { width: 246px; height: 216px; background: url("../assets/img/con_joint.webp"); }
+.con .angel { width: 254px; height: 228px; background: url("../assets/img/con_angel.webp"); }
+.con .flip { transform: scaleX(-1); }
+.con .orb { width: 206px; height: 206px; border-radius: 50%; pointer-events: auto; }
+.con .orb > div { position: absolute; inset: 0; }
+.con .orb .fill { background: url("../assets/img/con_orb_life.webp"); clip-path: inset(var(--empty, 0%) 0 0 0); }
+.con .orb.mana .fill { background-image: url("../assets/img/con_orb_mana.webp"); }
+.con .orb .glass { background: url("../assets/img/con_glass.webp"); }
+.con .stat { font-family: "Kodia", "Myeongjo", serif; font-size: max(24px, calc(12px / var(--hud-s, 1))); color: #e2d8c4; white-space: nowrap;
+  text-shadow: 0 0 4px #000, 0 2px 3px #000, 0 0 8px #000; pointer-events: none; }
+.con .cb { border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; pointer-events: auto;
+  background: center / 100% 100% no-repeat; }
+.con .cb:hover { filter: brightness(1.18); }
+.con .cb.b0 { width: 64px; height: 64px; background-image: url("../assets/img/con_btn0.webp"); }
+.con .cb.b0:active { background-image: url("../assets/img/con_btn0_down.webp"); }
+.con .cb.b1 { width: 32px; height: 36px; background-image: url("../assets/img/con_btn1.webp"); }
+.con .cb.b1.on, .con .cb.b1:active { background-image: url("../assets/img/con_btn1_down.webp"); }
+.con .cb.b2 { width: 96px; height: 50px; background-image: url("../assets/img/con_btn2.webp"); }
+.con .cb.b2.on, .con .cb.b2:active { background-image: url("../assets/img/con_btn2_down.webp"); }
+.con .cb > i { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; pointer-events: none; }
+.con .cb.on > i, .con .cb:active > i { transform: translate(1px, 1px); }
+.con .cb.b2:not(.on) > i { filter: brightness(.62) saturate(.7); }
+.con .g-run { width: 23px; height: 30px; background-image: url("../assets/img/con_g_run.webp"); }
+.con .g-auto { width: 27px; height: 26px; background-image: url("../assets/img/con_g_auto.webp"); }
+.con .cb.b1.on > .g-auto { filter: brightness(1.25) drop-shadow(0 0 3px rgba(255, 220, 150, .55)); }
+.con .g-char { width: 33px; height: 36px; background-image: url("../assets/img/con_g_char.webp"); }
+.con .g-quests { width: 31px; height: 32px; background-image: url("../assets/img/con_g_quests.webp"); }
+.con .g-skills { width: 38px; height: 38px; background-image: url("../assets/img/con_g_skills.webp"); }
+.con .g-inv { width: 34px; height: 38px; background-image: url("../assets/img/con_g_inv.webp"); }
+.con .g-map { width: 40px; height: 26px; background-image: url("../assets/img/con_g_map.webp"); }
+.con .g-menu { width: 34px; height: 23px; background-image: url("../assets/img/con_g_menu.webp"); }
+.con .g-sword { width: 79px; height: 24px; background-image: url("../assets/img/con_g_sword.webp"); }
+.con .g-bow { width: 78px; height: 20px; background-image: url("../assets/img/con_g_bow.webp"); }
+.con .marker { width: 96px; height: 22px; background: url("../assets/img/con_marker.webp"); pointer-events: none; transition: left .15s; }
+.con .hot { pointer-events: auto; }
+.con .pip { width: 13px; height: 20px; pointer-events: none; }
+.con .pip > i { position: absolute; inset: 0; background: url("../assets/img/con_pip.webp") 0 0 / 100% 100%; }
+.con .pip > i.dim { filter: brightness(.2) saturate(.5); }
+.con .pip > i.lit { clip-path: inset(0 var(--cut, 0%) 0 0); }
+.con.tired .pip.stam > i.lit { filter: hue-rotate(-28deg) saturate(1.6) brightness(.9); }
+.con .pip.xp > i.lit { filter: hue-rotate(12deg) brightness(1.12); }
+.con .sk { width: 96px; height: 96px; background: url("../assets/img/con_skill.webp"); cursor: pointer; pointer-events: auto; }
+.con .sk:hover { filter: brightness(1.12); }
+.con .sk > .ic { position: absolute; left: 16px; top: 16px; width: 64px; height: 64px; }
+.con .sk > .ic.cd { filter: grayscale(1) brightness(.3); clip-path: inset(100% 0 0 0); }
+.con .sk > .key, .con .belt > .key { position: absolute; left: 8px; top: 4px; font: 700 max(20px, calc(10px / var(--hud-s, 1))) "Kodia", "Myeongjo", serif; color: #ece2cc;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+.con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: pointer; pointer-events: auto; isolation: isolate; }
+.con .belt:hover { filter: brightness(1.15); }
+.con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; mix-blend-mode: lighten; }
+.con .belt > .key { left: 5px; top: 2px; font-size: max(14px, calc(9px / var(--hud-s, 1))); }
+.con .belt > .n { position: absolute; right: 5px; bottom: 3px; font: 700 max(14px, calc(9px / var(--hud-s, 1))) "Barun", sans-serif; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 
-#log { position: absolute; left: 160px; bottom: 96px; width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+#log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #log div { transition: opacity 1s; }
 #zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none; }
 #banner { position: absolute; left: 50%; top: calc(10.5% - 14px); transform: translateX(-50%); padding: 14px 90px 16px; white-space: nowrap;
@@ -151,9 +184,6 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #automap.corner { right: 12px; top: 12px; width: clamp(150px, 20vw, 230px); height: clamp(98px, 13vw, 150px); background: rgba(8, 6, 4, .62);
   border: 1px solid #6b5533; box-shadow: 0 0 0 1px #000, inset 0 0 14px #000; }
 #automap.over { inset: 0; }
-#topmenu { position: absolute; right: 230px; top: 10px; z-index: 11; display: flex; gap: 4px; }
-#topmenu button { width: 34px; height: 34px; border: 0; cursor: pointer; background: url("../assets/img/hud_socket.webp") center/100% 100%; position: relative; }
-#topmenu button > i { position: absolute; inset: 4px; }
 #veil { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; }
 #veil.on { opacity: 1; transition: opacity .2s ease; }
 #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
@@ -196,7 +226,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 /* Windows' inner pieces */
 /* As tall as the view above the bottom panel allows (more of it when a window is scaled to fit). */
-.panel { max-height: calc((100vh - 40px - 110px * var(--hud-scale, 1)) / var(--fit, 1)); overflow: hidden; }
+.panel { max-height: calc((100vh - 40px - 128px * var(--hud-s, 1)) / var(--fit, 1)); overflow: hidden; }
 .panel .scroll { overflow-y: auto; }
 .panel .scroll::-webkit-scrollbar { width: 8px; } .panel .scroll::-webkit-scrollbar-thumb { background: #3a2c1c; }
 .panel .dim, .dim { color: var(--ink-faint); }
@@ -307,19 +337,14 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
 .help { line-height: 1.75; font-size: 14px; }
 .nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
-#topmenu button:hover { filter: brightness(1.3); }
 
 .panel { display: flex; flex-direction: column; word-break: keep-all; overflow-wrap: anywhere; }
 .panel .pbody { overflow-y: auto; overflow-x: hidden; min-height: 0; }
 .panel .pbody::-webkit-scrollbar { width: 8px; } .panel .pbody::-webkit-scrollbar-thumb { background: #3a2c1c; }
 .panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
-#topmenu { left: 50%; right: auto; transform: translateX(-50%); top: 6px; z-index: 30; }
 .charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
 .charsheet .grid2 .cap { font-size: 11px; white-space: nowrap; padding: 3px 2px; }
 .btn { min-width: 64px; }
-/* The menu sits in the belt (as Diablo II keeps its buttons on the bottom panel), never over the world. */
-#topmenu { left: auto; right: 160px; top: auto; bottom: 14px; transform: none; z-index: 12; gap: 2px; }
-#topmenu button { width: 30px; height: 30px; }
 
 .cell.stone .gem { position: absolute; inset: 5px; border-radius: 50%; box-shadow: inset -3px -3px 6px rgba(0,0,0,.6), inset 2px 2px 4px rgba(255,255,255,.35);
   display: flex; align-items: center; justify-content: center; font-size: 10px; color: #000; font-weight: 700; }

@@ -37,7 +37,9 @@ export class Labels {
 
   begin() {
     for (const k in this.used) this.used[k] = 0;
-    this.hud = Number(document.documentElement.style.getPropertyValue('--hud-scale')) || 1;
+    const st = document.documentElement.style;
+    this.hud = Number(st.getPropertyValue('--hud-s')) || 1;
+    this.hudOx = Number(st.getPropertyValue('--hud-ox')) || 0;
     // The map in the corner, which names keep clear of (in the labels' own coordinates).
     const map = document.getElementById('automap');
     this.mapRect = null;
@@ -59,11 +61,12 @@ export class Labels {
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
   // not shown (what it names is hidden there too).
   underHud(sx, sy) {
-    const k = this.hud || 1;
-    if (sy > this.h - 88 * k) return true;
+    const k = this.hud || 1, ox = this.hudOx || 0;
+    if (sy > this.h - 128 * k && sx > ox && sx < this.w - ox) return true;
     const m = this.mapRect;
     if (m && sx > m.l && sx < m.r && sy > m.t && sy < m.b) return true;
-    return (sx < 150 * k || sx > this.w - 150 * k) && sy > this.h - 140 * k;
+    // (the angels and orbs at the console's ends: 377 of its 1977 pixels each, 228 high)
+    return sy > this.h - 228 * k && ((sx > ox && sx < ox + 377 * k) || (sx < this.w - ox && sx > this.w - ox - 377 * k));
   }
 
   el(kind) {

@@ -39,8 +39,8 @@ export class Panels {
     let s = Math.min(1, room / Math.max(1, lw + rw));
     // And by height: a window taller than the room above the bottom panel is scaled down too
     // (not below what can still be read; past that its body scrolls).
-    const hud = Number(getComputedStyle(document.documentElement).getPropertyValue('--hud-scale')) || 1;
-    const roomH = window.innerHeight - 40 - 110 * hud;
+    const hud = Number(document.documentElement.style.getPropertyValue('--hud-s')) || 1;
+    const roomH = window.innerHeight - 40 - 128 * hud;
     for (const p of [left, right]) {
       if (!p) continue;
       p.style.maxHeight = 'none';
@@ -726,6 +726,10 @@ export class Panels {
     const a = this.game.audio;
     const el = h('div', { class: 'gamemenu', style: { width: '340px' } });
     el.appendChild(h('div', { class: 'btnrow col' }, button('게임으로 돌아가기', () => this.close('menu'))));
+    // (what has no button on the bottom panel)
+    const go = (name) => () => { this.close('menu'); this.show(name); };
+    el.appendChild(h('div', { class: 'grid2b' }, button('자동사냥 설정', go('auto')), button('도가니 (U)', go('forge')),
+      button('도움말 (H)', go('help')), button('용병 (O)', go('merc'))));
     el.appendChild(h('div', { class: 'sub' }, '소리'));
     const slider = (label, key, val) => {
       const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });

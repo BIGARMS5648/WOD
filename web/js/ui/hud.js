@@ -1,6 +1,8 @@
-// Ashen Abyss (web): the heads-up display: life and mana orbs, the belt of skills and potions,
-// experience and stamina, the message log, the area line, banners and the target bar.
+// Ashen Abyss (web): the heads-up display: the bottom console (life and mana orbs held by angels,
+// stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
+// message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
+import { withTip, hideTip } from './kit.js';
 
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -10,44 +12,110 @@ const el = (tag, cls, parent, html) => {
   return e;
 };
 
+// The console is laid out in the pixels of vault13dweller's Dark ARPG UI, as the pack's own mock-up
+// lays it out (with a fourth group, mirroring the first, for experience and the other buttons), and
+// is scaled as one piece to the window.
+const CON_W = 1977, CON_H = 237;
+const at = (e, x, y, w, hh) => {
+  e.style.left = x + 'px'; e.style.top = y + 'px';
+  if (w) e.style.width = w + 'px';
+  if (hh) e.style.height = hh + 'px';
+  return e;
+};
+const GOLD = '#e8c070';
+
 export class Hud {
   constructor(game) {
     this.game = game;
-    const HUD_WIDTH = 1250;
     const root = this.root = document.getElementById('hud');
     root.innerHTML = '';
-    const orb = (cls) => {
-      const o = el('div', 'orb ' + cls, root);
-      el('div', 'back', o); const fill = el('div', 'fill', o); el('div', 'glass', o); el('div', 'ring', o);
-      const num = el('div', 'num', o);
-      return { o, fill, num };
+    const con = this.con = el('div', 'con', root);
+    at(el('div', 'slab', con), 377, 109, CON_W - 754, 128);
+    for (const [x, w] of [[375, 200], [588, 586], [1185, 200], [1399, 200]]) at(el('div', 'frame', con), x, 117, w, 111);
+    for (const x of [577, 1172, 1386]) at(el('div', 'divider', con), x, 115);
+    const button = (kind, x, y, glyph, tip, fn) => {
+      const b = at(el('button', 'cb ' + kind, con), x, y);
+      if (glyph) el('i', 'g-' + glyph, b);
+      b.addEventListener('mousedown', (e) => e.stopPropagation());
+      b.addEventListener('click', fn);
+      withTip(b, typeof tip === 'function' ? tip : () => [[tip, GOLD]]);
+      return b;
     };
-    this.life = orb('life');
-    this.mana = orb('mana');
-    this.xp = el('div', 'xp', root); this.xpFill = el('i', '', this.xp);
-    this.stam = el('div', 'stam', root); this.stamFill = el('i', '', this.stam);
-    this.belt = el('div', 'belt', root);
+    const pips = (x, y, cls) => {
+      at(el('div', 'frame', con), x, y, 158, 38);
+      const list = [];
+      for (let i = 0; i < 10; i++) {
+        const p = at(el('div', 'pip ' + cls, con), x + 4 + 15 * i, y + 9);
+        el('i', 'dim', p);
+        list.push(el('i', 'lit', p));
+      }
+      return list;
+    };
+    const P = () => this.game.panels;
+    // First group: walk or run, stamina; the hero, the quests, the skills.
+    this.run = button('b1', 381, 123, 'run', () => [[this.walk ? '걷기' : '달리기', GOLD], '누르면 걷기와 달리기를 바꿉니다', '(자동사냥은 언제나 달립니다)'],
+      () => this.game.web.ToggleWalk());
+    this.stamPips = pips(414, 120, 'stam');
+    withTip(at(el('div', 'hot', con), 414, 120, 158, 38), () => [['기력', GOLD], `${this.stamNow} / ${this.stamMax}`, '야외에서 달리면 줄고, 다 쓰면 잠시 걷습니다']);
+    button('b0', 381, 159, 'char', '캐릭터 (C)', () => P().toggle('char'));
+    button('b0', 445, 159, 'quests', '퀘스트 (J)', () => P().toggle('quests'));
+    button('b0', 509, 159, 'skills', '기술 (K)', () => P().toggle('skills'));
+    // The six skills.
     this.slots = [];
-    const keys = ['L', 'R', 'Q', 'W', 'E', 'R'];
+    const keys = ['좌', '우', 'Q', 'W', 'E', 'R'];
     for (let i = 0; i < 6; i++) {
-      const c = el('div', 'cell', this.belt);
+      const c = at(el('div', 'sk', con), 593 + 96 * i, 125);
       const ic = el('div', 'ic', c);
-      const cd = el('div', 'cd', c);
-      el('div', 'key', c, i === 0 ? '좌' : (i === 1 ? '우' : keys[i]));
-      this.slots.push({ c, ic, cd });
+      const cd = el('div', 'ic cd', c);
+      el('div', 'key', c, keys[i]);
+      c.addEventListener('mousedown', (e) => { e.stopPropagation(); P().toggle('skills'); });
+      const slot = { c, ic, cd, id: null };
+      withTip(c, () => {
+        const sk = slot.id && this.game.data.skills[slot.id];
+        return sk ? [[Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name, GOLD], `${i < 2 ? (i ? '오른쪽 클릭' : '왼쪽 클릭') : keys[i] + ' 키'}`, '누르면 기술 창이 열립니다']
+          : [['빈 칸', GOLD], '기술 창(K)에서 기술을 놓습니다'];
+      });
+      this.slots.push(slot);
     }
-    el('div', '', this.belt).style.width = '16px';
+    // The weapon sets (the marker over the one in hand) and the belt.
+    this.sets = [1189, 1285].map((x, i) => button('b2', x, 123, i ? 'bow' : 'sword',
+      () => [[`무기 세트 ${i ? 'II' : 'I'}`, GOLD], this.weapons && this.weapons[i] ? this.weapons[i] : '(비어 있음)', '누르면 바꿉니다 (X)'],
+      () => this.game.web.Swap()));
+    this.marker = at(el('div', 'marker', con), 1189, 112);
     this.pots = [];
-    const potKeys = [['1', 'potion_life', 'life'], ['2', 'potion_mana', 'mana'], ['3', 'potion_rejuv', 'rejuv'], ['T', 'recall', 'recall']];
-    for (const [k, icon, kind] of potKeys) {
-      const c = el('div', 'cell', this.belt);
+    const potKeys = [['1', 'potion_life', 'life', '생명 물약'], ['2', 'potion_mana', 'mana', '마나 물약'],
+      ['3', 'potion_rejuv', 'rejuv', '활력 물약'], ['T', 'recall', 'recall', '귀환 두루마리']];
+    potKeys.forEach(([k, icon, kind, name], i) => {
+      const c = at(el('div', 'belt', con), 1189 + 48 * i, 173);
       const ic = el('div', 'ic', c);
-      Object.assign(ic.style, iconStyle(icon, 44));
+      Object.assign(ic.style, iconStyle(icon, 40));
       el('div', 'key', c, k);
       const n = el('div', 'n', c);
       c.addEventListener('mousedown', (ev) => { ev.stopPropagation(); this.game.usePotion(kind); });
+      withTip(c, () => [[name, GOLD], `${n.textContent}개  ·  ${k} 키`]);
       this.pots.push({ c, ic, n, kind });
-    }
+    });
+    // Last group (the first mirrored): experience, the auto-hunt; the bag, the map, the game menu.
+    this.xpPips = pips(1402, 120, 'xp');
+    withTip(at(el('div', 'hot', con), 1402, 120, 158, 38), () => [['경험치', GOLD], this.xpLine || '']);
+    this.auto = button('b1', 1561, 123, 'auto', () => [[this.botOn ? '자동사냥: 켜짐' : '자동사냥: 꺼짐', GOLD], '누르면 켜고 끕니다 (F)'],
+      () => this.game.web.Bot());
+    button('b0', 1401, 159, 'inv', '가방과 장비 (I)', () => P().toggle('inv'));
+    button('b0', 1465, 159, 'map', '지도: 구석 / 전체 화면 / 끄기 (Tab)', () => this.game.automap.cycle());
+    button('b0', 1529, 159, 'menu', '게임 메뉴 (Esc)', () => P().toggle('menu'));
+    // The orbs at the ends, each in its carved joint and an angel's arms.
+    const orb = (cls, flip) => {
+      at(el('div', 'joint' + (flip ? ' flip' : ''), con), flip ? CON_W - 131 - 246 : 131, 21);
+      const o = at(el('div', 'orb ' + cls, con), flip ? CON_W - 130 - 206 + 1 : 130, 21);
+      const fill = el('div', 'fill', o);
+      el('div', 'glass', o);
+      at(el('div', 'angel' + (flip ? ' flip' : ''), con), flip ? CON_W - 1 - 254 : 1, 9);
+      const num = el('div', 'stat' + (flip ? ' r' : ''), con);
+      if (flip) { num.style.right = '347px'; num.style.top = '70px'; } else at(num, 347, 70);
+      return { o, fill, num };
+    };
+    this.life = orb('life', false);
+    this.mana = orb('mana', true);
     const g = document.getElementById('game');
     this.log = document.getElementById('log') || el('div', '', g); this.log.id = 'log';
     this.zone = document.getElementById('zoneline') || el('div', '', g); this.zone.id = 'zoneline';
@@ -60,13 +128,15 @@ export class Hud {
     this.lines = [];
     this.bannerT = 0;
     this.lastSlots = '';
-    // On a window narrower than the bottom panel was laid out for, the whole of it is scaled down
-    // together (orbs, belt, menu), as Diablo II's panel is at a low resolution.
+    // As large as the window allows (no larger than the pack's own pixels, and no taller than a
+    // quarter of the view); on a wide window the world shows on either side of it, as in Diablo II
+    // Resurrected. The scale and place are left on the page for the names over the world and the windows.
     const fit = () => {
-      const s = Math.min(1, window.innerWidth / HUD_WIDTH);
-      root.style.transform = s < 1 ? `scale(${s})` : '';
-      root.style.width = s < 1 ? (100 / s) + '%' : '';
-      document.documentElement.style.setProperty('--hud-scale', s);
+      const s = Math.min(1, window.innerWidth / CON_W, window.innerHeight * 0.24 / CON_H);
+      con.style.transform = `translateX(-50%) scale(${s})`;
+      const st = document.documentElement.style;
+      st.setProperty('--hud-s', s.toFixed(4));
+      st.setProperty('--hud-ox', ((window.innerWidth - CON_W * s) / 2).toFixed(1));
     };
     window.addEventListener('resize', fit);
     fit();
@@ -130,23 +200,43 @@ export class Hud {
     const lf = p.life / Math.max(1, p.maxLife), mf = p.mana / Math.max(1, p.maxMana);
     this.life.fill.style.setProperty('--empty', ((1 - lf) * 100).toFixed(1) + '%');
     this.mana.fill.style.setProperty('--empty', ((1 - mf) * 100).toFixed(1) + '%');
-    this.life.num.textContent = `${p.life} / ${p.maxLife}`;
-    this.mana.num.textContent = `${p.mana} / ${p.maxMana}`;
-    this.xpFill.style.width = (Math.min(1, h.xp / Math.max(1, h.xpNeed)) * 100).toFixed(2) + '%';
-    this.stamFill.style.width = (Math.min(1, p.stamina / Math.max(1, p.maxStamina)) * 100).toFixed(1) + '%';
-    this.stamFill.style.background = p.exhausted ? '#c04030' : '#c8b048';
+    const lt = `생명: ${p.life} / ${p.maxLife}`, mt = `마나: ${p.mana} / ${p.maxMana}`;
+    if (this.life.num.textContent !== lt) this.life.num.textContent = lt;
+    if (this.mana.num.textContent !== mt) this.mana.num.textContent = mt;
+    // Ten pips each: the last one lit only as far as it goes.
+    const fillPips = (list, f) => list.forEach((e, i) => e.style.setProperty('--cut', ((1 - Math.max(0, Math.min(1, f * 10 - i))) * 100).toFixed(1) + '%'));
+    this.stamNow = p.stamina; this.stamMax = p.maxStamina;
+    fillPips(this.stamPips, p.stamina / Math.max(1, p.maxStamina));
+    this.con.classList.toggle('tired', !!p.exhausted);
+    const xf = Math.min(1, h.xp / Math.max(1, h.xpNeed));
+    fillPips(this.xpPips, xf);
+    this.xpLine = `레벨 ${h.level}  ·  ${h.xp.toLocaleString()} / ${h.xpNeed.toLocaleString()} (${Math.floor(xf * 100)}%)`;
+    this.walk = h.walk; this.botOn = h.bot; this.weapons = h.weapons;
+    this.run.classList.toggle('on', !!h.walk);
+    this.auto.classList.toggle('on', !!h.bot);
+    const set = (h.weaponSet || 1) - 1;
+    this.sets.forEach((b, i) => b.classList.toggle('on', i === set));
+    this.marker.style.left = (1189 + 96 * set) + 'px';
     const sig = h.slots.map((s) => s[0]).join(',');
     if (sig !== this.lastSlots) {
       this.lastSlots = sig;
       h.slots.forEach((s, i) => {
         const id = s[0];
         const sk = id && this.game.data.skills[id];
-        Object.assign(this.slots[i].ic.style, sk ? iconStyle(sk.icon || id, 44) : { backgroundImage: 'none' });
+        const slot = this.slots[i];
+        slot.id = sk ? id : null;
+        const st = sk ? iconStyle(sk.icon || id, 64) : { backgroundImage: 'none' };
+        Object.assign(slot.ic.style, st);
+        Object.assign(slot.cd.style, st);
       });
     }
-    h.slots.forEach((s, i) => { this.slots[i].cd.style.transform = `scaleY(${Math.min(1, s[1] / 3)})`; });
+    // (a skill waiting to be used again shows dimmed from the bottom up for the time left)
+    h.slots.forEach((s, i) => { this.slots[i].cd.style.clipPath = `inset(${((1 - Math.min(1, s[1] / 3)) * 100).toFixed(1)}% 0 0 0)`; });
     const counts = [h.potions[0], h.potions[1], h.potions[2] + h.potions[3], h.scrolls[0]];
-    this.pots.forEach((pt, i) => { pt.n.textContent = counts[i]; pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.35; });
+    this.pots.forEach((pt, i) => {
+      if (pt.n.textContent !== String(counts[i])) pt.n.textContent = counts[i];
+      pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.3;
+    });
     const info = this.game.zoneInfo;
     if (info) {
       let line = `${info.name}${info.town ? '' : `  (레벨 ${info.level})`}  ·  ${h.diff}`;

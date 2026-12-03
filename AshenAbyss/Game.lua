@@ -1288,12 +1288,15 @@ local function followPath(self, p, dt)
     local step = p.st.moveSpeed * dt
     if p.chillUntil > self.time then step = step * 0.65 end
     -- Running spends stamina (not in town); with none left the hero walks until a quarter is back.
+    -- The player may also choose to walk (Diablo II's run/walk button), but the auto-hunt runs.
+    local walk = self.char.walk and not (ns.Bot and ns.Bot.enabled)
+    if walk then step = step * 0.55 end
     if not self.zone.isTown then
         p.ranAt = self.time
-        if p.walking then
-            step = step * 0.55
+        if p.walking or walk then
+            if not walk then step = step * 0.55 end
             p.stamina = min(p.st.maxStamina, p.stamina + STAMINA_REGEN * 0.4 * dt)
-            if p.stamina >= p.st.maxStamina * 0.25 then p.walking = nil end
+            if p.walking and p.stamina >= p.st.maxStamina * 0.25 then p.walking = nil end
         else
             p.stamina = p.stamina - STAMINA_DRAIN * dt
             if p.stamina <= 0 then
