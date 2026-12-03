@@ -1,6 +1,6 @@
 // Screenshots areas of the browser version for checking how they look: each area named, with the
 // hero standing at one of its places (landmarks) or at the way in.
-// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n)
+// Usage: node web/tests/zones.js <out dir> <zone>[:<place index>] ...   (env Q=low|medium|high, CAM=n, INFO=1)
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -103,6 +103,22 @@ server.listen(0, async () => {
           end
           if best then x, y = best % m.w, math.floor(best / m.w) end
         end
+        if "${which || ''}" == "arch" then
+          -- Before the mouth of a passage three tiles wide in a far wall (where the masonry's arch
+          -- stands), the nearest to the middle of the map.
+          local function wall(px, py) return m:get(px, py) == ns.Map.WALL end
+          local best, bd = nil, 1e9
+          for i = 0, m.w * m.h - 1 do
+            local px, py = i % m.w, math.floor(i / m.w)
+            local ok = wall(px, py) and wall(px + 4, py) and not wall(px + 2, py - 1)
+            for k = 0, 4 do ok = ok and not wall(px + k, py + 1) and not wall(px + k, py + 2) end
+            for k = 1, 3 do ok = ok and not wall(px + k, py) end
+            for k = 3, 6 do ok = ok and m:walkable(px + 2, py + k) and m:walkable(px + 3, py + k) end
+            local d = (px - m.w / 2) ^ 2 + (py - m.h / 2) ^ 2
+            if ok and d < bd then bd, best = d, i end
+          end
+          if best then x, y = best % m.w + 3, math.floor(best / m.w) + 5 end
+        end
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end
@@ -133,6 +149,23 @@ server.listen(0, async () => {
     const file = path.join(out, `zone_${zid}${which !== undefined ? '_' + which : ''}.png`);
     await page.screenshot({ path: file });
     console.log(spec, placed, (Date.now() - t0) + 'ms', file);
+    // INFO=1: what one frame drew in all its passes (draw calls, triangles), and the frame time.
+    if (process.env.INFO) {
+      console.log('  ' + await page.evaluate(async () => {
+        const info = window.game.world.renderer.info;
+        const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+        await frame();
+        info.autoReset = false;
+        info.reset();
+        await frame();
+        const { calls, triangles } = info.render;
+        info.autoReset = true;
+        const at = performance.now();
+        let n = 0;
+        while (performance.now() - at < 1000) { await frame(); n++; }
+        return `${calls} calls, ${triangles} triangles (every pass), ${(1000 / n).toFixed(1)} ms a frame`;
+      }));
+    }
   }
   console.log(errors.slice(0, 20).join('\n'));
   await browser.close();

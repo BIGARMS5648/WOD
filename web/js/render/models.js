@@ -172,7 +172,7 @@ function loadModel(name) {
             mat.side = THREE.DoubleSide;
           }
           patchWorldMaterial(mat, { cut: true });
-          parts.push({ geometry: g, material: mat });
+          parts.push({ geometry: g, material: mat, name: o.name });
         }
       });
       const entry = { parts, height: box.max.y - box.min.y, minY: box.min.y,
@@ -212,6 +212,7 @@ export const Models = {
     else { add(SETS.ruins); add(SETS.clutter); }
     Object.values(TOWN).forEach((t) => { t.m.forEach((n) => names.add(n)); (t.void || []).forEach((n) => names.add(n)); });
     PALISADE.forEach((n) => names.add(n));
+    if (look.kind === 'dungeon') names.add('dungeon_kit');
     if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
     add(scatterFor(look));
@@ -231,6 +232,12 @@ export const Models = {
     }
     g.scale.setScalar(scale * capScale(name));
     return g;
+  },
+
+  // A loaded model's meshes, each named as its node ({ geometry, material, name }), or null.
+  parts(name) {
+    const e = ready.get(name);
+    return e ? e.parts : null;
   },
 
   // A loaded model's size (height, widest across), or null.
