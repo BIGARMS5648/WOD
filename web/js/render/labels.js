@@ -55,6 +55,16 @@ export class Labels {
       const r = tg.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.barRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
     }
+    // (and the banner under it, while a boss's name and words stand there)
+    const bn = document.getElementById('banner');
+    if (bn && !bn.classList.contains('hidden') && Number(bn.style.opacity || 0) > 0.05) {
+      const r = bn.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0) {
+        const b = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
+        const t = this.barRect;
+        this.barRect = t ? { l: Math.min(t.l, b.l), t: Math.min(t.t, b.t), r: Math.max(t.r, b.r), b: Math.max(t.b, b.b) } : b;
+      }
+    }
   }
 
   // Keeps a name's box [cx ± w/2, bottom - h .. bottom] off the map in the corner: beside it if
