@@ -473,6 +473,8 @@ function Web.Drop(uid)
         local b = ns.BASES[it.base] or {}
         o.loot = b.charm and "scroll" or b.jewel and "ring" or (it.base == "offblade") and "dagger" or it.base
         if b.jewel then o.tint = c end
+        -- Plain gear not worth a look is named only with Alt held or under the pointer, as in Diablo II.
+        o.quiet = (it.rarity or 0) <= 1 and not ((it.sockets or 0) > 0 or it.sup or it.eth) or false
     elseif d.seal then
         o.kind, o.text, o.color = "seal", tostring(d.seal), { 0.85, 0.7, 1 }
         o.loot, o.glow = "scroll", o.color

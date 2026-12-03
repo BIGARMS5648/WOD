@@ -883,9 +883,10 @@ export class World {
         this.drops.set(uid, v);
       }
       const vis = this.fogAt(x, y) > 0;
+      v.x = x; v.y = y; v.vis = vis;
       v.loot.update(x, y, this.camera.quaternion, this.lastDt || 1 / 60, this.clock, vis);
-      // (named once it has landed)
-      if (vis && v.loot.age > 0.4) {
+      // (named once it has landed; plain gear only with Alt held or under the pointer)
+      if (vis && v.loot.age > 0.4 && (!info.quiet || this.showAll || uid === this.hoverDrop)) {
         const c = info.color || [1, 1, 1];
         const css = `rgb(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0})`;
         this.labels.tag(x, y, 0.5, info.text, css, uid, info.kind === 'item' ? (info.rarity || 0) : 1);
@@ -970,7 +971,16 @@ export class World {
       const d = Math.hypot(s[0] - px, s[1] - py);
       if (d < od) { od = d; obj = uid; }
     }
-    return { ground: g, monster: best, object: obj };
+    // A thing on the ground under the pointer (its picture, not only its name).
+    let drop = null, dd = 26;
+    for (const [uid, v] of this.drops) {
+      if (!v.vis) continue;
+      const s = this.labels.project(v.x, v.y, 0.15);
+      if (!s) continue;
+      const d = Math.hypot(s[0] - px, s[1] - py);
+      if (d < dd) { dd = d; drop = uid; }
+    }
+    return { ground: g, monster: best, object: obj, drop };
   }
 }
 

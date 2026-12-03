@@ -234,6 +234,8 @@ class Game {
 
   updateHover() {
     this.hover = this.world.pick(this.mouse.x, this.mouse.y);
+    this.world.hoverDrop = this.hover.monster ? null : this.hover.drop;
+    this.world.showAll = !!this.altDown;
   }
 
   // A click (fresh) or a held button: attack what is under the cursor, pick up, use, or walk.
@@ -251,6 +253,7 @@ class Game {
     const tgt = this.mouse.target;
     if (tgt) { this.web.Skill(1, tgt, null, null); return; }
     if (shift) { this.web.Skill(1, null, h.ground.x, h.ground.y); return; }
+    if (fresh && h.drop && !h.monster) { this.web.Pickup(h.drop); return; }
     if (fresh && h.object) { this.web.Interact(h.object); return; }
     this.web.Move(h.ground.x, h.ground.y);
   }
@@ -265,6 +268,9 @@ class Game {
 
   key(e) {
     this.shiftDown = e.shiftKey;
+    // Alt shows every name on the ground (and must not open the browser's menu).
+    this.altDown = e.altKey;
+    if (e.key === 'Alt') { e.preventDefault(); return; }
     if (!this.playing) return;
     const k = e.key.toLowerCase();
     this.audio.unlock();
@@ -290,7 +296,8 @@ class Game {
   usePotion(kind) { if (kind === 'recall') { this.web.UserActed(); this.web.Recall(); } else this.web.Potion(kind); }
 }
 
-window.addEventListener('keyup', (e) => { if (window.game) window.game.shiftDown = e.shiftKey; });
+window.addEventListener('keyup', (e) => { if (window.game) { window.game.shiftDown = e.shiftKey; window.game.altDown = e.altKey; } });
+window.addEventListener('blur', () => { if (window.game) window.game.altDown = false; });
 const game = new Game();
 window.game = game;
 game.boot().catch((err) => {
