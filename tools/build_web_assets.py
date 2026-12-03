@@ -8,13 +8,16 @@ Usage: python3 tools/build_web_assets.py <packs dir> [--tex] [--models]   (no fl
 - Textures (Poly Haven, CC0): each PBR set becomes web/assets/tex/<name>_{diff,nor,rough}.jpg at
   1024 pixels, enough for ground and walls seen from the game's camera.
 - Models: run through Blender (tools/web_models_blender.py): decimated, textures shrunk, written
-  as web/assets/models/<name>.glb.
+  as web/assets/models/<name>.glb, then made smaller to download (tools/slim_glb.py).
 """
 import os
 import subprocess
 import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import slim_glb  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
@@ -190,6 +193,8 @@ def build_models(packs):
             continue
         before = os.path.getsize(p)
         shrink_glb(p, 1024)
+        # (spare UV sets dropped, normals and weights packed small, near-lossless JPEGs saved again)
+        slim_glb.slim(p, p)
         print("  ", name, before // 1024, "->", os.path.getsize(p) // 1024, "KB", flush=True)
 
 
