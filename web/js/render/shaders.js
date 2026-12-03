@@ -26,17 +26,22 @@ export const worldUniforms = {
 
 const VERT_HEAD = `
 varying vec3 vFowWorld;
+varying vec3 vObjOrg;
 `;
 const VERT_BODY = `
   vec4 fowWorld = vec4(transformed, 1.0);
+  vec4 objOrg = vec4(0.0, 0.0, 0.0, 1.0);
   #ifdef USE_INSTANCING
     fowWorld = instanceMatrix * fowWorld;
+    objOrg = instanceMatrix * objOrg;
   #endif
   fowWorld = modelMatrix * fowWorld;
   vFowWorld = fowWorld.xyz;
+  vObjOrg = (modelMatrix * objOrg).xyz;
 `;
 const FRAG_HEAD = `
 varying vec3 vFowWorld;
+varying vec3 vObjOrg;
 uniform sampler2D uFogTex;
 uniform vec2 uFogSize;
 uniform vec3 uHero;
@@ -84,6 +89,16 @@ export function patchWorldMaterial(mat, { cut = false, fow = true } = {}) {
     float d = length(vec2(side, (up - 0.7) * 0.85));
     // (a clean hole with a narrow soft rim: a wide thinning band reads as a screen of dots)
     float near = smoothstep(2.05, 1.7, d) * smoothstep(0.2, 0.6, ahead);
+    // A tree or a stretch of wall that stands in front of the hero, near the line of sight, fades
+    // as a whole where it rises over the hero's ground on the screen (as Diablo's walls turn to
+    // glass), so the fight about the hero is seen through it, not only the hero through a hole.
+    // (by the thing's own foot, so a whole crown fades together; meshes merged at the origin skip it)
+    vec2 relO = vObjOrg.xz - uHero.xz;
+    float aheadO = dot(relO, uCamDir);
+    float sideO = length(relO - aheadO * uCamDir);
+    float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
+      * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg));
+    near = max(near, fade * 0.62);
     #ifdef ALPHA_TO_COVERAGE
     cutA = 1.0 - near * uCut;
     if (cutA < 0.04) discard;

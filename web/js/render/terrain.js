@@ -513,11 +513,11 @@ export class Terrain {
       const coreGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
       const cu = coreGeo.attributes.uv;
       for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * 0.35, cu.getY(i) * 0.35);
-      const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(0.3) });
+      const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(0.24) });
       const core = new THREE.InstancedMesh(coreGeo, coreMat, list.length);
       const m4 = new THREE.Matrix4();
       // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
-      list.forEach(([x, y], i) => { m4.makeScale(1, 0.5, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
+      list.forEach(([x, y], i) => { m4.makeScale(1, 0.3, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
       core.receiveShadow = true;
       this.group.add(core);
       this.walls = core;
