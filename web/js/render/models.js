@@ -26,7 +26,7 @@ const SETS = {
     ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
   cave_stone: [['stalagmite_low', 0.8, 1.2], ['stalagmite_low', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
-  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_2', 1.0, 1.4], ['ice_cluster_4', 0.8, 1.1], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
+  cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_4', 0.8, 1.1], ['ice_cluster_4', 0.65, 0.9], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
   cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
   cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['stalagmite_low', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
@@ -79,7 +79,7 @@ const TOWN = {
   mushroom: { m: ['amanita', 'boletus'], h: 1.3, glow: [0x6fb0ff, 0.35, 1.2] },
   mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
   // (in the void the same crystals grow violet: the bare stalagmite cones read as witches' hats)
-  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], voidTint: '0.78,0.5,1' },
+  crystal: { m: ['ice_cluster', 'ice_cluster_4', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['ice_cluster', 'ice_cluster_4', 'ice_cluster_4'], voidTint: '0.78,0.5,1' },
   bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
   coffin: { m: ['sarcophagus'], fit: 0.95, tint: '0.7,0.66,0.6' },
@@ -138,7 +138,7 @@ function scatterFor(look) {
 
 // Scenery that glows: a coloured light where it stands (colour, power, height).
 // (the light stands over a crystal, not inside it, where it would burn its faces white)
-const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.36, 1.9], ice_cluster_2: [0x6fc0ff, 0.36, 1.9],
+const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.36, 1.9],
   ice_cluster_4: [0x6fc0ff, 0.4, 2.1], stalagmite: [0xa060ff, 0.45, 1.4] };
 
 function treesFor(look) {

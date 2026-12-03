@@ -123,7 +123,6 @@ SCENERY = {
     "stalagmite_low": (("sketchfab", "324030ea58934eb686de63c788154d4b", None), 1.3, 1000, 512),
     "cave_pillar": (("sketchfab", "736323ad07334c49be26da6f44f0c609", None), 3.6, 2500, 1024),
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
-    "ice_cluster_2": (("sketchfab", "eb83bbed188e47bf9910b08e41e2956b", None), 1.2, 2500, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
     "skull_pile": (("sketchfab", "0bc374e4c7de42a8b2a3cd801b2bcc8d", {"bake": True}), 0.55, 5000, 1024),
     "bone_pile": (("sketchfab", "950d0a46531f492ab8715777e312a5bf", {"under": ("SM_HumanSkeleton",), "lay": -90, "colour": (0.36, 0.35, 0.32)}), 0.24, 5000, 512),

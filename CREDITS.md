@@ -258,7 +258,6 @@ author chose):
 | `stalagmite_low` | [Stalagmite Obstacle 1](https://sketchfab.com/3d-models/stalagmite-obstacle-1-324030ea58934eb686de63c788154d4b) | Carter_Williamson | CC-BY 4.0 |
 | `cave_pillar` | [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609) | Kallvin | CC-BY 4.0 |
 | `ice_cluster` | [Ice Cluster (free)](https://sketchfab.com/3d-models/ice-cluster-free-4d2271f8bf7f400e9a5c8f10812a32de) | chrismartin1337 | CC-BY 4.0 |
-| `ice_cluster_2` | [Ice Cluster2 (free)](https://sketchfab.com/3d-models/ice-cluster2-free-eb83bbed188e47bf9910b08e41e2956b) | chrismartin1337 | CC-BY 4.0 |
 | `ice_cluster_4` | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |
 | `skull_pile` | [Mossy Animal Skull Pile Prop](https://sketchfab.com/3d-models/mossy-animal-skull-pile-prop-0bc374e4c7de42a8b2a3cd801b2bcc8d) | Pigcraft | CC-BY 4.0 |
 | `bone_pile` (laid down as remains) | [Free Pack - Human Skeleton](https://sketchfab.com/3d-models/free-pack-human-skeleton-950d0a46531f492ab8715777e312a5bf) | PolyOne Studio | CC-BY 4.0 |
