@@ -54,7 +54,7 @@ export class World {
     this.q = quality();
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : 1) * (this.q === 'low' ? 0.75 : 1));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : this.q === 'medium' ? 1.5 : 1) * (this.q === 'low' ? 0.75 : 1));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;

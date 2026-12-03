@@ -5,11 +5,12 @@
 //   the hero's shape on the screen, so the hero is never lost behind them.
 import * as THREE from 'three';
 
-// The picture's quality (?q=, else the menu's choice, else high).
+// The picture's quality (?q=, else the menu's choice, else high; medium on a phone or tablet).
 export function quality() {
   const q = new URLSearchParams(location.search).get('q');
   if (q) return q;
-  try { return localStorage.getItem('ashen-abyss-quality') || 'high'; } catch (e) { return 'high'; }
+  const dflt = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches ? 'medium' : 'high';
+  try { return localStorage.getItem('ashen-abyss-quality') || dflt; } catch (e) { return dflt; }
 }
 // Above low quality the world is drawn multisampled. Whatever the cutaway thins (walls, trees, their
 // leaves) is blended (CUT_BLEND), not faded through a screen-door pattern of dots.
