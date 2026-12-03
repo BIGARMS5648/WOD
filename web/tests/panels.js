@@ -30,9 +30,15 @@ server.listen(0, async () => {
     G.vault = G.vault or {}
     for i = 1, 34 do G.vault[#G.vault + 1] = ns.Items.Generate(rng, 10 + i, { rarity = 1 + i % 5 }) end
     -- Three acts reached, for the waygate's tabs.
-    G.char.maxAct[G.char.diff] = 3`);
+    G.char.maxAct[G.char.diff] = 3
+    -- A hireling, for the mercenary's window.
+    G.char.hire = ns.HIRELINGS[1].id
+    G.char.merc = { level = 3, xp = 40, equip = {} }
+    G.mercSt = nil
+    G.char.merc.life = G:MercStats().maxLife
+    G:EnsureHire()`);
   const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
-    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']]];
+    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']], ['merc', ['merc', 'inv']]];
   for (const [name, list] of shots) {
     await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) P.show(n); P.tickT = 1; }, list);
     await page.waitForTimeout(400);

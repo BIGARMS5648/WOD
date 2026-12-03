@@ -346,9 +346,12 @@ export class Panels {
     d.trees.forEach((t, i) => tabs.appendChild(button(t.name || ('갈래 ' + (i + 1)), () => { this.skillTab = i; this.render('skills'); }, { sel: this.skillTab === i })));
     el.appendChild(tabs);
     const tree = d.trees[this.skillTab];
-    const board = h('div', { class: 'tree' });
+    // (on a short window, a sideways phone, the rows close up so all six and the points left
+    // still show above the console)
+    const short = window.innerHeight < 480;
+    const board = h('div', { class: 'tree' + (short ? ' short' : '') });
     // Arrows from each skill to those it opens (as Diablo II's tree), lit once it is learned.
-    const COLW = 110, ROWH = 64, CW = 64, CH = 56;
+    const COLW = 110, ROWH = short ? 44 : 64, CW = 64, CH = short ? 40 : 56, HALF = short ? 22 : 29;
     const rows = Math.max(1, ...tree.skills.map((s) => s.row || 1));
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
@@ -365,7 +368,7 @@ export class Panels {
         const cx1 = (p.col - 1) * COLW + CW / 2, cy1 = (p.row - 1) * ROWH + CH / 2;
         const cx2 = (s.col - 1) * COLW + CW / 2, cy2 = (s.row - 1) * ROWH + CH / 2;
         const len = Math.hypot(cx2 - cx1, cy2 - cy1) || 1, ux = (cx2 - cx1) / len, uy = (cy2 - cy1) / len;
-        const t = Math.min(ux ? 29 / Math.abs(ux) : 1e9, uy ? 29 / Math.abs(uy) : 1e9);
+        const t = Math.min(ux ? HALF / Math.abs(ux) : 1e9, uy ? HALF / Math.abs(uy) : 1e9);
         const x1 = cx1 + ux * t, y1 = cy1 + uy * t, x2 = cx2 - ux * (t + 1), y2 = cy2 - uy * (t + 1);
         const lit = p.rank > 0;
         const line = document.createElementNS(NS, 'path');
@@ -384,7 +387,7 @@ export class Panels {
     for (const s of tree.skills) {
       const c = h('div', { class: 'cell skill' + (s.rank ? ' have' : '') + (s.can ? ' can' : ''), style: { gridRow: s.row, gridColumn: s.col } });
       const ic = h('div', { class: 'ic' });
-      Object.assign(ic.style, iconStyle(s.icon, 44));
+      Object.assign(ic.style, iconStyle(s.icon, short ? 34 : 44));
       if (!s.rank && !s.can) ic.style.filter = 'grayscale(1) brightness(0.55)';
       c.appendChild(ic);
       c.appendChild(h('div', { class: 'n' }, String(s.rank)));
