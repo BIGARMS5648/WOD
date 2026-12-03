@@ -80,11 +80,11 @@ export function monsterModelState(kind) {
   return r;
 }
 
-// (a glow of red, not a flat salmon silhouette over a dark hide)
-// A blow landing reddens the body: its own colours, warmed, with only a little light of its own
-// (a strong glow turned a monster struck in the dark into a pink silhouette).
-const FLASH = new THREE.Color(0.07, 0.012, 0.004);
-const FLASH_TINT = new THREE.Color(1.45, 0.78, 0.72);
+// A blow landing lights the body up for a moment: its own colours brightened and a little warmed,
+// with a faint light of its own. (Reddened, the pale and grey flesh of the drowned and the dead
+// turned salmon pink, mannequins in a crowd of them.)
+const FLASH = new THREE.Color(0.045, 0.02, 0.008);
+const FLASH_TINT = new THREE.Color(1.4, 1.18, 1.05);
 
 export class MonsterModel {
   constructor(kind, entry, info, shadows) {
