@@ -68,7 +68,7 @@ const TOWN = {
   candles: { m: ['brass_candleholders', 'wooden_candlestick'], h: 1.15, flame: [1.2, 0.22] },
   mushroom: { m: ['amanita', 'boletus'], h: 1.3, glow: [0x6fb0ff, 0.35, 1.2] },
   mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
-  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.6, 1.0], void: ['stalagmite'] },
+  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['stalagmite'] },
   bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
   coffin: { m: ['sarcophagus'], fit: 0.95 },
@@ -126,8 +126,9 @@ function scatterFor(look) {
 }
 
 // Scenery that glows: a coloured light where it stands (colour, power, height).
-const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.45, 0.9], ice_cluster_2: [0x6fc0ff, 0.45, 0.9],
-  ice_cluster_4: [0x6fc0ff, 0.5, 1.1], stalagmite: [0xa060ff, 0.45, 1.4] };
+// (the light stands over a crystal, not inside it, where it would burn its faces white)
+const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.36, 1.9], ice_cluster_2: [0x6fc0ff, 0.36, 1.9],
+  ice_cluster_4: [0x6fc0ff, 0.4, 2.1], stalagmite: [0xa060ff, 0.45, 1.4] };
 
 function treesFor(look) {
   switch (look.mood) {
