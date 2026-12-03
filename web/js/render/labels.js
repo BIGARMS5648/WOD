@@ -47,15 +47,28 @@ export class Labels {
       const r = map.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.mapRect = { l: r.left - o.left - 3, t: r.top - o.top - 3, r: r.right - o.left + 3, b: r.bottom - o.top + 3 };
     }
+    // The life bar of what is under the pointer, at the top: names there go below it (as Diablo's
+    // own bar hides what lies behind it), so that its words are never written over.
+    const tg = document.getElementById('target');
+    this.barRect = null;
+    if (tg && tg.style.display !== 'none' && !tg.classList.contains('hidden')) {
+      const r = tg.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0) this.barRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
+    }
   }
 
   // Keeps a name's box [cx ± w/2, bottom - h .. bottom] off the map in the corner: beside it if
   // what it names is beside the map, below it if below. Returns the new [cx, bottom].
   clearOfMap(cx, bottom, w, h) {
     const m = this.mapRect;
-    if (!m || cx + w / 2 < m.l || cx - w / 2 > m.r || bottom < m.t || bottom - h > m.b) return [cx, bottom];
-    if (cx < m.l) return [m.l - w / 2 - 1, bottom];
-    return [cx, Math.max(bottom, m.b + h + 1)];
+    if (m && !(cx + w / 2 < m.l || cx - w / 2 > m.r || bottom < m.t || bottom - h > m.b)) {
+      if (cx < m.l) cx = m.l - w / 2 - 1;
+      else bottom = Math.max(bottom, m.b + h + 1);
+    }
+    // (and below the target's bar at the top)
+    const t = this.barRect;
+    if (t && !(cx + w / 2 < t.l || cx - w / 2 > t.r || bottom < t.t || bottom - h > t.b)) bottom = t.b + h + 1;
+    return [cx, bottom];
   }
 
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
