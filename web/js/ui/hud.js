@@ -53,7 +53,9 @@ export class Hud {
     this.zone = document.getElementById('zoneline') || el('div', '', g); this.zone.id = 'zoneline';
     this.banner = document.getElementById('banner') || el('div', '', g); this.banner.id = 'banner';
     this.target = document.getElementById('target') || el('div', '', g); this.target.id = 'target';
-    this.target.innerHTML = '<div class="nm"></div><div class="tb"><i></i></div><div class="info"></div>';
+    // (as Diablo II's: the name inside an iron-framed bar; a pale trail shows the life just lost)
+    this.target.innerHTML = '<div class="tb"><b></b><i></i><div class="nm"></div></div><div class="info"></div>';
+    this.trail = 1; this.lastLife = 1; this.trailHold = 0; this.targetUid = null;
     this.vig = document.getElementById('vignette') || el('div', '', g); this.vig.id = 'vignette';
     this.lines = [];
     this.bannerT = 0;
@@ -155,10 +157,17 @@ export class Hud {
     if (hover && hover.info) {
       const i = hover.info;
       this.target.style.display = '';
-      const nm = this.target.firstChild;
-      nm.textContent = i.name;
-      nm.style.color = ['#fff', '#6f9cff', '#e8c070', '#ff8a30'][i.rarity] || '#fff';
-      this.target.children[1].firstChild.style.width = (hover.life * 100).toFixed(1) + '%';
+      const tb = this.target.firstChild, nm = tb.lastChild;
+      if (nm.textContent !== i.name) nm.textContent = i.name;
+      nm.style.color = ['#f0e8dc', '#8fb4ff', '#f0c870', '#ff9a40'][i.rarity] || '#fff';
+      if (this.targetUid !== hover.uid) { this.targetUid = hover.uid; this.trail = hover.life; this.lastLife = hover.life; }
+      // The trail waits a moment after each blow, then slides down to the life that is left.
+      if (hover.life < this.lastLife - 1e-4) this.trailHold = 0.35;
+      this.lastLife = hover.life;
+      if (hover.life >= this.trail) this.trail = hover.life;
+      else if ((this.trailHold -= dt) <= 0) this.trail = Math.max(hover.life, this.trail - dt * Math.max(0.2, (this.trail - hover.life) * 1.8));
+      tb.children[1].style.width = (hover.life * 100).toFixed(1) + '%';
+      tb.children[0].style.width = (this.trail * 100).toFixed(1) + '%';
       const res = [];
       if (i.physRes >= 1) res.push('물리 면역'); else if (i.physRes > 0) res.push(`물리 ${Math.round(i.physRes * 100)}%`);
       const names = { fire: '화염', cold: '냉기', light: '번개', poison: '독' };
@@ -168,6 +177,7 @@ export class Hud {
       }
       this.target.lastChild.textContent = `레벨 ${i.level}  ${res.join('  ')}`;
     } else {
+      // (the same creature hovered again keeps its trail: the pick drops out for a frame now and then)
       this.target.style.display = 'none';
     }
   }

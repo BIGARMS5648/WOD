@@ -35,7 +35,18 @@ export class Labels {
     return [sx, sy];
   }
 
-  begin() { for (const k in this.used) this.used[k] = 0; }
+  begin() {
+    for (const k in this.used) this.used[k] = 0;
+    this.hud = Number(document.documentElement.style.getPropertyValue('--hud-scale')) || 1;
+  }
+
+  // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
+  // not shown (what it names is hidden there too).
+  underHud(sx, sy) {
+    const k = this.hud || 1;
+    if (sy > this.h - 88 * k) return true;
+    return (sx < 150 * k || sx > this.w - 150 * k) && sy > this.h - 140 * k;
+  }
 
   el(kind) {
     const pool = this.pools[kind] || (this.pools[kind] = []);
@@ -59,7 +70,7 @@ export class Labels {
   // one under the pointer) back, rises above those already placed where they would overlap.
   plate(x, y, z, { bar, name, pri = 0 }) {
     const s = this.project(x, y, z);
-    if (s) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
+    if (s && !this.underHud(s[0], s[1])) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
   }
 
   layoutPlates() {
@@ -106,7 +117,7 @@ export class Labels {
   // near its own, above or below, clear of the others and of the creatures' plates.
   tag(x, y, z, text, color, uid, pri = 0) {
     const s = this.project(x, y, z);
-    if (s) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
+    if (s && !this.underHud(s[0], s[1])) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
   }
 
   layoutTags() {

@@ -130,11 +130,18 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #banner { position: absolute; left: 0; right: 0; top: 10.5%; text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
 #banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 #banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
-#target { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 320px; z-index: 9; text-align: center; pointer-events: none; }
-#target .nm { font-family: "Kodia", "Myeongjo", serif; font-size: 15px; text-shadow: 0 0 3px #000; }
-#target .tb { height: 10px; margin: 4px 0; background: #140b08; border: 1px solid #000; box-shadow: 0 0 0 1px #4a3020; }
-#target .tb > i { display: block; height: 100%; background: linear-gradient(#c02a1a, #6a120a); }
-#target .info { font-size: 12px; color: var(--ink-dim); text-shadow: 0 0 2px #000; }
+#target { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: 340px; z-index: 9; text-align: center; pointer-events: none; }
+#target .tb { position: relative; height: 22px; background: linear-gradient(#0c0706, #1a0d0a); border: 1px solid #000;
+  box-shadow: 0 0 0 1px #3c3026, 0 0 0 2px #0a0806, 0 0 0 3px rgba(120,94,56,.55), 0 2px 8px rgba(0,0,0,.8), inset 0 2px 4px rgba(0,0,0,.9); }
+#target .tb::before, #target .tb::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; z-index: 2;
+  background: radial-gradient(circle at 35% 35%, #b89a6a, #5a4630 55%, #1a140e); border-radius: 50%; box-shadow: 0 0 0 1px #000; }
+#target .tb::before { left: -8px; } #target .tb::after { right: -8px; }
+#target .tb > i, #target .tb > b { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
+#target .tb > b { background: linear-gradient(#d8b070, #8a6430); opacity: .55; }
+#target .tb > i { background: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,0) 45%), linear-gradient(#b0281a, #5a0e08); box-shadow: inset -1px 0 0 rgba(0,0,0,.6); }
+#target .nm { position: relative; z-index: 1; font-family: "Kodia", "Myeongjo", serif; font-size: 14px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px;
+  text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 5px #000; }
+#target .info { margin-top: 5px; font-size: 12px; color: var(--ink-dim); text-shadow: 0 0 2px #000, 0 0 4px #000; }
 /* The map (M, Tab): in the corner, over the whole view, or off. Under the names over the world. */
 #automap { position: absolute; pointer-events: none; }
 #automap canvas { display: block; width: 100%; height: 100%; }
