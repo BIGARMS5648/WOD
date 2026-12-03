@@ -167,7 +167,9 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     // across, and up from the hero's feet. Only what stands in front and over the hero's shape,
     // a soft oval about it, thins out; things beside the hero stay whole.
     float up = (vFowWorld.y - uHero.y) * 0.743 - ahead * 0.669;
-    float d = length(vec2(side, (up - 0.7) * 0.85));
+    // (the oval ends just under the feet: what shows below them on the screen hides nothing of the
+    // hero, and a mushroom's cap there was wiped off its stem, its shadow left on the ground)
+    float d = length(vec2(side, (up - 0.7) * (up < 0.7 ? 2.0 : 0.85)));
     float near = smoothstep(2.15, 1.65, d) * smoothstep(0.2, 0.6, ahead);
     ${cutFrom ? `near *= smoothstep(${(cutFrom - 0.3).toFixed(2)}, ${(cutFrom + 0.3).toFixed(2)}, vFowWorld.y - uHero.y);` : ''}
     // A tree or a stretch of wall that stands in front of the hero, near the line of sight, fades
