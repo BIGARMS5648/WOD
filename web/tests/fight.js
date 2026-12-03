@@ -50,8 +50,10 @@ server.listen(0, async () => {
   }, [zone, process.env.KIND || '', Number(process.env.LVL || 12)]);
   await pg.waitForTimeout(500);
   await built();
-  for (let k = 0; k < 4; k++) {
-    await pg.waitForTimeout(k === 0 ? 5000 : 1200);
+  // (N=frames, GAP=ms between them: a close look at a blow's few frames)
+  const n = Number(process.env.N || 4), gap = Number(process.env.GAP || 1200);
+  for (let k = 0; k < n; k++) {
+    await pg.waitForTimeout(k === 0 ? 5000 : gap);
     await pg.screenshot({ path: path.join(out, `fight_${zone}_${k}.png`) });
   }
   await b.close(); server.close();

@@ -280,11 +280,13 @@ export class Fx {
         0.1 + Math.random() * 0.18, c[0], c[1], c[2], glow, el === 'fire' ? -1.5 : (el === 'cold' ? 5 : 2), el === 'fire' ? -0.6 : 0);
     }
     if (el === 'fire' || el === 'shadow' || el === 'poison') {
-      for (let i = 0; i < n * 0.3; i++) {
+      // (a spore's cloud stays low and thin: twenty broad puffs over the fight hid it in a pale fog)
+      const pz = el === 'poison';
+      for (let i = 0; i < n * (pz ? 0.14 : 0.3); i++) {
         const a = Math.random() * Math.PI * 2, s = Math.random() * size * 0.6;
-        const g = el === 'poison' ? [0.35, 0.55, 0.25] : [0.12, 0.1, 0.09];
-        this.smoke.spawn(x, z + 0.3, y, Math.cos(a) * s, 0.6 + Math.random(), Math.sin(a) * s, 1 + Math.random() * 0.8,
-          0.5 + Math.random() * 0.5 * size, g[0], g[1], g[2], 0.45, -0.3, 1.8);
+        const g = pz ? [0.2, 0.32, 0.13] : [0.12, 0.1, 0.09];
+        this.smoke.spawn(x, z + 0.3, y, Math.cos(a) * s, pz ? 0.3 + Math.random() * 0.5 : 0.6 + Math.random(), Math.sin(a) * s, 1 + Math.random() * 0.8,
+          0.5 + Math.random() * 0.5 * (pz ? Math.min(size, 3) : size), g[0], g[1], g[2], pz ? 0.3 : 0.45, -0.3, 1.8);
       }
     }
     // The flash lights the ground round it, not the whole screen.
@@ -306,7 +308,7 @@ export class Fx {
         const def = this.fxDefs[e.key];
         if (def) {
           // A big blast is wide, not taller than a man and a half; its colour a little under white.
-          const sz = Math.min(4.2, (e.size || 2) * 0.9);
+          const sz = Math.min(e.key === 'poison_burst' ? 3.2 : 4.2, (e.size || 2) * 0.9);
           const c = e.color || [1, 1, 1];
           const dim = e.key === 'poison_burst' ? 0.6 : 0.85;
           this.list.push(new Flip(this, def, x, y, lift + Math.min(0.6, sz * 0.3), sz, [c[0] * dim, c[1] * dim, c[2] * dim],
