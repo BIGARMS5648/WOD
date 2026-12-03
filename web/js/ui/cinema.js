@@ -1,6 +1,6 @@
 // Ashen Abyss (web): the story told as Diablo II opens its acts: the screen letterboxed and darkened
-// over the world, the act's name above, the narration fading in a page at a time. A click, Space or
-// Enter turns the page; Esc lets the rest go.
+// over the world, the act's name above, the narration fading in a page at a time. A click, a touch,
+// Space or Enter turns the page; Esc or a long touch lets the rest go.
 import { rich } from './kit.js';
 
 export class Cinema {
@@ -11,9 +11,19 @@ export class Cinema {
     el.id = 'cine';
     el.className = 'hidden';
     el.innerHTML = '<div class="lb top"></div><div class="lb bot"></div>'
-      + '<div class="title"></div><div class="page"></div><div class="hint">클릭 · 스페이스: 계속   ·   Esc: 건너뛰기</div>';
+      + '<div class="title"></div><div class="page"></div><div class="hint"></div>';
     document.getElementById('game').appendChild(el);
-    el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); this.next(); });
+    // (a finger: a touch turns the page, a long one lets the rest go)
+    const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+    el.querySelector('.hint').textContent = touchOnly ? '누르기: 계속   ·   길게 누르기: 건너뛰기' : '클릭 · 스페이스: 계속   ·   Esc: 건너뛰기';
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.pointerType === 'mouse') { this.next(); return; }
+      clearTimeout(this.hold);
+      this.hold = setTimeout(() => { this.hold = null; this.close(); }, 650);
+    });
+    el.addEventListener('pointerup', () => { if (this.hold) { clearTimeout(this.hold); this.hold = null; this.next(); } });
+    el.addEventListener('pointercancel', () => { clearTimeout(this.hold); this.hold = null; });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
