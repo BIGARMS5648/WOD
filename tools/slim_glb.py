@@ -7,6 +7,8 @@ how they look or what the code reads from them.
 - Normals are stored as signed bytes (KHR_mesh_quantization, as meshoptimizer does by default).
 - Skin weights are stored as normalized 16-bit integers (core glTF), summing exactly to one.
 - UVs that stay within 0..1 are stored as normalized 16-bit integers (core glTF).
+- The conifers' needle pictures (cut out by their alpha) are stored with 256 colours: no difference
+  to see among a thousand needles, a fifth of the size. (Not the creatures' skins: gradients band.)
 - JPEG pictures saved near quality 100 are saved again at 86 (keeping their colour sampling, which
   normal maps need); every JPEG and PNG has its coding tables optimized (a picture is only replaced when the new file is smaller).
 
@@ -29,6 +31,8 @@ from PIL import Image
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT2': 4, 'MAT3': 9, 'MAT4': 16}
 ARRAY_BUFFER = 34962
+# Models whose PNG pictures (needles and twigs, cut out by alpha) are stored as 256-colour palettes.
+PALETTE = {'noble_fir', 'conifer_shrub', 'conifer_sapling'}
 
 
 def read_glb(path):
@@ -93,7 +97,7 @@ def tex_coords_used(material):
     return used
 
 
-def slim_image(data, mime):
+def slim_image(data, mime, palette=False):
     try:
         im = Image.open(io.BytesIO(data))
         im.load()
@@ -107,6 +111,8 @@ def slim_image(data, mime):
         else:
             im.save(out, 'JPEG', qtables=im.quantization, subsampling='keep', optimize=True, progressive=True)
     elif mime == 'image/png' and im.format == 'PNG':
+        if palette and im.mode in ('RGBA', 'RGB'):
+            im = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG)
         im.save(out, 'PNG', optimize=True)
     else:
         return data
@@ -182,7 +188,8 @@ def slim(src, dst):
     for im in j.get('images', []):
         if 'bufferView' in im:
             vi = im['bufferView']
-            new_views[vi] = slim_image(view_bytes(j, binary, vi), im.get('mimeType', ''))
+            new_views[vi] = slim_image(view_bytes(j, binary, vi), im.get('mimeType', ''),
+                                       os.path.basename(src)[:-4] in PALETTE)
 
     # Repack: only the views still referenced, in their old order, then the new ones.
     refs = set()
