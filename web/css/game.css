@@ -373,7 +373,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
 
 .panel { display: flex; flex-direction: column; word-break: keep-all; overflow-wrap: anywhere; }
-.panel .pbody { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+/* (a column, so a window taller than the room scrolls its body under the head instead of being cut off) */
+.panel { display: flex; flex-direction: column; }
+.panel > .head { flex: none; }
+.panel .pbody { overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; }
 .panel .pbody::-webkit-scrollbar { width: 8px; } .panel .pbody::-webkit-scrollbar-thumb { background: url("../assets/img/con_divider.webp") center/100% 100%; }
 .panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
 .charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
