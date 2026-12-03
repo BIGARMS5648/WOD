@@ -3,8 +3,16 @@
 import * as THREE from 'three';
 
 const v = new THREE.Vector3();
+let numbersOn = true;
+try { numbersOn = localStorage.getItem('ashen-abyss-numbers') !== '0'; } catch (e) { /* storage unavailable */ }
 
 export class Labels {
+  static get numbers() { return numbersOn; }
+  static set numbers(on) {
+    numbersOn = !!on;
+    try { localStorage.setItem('ashen-abyss-numbers', on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  }
+
   constructor(root) {
     this.root = root;
     this.pools = {};
@@ -58,10 +66,12 @@ export class Labels {
     const list = this.plates.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
     const placed = [];
     for (const p of list) {
-      const big = p.name && p.name.kind === 'boss';
-      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) + 8 : 0;
+      const big = p.name && p.name.kind === 'boss', boxed = p.name && p.name.kind === 'oname';
+      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) + (boxed ? 18 : 8) : 0;
       const w = Math.max(p.bar ? p.bar.w : 0, nameW);
-      const h = (p.bar ? 7 : 0) + (p.name ? (big ? 19 : 16) : 0);
+      const h = (p.bar ? 7 : 0) + (p.name ? (big ? 19 : boxed ? 19 : 16) : 0);
+      // (a plate by the screen's edge slides in, so that no name is cut off)
+      p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
       let bottom = p.sy;
       for (let pass = 0; pass < 12; pass++) {
         let moved = false;
@@ -109,6 +119,7 @@ export class Labels {
     };
     for (const t of list) {
       const w = t.text.length * 11 + 14;
+      t.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, t.sx));
       let top = t.sy - H;
       for (let i = 1; i < 16 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
       placed.push({ cx: t.sx, w, top, bottom: top + H });
@@ -154,7 +165,9 @@ export class Labels {
   }
 
   // Damage numbers and the like rise and fade.
+  // Numbers rising off what is hit (the game menu turns them off, as Diablo II has none).
   floatText(x, y, z, text, r, g, b, big) {
+    if (!Labels.numbers && text !== '!') return;
     this.floats.push({ x, y, z, text: String(text), color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0,
       dx: (Math.random() - 0.5) * 18 });
   }

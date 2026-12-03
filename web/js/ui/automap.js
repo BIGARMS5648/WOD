@@ -150,8 +150,12 @@ export class Automap {
     ctx.fill(); ctx.stroke();
   }
 
+  // (kept whole inside the map: a name by its edge slides in rather than running off it)
   text(ctx, s, x, y, color) {
     if (!s) return;
+    const half = ctx.measureText(s).width / 2 + 3, W = ctx.canvas.width, H = ctx.canvas.height;
+    x = Math.max(half, Math.min(W - half, x));
+    y = Math.max(12, Math.min(H - 3, y));
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     ctx.strokeText(s, x, y);

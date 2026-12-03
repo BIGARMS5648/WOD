@@ -3,6 +3,7 @@
 // when opened or when the game says it changed, and acts through the game's own functions.
 import { h, rich, itemCell, button, withTip, showTip, hideTip, comma } from './kit.js';
 import { iconStyle } from './icons.js';
+import { Labels } from '../render/labels.js';
 
 const LEFT = new Set(['char', 'skills', 'quests', 'talk', 'vendor', 'smith', 'captain', 'vault', 'waygate', 'forge', 'merc', 'help']);
 const RIGHT = new Set(['inv', 'auto']);
@@ -730,6 +731,11 @@ export class Panels {
     mute.checked = a.muted;
     mute.addEventListener('change', () => a.set('muted', mute.checked));
     el.appendChild(h('label', { class: 'opt' }, mute, ' 모든 소리 끄기'));
+    el.appendChild(h('div', { class: 'sub' }, '화면'));
+    const nums = h('input', { type: 'checkbox' });
+    nums.checked = Labels.numbers;
+    nums.addEventListener('change', () => { Labels.numbers = nums.checked; });
+    el.appendChild(h('label', { class: 'opt' }, nums, ' 피해 숫자 표시'));
     el.appendChild(h('div', { class: 'sub' }, '화질  ', h('span', { class: 'dim' }, '바꾸면 다시 불러옵니다')));
     const q = this.game.world.q;
     el.appendChild(h('div', { class: 'tabs' }, ...[['low', '낮음'], ['medium', '보통'], ['high', '높음']].map(([k, n]) => button(n, () => {

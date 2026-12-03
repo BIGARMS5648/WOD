@@ -836,7 +836,7 @@ export class World {
         v.card.setColor(look[1] ?? 1, look[2] ?? 1, look[3] ?? 1);
         v.card.pivot.position.set(x, 0, y).addScaledVector(this.camForward, -0.35);
         v.card.pivot.visible = vis > 0;
-        if (vis > 0) this.labels.text('name', x, y, 2.0, v.info.name || '', '#ffe680');
+        if (vis > 0) this.labels.plate(x, y, 2.0, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
       if (v.rig) {
         // Townsfolk turn to face a hero who comes near, else look to the fire.
@@ -849,7 +849,7 @@ export class World {
         while (d < -Math.PI) d += Math.PI * 2;
         v.rig.root.rotation.y += d * Math.min(1, this.lastDt * 3);
         v.rig.update(this.lastDt);
-        if (vis > 0) this.labels.text('name', x, y, 2.15, v.info.name || '', '#ffe680');
+        if (vis > 0) this.labels.plate(x, y, 2.15, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
       if (v.glow) v.glow.material.opacity = 0.38 + 0.12 * Math.sin(this.clock * 3 + x);
       if (v.groove) v.groove.material.opacity = 0.62 + 0.22 * Math.sin(this.clock * 2.2 + x);
@@ -864,7 +864,7 @@ export class World {
         || (kind === 'chest' && !used) || kind === 'exit')) {
         const near = Math.hypot(x - this.heroPos.x, y - this.heroPos.y) < 10;
         const lh = kind === 'waygate' ? 2.3 : (kind === 'exit' && (v.info.style === 'up' || v.info.style === 'down') ? 2.6 : 1.3);
-        if (kind !== 'exit' || near) this.labels.text('name', x, y, lh, v.info.name || '', kind === 'exit' ? '#b8c8e0' : '#a8d8ff');
+        if (kind !== 'exit' || near) this.labels.plate(x, y, lh, { name: { kind: 'oname', text: v.info.name || '', color: kind === 'exit' ? '#b8c8e0' : '#a8d8ff' }, pri: -3 });
       }
     }
     for (const [uid, v] of this.objects) {
