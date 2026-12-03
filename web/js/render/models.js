@@ -76,7 +76,8 @@ const TOWN = {
   candles: { m: ['brass_candleholders', 'wooden_candlestick'], h: 1.15, flame: [1.2, 0.22] },
   mushroom: { m: ['amanita', 'boletus'], h: 1.3, glow: [0x6fb0ff, 0.35, 1.2] },
   mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
-  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['stalagmite'] },
+  // (in the void the same crystals grow violet: the bare stalagmite cones read as witches' hats)
+  crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], voidTint: '0.78,0.5,1' },
   bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
   coffin: { m: ['sarcophagus'], fit: 0.95 },
@@ -371,7 +372,9 @@ export const Models = {
       return;
     }
     const def = TOWN[kind] || TOWN.crate;
-    const list = (def.void && look && look.liquid === 'void') ? def.void : def.m;
+    const inVoid = !!(def.void && look && look.liquid === 'void');
+    const list = inVoid ? def.void : def.m;
+    const tint = inVoid && def.voidTint ? def.voidTint : def.tint;
     const name = list[Math.floor(r * list.length) % list.length];
     const e = ready.get(name);
     if (kind === 'sconce') {
@@ -395,12 +398,12 @@ export const Models = {
       if (fw === 1 && fh === 1) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
     }
     // (A tint rides on the name: "model~r,g,b"; its instances are drawn with a darkened copy.)
-    put(def.tint ? name + '~' + def.tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0), lift);
+    put(tint ? name + '~' + tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0), lift);
     if (def.flame) {
       const [hgt, size] = def.flame;
       terrain.lights.push({ x: cx, y: cz, h: hgt * (kind === 'fire' ? 1 : sc), color: 0xff8a3a, power: size > 1 ? 1.8 : (size > 0.5 ? 1.1 : 0.7), flame: size });
     }
-    const gl = (def.void && look && look.liquid === 'void') ? GLOWS.stalagmite : def.glow;
+    const gl = inVoid ? GLOWS.stalagmite : def.glow;
     if (gl) terrain.lights.push({ x: cx, y: cz, h: gl[2], color: gl[0], power: gl[1], flame: 0 });
   },
 

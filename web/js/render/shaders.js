@@ -23,6 +23,13 @@ THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replac
   `float nearCap = cutoffDistance > 16.0 ? 3.4 : cutoffDistance * 0.13;
 \t\tfloat distanceFalloff = 1.0 / max( pow( max( lightDistance, nearCap ), decayExponent ), 0.01 );`);
 
+// The lantern's shadows (the only point light that casts them) keep part of its light: a house or
+// a rock beside the hero darkens what lies behind it without cutting out a hard-edged patch of
+// cold night (on snow, a blue carpet the shape of the roof).
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ]',
+  'directLight.color *= ( directLight.visible && receiveShadow ) ? 0.3 + 0.7 * getPointShadow( pointShadowMap[ i ]');
+
 export const worldUniforms = {
   uFogTex: { value: null },
   uFogSize: { value: new THREE.Vector2(1, 1) },
