@@ -8,8 +8,11 @@ import { worldUniforms } from './shaders.js';
 // kind: count, box size (x, y, z), fall velocity (x, y, z), size in pixels at 20 m, colour, alpha,
 // streak (rain), glow (additive), sway.
 const KINDS = {
-  rain: { n: 4200, box: [44, 22, 44], vel: [1.6, -17, 0.8], size: 26, color: 0x9fb4c8, alpha: 0.42, streak: 1 },
-  drizzle: { n: 1800, box: [44, 22, 44], vel: [1.2, -13, 0.6], size: 20, color: 0x9fb4c8, alpha: 0.3, streak: 1 },
+  rain: { n: 4200, box: [44, 22, 44], vel: [1.6, -17, 0.8], size: 26, color: 0x9fb4c8, alpha: 0.34, streak: 1 },
+  drizzle: { n: 1800, box: [44, 22, 44], vel: [1.2, -13, 0.6], size: 20, color: 0x9fb4c8, alpha: 0.26, streak: 1 },
+  // Rings where drops strike the ground: rate is how many times a second each one lands.
+  splash: { n: 700, box: [34, 0, 34], vel: [0, 0, 0], size: 24, color: 0xa8b8c8, alpha: 0.42, splash: 2.2 },
+  sprinkle: { n: 260, box: [34, 0, 34], vel: [0, 0, 0], size: 20, color: 0xa8b8c8, alpha: 0.34, splash: 1.6 },
   snow: { n: 3200, box: [44, 22, 44], vel: [0.6, -1.6, 0.3], size: 9, color: 0xeef3ff, alpha: 0.85, sway: 0.8 },
   blizzard: { n: 5200, box: [44, 22, 44], vel: [6.5, -3.2, 1.5], size: 8, color: 0xe4ecff, alpha: 0.75, sway: 1.2 },
   voidsnow: { n: 3000, box: [44, 22, 44], vel: [0.4, -1.3, 0.2], size: 9, color: 0xd8c8ff, alpha: 0.8, sway: 0.9 },
@@ -22,7 +25,7 @@ const KINDS = {
 
 // What each look has in its air.
 const BY_LOOK = {
-  town_coast: ['drizzle'], shore: ['rain'], marsh: ['rain'], cliffs: ['drizzle'],
+  town_coast: ['drizzle', 'sprinkle'], shore: ['rain', 'splash'], marsh: ['rain', 'splash'], cliffs: ['drizzle', 'sprinkle'],
   grotto: ['dust'], tidepool: ['dust'], cellar: ['dust'], lighthouse: ['dust'],
   town_snow: ['snow'], snow: ['blizzard'], ice: ['snow'], ridge: ['blizzard'],
   crystal: ['dust'], rimecave: ['dust'], ossuary: ['dust'], keep: ['dust'],
@@ -42,11 +45,33 @@ uniform vec3 uVel;
 uniform float uSize;
 uniform float uSway;
 uniform float uScale;
+uniform float uSplash;
 attribute vec4 seed;
 varying float vAlpha;
 varying float vFade;
 varying vec2 vWorld;
+varying float vPhase;
 void main() {
+  vPhase = 0.0;
+  if (uSplash > 0.0) {
+    // A drop striking the ground: each time round it lands somewhere new in the box.
+    float t = uTime * uSplash + seed.w * 7.0;
+    float k = floor(t);
+    vPhase = fract(t);
+    vec2 q = fract(seed.xy + vec2(fract(sin(k * 12.9898 + seed.z * 78.233) * 43758.5453), fract(sin(k * 39.346 + seed.z * 11.135) * 24634.6345)));
+    vec3 lo = uCenter - uBox * 0.5;
+    // A sprite has one depth; held a little above the ground so the ground nearer the camera
+    // does not hide the lower half of its ring.
+    vec3 p = vec3(lo.x + q.x * uBox.x, 0.35, lo.z + q.y * uBox.z);
+    vWorld = p.xz;
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = uSize * uScale * (0.7 + 0.6 * seed.z) / max(1.0, -mv.z) * 20.0;
+    vec3 d = abs(p - uCenter) / (uBox * 0.5 + 0.001);
+    vFade = 1.0 - smoothstep(0.6, 1.0, max(d.x, d.z));
+    vAlpha = 1.0;
+    return;
+  }
   // Where the point is now: its start moved by the wind, wrapped in the box round the hero.
   vec3 p = seed.xyz * uBox + uVel * uTime;
   p.x += sin(uTime * 0.7 + seed.w * 40.0) * uSway;
@@ -68,18 +93,28 @@ const FRAG = `
 uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uStreak;
+uniform float uSplash;
 uniform sampler2D uFogTex;
 uniform vec2 uFogSize;
 uniform float uFogFloor;
 varying float vAlpha;
 varying float vFade;
 varying vec2 vWorld;
+varying float vPhase;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float a;
-  if (uStreak > 0.5) {
-    // A falling streak: thin and long.
-    a = (1.0 - smoothstep(0.0, 0.06, abs(c.x + c.y * 0.08))) * (1.0 - smoothstep(0.25, 0.5, abs(c.y)));
+  if (uSplash > 0.0) {
+    // A ring lying on the ground (squashed by the camera's tilt), widening and fading, and the
+    // spray of the drop at its heart for the first moment.
+    float r = length(vec2(c.x, c.y / 0.67));
+    float rad = 0.08 + 0.38 * vPhase;
+    a = (1.0 - smoothstep(0.0, 0.05, abs(r - rad))) * (1.0 - vPhase) * (1.0 - vPhase) * (1.0 - vPhase);
+    a += (1.0 - smoothstep(0.0, 0.07, r)) * (1.0 - smoothstep(0.0, 0.25, vPhase)) * 0.8;
+  } else if (uStreak > 0.5) {
+    // A falling streak: thin and long, brightest at its leading end and fading up its tail.
+    a = (1.0 - smoothstep(0.0, 0.045, abs(c.x + c.y * 0.08))) * (1.0 - smoothstep(0.3, 0.5, abs(c.y)));
+    a *= 0.2 + 0.8 * smoothstep(-0.5, 0.4, c.y);
   } else {
     a = 1.0 - smoothstep(0.15, 0.5, length(c));
   }
@@ -119,7 +154,7 @@ export class Weather {
           uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...d.box) },
           uVel: { value: new THREE.Vector3(...d.vel) }, uSize: { value: d.size }, uSway: { value: d.sway || 0 },
           uScale: { value: 1 }, uColor: { value: new THREE.Vector3(c.r, c.g, c.b) }, uAlpha: { value: d.alpha },
-          uStreak: { value: d.streak || 0 }, uFogTex: worldUniforms.uFogTex, uFogSize: worldUniforms.uFogSize,
+          uStreak: { value: d.streak || 0 }, uSplash: { value: d.splash || 0 }, uFogTex: worldUniforms.uFogTex, uFogSize: worldUniforms.uFogSize,
           uFogFloor: { value: outdoor ? 0.3 : 0 },
         },
         vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
