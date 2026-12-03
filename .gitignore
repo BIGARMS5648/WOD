@@ -3,3 +3,6 @@ web/assets/fonts/kodia.woff2
 
 # Python bytecode left by the build tools.
 __pycache__/
+
+# Git worktrees that Claude Code agents work in.
+.claude/worktrees/
