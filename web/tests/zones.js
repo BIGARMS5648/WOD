@@ -133,6 +133,11 @@ server.listen(0, async () => {
           end
           if best then x, y = best % m.w + 0.5, math.floor(best / m.w) + 0.5 end
         end
+        local nk = ("${which || ''}"):match("^npc_(%a+)$")
+        if nk then
+          -- Before a townsfolk of that role (npc_quest, npc_vendor, npc_smith, npc_captain).
+          for _, o in ipairs(m.objects) do if o.kind == "npc_" .. nk then x, y = o.x + 2, o.y + 2 end end
+        end
         if "${which || ''}" == "sidegate" then
           for _, o in ipairs(m.objects) do if o.side then x, y = o.x + 3, o.y + 3 end end
         end

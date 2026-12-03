@@ -251,6 +251,11 @@ export const Models = {
     return e ? { height: e.height, width: e.width } : null;
   },
 
+  // Loads one model by name (townsfolk who stand without a skeleton).
+  load(name) {
+    return loadModel(name);
+  },
+
   async ensure(look) {
     await Promise.all(this.namesFor(look).map(loadModel));
   },

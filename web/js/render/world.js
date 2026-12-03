@@ -174,7 +174,8 @@ export class World {
       const story = this.data.story.acts[(info.act || 1) - 1] || {};
       const want = new Set(['npc_priestess']);
       for (const role of ['quest', 'vendor', 'smith', 'captain']) { const l = NPC_MODEL[story[role]]; if (l) want.add(l[0]); }
-      await Promise.all([...want].map((k) => loadHero(k).then((g) => { allyModel(k); return g; })));
+      await Promise.all([...want].map((k) => (STILL_FOLK.has(k) ? Models.load(k)
+        : loadHero(k).then((g) => { allyModel(k); return g; }))));
     }
     this.terrain = new Terrain(map, look, this.renderer);
     this.scene.add(this.terrain.group);
@@ -811,8 +812,14 @@ export class World {
       const story = this.data.story && this.data.story.acts[(this.info && this.info.act || 1) - 1];
       const person = (story && story[this.data.townsfolk[kind].key]) || 'maren';
       const look = NPC_MODEL[person];
-      const g = look && allyModel(look[0]);
-      if (g) {
+      const still = look && STILL_FOLK.has(look[0]) && Models.mesh(look[0], 1);
+      const g = look && !still && allyModel(look[0]);
+      if (still) {
+        const rig = new StillFolk(still, look[1] !== undefined ? new THREE.Color(look[1], look[2], look[3]) : null);
+        rig.root.rotation.y = Math.random() * Math.PI * 2;
+        root.add(rig.root);
+        v.rig = rig;
+      } else if (g) {
         const rig = new Rig(g);
         if (look[1] !== undefined) rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(look[1], look[2], look[3])); });
         rig.play('stance');
@@ -1048,12 +1055,43 @@ export class World {
 
 // The townsfolk as 3D: person -> model (assets/models) and tint.
 const NPC_MODEL = {
-  maren: ['npc_hilda'], tobin: ['npc_settler'], bram: ['npc_celt'], sera: ['npc_priestess'],
-  ivar: ['npc_oldwizard'], helga: ['npc_hilda', 0.9, 0.85, 0.8], ulf: ['npc_celt', 1, 0.9, 0.85], bryn: ['npc_priestess', 0.9, 1, 0.85],
-  nell: ['npc_elf'], gurum: ['npc_plague'], mor: ['npc_celt', 0.85, 1, 0.85], luka: ['npc_settler', 0.85, 0.95, 0.85],
-  oren: ['npc_oldwizard', 1, 0.85, 0.8], tess: ['npc_hilda', 1, 0.9, 0.85], kara: ['npc_priestess', 1, 0.85, 0.75], hagen: ['npc_templar'],
-  ilsa: ['npc_elf', 0.85, 0.9, 1], doran: ['npc_settler', 0.9, 0.9, 1], vail: ['npc_celt', 0.85, 0.9, 1], jorn: ['npc_templar', 0.85, 0.85, 1],
+  maren: ['npc_woman'], tobin: ['npc_innkeeper'], bram: ['npc_smith'], sera: ['npc_crossbow'],
+  ivar: ['npc_oldwizard'], helga: ['npc_woman', 0.85, 0.9, 1], ulf: ['npc_smith', 1, 0.92, 0.85], bryn: ['npc_crossbow', 0.9, 1, 0.88],
+  nell: ['npc_witch'], gurum: ['npc_plague'], mor: ['npc_smith', 0.88, 0.95, 0.85], luka: ['npc_templar', 0.85, 0.95, 0.85],
+  oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['npc_templar'],
+  ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['npc_templar', 0.85, 0.85, 1],
 };
+// Townsfolk without a skeleton: they stand as models, breathing and shifting their weight.
+const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager']);
+class StillFolk {
+  constructor(mesh, tint) {
+    this.root = new THREE.Group();
+    this.body = mesh;
+    this.root.add(mesh);
+    // (its own materials: a tint must not darken every copy)
+    mesh.traverse((o) => {
+      if (o.isMesh) {
+        // (a clone keeps the patched flag but not the patch, which is a property of the original)
+        const m = o.material.clone();
+        m.userData = Object.assign({}, m.userData, { patched: false });
+        patchWorldMaterial(m, { cut: true, cutFrom: 1 });
+        if (tint) m.color.multiply(tint);
+        o.material = m;
+      }
+    });
+    this.t = Math.random() * 20;
+    this.base = mesh.scale.clone();
+  }
+  update(dt) {
+    this.t += dt;
+    const t = this.t, b = this.base;
+    // A breath every three seconds or so, and a slow sway from foot to foot.
+    const breath = Math.sin(t * 2.1);
+    this.body.scale.set(b.x * (1 - 0.004 * breath), b.y * (1 + 0.009 * breath), b.z * (1 + 0.006 * breath));
+    this.body.rotation.z = 0.014 * Math.sin(t * 0.62) + 0.004 * Math.sin(t * 1.7);
+    this.body.rotation.x = 0.008 * Math.sin(t * 0.47 + 1.3);
+  }
+}
 // A man's height whatever the model was made at (one came out of its conversion seventy metres
 // tall): measured once per model, standing in its idle pose.
 const npcScales = {};

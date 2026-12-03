@@ -140,6 +140,11 @@ SCENERY = {
     # The ways down and up between areas: a crypt's door, a mine's mouth.
     "crypt_gate": (("sketchfab", "9595297ceeb8487c847e6dba9f875d95", None), 3.4, 7000, 1024),
     "mine_gate": (("sketchfab", "3610d41ccd0e4b8e834ec73cb61a70f6", None), 3.0, 7000, 1024),
+    # Townsfolk without a skeleton (they stand, and the renderer breathes them).
+    "npc_woman": (("sketchfab", "3b6553e6af11465e97bbd8b4fdfee91c", {"bake": True}), 1.68, 16000, 1024),
+    "npc_innkeeper": (("sketchfab", "a8398472667f4b1a816ef2f402915bd7", {"bake": True}), 1.8, 10000, 1024),
+    "npc_smith": (("sketchfab", "312d59262c3b4477abf4ef046f7b5706", {"noweld": True}), 1.82, 9000, 1024),
+    "npc_villager": (("sketchfab", "1154cacb04ef4057ba379138532bcb51", None), 1.78, 9000, 1024),
     "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
     "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
     "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),
@@ -196,13 +201,11 @@ LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
 SOLUS = "566d1224b48e4765acad9593bd9637b8"
 ARCHER = "a7556957754d428ea59f23f01c086e1f"
 NPC_JOBS = {
-    "npc_hilda": dict(model="2ddcfe9520574fe9a130eda2bb8a20a5", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.65),
-    "npc_settler": dict(model="31cf474b98ee45629a3fa19cd47a80d2", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.8),
-    "npc_celt": dict(model="f727e3ecfe5642fdb85a2def36d57539", clips=dict(stance=(SOLUS, "anim_idle")), height=1.85),
     "npc_priestess": dict(model=ARCHER, clips=dict(stance=("Draw Idle",)), height=1.75),
     "npc_oldwizard": dict(model="0561d94ddd46405aaea85043dbebbdaa", clips=dict(stance=("idle",)), height=1.8),
-    "npc_elf": dict(model="ca5564a738174feca82c9d89610c017d", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.75),
     "npc_plague": dict(model="41f7a1dfd6984135b876f334908e3ca4", clips=dict(stance=("Take 001",)), height=1.8),
+    "npc_witch": dict(model="2a7672475d514543b618b5a82fd5582b", clips=dict(stance=("Take 001",)), height=1.6),
+    "npc_crossbow": dict(model="9b48ece66abf43219f23065e1636f18e", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.72),
     "npc_templar": dict(model="e57edad1bb8e4dbd8573f85695ceecde", clips=dict(stance=(SOLUS, "anim_idle_shield")), height=1.9),
 }
 # The monsters: rigged and animated models from Sketchfab (CC-BY; see CREDITS.md), each with stance,
@@ -292,6 +295,52 @@ def shrink_images(size, tmp):
         img.source = "FILE"
 
 
+def place_uvs(objs, mat, tnode):
+    """Writes the placing of a picture node (a Mapping node, a UV Map node) into the UVs of the
+    faces wearing mat, on the layer the exporter takes (active for rendering)."""
+    vin = tnode.inputs["Vector"]
+    if not vin.is_linked:
+        return
+    node = vin.links[0].from_node
+    mp, uvname = None, None
+    if node.type == "MAPPING":
+        mp = node
+        if node.inputs["Vector"].is_linked and node.inputs["Vector"].links[0].from_node.type == "UVMAP":
+            uvname = node.inputs["Vector"].links[0].from_node.uv_map
+    elif node.type == "UVMAP":
+        uvname = node.uv_map
+    if mp is not None:
+        loc = mp.inputs["Location"].default_value
+        rot = mp.inputs["Rotation"].default_value[2]
+        scl = mp.inputs["Scale"].default_value
+        c, s = math.cos(rot), math.sin(rot)
+    done = set()
+    for o in objs:
+        if o.type != "MESH" or o.data.name in done:
+            continue
+        me = o.data
+        idx = [i for i, sl in enumerate(o.material_slots) if sl.material is mat]
+        if not idx or not me.uv_layers:
+            continue
+        done.add(me.name)
+        dst = next((u for u in me.uv_layers if u.active_render), me.uv_layers[0])
+        src = me.uv_layers.get(uvname) if uvname else dst
+        src = src or dst
+        if mp is None and src is dst:
+            continue
+        sd, dd = src.data, dst.data
+        for p in me.polygons:
+            if p.material_index not in idx:
+                continue
+            for li in p.loop_indices:
+                x, y = sd[li].uv
+                if mp is not None:
+                    x, y = x * scl[0], y * scl[1]
+                    x, y = c * x - s * y + loc[0], s * x + c * y + loc[1]
+                dd[li].uv = (x, y)
+    print("placed uvs for", mat.name, "mapping" if mp else "", uvname or "", flush=True)
+
+
 def normalize_materials(objs):
     """Rebuilds each material as a plain Principled BSDF from its pictures (diffuse, normal), so the
     glTF exporter writes them: some packs come in older forms (specular-glossiness) whose textures
@@ -337,6 +386,11 @@ def normalize_materials(objs):
             except Exception:
                 pass
             nt = m.node_tree
+            # (a picture placed through a texture transform, as glTF's KHR_texture_transform comes
+            # in, or through another UV layer: the placing is written into the UVs it goes on with)
+            tnode = next((n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image is diffuse), None)
+            if tnode is not None:
+                place_uvs(objs, m, tnode)
             nt.nodes.clear()
             out = nt.nodes.new("ShaderNodeOutputMaterial")
             bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -546,9 +600,16 @@ def scenery(name, spec):
         bm.to_mesh(obj.data)
         bm.free()
         print("dropped turf faces", len(gone), "specks", len(drop), flush=True)
+    # (a model whose picture is cut into thousands of scraps, a generated or scanned one, smears
+    # under decimation: its picture is baked afresh onto the cut-down mesh from a full copy)
+    hi = None
+    if sel and sel.get("bake"):
+        hi = obj.copy()
+        hi.data = obj.data.copy()
+        obj.users_collection[0].objects.link(hi)
     t = tris(obj)
     # (a scan cut into chunks keeps their seams through one pass: it takes a few, welded first)
-    if t > budget * 4:
+    if t > budget * 4 and not (sel and sel.get("noweld")):
         import bmesh
         bm = bmesh.new()
         bm.from_mesh(obj.data)
@@ -564,6 +625,9 @@ def scenery(name, spec):
         with bpy.context.temp_override(object=obj, active_object=obj):
             bpy.ops.object.modifier_apply(modifier="dec")
         t = tris(obj)
+    if hi is not None:
+        bake_onto(obj, hi, tex)
+        bpy.data.objects.remove(hi, do_unlink=True)
     lo, hi = bounds([obj])
     k = height / max(0.01, hi.z - lo.z)
     centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -573,6 +637,49 @@ def scenery(name, spec):
     shrink_images(tex, os.path.join(TMP, name))
     export(os.path.join(OUT, name + ".glb"), [obj])
     print("scenery", name, "tris", tris(obj), flush=True)
+
+
+def bake_onto(lo, hi, size):
+    """Gives lo fresh UVs and a picture of hi's colours, baked across from hi (lo being hi cut down)."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 4
+    # (with no device to denoise on, a denoised bake comes out black)
+    sc.cycles.use_denoising = False
+    me = lo.data
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    me.uv_layers.new(name="UVMap")
+    bpy.ops.object.select_all(action="DESELECT")
+    lo.select_set(True)
+    bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    # (rays go in from a shell pushed out along the normals: they must all face out)
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    img = bpy.data.images.new(lo.name + "_baked", size, size)
+    mat = bpy.data.materials.new(lo.name + "_baked")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = 0.85
+    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn.image = img
+    nt.nodes.active = tn
+    me.materials.clear()
+    me.materials.append(mat)
+    hi.select_set(True)
+    lo.select_set(True)
+    bpy.context.view_layer.objects.active = lo
+    reach = 0.03 * max(lo.dimensions)
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_selected_to_active=True,
+                        cage_extrusion=reach, max_ray_distance=0.0, margin=6)
+    nt.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"])
+    img.pack()
+    print("baked colours onto", lo.name, flush=True)
 
 
 def cut(bm, crop, pad):

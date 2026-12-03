@@ -280,14 +280,16 @@ author chose):
 | `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
 | `old_boat` | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC-BY 4.0 |
 | `shipwreck` | [shipwreck low poly](https://sketchfab.com/3d-models/shipwreck-low-poly-dc14bf79a89042b097f04ab83102e856) | compost the second | CC-BY 4.0 |
-| `npc_hilda` | [Hilda_Regular_00](https://sketchfab.com/3d-models/hilda-regular-00-2ddcfe9520574fe9a130eda2bb8a20a5) | Pixartist | CC-BY 4.0 |
-| `npc_settler` | [Corvian Settler Mage](https://sketchfab.com/3d-models/corvian-settler-mage-31cf474b98ee45629a3fa19cd47a80d2) | Vasian-Digital3D | CC-BY 4.0 |
-| `npc_celt` | [Celt - rigged for UE4/5](https://sketchfab.com/3d-models/celt-rigged-for-ue45-f727e3ecfe5642fdb85a2def36d57539) | Andy Woodhead | CC-BY 4.0 |
 | `npc_priestess` | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 | CC-BY 4.0 |
 | `npc_oldwizard` | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba | CC-BY 4.0 |
-| `npc_elf` | [Elf Wizard](https://sketchfab.com/3d-models/elf-wizard-ca5564a738174feca82c9d89610c017d) | Muru | CC-BY 4.0 |
 | `npc_plague` | [Plague Doctor](https://sketchfab.com/3d-models/plague-doctor-41f7a1dfd6984135b876f334908e3ca4) | BeardenInc | CC-BY 4.0 |
 | `npc_templar` | [Templar Knight (rigged, game-ready)](https://sketchfab.com/3d-models/templar-knight-rigged-game-ready-e57edad1bb8e4dbd8573f85695ceecde) | everlasting17th | CC-BY 4.0 |
+| `npc_woman` | [Medieval woman figure](https://sketchfab.com/3d-models/medieval-woman-figure-3b6553e6af11465e97bbd8b4fdfee91c) | mikurban | CC-BY 4.0 |
+| `npc_innkeeper` | [Jolly Innkeeper](https://sketchfab.com/3d-models/jolly-innkeeper-a8398472667f4b1a816ef2f402915bd7) | jeraynor979 | CC-BY 4.0 |
+| `npc_smith` | [BLACKSMITH](https://sketchfab.com/3d-models/blacksmith-312d59262c3b4477abf4ef046f7b5706) | Vaibhav Nigam | CC-BY 4.0 |
+| `npc_villager` | [Fantasy Villager](https://sketchfab.com/3d-models/fantasy-villager-1154cacb04ef4057ba379138532bcb51) | Galaxy Abundant | CC-BY 4.0 |
+| `npc_witch` | [Witch](https://sketchfab.com/3d-models/witch-2a7672475d514543b618b5a82fd5582b) | MAXDESIGN-3D | CC-BY 4.0 |
+| `npc_crossbow` | [Crossbow Lady](https://sketchfab.com/3d-models/crossbow-lady-9b48ece66abf43219f23065e1636f18e) | MoonCat | CC-BY 4.0 |
 | idle clips (lucille) | [Lucille / VGDC](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea | CC-BY 4.0 |
 | idle clips (solus) | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira | CC-BY 4.0 |
 
