@@ -145,8 +145,13 @@ class Game {
     this.automap.update(dt);
     this.updateHover();
     // (nothing pointed at: the creature the hero is going for, so that auto-play's fight reads)
+    // (kept a moment between blows, so that the bar does not blink)
     let shown = this.hover && this.hover.monster;
-    if (!shown && snap.p && snap.p.target) shown = (this.world.hoverCandidates || []).find((c) => c.uid === snap.p.target) || null;
+    const at = performance.now();
+    if (snap.p && snap.p.target) this.goingFor = { uid: snap.p.target, t: at };
+    if (!shown && this.goingFor && at - this.goingFor.t < 1500 && !(snap.p && snap.p.dead)) {
+      shown = (this.world.hoverCandidates || []).find((c) => c.uid === this.goingFor.uid) || null;
+    }
     this.hud.update(snap, dt, shown);
   }
 

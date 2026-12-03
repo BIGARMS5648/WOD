@@ -175,8 +175,8 @@ local function playerState(p)
     for id, bf in pairs(p.buffs or {}) do buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0 } end
     local st = p.st or {}
     local walking = (p.walking and not G.zone.isTown) or (G.char.walk and not Bot.enabled)
-    local tgt = (act and act.target) or (p.intent and p.intent.target)
-    if type(tgt) ~= "table" or not tgt.uid or not tgt.xp then tgt = nil end    -- (monsters only)
+    local tgt = (act and act.target) or (p.intent and p.intent.target) or (Bot.enabled and Bot.target)
+    if p.dead or type(tgt) ~= "table" or not tgt.uid or not tgt.xp then tgt = nil end    -- (monsters only)
     return {
         x = r3(p.x), y = r3(p.y), fx = r2(p.fx or 0), fy = r2(p.fy or 1), anim = p.anim or "stance",
         animT = r2(p.animT or 0), deadT = p.deathT and r2(G.time - p.deathT) or 0, act = a or false, dead = p.dead or false,
