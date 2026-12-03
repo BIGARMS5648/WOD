@@ -1,4 +1,5 @@
 // Ashen Abyss (web): boot, the game loop and input.
+import * as THREE from 'three';
 import { startLua } from './engine/lua.js';
 import { World } from './render/world.js';
 import { allyModel } from './render/heroes.js';
@@ -180,12 +181,22 @@ class Game {
     this.loadingArea = true;
     // The screen goes dark while the next area is made, and comes up on it.
     const veil = document.getElementById('veil');
-    if (this.zoneSerial >= 0) {
-      veil.classList.add('on');
-      await new Promise((r) => setTimeout(r, 220));
-    }
+    veil.classList.add('on');
+    if (this.zoneSerial >= 0) await new Promise((r) => setTimeout(r, 220));
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;
+    // What is still on its way shows after a moment: the area's name over a bar of the files it waits for.
+    const load = document.getElementById('areaload');
+    const bar = load.querySelector('.bar > i');
+    load.querySelector('.name').textContent = map.info.name || '';
+    bar.style.width = '0%';
+    const mgr = THREE.DefaultLoadingManager;
+    const base = this.loadCount ? this.loadCount[0] : 0;
+    mgr.onProgress = (url, loaded, total) => {
+      this.loadCount = [loaded, total];
+      if (total > base) bar.style.width = Math.min(100, ((loaded - base) / (total - base)) * 100).toFixed(0) + '%';
+    };
+    const slow = setTimeout(() => load.classList.add('on'), 600);
     // (and, in the background, the bodies of the companions the hero's class can call)
     const cls = this.snap && this.snap.p && this.snap.p.class;
     for (const s of Object.values(this.data.skills)) if (s.class === cls && s.model) allyModel(s.model);
@@ -194,6 +205,9 @@ class Game {
     this.automap.setMap(map, this.world.look);
     this.zoneSerial = serial;
     this.loadingArea = false;
+    clearTimeout(slow);
+    bar.style.width = '100%';
+    load.classList.remove('on');
     requestAnimationFrame(() => veil.classList.remove('on'));
     const info = map.info;
     this.audio.music(info.town ? 'town' : (info.boss ? 'boss' : (info.gen === 'cave' ? 'cave' : (info.gen === 'rooms' ? 'dungeon' : 'wild'))));

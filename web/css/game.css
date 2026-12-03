@@ -55,9 +55,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* Loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #050403; z-index: 50; }
 #loading .logo { font-family: "Kodia", "Myeongjo", serif; font-size: 54px; color: var(--gold); letter-spacing: 6px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
-#loading .bar { position: relative; width: 320px; height: 14px; border: 0 solid transparent;
+#loading .bar, #areaload .bar { position: relative; width: 320px; height: 14px; border: 0 solid transparent;
   border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
-#loading .bar > i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 0; max-width: calc(100% - 8px);
+#loading .bar > i, #areaload .bar > i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 0; max-width: calc(100% - 8px);
   background: url("../assets/img/con_gold.webp") center/176px; transition: width .2s; }
 #loading .msg { color: var(--ink-dim); font-size: 13px; }
 /* (a phone held upright: the game is laid out for a wide screen) */
@@ -197,6 +197,14 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #automap.over { inset: 0; }
 #veil { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; }
 #veil.on { opacity: 1; transition: opacity .2s ease; }
+/* (an area that takes a while to arrive - the first town on a phone's network - names itself over a
+   filling bar, so the dark is seen to be loading and not stuck; low, in the black band under an act's
+   story told meanwhile, and over it) */
+#areaload { position: absolute; left: 50%; bottom: max(10px, 3.2vh); transform: translateX(-50%); z-index: 36; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transition: opacity .4s ease; }
+#areaload.on { opacity: 1; }
+#areaload .name { font-family: "Kodia", "Myeongjo", serif; font-size: 20px; color: var(--gold); letter-spacing: 4px;
+  text-shadow: 0 0 18px rgba(255,140,40,.3); white-space: nowrap; }
 #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
 #hurt { position: absolute; inset: 0; pointer-events: none; z-index: 6; box-shadow: inset 0 0 220px rgba(180,0,0,.9); opacity: 0; }
 
@@ -213,6 +221,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
 #title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
+@media (max-height: 520px) { #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 @media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
   #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
   #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; } #title .newfoot { margin-top: 6px; } }
