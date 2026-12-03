@@ -129,7 +129,7 @@ SCENERY = {
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
     "menhir_marz": (("sketchfab", "2b663b9f273b4d3087a52916c4957005", {"objects": ["tmp.o.001_menhir_0"], "drop_grass": True}), 2.6, 3000, 1024),
-    "pillar_broken": (("sketchfab", "fa6b7acf284041428b8a0fbe9fd5e762", None), 3.0, 3000, 1024),
+    "pillar_broken": (("sketchfab", "fa6b7acf284041428b8a0fbe9fd5e762", {"tone": (0.58, 0.56, 0.53)}), 3.0, 3000, 1024),
     "sarcophagus": (("sketchfab", "72e6ec7290f24ceaa034f4bb79a0bf90", None), 0.95, 2600, 1024),
     "wall_torch": (("sketchfab", "77db436da2844cbfb4dde0bb9b396835", None), 0.75, 1800, 512),
     "stone_altar": (("sketchfab", "3d4f2edb18e4424cabb41b60aa160cb5", None), 1.0, 3200, 1024),
@@ -143,7 +143,7 @@ SCENERY = {
     "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
     "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
     "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),
-    "column_broken_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 4 low"}), 3.2, 1000, 1024),
+    "column_broken_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 4 low", "tone": (0.7, 0.68, 0.64)}), 3.2, 1000, 1024),
     "old_boat": (("sketchfab", "a9ce4ca0cac14f448c72bb94ad193437", None), 1.0, 4000, 1024),
     "shipwreck": (("sketchfab", "dc14bf79a89042b097f04ab83102e856", {"objects": ["Cube.002_0", "Cube.006_0"], "drop_sand": True}), 3.6, 4500, 1024),
 }
