@@ -38,6 +38,22 @@ export class Labels {
   begin() {
     for (const k in this.used) this.used[k] = 0;
     this.hud = Number(document.documentElement.style.getPropertyValue('--hud-scale')) || 1;
+    // The map in the corner, which names keep clear of (in the labels' own coordinates).
+    const map = document.getElementById('automap');
+    this.mapRect = null;
+    if (map && map.classList.contains('corner')) {
+      const r = map.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0) this.mapRect = { l: r.left - o.left - 3, t: r.top - o.top - 3, r: r.right - o.left + 3, b: r.bottom - o.top + 3 };
+    }
+  }
+
+  // Keeps a name's box [cx ± w/2, bottom - h .. bottom] off the map in the corner: beside it if
+  // what it names is beside the map, below it if below. Returns the new [cx, bottom].
+  clearOfMap(cx, bottom, w, h) {
+    const m = this.mapRect;
+    if (!m || cx + w / 2 < m.l || cx - w / 2 > m.r || bottom < m.t || bottom - h > m.b) return [cx, bottom];
+    if (cx < m.l) return [m.l - w / 2 - 1, bottom];
+    return [cx, Math.max(bottom, m.b + h + 1)];
   }
 
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
@@ -45,6 +61,8 @@ export class Labels {
   underHud(sx, sy) {
     const k = this.hud || 1;
     if (sy > this.h - 88 * k) return true;
+    const m = this.mapRect;
+    if (m && sx > m.l && sx < m.r && sy > m.t && sy < m.b) return true;
     return (sx < 150 * k || sx > this.w - 150 * k) && sy > this.h - 140 * k;
   }
 
@@ -84,6 +102,7 @@ export class Labels {
       // (a plate by the screen's edge slides in, so that no name is cut off)
       p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
       let bottom = p.sy;
+      [p.sx, bottom] = this.clearOfMap(p.sx, bottom, w, h);
       for (let pass = 0; pass < 12; pass++) {
         let moved = false;
         for (const q of placed) {
@@ -131,6 +150,7 @@ export class Labels {
     for (const t of list) {
       const w = t.text.length * 11 + 14;
       t.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, t.sx));
+      [t.sx, t.sy] = this.clearOfMap(t.sx, t.sy, w, H);
       let top = t.sy - H;
       for (let i = 1; i < 16 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
       placed.push({ cx: t.sx, w, top, bottom: top + H });
