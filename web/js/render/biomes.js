@@ -87,6 +87,8 @@ for (const kind in LIQUID) for (const k of LIQUID[kind]) LOOKS[k].liquid = kind;
 export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'cobblestone_floor_08', peak: 'cobblestone_floor_08', town: 'cobblestone_floor_04' };
 // How many times a road's texture repeats over the ground's (cobbles laid at their own size).
 export const ROAD_SCALE = { cobblestone_floor_04: 1.0 };
+// How bright each paving is laid (the pale town cobbles burned white under the lantern).
+export const ROAD_TONE = { cobblestone_floor_04: 0.66, cobblestone_floor_08: 0.8 };
 
 // Rock walls take a little of each look's tint.
 // (rockTint: the boulders' own, where the ground's tint would leave them the wrong colour)

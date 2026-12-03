@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { patchWorldMaterial, worldUniforms, capTexture } from './shaders.js';
 import { Models } from './models.js';
 import { dressWalls } from './dungeonwalls.js';
-import { ROADS, ROAD_SCALE } from './biomes.js';
+import { ROADS, ROAD_SCALE, ROAD_TONE } from './biomes.js';
 
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
 const PIT_DEPTH = 3.2;
@@ -289,16 +289,17 @@ export class Terrain {
         shader.uniforms.uNor2 = { value: s2.normalMap };
         shader.uniforms.uMap3 = { value: s3.map };
         shader.uniforms.uRoadK = { value: ROAD_SCALE[roadTex] || 1.7 };
+        shader.uniforms.uRoadT = { value: ROAD_TONE[roadTex] || 0.92 };
         shader.vertexShader = 'attribute float road;\nvarying float vRoad;\n' + shader.vertexShader
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRoad = road;');
-        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\nuniform sampler2D uMap3;\nuniform float uRoadK;\nvarying float vRoad;\n' + shader.fragmentShader
+        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\nuniform sampler2D uMap3;\nuniform float uRoadK;\nuniform float uRoadT;\nvarying float vRoad;\n' + shader.fragmentShader
           .replace('#include <map_fragment>', `
   #ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D( map, vMapUv );
     vec4 second = texture2D( uMap2, vMapUv * 0.9 );
     sampledDiffuseColor = mix( sampledDiffuseColor, second, vColor.a );
     vec4 trail = texture2D( uMap3, vMapUv * uRoadK );
-    sampledDiffuseColor = mix( sampledDiffuseColor, trail * 0.92, vRoad );
+    sampledDiffuseColor = mix( sampledDiffuseColor, trail * uRoadT, vRoad );
     diffuseColor *= sampledDiffuseColor;
   #endif`)
           .replace('#include <color_fragment>', `
