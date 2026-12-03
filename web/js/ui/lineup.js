@@ -22,8 +22,8 @@ export class Lineup {
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
-    this.scene.add(new THREE.HemisphereLight(0x8a96b8, 0x1a120a, 0.55));
-    const key = new THREE.DirectionalLight(0xffc890, 1.6);
+    this.scene.add(new THREE.HemisphereLight(0x8a96b8, 0x1a120a, 0.85));
+    const key = new THREE.DirectionalLight(0xffc890, 2.0);
     key.position.set(-2, 4, 6);
     this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x7f9cff, 1.1);
@@ -97,8 +97,9 @@ export class Lineup {
     // The camera's view is the host's box, a pixel k metres: its bottom edge at height 0. A hero
     // stands on its card above the name, as tall as the card's room over it.
     const cardH = this.cards[0] ? this.cards[0].getBoundingClientRect().height : H;
-    const FOOT = 34;
-    const k = 1.9 / Math.max(40, cardH - FOOT - 14);
+    // (a short card, on a sideways phone, has a smaller name under the hero and less room to spare)
+    const FOOT = cardH < 140 ? 22 : 34;
+    const k = 1.9 / Math.max(40, cardH - FOOT - (cardH < 140 ? 8 : 14));
     const cam = this.camera;
     cam.left = -W / 2 * k; cam.right = W / 2 * k; cam.top = H * k; cam.bottom = 0;
     cam.position.set(0, 0, 10);
