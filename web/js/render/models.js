@@ -311,14 +311,39 @@ export const Models = {
       if (tp[2] === '_' || tp[2] === 'guard' || tp[2] === 'ruinwall' || tp[2] === 'stonewall') continue;
       this.placeTown(terrain, tp, put, hash(tp[0], tp[1], 21), look);
     }
+    // How high a tree of the forest's edge may stand before it hides the open ground behind it, as
+    // the camera sees it (looking down at 42 degrees from +x, +y): a stretch of the edge between the
+    // camera and the ground was a wall of crowns over the hero and whatever came at him there.
+    // Like the dungeon's near walls, it grows low by the ground (shrubs, saplings) and rises row by
+    // row further off. (d: the steps back to the nearest open ground; it lies hidden up to about
+    // 0.64 m of height a step)
+    const room = (x, y) => {
+      let d = 99;
+      for (let dy = 0; dy <= 12; dy++) for (let dx = 0; dx <= 12; dx++) {
+        if ((dx || dy) && dx + dy < d && terrain.t(x - dx, y - dy) === 1) d = dx + dy;
+      }
+      return d > 12 ? Infinity : 0.4 + 0.62 * d;
+    };
+    const tall = (nm, k) => { const e = ready.get(nm); return e ? e.height * k * capScale(nm) : 0; };
     for (const s of spots) {
       const i = s.y * terrain.w + s.x;
       const r = hash(s.x, s.y, 21);
       if (townAt.get(i)) continue;
       const set = clusterSet.get(i) || SETS.rocks;
-      const [name, s0, s1] = set[Math.floor(hash(s.x, s.y, 22) * set.length) % set.length];
+      let [name, s0, s1] = set[Math.floor(hash(s.x, s.y, 22) * set.length) % set.length];
       const ox = (hash(s.x, s.y, 23) - 0.5) * 0.5, oz = (hash(s.x, s.y, 24) - 0.5) * 0.5;
-      const sc = (s0 + (s1 - s0) * r) * capScale(name);
+      let sc = (s0 + (s1 - s0) * r) * capScale(name);
+      const top = s.belt ? room(s.x, s.y) : Infinity;
+      if (tall(name, sc / capScale(name)) > top) {
+        // One of the set that is low enough as it is (a shrub, a sapling), or else the lowest of
+        // them, cut down to the room there is.
+        const fits = set.filter(([nm, a]) => tall(nm, a) <= top);
+        const pickFrom = fits.length ? fits : [set.reduce((lo, c) => (tall(c[0], c[1]) < tall(lo[0], lo[1]) ? c : lo))];
+        [name, s0, s1] = pickFrom[Math.floor(hash(s.x, s.y, 27) * pickFrom.length) % pickFrom.length];
+        sc = (s0 + (s1 - s0) * r) * capScale(name);
+        const hgt = tall(name, sc / capScale(name));
+        if (hgt > top) sc *= Math.max(0.35, top / hgt);
+      }
       put(name, s.x + 0.5 + ox, s.y + 0.5 + oz, sc, hash(s.x, s.y, 25) * Math.PI * 2);
       if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: FLAMES[name] * sc, color: 0xffa050, power: 0.6, flame: 0.3 });
       const gl = GLOWS[name];
