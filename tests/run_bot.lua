@@ -1,5 +1,7 @@
 -- Headless auto-play run: lets the bot play a fresh character and reports how far it gets.
 -- Usage: lua5.1 tests/run_bot.lua [class] [game hours] [seed] [v] [report minutes]
+-- env SAVE=<file>: the hero and the stash written there at each report and at the end;
+-- env LOAD=<file>: carry on with the hero saved there (a long soak run in stretches).
 io.stdout:setvbuf("line")
 local ns = {}
 for _, f in ipairs({ "Core", "Data", "Classes", "Loot", "Story", "Map", "Landmarks", "Items", "Game", "Monsters", "Skills", "Bot" }) do
@@ -13,9 +15,48 @@ if seed > 0 then ns.rng.s = seed end
 local verbose = arg[4] == "v"
 local every = tonumber(arg[5] or "30") * 60
 
-G:Start(G:NewChar(cls))
+-- (a plain table to Lua source: what a save holds is numbers, strings, booleans and tables)
+local function dump(v, out)
+    local t = type(v)
+    if t == "table" then
+        out[#out + 1] = "{"
+        for k, x in pairs(v) do
+            if type(x) ~= "function" then
+                out[#out + 1] = "["
+                dump(k, out)
+                out[#out + 1] = "]="
+                dump(x, out)
+                out[#out + 1] = ","
+            end
+        end
+        out[#out + 1] = "}"
+    elseif t == "string" then
+        out[#out + 1] = string.format("%q", v)
+    elseif t == "number" then
+        out[#out + 1] = (v ~= v) and "0/0" or (v == math.huge and "math.huge" or (v == -math.huge and "-math.huge" or string.format("%.17g", v)))
+    else
+        out[#out + 1] = tostring(v)
+    end
+end
+local saveTo, loadFrom, before = os.getenv("SAVE"), os.getenv("LOAD"), 0
+if loadFrom then
+    local sv = dofile(loadFrom)
+    G.vault = sv.vault
+    G:Start(G:Sanitize(sv.char) or sv.char)
+    before = sv.hours or 0
+else
+    G:Start(G:NewChar(cls))
+end
 Bot:SetEnabled(true)
 local char = G.char
+local function save()
+    if not saveTo then return end
+    local out = { "return " }
+    dump({ char = char, vault = G.vault, hours = before + G.time / 3600 }, out)
+    local f = assert(io.open(saveTo, "w"))
+    f:write(table.concat(out))
+    f:close()
+end
 local dt = 1 / 30
 local limit = hours * 3600
 local t0 = os.clock()
@@ -35,7 +76,7 @@ local function gear()
 end
 local function line(tag)
     print(string.format("[%6.1f h] %-14s lvl %2d rank %3d  %-9s (max %d)  quests %2d/%d  kills %6d  deaths %3d  gold %9d  power %.3g  %s",
-        G.time / 3600, tag, char.level, char.rank, ns.T(ns.Difficulty(char.diff).name), char.maxDiff, done(), #ns.QUEST_ORDER * 3,
+        before + G.time / 3600, tag, char.level, char.rank, ns.T(ns.Difficulty(char.diff).name), char.maxDiff, done(), #ns.QUEST_ORDER * 3,
         char.kills, char.deaths, char.gold, G:CurrentPower(), gear()))
 end
 local lastZone, lastDeaths, lastMax, lastLevel, nextReport = "", 0, 1, 1, every
@@ -52,6 +93,7 @@ while G.time < limit do
     if G.time >= nextReport then
         nextReport = nextReport + every
         line(G.zone.id)
+        save()
     end
     if verbose and (G.zone.id ~= lastZone) then
         lastZone = G.zone.id
@@ -64,6 +106,7 @@ while G.time < limit do
     end
 end
 line("end")
+save()
 print(string.format("%s: wall %.1fs, status: %s | zone %s | stash %d", cls, os.clock() - t0, Bot.status, G.zone.id, #G.vault))
 local eq = {}
 for _, slot in ipairs(ns.EQUIP_SLOTS) do
