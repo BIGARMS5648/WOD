@@ -28,7 +28,7 @@ export const MONSTER_MODEL = {
   burstcap: ['mon_blob', 0.85, [1, 0.7, 0.42]],
   behemoth: ['mon_troll', 1.15, [0.75, 0.95, 0.6]],
   // Act IV: the Dead Sun
-  legion: ['mon_orc', 1.0, [1, 0.72, 0.62]],
+  legion: ['mon_legion', 1.0, [1, 0.8, 0.72]],
   cinderbat: ['mon_scorpion', 0.7, [1, 0.6, 0.35]],
   voidarcher: ['mon_archer', 1.0, [0.8, 0.65, 1]],
   acolyte: ['mon_caster2', 1.0, [0.72, 0.68, 0.86]],
@@ -61,7 +61,7 @@ const SAT = { mon_archer: 0.3 };
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,
   mon_scorpion2: 0.75, mon_spider: 0.9, mon_archer: 1.8, mon_caster: 1.85, mon_caster2: 1.8, mon_blob: 1.1, mon_troll: 2.3,
-  mon_orc: 1.95, mon_fishman: 1.9, mon_hound: 1.1, mon_minotaur: 2.5, mon_warlord: 2.5, mon_revenant: 2.5 };
+  mon_legion: 2.0, mon_fishman: 1.9, mon_hound: 1.1, mon_minotaur: 2.5, mon_warlord: 2.5, mon_revenant: 2.5 };
 
 // Models that are not there are remembered as missing (the sprite card is drawn instead).
 const ready = new Map();          // model key -> { gltf, height } | false

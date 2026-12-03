@@ -323,7 +323,7 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 | `mon_caster2` | [Skorn](https://sketchfab.com/3d-models/skorn-10f3f71732b444649971826fe526a340) | Jochon | CC-BY 4.0 |
 | `mon_blob` | [Living Flesh Blob - Free Organic Horror Asset](https://sketchfab.com/3d-models/living-flesh-blob-free-organic-horror-asset-6357bbc094d54cf5ba150ef2951b3750) | Yury Misiyuk | CC-BY 4.0 |
 | `mon_troll` | [Troll](https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e) | SJunior3d | CC-BY 4.0 |
-| `mon_orc` | [Low-poly orc](https://sketchfab.com/3d-models/low-poly-orc-62f1637181cb4f6aa38897f5b7ab5edf) | Riltariki | CC-BY 4.0 |
+| `mon_legion` (and its greatsword) | [Stelae knight](https://sketchfab.com/3d-models/stelae-knight-0a795ae613f2496e955974ca37bf1e94) | Muru (concept art by Shuohan) | CC-BY 4.0 |
 | `mon_fishman` | [fishman](https://sketchfab.com/3d-models/fishman-26bb758a58b949eb8639e5338b939646) | MakeCrow | CC-BY 4.0 |
 | `mon_hound` | [Hellhound](https://sketchfab.com/3d-models/hellhound-2b661389de024343b17cab26e75c108f) | Kolbaca | CC-BY 4.0 |
 | `mon_minotaur` (the colossus and titan) | [Monster from Wolf. Old Blood](https://sketchfab.com/3d-models/monster-from-wolf-old-blood-df87cbf6beff47439f6ca24aca651caf) | Nazar Okruzhko | CC-BY 4.0 |

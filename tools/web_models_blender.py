@@ -389,8 +389,6 @@ MONSTER_JOBS = {
                                 die=("ArmatureAction", 0.0, 0.3), hit=("ArmatureAction", 0.0, 0.15))),
     "mon_troll": dict(model="bceb1cb47186457c8571a23e6aff1b8e", height=2.3,
                       clips=_own("idle", "walk", "attack1", "death", "take_damage")),
-    "mon_orc": dict(model="62f1637181cb4f6aa38897f5b7ab5edf", height=1.95, normalize=True,
-                    clips=_own("ANM_IDLE", "ANM_WALK", "ANM_ORC_LIGHT_ATTACK", "ANM_DEATH", "ANM_DAMAGED")),
     "mon_fishman": dict(model="26bb758a58b949eb8639e5338b939646", height=1.9, drop=("Object_10",),
                         clips=_own("@-Idle_01", "@-walk_01", "@-attack_01", "@-death_01", "@-hit_01")),
     "mon_hound": dict(model="2b661389de024343b17cab26e75c108f", height=1.1,
@@ -400,6 +398,9 @@ MONSTER_JOBS = {
                          clips=dict(stance=(TROLL, "idle"), run=(TROLL, "walk"), attack=(TROLL, "attack1"),
                                     die=(TROLL, "death"), hit=(TROLL, "take_damage"))),
     "mon_warlord": dict(model="ad34cf21d5a94d2594784b65c9c79985", height=2.5, clips=_HEAVY),
+    # (a knight of the dead sun's legion in plate, his greatsword taken from beside him into his hand)
+    "mon_legion": dict(model="0a795ae613f2496e955974ca37bf1e94", height=2.0, clips=_HEAVY, drop=("Icosphere", "Object_7"),
+                       hold=dict(model="0a795ae613f2496e955974ca37bf1e94", object="Object_7", length=1.6)),
     "mon_revenant": dict(model="a781a2803d8e4da9af2a1a1c95077399", height=2.5, clips=_CAST2),
 }
 ACTORS = list(MONSTER_JOBS) + list(NPC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
@@ -1045,7 +1046,8 @@ def tone_base_colour(meshes, k):
 
 def hold_weapon(arm, spec):
     """A weapon in the actor's hand: spec = dict(model=Sketchfab uid, crop=(x0, x1, y0, y1, z0, z1)
-    keeping one of a pack's weapons by its pieces, length=metres, hand="hand.R"). The weapon is
+    keeping one of a pack's weapons by its pieces, or object=the name of the one mesh to keep,
+    length=metres, hand="hand.R"). The weapon is
     modelled upright (pommel up, along +Z); it is parented to the hand bone, its blade out past the
     index finger, its edge along the knuckles."""
     import bmesh
@@ -1054,6 +1056,9 @@ def hold_weapon(arm, spec):
     before = set(bpy.data.objects)
     import_any(("sketchfab", spec["model"], None))
     meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and len(o.data.polygons)]
+    if spec.get("object"):
+        # (a weapon that is one mesh of a model that also holds its wielder)
+        meshes = [o for o in meshes if o.name.split(".")[0] == spec["object"]]
     normalize_materials(meshes)
     with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
         bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
@@ -1099,7 +1104,11 @@ def hold_weapon(arm, spec):
     if idx and pinky:
         d = (idx.head_local - pinky.head_local).normalized()
     else:
-        d = (hand.matrix_local.to_3x3() @ Vector((0, 0, 1))).normalized()
+        # (a hand without fingers: the blade out of the thumb's side of the fist, which in the rest
+        # pose, arms out and palms down, looks the way the body does)
+        fw = (arm.matrix_world.inverted().to_3x3() @ RA.facing(arm, J)).normalized()
+        along = (knuck - h).normalized()
+        d = (fw - along * fw.dot(along)).normalized()
     f = (knuck - h)
     f = (f - d * f.dot(d)).normalized()
     rot = Matrix((f, (-d).cross(f), -d)).transposed()      # columns: x -> f, z -> -d
@@ -1167,6 +1176,16 @@ def actor(key):
         act.use_fake_user = True
         actions.append(act)
         print("baked", key, part, n, flush=True)
+    # (a skeleton deep among a file's empties, an FBX's 0.01 scale on one of them and maybe a helper
+    # skeleton about to be dropped, is hung straight from the root where it stands: the exporter
+    # leaves out the empties it is not sent, and a dropped parent takes its scale with it)
+    bpy.context.view_layer.update()
+    for o in [arm] + [m for m in meshes if m.parent is not arm]:
+        if o.parent is not root:
+            mw = o.matrix_world.copy()
+            o.parent = root
+            o.matrix_world = mw
+    bpy.context.view_layer.update()
     # Only the target's own clips go out; the sources' skeletons are dropped.
     for a in list(bpy.data.actions):
         if a not in actions:
