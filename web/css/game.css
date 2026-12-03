@@ -225,7 +225,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
 @media (max-height: 520px) { #game.cine #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 /* (a short screen: the area's name under the target's bar at the top, smaller) */
-@media (max-height: 520px) { #banner { padding-top: 10px; } #banner .b1 { font-size: 23px; } #banner .b2 { font-size: 13px; margin-top: 3px; } }
+@media (max-height: 520px) { #banner { padding-top: 10px; } #banner .b1 { font-size: 23px; } #banner .b2 { font-size: 13px; margin-top: 3px; }
+  /* (the numbers off a struck pack: smaller in a phone's short view, so they read as numbers) */
+  .lbl.dmg { font-size: 12px; } .lbl.dmg.crit { font-size: 17px; } }
 @media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
   #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
   #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; } #title .newfoot { margin-top: 6px; } }

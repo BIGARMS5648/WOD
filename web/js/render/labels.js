@@ -215,8 +215,13 @@ export class Labels {
   // Numbers rising off what is hit (the game menu turns them off, as Diablo II has none).
   floatText(x, y, z, text, r, g, b, big) {
     if (!Labels.numbers && text !== '!') return;
+    // (blows landing together on a pack - a cleave, a nova - would rise as one smudge of digits:
+    // each starts beside or over those just begun there, to alternate sides)
+    let n = 0;
+    for (const o of this.floats) if (o.t < 0.35 && Math.abs(o.x - x) + Math.abs(o.y - y) < 1.6) n++;
+    const side = n % 2 ? 1 : -1, step = Math.ceil(n / 2);
     this.floats.push({ x, y, z, text: String(text), color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0,
-      dx: (Math.random() - 0.5) * 18 });
+      dx: (Math.random() - 0.5) * 10 + (n ? side * (10 + 12 * Math.min(2, step)) : 0), lift: Math.min(3, Math.floor(n / 2)) * 0.32 });
   }
 
   drawFloats(dt) {
@@ -225,7 +230,7 @@ export class Labels {
       f.t += dt;
       const k = f.t / 0.9;
       if (k >= 1) { this.floats.splice(i, 1); continue; }
-      const e = this.text(f.big ? 'dmg crit' : 'dmg', f.x, f.y, f.z + k * 1.4, f.text, f.color, { dx: f.dx, opacity: 1 - k * k });
+      const e = this.text(f.big ? 'dmg crit' : 'dmg', f.x, f.y, f.z + f.lift + k * 1.4, f.text, f.color, { dx: f.dx, opacity: 1 - k * k });
       if (e && f.big) e.style.transform += ` scale(${1.25 - Math.min(0.25, k)})`;
     }
   }
