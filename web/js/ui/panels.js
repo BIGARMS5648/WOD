@@ -653,11 +653,16 @@ export class Panels {
     if (!d) { el.appendChild(h('div', { class: 'dim note' }, '마을의 용병 대장에게서 용병을 고용할 수 있습니다.')); return { title: '용병', el }; }
     el.appendChild(h('div', { class: 'nm big' }, `${d.name}  레벨 ${d.level}` + (d.dead ? '  (쓰러짐)' : '')));
     el.appendChild(h('div', { class: 'dim' }, `생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}  ·  경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`));
-    const row = h('div', { class: 'enh slab' });
+    // Shaped as on the hero's doll (a weapon long, a helm square), empty ones outlined.
+    const row = h('div', { class: 'enh slab merc-doll' });
+    const U = 32, SHAPE = { weapon: [2, 4], helm: [2, 2], chest: [2, 3] };
+    const GHOST = { weapon: (d.arm || 'sword') + '_2', helm: 'helm_2', chest: 'chest_2' };
+    const NAMES = { weapon: '무기', helm: '머리', chest: '몸통' };
     for (const slot of ['weapon', 'helm', 'chest']) {
       const v = d.equip[slot];
-      row.appendChild(itemCell(v, { size: 54, onClick: () => { if (v) { this.call('MercUnequip', slot); this.refresh(['merc', 'inv']); } },
-        tipFn: () => v && this.J(this.web.ItemTip('merc', slot, false)) }));
+      row.appendChild(itemCell(v, { w: SHAPE[slot][0] * U, h: SHAPE[slot][1] * U, ghost: v ? null : GHOST[slot],
+        onClick: () => { if (v) { this.call('MercUnequip', slot); this.refresh(['merc', 'inv']); } },
+        tipFn: () => (v ? this.J(this.web.ItemTip('merc', slot, false)) : [[NAMES[slot] + ' (비어 있음)', '#a89880']]) }));
     }
     el.appendChild(row);
     el.appendChild(h('div', { class: 'dim note' }, '이 창이 열려 있는 동안 가방의 장비를 클릭하면 용병에게 입힙니다.'));

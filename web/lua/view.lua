@@ -382,6 +382,13 @@ function Web.Waygate()
     return enc({ acts = acts, act = G.zone and G.zone.act or 1, diff = char.diff, diffs = diffs, seal = G:CanOpenSeal() and true or false })
 end
 
+-- The kind of weapon a hireling's empty hand is outlined with (the first it can carry).
+local ARM_ORDER = { "bow", "sword", "staff", "axe2h", "mace", "wand" }
+local function mercArm(def)
+    for _, k in ipairs(ARM_ORDER) do if def.weapons and def.weapons[k] then return k end end
+    return "sword"
+end
+
 function Web.Merc()
     local mc = G:Merc()
     if not mc then return "null" end
@@ -391,7 +398,7 @@ function Web.Merc()
     for _, slot in ipairs(ns.MERC_SLOTS) do equip[slot] = itemView(mc.equip and mc.equip[slot], true) end
     return enc({ name = T(def.name), level = mc.level, xp = mc.xp or 0, xpNeed = G:MercXpNeed(mc.level), dead = mc.dead or false,
         life = floor(mc.life or st.maxLife), maxLife = st.maxLife, armor = st.armor or 0, dmg = st.dmg and floor(st.dmg) or 0,
-        res = st.res or 0, equip = equip, icon = def.icon })
+        res = st.res or 0, equip = equip, icon = def.icon, arm = mercArm(def) })
 end
 
 function Web.Options()
