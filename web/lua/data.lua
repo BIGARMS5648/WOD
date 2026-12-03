@@ -10,7 +10,9 @@ function Web.Static()
         skills[id] = {
             id = id, class = s.class, tree = s.tree, row = s.row, col = s.col, name = s.name, kind = s.kind,
             icon = s.icon or id, element = s.element, desc = s.desc, req = s.req, passive = s.passive or false,
-            fx = s.fx, aura = s.aura or false, model = s.model,
+            fx = s.fx, aura = s.aura or false,
+            -- (the rigged body a companion shows: its own, or the beast's or hero's it is named after)
+            model = s.model or (s.sprite and (s.sprite:match("^pet_") or s.sprite:match("^hero_")) and s.sprite) or nil,
         }
     end
     local classes = {}
