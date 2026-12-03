@@ -150,13 +150,13 @@ moved across skeletons (retargeted) by `tools/render_actors.py`.
 | Wildcaller (`hero_wild`) | [Viking - rigged for animation](https://sketchfab.com/3d-models/viking-rigged-for-animation-79321179bafb4d558f0cd6a4a014ba9a) | Andy Woodhead |
 | Nightblade (`hero_night`) | [Stealthy_Ranger_Walking](https://sketchfab.com/3d-models/stealthy-ranger-walking-b5327e9137a04468a8d1ebce48383470) | Ali_Sha |
 | Eagle (`pet_eagle`, `w_eagle`) | [Falcon](https://sketchfab.com/3d-models/falcon-ff6588d455f04291a033463925a449bf), with its own flight clips | Arvin-Gao |
-| Boar (`pet_boar`, `w_boar`) | [Boar](https://sketchfab.com/3d-models/boar-30e7851e9ab14d51aff4bcd7d93836bb), with its own clips | anru97580 |
+| War boar (`pet_boar`, `w_boar`) | [Armored War Boar - Dark Fantasy Creature](https://sketchfab.com/3d-models/armored-war-boar-dark-fantasy-creature-fda8a6f543a849a6bcceb442239c8529), rigged by `tools/render_actors.py` (it has no skeleton of its own) | Pigcraft |
 | Wolves (`pet_wolf`, `w_wolf`) | [Animated Wolf Scene](https://sketchfab.com/3d-models/animated-wolf-scene-5d55506494e5460eaadf04370e07cd5c), with its own clips | Roo |
 | Bear (`pet_bear`, `w_bearpal`) | [Realistic Animated Bear 3D Model](https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1), with its own clips | WildMesh 3D |
 | Tiger (`pet_tiger`, `w_tiger`) | [Tiger rebuilt](https://sketchfab.com/3d-models/tiger-rebuilt-6b5d14b2de984ffcb00ee00e404ad208), with its own clips | kenchoo |
-| Gorilla (`pet_gorilla`, `w_gorilla`) | [Gorilla](https://sketchfab.com/3d-models/gorilla-ddaf72a5e07b4e65b08f1d268f81c8ac) | jimmyho905 |
+| Gorilla (`pet_gorilla`, `w_gorilla`) | [Guardian Gorilla 3d model free](https://sketchfab.com/3d-models/guardian-gorilla-3d-model-free-109d9138ce904946bb7b76e3de822795), rigged by `tools/render_actors.py` (it has no skeleton of its own) | iRahulRajput |
 
-Animation clips moved onto the heroes (and the gorilla):
+Animation clips moved onto the heroes, the war boar and the gorilla:
 
 | Clips | Model | Author |
 | --- | --- | --- |
@@ -165,6 +165,9 @@ Animation clips moved onto the heroes (and the gorilla):
 | Two-handed spell cast (a Mixamo motion, as uploaded) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio |
 | Drawing and loosing a bow, run, idle, death | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 |
 | A blow of the staff | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba |
+| The war boar's idle, gallop and charge | [fantasy boar animation](https://sketchfab.com/3d-models/fantasy-boar-animation-a9dd958971ea462fbaab621410c30748) | blam |
+| The gorilla's knuckle idle and gallop | [Gorilla](https://sketchfab.com/3d-models/gorilla-e69585d870ce4ae382fd071e87ae3b0e) | planeta-elefante |
+| The gorilla's overhead blow | [Troll](https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e) (also `mon_troll`) | SJunior3d |
 
 These replace the earlier Flare-based hero sprites (`spr_hero_*`), which are no longer shipped.
 

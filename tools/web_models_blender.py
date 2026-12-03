@@ -528,6 +528,46 @@ def bounds(objs):
 CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
 
 
+def mats_nodes_using(img):
+    return [n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes
+            if n.type == "TEX_IMAGE" and n.image == img]
+
+
+def tone_base_colour(meshes, k):
+    """Darkens the pictures that give a model its colour (not its normal or roughness maps) by k: a
+    sculpt painted pale reads as bleached under the hero's lantern."""
+    done = set()
+    for m in meshes:
+        for slot in m.material_slots:
+            mat = slot.material
+            if not (mat and mat.use_nodes):
+                continue
+            for n in mat.node_tree.nodes:
+                if n.type != "BSDF_PRINCIPLED":
+                    continue
+                stack = [l.from_node for l in n.inputs["Base Color"].links]
+                while stack:
+                    src = stack.pop()
+                    if src.type == "TEX_IMAGE" and src.image and src.image.name not in done:
+                        img = src.image
+                        px = list(img.pixels[:])
+                        for i in range(0, len(px), 4):
+                            px[i] *= k
+                            px[i + 1] *= k
+                            px[i + 2] *= k
+                        # (into a new picture: a packed one keeps, and exports, its file's bytes
+                        # whatever is done to its pixels)
+                        toned = bpy.data.images.new(img.name + "_toned", img.size[0], img.size[1], alpha=True)
+                        toned.pixels[:] = px
+                        for user in mats_nodes_using(img):
+                            user.image = toned
+                        done.add(img.name)
+                        done.add(toned.name)
+                    else:
+                        stack.extend(l.from_node for inp in src.inputs for l in inp.links)
+    print("toned", sorted(done), k, flush=True)
+
+
 def actor(key):
     import render_actors as RA
     job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MONSTER_JOBS[key]
@@ -537,6 +577,8 @@ def actor(key):
             n.type == "BSDF_PRINCIPLED" for n in s.material.node_tree.nodes) for m in meshes for s in m.material_slots):
         # Older material forms (specular-glossiness) whose pictures the exporter would leave out.
         normalize_materials(meshes)
+    if job.get("tone"):
+        tone_base_colour(meshes, job["tone"])
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
     base_yaw = math.atan2(front.y, front.x)
     root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))
