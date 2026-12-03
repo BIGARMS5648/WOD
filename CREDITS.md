@@ -312,6 +312,7 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 | `mon_zombie` (animations) | [Zombie](https://sketchfab.com/3d-models/zombie-73ef58af341e46afba1da53366ed79cf) | pxltiger | CC-BY 4.0 |
 | `mon_ghoul` | [Nightmare Creature 1#](https://sketchfab.com/3d-models/nightmare-creature-1-9fb509d207d744babeb5d87a486f7de1) | Mr.Prizz | CC-BY 4.0 |
 | `mon_skeleton` | [Skeleton](https://sketchfab.com/3d-models/skeleton-f07677875193492592aa45a6f5b61836) | A9908244 | CC-BY 4.0 |
+| `mon_skeleton` (the sword in its hand: one of the three) | [PBR Rusty Sword](https://sketchfab.com/3d-models/pbr-rusty-sword-24c257d9f3ed4a1db7b757b86adf5f8e) | Ferocious Industries (ferociousindustries.matthias) | CC-BY 4.0 |
 | `mon_mummy` | [Ancient Undead Egyptian Warrior Rigged Animated](https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d) | fabip | CC-BY 4.0 |
 | `mon_crab` | [giant crab animation](https://sketchfab.com/3d-models/giant-crab-animation-881ccf6cf2854014808058025e713e70) | blam | CC-BY 4.0 |
 | `mon_scorpion` | [giant scorpion animation](https://sketchfab.com/3d-models/giant-scorpion-animation-651c17e0a3784c0386790e5b7c565f1a) | blam | CC-BY 4.0 |
