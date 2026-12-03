@@ -168,7 +168,9 @@ export class World {
     const look = lookFor(info.look, info.gen);
     this.look = look;
     // (the hero's own model too, so that the area never comes up with a stand-in in the hero's place)
-    await Promise.all([Models.ensure(look), preloadMonsters(info.monsters || []), heroSprite ? loadHero(heroSprite) : null]);
+    await Promise.all([Models.ensure(look), preloadMonsters(info.monsters || []), heroSprite ? loadHero(heroSprite) : null,
+      // (the broken walls' model, only for an area with ruins)
+      (map.townProps || []).some((tp) => tp[2] === 'ruinwall') ? Models.load('ruin_kit') : null]);
     // The townsfolk of this town and the guards stand as rigged models: load them first.
     if (info.town) {
       const story = this.data.story.acts[(info.act || 1) - 1] || {};

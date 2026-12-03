@@ -19,7 +19,10 @@ server.listen(0, async () => {
   await pg.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   await pg.evaluate((c) => window.game.newHero(c, '', false), cls);
   await pg.evaluate(() => window.game.title.hide());
-  await pg.waitForTimeout(2500);
+  // (until the area is built: the veil over the view lifts once it is)
+  const built = () => pg.waitForFunction(() => window.game.world.terrain && !document.getElementById('veil').classList.contains('on'), null, { timeout: 120000 }).catch(() => {});
+  await built();
+  await pg.waitForTimeout(1000);
   await pg.evaluate(() => window.game.panels.closeTop());
   await pg.evaluate(async (z) => {
     window.game.web.Call('EnterZone', z);
@@ -39,6 +42,8 @@ server.listen(0, async () => {
     `);
     window.game.web.Bot(true);
   }, zone);
+  await pg.waitForTimeout(500);
+  await built();
   for (let k = 0; k < 4; k++) {
     await pg.waitForTimeout(k === 0 ? 5000 : 1200);
     await pg.screenshot({ path: path.join(out, `fight_${zone}_${k}.png`) });

@@ -404,6 +404,10 @@ export class Terrain {
       else if (tp[2] === 'stonewall') whole.add(tp[1] * this.w + tp[0]);
     }
     if (!at.size && !whole.size) return;
+    // (the broken walls from the model of one, when it has loaded; blocks laid here otherwise)
+    const kit = Models.parts('ruin_kit');
+    if (at.size && kit && kit.length >= 5) { this.buildRuinKit(at, kit); at.clear(); }
+    if (!at.size && !whole.size) return;
     const isWall = (x, y) => at.has(y * this.w + x);
     const texName = { town_snow: 'rock_face_04', town_ash: 'rock_face_03', town_peak: 'rock_face_04' }[this.look.key]
       || { peak: 'rock_face_04', snow: 'rock_face_04', ash: 'rock_face_03' }[this.look.mood] || 'rock_06';
@@ -513,6 +517,107 @@ export class Terrain {
     mesh.receiveShadow = true;
     mesh.name = 'ruins';
     this.group.add(mesh);
+  }
+
+  // The landmarks' broken walls, from a model of a drystone wall knocked down to a ragged top
+  // (ruin_kit): each straight run of wall tiles takes the whole wall stretched to its length (three
+  // tiles or more; longer runs are cut into lengths of three to five), or short lengths of it, cut
+  // between its stones, for one or two tiles; turned either way, of uneven height, with the blocks
+  // fallen from it strewn along one side now and then.
+  buildRuinKit(at, parts) {
+    const P = {};
+    for (const p of parts) { p.geometry.computeBoundingBox(); P[p.name] = p; }
+    if (!P.wall || !P.rubble || !P.end_a || !P.end_b || !P.end_c) return;
+    const W = this.w;
+    const has = (x, y) => at.has(y * W + x);
+    const used = new Set();
+    const runs = [];
+    // Runs along x, then along y, of two tiles or more (a corner goes with the first run through it).
+    for (const axis of [0, 1]) {
+      const [dx, dy] = axis ? [0, 1] : [1, 0];
+      const free = (x, y) => has(x, y) && !used.has(y * W + x);
+      for (const i of at) {
+        const x = i % W, y = Math.floor(i / W);
+        if (!free(x, y) || free(x - dx, y - dy)) continue;
+        let n = 0;
+        while (free(x + dx * n, y + dy * n)) n++;
+        if (n < 2) continue;
+        for (let k = 0; k < n; k++) used.add((y + dy * k) * W + x + dx * k);
+        runs.push([x, y, axis, n]);
+      }
+    }
+    // The tiles left alone, turned along the wall they stood in (the way more of it lies within two).
+    for (const i of at) {
+      if (used.has(i)) continue;
+      const x = i % W, y = Math.floor(i / W);
+      const along = (dx, dy) => [1, 2].reduce((sum, d) => sum + has(x + dx * d, y + dy * d) + has(x - dx * d, y - dy * d), 0);
+      runs.push([x, y, along(0, 1) > along(1, 0) ? 1 : 0, 1]);
+    }
+    const lists = new Map();
+    const add = (name, x, z, sl, sh, sd, rot) => {
+      const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(z / 12);
+      if (!lists.has(key)) lists.set(key, []);
+      lists.get(key).push([x, z, sl, sh, sd, rot]);
+    };
+    const len = (name) => { const b = P[name].geometry.boundingBox; return b.max.x - b.min.x; };
+    const ENDS = ['end_a', 'end_b', 'end_c'];
+    const DEPTH = 1.2;
+    for (const [x, y, axis, n] of runs) {
+      const lens = [];
+      let left = n;
+      while (left > 5) { const l = left === 6 ? 3 : 4; lens.push(l); left -= l; }
+      lens.push(left);
+      let o = 0;
+      for (const L of lens) {
+        const cx = x + 0.5 + (axis ? 0 : o + (L - 1) / 2), cz = y + 0.5 + (axis ? o + (L - 1) / 2 : 0);
+        const turn = (axis ? Math.PI / 2 : 0) + (hash(cx, cz, 82) < 0.5 ? Math.PI : 0);
+        if (L >= 3) {
+          add('wall', cx, cz, (L + 0.1) / len('wall'), 0.72 + 0.3 * hash(cx, cz, 81), DEPTH, turn);
+        } else {
+          for (let k = 0; k < L; k++) {
+            const px = x + 0.5 + (axis ? 0 : o + k), pz = y + 0.5 + (axis ? o + k : 0);
+            const name = ENDS[Math.floor(hash(px, pz, 83) * 3) % 3];
+            // (a stub standing alone is lower than a length of wall: a tall one reads as a pillar)
+            add(name, px, pz, 1.12 / len(name), (L > 1 ? 0.62 : 0.5) + 0.3 * hash(px, pz, 84), DEPTH, turn + (hash(px, pz, 85) < 0.5 ? Math.PI : 0));
+          }
+        }
+        // Blocks fallen from it, along one side.
+        if (hash(cx, cz, 86) < (L >= 3 ? 0.7 : 0.3)) {
+          const side = hash(cx, cz, 87) < 0.5 ? -1 : 1, off = 0.62 * side;
+          add('rubble', cx + (axis ? off : 0), cz + (axis ? 0 : off), Math.min(1.1, (L + 0.4) / len('rubble')), 1, 0.55,
+            turn + (hash(cx, cz, 88) < 0.5 ? Math.PI : 0));
+        }
+        o += L;
+      }
+    }
+    const tint = this.tintColor();
+    const mats = new Map();
+    const matFor = (part) => {
+      if (!mats.has(part.name)) {
+        // (darker than its picture: the sculpt's stone is pale and warm, and by torchlight read as sacking)
+        const m = part.material.clone();
+        m.color.multiply(tint).multiplyScalar(0.72);
+        m.userData.patched = false;
+        patchWorldMaterial(m, { cut: true, cutFrom: 1 });
+        mats.set(part.name, m);
+      }
+      return mats.get(part.name);
+    };
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const [key, list] of lists) {
+      const part = P[key.split('|')[0]];
+      const mesh = new THREE.InstancedMesh(part.geometry, matFor(part), list.length);
+      list.forEach(([x, z, sl, sh, sd, rot], i) => {
+        m4.compose(pv.set(x, 0, z), q.setFromAxisAngle(up, rot), sv.set(sl, sh, sd));
+        mesh.setMatrixAt(i, m4);
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      mesh.name = 'ruins';
+      this.group.add(mesh);
+    }
   }
 
   // Walls on every wall tile next to open ground. Dungeons: straight masonry; caves and cliffs:

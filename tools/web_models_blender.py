@@ -164,9 +164,21 @@ SCENERY = {
 # courses for the walls cut down in front of a room); a doorway's jamb of quoins, standing as a
 # pilaster; the whole doorway, its arch of voussoirs over the corridors' mouths; a loose block, as
 # the capstone on the pilasters; a coarser slice of the courses, laid as the crowns of the walls.
+# The broken walls of the landmarks' ruins (web/js/render/terrain.js): a length of drystone wall
+# knocked down to a ragged top, whole for runs of three tiles or more, and three short lengths of
+# it, cut between its stones (its tall end, its middle, its low end), for one or two; the blocks
+# fallen at its foot, strewn beside it.
+RUIN = "75833c484d4c42a48f0593f443d16e4e"         # Broken Stone Wall (Dennis)
 SEWER = "5a5ae221432444f898336627dc192567"        # Sewer Brick Walls Set 2 (MightyPinecone)
 CASTLE = "97fbe997261748ce984e8a7bafae7bed"       # Modular Medieval Wall Set (Andrei.D)
 KITS = {
+    "ruin_kit": (RUIN, 1024, 1.0, {
+        "wall": ("Wall_Broken Wall Wall_0", None, 7000),
+        "end_a": ("Wall_Broken Wall Wall_0", (-2.2, -0.75, -1, 1, -1, 3), 2600, {"stones": True}),
+        "end_b": ("Wall_Broken Wall Wall_0", (-0.75, 0.6, -1, 1, -1, 3), 2600, {"stones": True}),
+        "end_c": ("Wall_Broken Wall Wall_0", (0.6, 2.2, -1, 1, -1, 3), 2600, {"stones": True}),
+        "rubble": ("Pieces_Broken Wall Pieces_0", None, 3500),
+    }),
     "dungeon_kit": (SEWER, 1024, 1 / 0.92, {
         "wall_a": ("Cube_01", (-1.38, -0.46, -1.7, -1.40, -0.1, 3.1), 900),
         "wall_b": ("Cube_01", (-0.46, 0.46, -1.7, -1.40, -0.1, 3.1), 900),
@@ -401,7 +413,15 @@ def normalize_materials(objs):
                 return None
             glow = source("Emission Color")
             diffuse = source("Base Color") or next((i for i in imgs if not is_normal(i) and not is_rough(i) and i is not glow), None)
-            normal = next((i for i in imgs if is_normal(i)), None)
+            # (the picture wired into a normal-map node, where the pictures' names do not say)
+            def normal_source():
+                for n in m.node_tree.nodes:
+                    if n.type == "NORMAL_MAP" and n.inputs["Color"].is_linked:
+                        node = n.inputs["Color"].links[0].from_node
+                        if node.type == "TEX_IMAGE" and node.image:
+                            return node.image
+                return None
+            normal = normal_source() or next((i for i in imgs if is_normal(i)), None)
             if not diffuse:
                 continue
             has_alpha = False
@@ -733,6 +753,36 @@ def cut(bm, crop, pad):
     bmesh.ops.delete(bm, geom=loose, context="VERTS")
 
 
+def keep_stones(bm, crop):
+    """Keeps the stones of a bmesh (its pieces, once the copies of vertices along its UV seams are
+    welded) whose middles lie inside a box (x0, x1, y0, y1, z0, z1)."""
+    import bmesh
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    x0, x1, y0, y1, z0, z1 = crop
+    bm.faces.ensure_lookup_table()
+    seen, drop = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stone, todo = [], [f]
+        seen.add(f.index)
+        while todo:
+            g = todo.pop()
+            stone.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index)
+                        todo.append(h)
+        vs = {v for g in stone for v in g.verts}
+        c = sum((v.co for v in vs), Vector()) / len(vs)
+        if not (x0 <= c.x <= x1 and y0 <= c.y <= y1 and z0 <= c.z <= z1):
+            drop += stone
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+
 def plumb(bm, step=0.25):
     """Stands a battered face upright: every height's median depth is moved onto the depth of the
     face's upper part, keeping the stones' relief (a curtain wall leans back from a flared foot, which
@@ -776,8 +826,12 @@ def kit(name, spec):
             bm.from_mesh(me)
             bpy.data.meshes.remove(me)
         # (cut a little wide, thinned, then cut again to the box: thinning moves the vertices
-        # along the cut, which would leave spikes along the slices' edges)
-        if crop:
+        # along the cut, which would leave spikes along the slices' edges; a wall of loose stones
+        # is cut between its stones instead, each kept whole where its middle lies in the box)
+        whole = bool(opts and opts[0].get("stones"))
+        if crop and whole:
+            keep_stones(bm, crop)
+        elif crop:
             cut(bm, crop, 0.04)
         if opts and opts[0].get("plumb"):
             plumb(bm)
@@ -797,7 +851,7 @@ def kit(name, spec):
             with bpy.context.temp_override(object=obj, active_object=obj):
                 bpy.ops.object.modifier_apply(modifier="dec")
         me = obj.data
-        if crop:
+        if crop and not whole:
             bm = bmesh.new()
             bm.from_mesh(me)
             cut(bm, crop, 0)
