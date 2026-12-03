@@ -192,22 +192,6 @@ function loadModel(name) {
   return pr;
 }
 
-// Stand-ins: a dark cone of a tree, a lump of rock, a block.
-const standGeo = {
-  tree: (() => {
-    const trunk = new THREE.CylinderGeometry(0.08, 0.14, 1.2, 6).translate(0, 0.6, 0);
-    const crown = new THREE.ConeGeometry(0.9, 2.6, 7).translate(0, 2.3, 0);
-    return [trunk, crown];
-  })(),
-  rock: [new THREE.IcosahedronGeometry(0.6, 1).scale(1, 0.7, 1).translate(0, 0.3, 0)],
-  block: [new THREE.BoxGeometry(0.7, 0.8, 0.7).translate(0, 0.4, 0)],
-};
-const standMat = {
-  tree: [new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 }), new THREE.MeshStandardMaterial({ color: 0x18261a, roughness: 1 })],
-  rock: [new THREE.MeshStandardMaterial({ color: 0x3a3631, roughness: 1 })],
-  block: [new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 })],
-};
-for (const k in standMat) standMat[k].forEach((m) => patchWorldMaterial(m, { cut: true, cutFrom: 1 }));
 
 export const Models = {
   // Every model an area of this look may use, to load before it is built.
@@ -467,13 +451,9 @@ function instance(group, byModel, tint) {
       // (a tint for the rocks alone leaves trees and ruins as they are)
       const tone = own ? new THREE.Color(...own.split(',').map(Number))
         : (tint && (!tint.rocksOnly || /rock|boulder|stone_0/.test(name)) ? tint : null);
-      let parts;
-      if (entry && entry.parts.length) {
-        parts = entry.parts;
-      } else {
-        const k = /tree|_fir|noble|conifer|shrub|root|dead|fern/.test(name) ? 'tree' : (/rock|boulder|stone_01/.test(name) ? 'rock' : 'block');
-        parts = standGeo[k].map((g, j) => ({ geometry: g, material: standMat[k][j] }));
-      }
+      // (a model that failed to load is left out: no shapes stand in for it)
+      if (!entry || !entry.parts.length) continue;
+      const parts = entry.parts;
       for (const part of parts) {
         let mat = part.material;
         // (A clone keeps the mark of the shader additions but not the additions themselves.)

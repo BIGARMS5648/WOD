@@ -133,14 +133,10 @@ export class SheetCard {
   dispose() { this.mat.dispose(); }
 }
 
-// A light-weight stand-in for the hero until the rigged model has loaded.
+// The hero's place until the rigged model has loaded: an empty group (no shape stands in for it).
 export class StandIn {
-  constructor(color = 0x8a7a60) {
+  constructor() {
     this.pivot = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.0, 4, 10), new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.3 }));
-    body.position.y = 0.8;
-    body.castShadow = true;
-    this.pivot.add(body);
     this.height = 1.8;
   }
 }
