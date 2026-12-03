@@ -30,6 +30,7 @@ local function initDB()
     end
     Bot.opts = db.bot
     G.hasUI = true
+    G.sndLate = {}
     G.feel = true
     -- Walking up to a townsman, the stash or the waygate opens its window; the story asks for pages.
     G.onService = function(kind, o)
@@ -310,6 +311,10 @@ function Web.Snap()
     if #G.snd > 0 then
         out.snd = G.snd
         G.snd = {}
+    end
+    if G.sndLate and #G.sndLate > 0 then
+        out.sndLate = G.sndLate
+        G.sndLate = {}
     end
     local msgs = G.msgs
     local last = msgs[#msgs]

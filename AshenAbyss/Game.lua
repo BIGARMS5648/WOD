@@ -60,10 +60,11 @@ function G:Fx(t)
     end
 end
 
--- Names a sound for the interface to play (see Sound.lua).
-function G:Sound(key)
+-- Names a sound for the interface to play (see Sound.lua). late: it belongs to a thing still in
+-- the air (a drop tumbling out of a kill), heard as it lands where the interface draws that flight.
+function G:Sound(key, late)
     if self.hasUI then
-        local q = self.snd
+        local q = (late and self.sndLate) or self.snd
         if #q < 40 then q[#q + 1] = key end
     end
 end
@@ -1889,7 +1890,7 @@ function G:DropSound(drop)
     if not heard or heard.t ~= self.time then heard = { t = self.time }; self.dropHeard = heard end
     if heard[key] then return end
     heard[key] = true
-    self:Sound(key)
+    self:Sound(key, true)
 end
 
 -- Rolls a treasure class (Loot.lua) at x, y: tc.picks picks, each nothing, gold, potions, gear

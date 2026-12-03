@@ -185,6 +185,8 @@ class Game {
       const p = snap.p;
       for (const key of snap.snd) this.audio.play(key);
     }
+    // (drops are heard as they land, after their flight out of the kill: see render/loot.js)
+    if (snap.sndLate) for (const key of snap.sndLate) setTimeout(() => this.audio.play(key), 480);
     if (snap.dirty && snap.dirty.includes('death') && snap.p.dead) {
       // The hero has fallen: the bot or the player brings them back in town.
     }
