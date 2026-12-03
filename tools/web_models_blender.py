@@ -369,6 +369,18 @@ MONSTER_JOBS = {
                                    ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
                                    ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
                        src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS}),
+    # (the drowned captain: a waterlogged cultist of the deep, tentacles out of his belly, his hook in
+    # his hand; he stands and shambles as the drowned do and strikes as a swordsman)
+    "mon_captain": dict(model="b883b0b1190f4c5f9617ae20d3d3fad9", height=1.9, drop=("Icosphere", "Object_39"),
+                        clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Walk_InPlace"), attack=(LUCILLE, "SwordHeavy_1_g"),
+                                   die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
+                        joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
+                                "spine": ["spine_01.x", "spine_02.x", "spine_03.x", "spine_04.x", "spine_05.x", "c_subneck_1.x"],
+                                **{k + "." + s.upper(): v + "." + s for s in ("l", "r") for k, v in (
+                                    ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
+                                    ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
+                        src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS},
+                        hold=dict(model="b883b0b1190f4c5f9617ae20d3d3fad9", object="Object_39", length=0.75, flip=True)),
     "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
                       clips=_own("idle", "Run", "attack_1", "death_1", "hit_1")),
     "mon_skeleton": dict(model="f07677875193492592aa45a6f5b61836", height=1.8, clips=_MELEE, tris=9000, join=True, drop=("Icosphere",),
@@ -391,8 +403,6 @@ MONSTER_JOBS = {
                                 die=("ArmatureAction", 0.0, 0.3), hit=("ArmatureAction", 0.0, 0.15))),
     "mon_troll": dict(model="bceb1cb47186457c8571a23e6aff1b8e", height=2.3,
                       clips=_own("idle", "walk", "attack1", "death", "take_damage")),
-    "mon_fishman": dict(model="26bb758a58b949eb8639e5338b939646", height=1.9, drop=("Object_10",),
-                        clips=_own("@-Idle_01", "@-walk_01", "@-attack_01", "@-death_01", "@-hit_01")),
     "mon_hound": dict(model="2b661389de024343b17cab26e75c108f", height=1.1,
                       clips=_own("idle01", "run_fast", "attack01", "death_1_1", "hit01")),
     # (a hulking, long-armed brute in shackles; it lumbers and pounds as the cave troll does)
@@ -1077,6 +1087,9 @@ def hold_weapon(arm, spec):
         keep_stones(bm, spec["crop"])
         bm.to_mesh(w.data)
         bm.free()
+    if spec.get("flip"):
+        # (a weapon modelled head up - a gaff hook, its handle below: turned over, the handle up as a hilt is)
+        w.data.transform(Matrix.Rotation(3.141592653589793, 4, "X"))
     vs = [v.co.copy() for v in w.data.vertices]
     z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
     # (the guard: the widest slice in the upper half; the grip halfway from it to the pommel)

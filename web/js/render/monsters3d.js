@@ -44,7 +44,7 @@ export const MONSTER_MODEL = {
   // The hidden field.
   forgotten: ['mon_mummy', 1.0, [0.82, 0.8, 0.95]],
   // The bosses of the acts.
-  brine: ['mon_fishman', 1.5, [0.7, 0.95, 0.9]],
+  brine: ['mon_captain', 1.45, [0.74, 0.92, 0.88]],
   jorn: ['mon_troll', 1.35, [0.72, 0.86, 1.15]],
   mykarr: ['mon_spider', 1.5, [0.75, 1, 0.5]],
   umbrael: ['mon_revenant', 1.15, null],
@@ -52,16 +52,17 @@ export const MONSTER_MODEL = {
 };
 
 // Models whose pictures are near black (the undead archer's leathers): lifted so that they read
-// as dark gear in the lantern's light, not as a cut-out silhouette.
-const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4 };
+// as dark gear in the lantern's light, not as a cut-out silhouette. And the drowned captain's pale
+// skin, lowered: by torches and the lantern it burned white.
+const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4, mon_captain: 0.55 };
 // Models whose pictures are too loud for the dark (the archer's raw flesh read as pink once lifted):
 // their colours drawn toward grey, kept to this much of their own.
-const SAT = { mon_archer: 0.3, mon_zombie: 0.45 };
+const SAT = { mon_archer: 0.3, mon_zombie: 0.45, mon_captain: 0.5 };
 
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,
   mon_scorpion2: 0.75, mon_spider: 0.9, mon_archer: 1.8, mon_caster: 1.85, mon_caster2: 1.8, mon_blob: 1.1, mon_troll: 2.3,
-  mon_legion: 2.0, mon_fishman: 1.9, mon_hound: 1.1, mon_minotaur: 2.5, mon_warlord: 2.5, mon_revenant: 2.5 };
+  mon_legion: 2.0, mon_captain: 1.9, mon_hound: 1.1, mon_minotaur: 2.5, mon_warlord: 2.5, mon_revenant: 2.5 };
 
 // Models that are not there are remembered as missing (the sprite card is drawn instead).
 const ready = new Map();          // model key -> { gltf, height } | false

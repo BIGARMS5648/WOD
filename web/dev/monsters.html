@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const q = new URLSearchParams(location.search);
-const names = (q.get('m') || 'mon_zombie,mon_ghoul,mon_skeleton,mon_mummy,mon_crab,mon_scorpion,mon_scorpion2,mon_spider,mon_archer,mon_caster,mon_caster2,mon_blob,mon_troll,mon_legion,mon_fishman,mon_hound,mon_minotaur,mon_warlord,mon_revenant').split(',');
+const names = (q.get('m') || 'mon_zombie,mon_ghoul,mon_skeleton,mon_mummy,mon_crab,mon_scorpion,mon_scorpion2,mon_spider,mon_archer,mon_caster,mon_caster2,mon_blob,mon_troll,mon_legion,mon_captain,mon_hound,mon_minotaur,mon_warlord,mon_revenant').split(',');
 const clip = q.get('clip') || 'stance', hold = q.get('t');
 // ?tint=r,g,b multiplies every material colour, as the game's per-monster tints do.
 const tint = q.get('tint') ? new THREE.Color(...q.get('tint').split(',').map(Number)) : null;
