@@ -608,7 +608,12 @@ export class World {
       if (anim === 'attack') k = Math.min(0.999, animT / Math.max(0.2, info.atkTime * 0.7));
       if (v.model) {
         v.root.position.set(ix, 0, iy);
-        v.model.update({ anim, k, dead, deadT, flags, fx, fy, rate: Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)) }, this.lastDt || 0.016);
+        // (the camera looks from +x, +y: a monster that way from the hero has the lantern behind it)
+        const hx = ix - this.heroPos.x - 0.5, hy = iy - this.heroPos.y - 0.5;
+        const toward = THREE.MathUtils.clamp((hx + hy) / 6, 0, 1);
+        const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(hx, hy), 9, 15);
+        const lift = dead ? 0 : toward * near;
+        v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate: Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)) }, this.lastDt || 0.016);
       } else {
         const row = faceRow(fx, fy);
         const frame = animFrame(v.card.A, this.data.art.creatureSeq, e, k);

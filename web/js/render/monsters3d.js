@@ -87,6 +87,35 @@ export function monsterModelState(kind) {
 const FLASH = new THREE.Color(0.045, 0.02, 0.008);
 const FLASH_TINT = new THREE.Color(1.4, 1.18, 1.05);
 
+// How bright a monster's own picture glows where the lantern lights only its back (the average
+// light given off, linear), and each picture's own average brightness, measured once.
+const LIFT_GLOW = 0.018;
+const pictureLights = new WeakMap();
+function pictureLight(map) {
+  const img = map && map.image;
+  if (!img) return 0.05;
+  let v = pictureLights.get(img);
+  if (v !== undefined) return v;
+  v = 0.05;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 32;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    let sum = 0, wsum = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const w = d[i + 3] / 255;
+      const lin = (k) => Math.pow(d[i + k] / 255, 2.2);
+      sum += (0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2)) * w;
+      wsum += w;
+    }
+    if (wsum > 0) v = sum / wsum;
+  } catch (e) { /* (a picture that cannot be read keeps the middle value) */ }
+  pictureLights.set(img, v);
+  return v;
+}
+
 export class MonsterModel {
   constructor(kind, entry, info, shadows) {
     const def = MONSTER_MODEL[kind];
@@ -107,8 +136,15 @@ export class MonsterModel {
         const prev = m.onBeforeCompile;
         m.onBeforeCompile = (shader, renderer) => { desaturateMap(shader); prev.call(m, shader, renderer); };
       }
-      this.mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null });
+      // (its own picture lights it a little where the lantern only lights its back: see lift)
+      const lit = !!(m.emissive && m.map && !m.emissiveMap);
+      if (lit) m.emissiveMap = m.map;
+      // (as much as brings any picture to the same faint glow: the pictures differ thirtyfold)
+      const c = m.color, own = lit ? pictureLight(m.map) * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) : 0;
+      const gain = lit ? Math.min(1.0, LIFT_GLOW / Math.max(own, 0.004)) : 0;
+      this.mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, lit, gain });
     });
+    this.lift = 0;
     this.hitT = 0;
     this.wasFlash = false;
     this.yaw = null;
@@ -146,8 +182,13 @@ export class MonsterModel {
     this.root.position.y = e.dead ? -Math.max(0, e.deadT - 26) * 0.35 : 0;
     // Colour: frozen blue, chilled, flashing red when struck.
     const status = (frozen ? 'f' : (flags & 8) ? 'c' : '') + (flash ? 'h' : '');
-    if (status !== this.status) {
+    // Lift: within the hero's light, on the camera's side of him, a monster shows its own colours
+    // faintly (the lantern behind it left it a black cut-out against the lit ground), as Diablo's
+    // light radius shows every creature in it.
+    const lift = Math.round((e.lift || 0) * 50) / 50;
+    if (status !== this.status || lift !== this.lift) {
       this.status = status;
+      this.lift = lift;
       for (const s of this.mats) {
         s.m.color.copy(s.color);
         if (frozen) s.m.color.multiply(new THREE.Color(0.55, 0.75, 1.3));
@@ -155,6 +196,7 @@ export class MonsterModel {
         if (flash) s.m.color.multiply(FLASH_TINT);
         if (s.emissive) {
           s.m.emissive.copy(s.emissive);
+          if (s.lit && lift > 0) s.m.emissive.add(s.m.color.clone().multiplyScalar(lift * s.gain));
           if (flash) s.m.emissive.add(FLASH);
           if (frozen) s.m.emissive.add(new THREE.Color(0.05, 0.12, 0.22));
         }
