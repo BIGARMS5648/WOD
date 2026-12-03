@@ -30,7 +30,7 @@ export const MONSTER_MODEL = {
   legion: ['mon_orc', 1.0, [1, 0.72, 0.62]],
   cinderbat: ['mon_scorpion', 0.7, [1, 0.6, 0.35]],
   voidarcher: ['mon_archer', 1.0, [0.8, 0.65, 1]],
-  acolyte: ['mon_caster2', 1.0, [1, 0.6, 0.5]],
+  acolyte: ['mon_caster2', 1.0, [0.72, 0.68, 0.86]],
   voidhound: ['mon_spider', 0.7, [0.8, 0.62, 1]],
   colossus: ['mon_minotaur', 1.0, [0.62, 0.58, 0.72]],
   // Act V: the Starless Peak

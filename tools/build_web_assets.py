@@ -28,6 +28,51 @@ TEXTURES = ["forrest_ground_01", "rocks_ground_02", "snow_02", "cobblestone_floo
             # Roads through open ground.
             "rocky_trail", "dirt", "cobblestone_floor_08"]
 SIZE = 1024
+# Sets with small dark things strewn on them (twigs on snow_02) that tile into rows of the same
+# marks across open ground: those are filled in from about them, in all three maps alike.
+CLEAN = {"snow_02": 0.07}
+
+
+def _blur(x, sigma):
+    """A Gaussian blur that wraps across the edges (as the set tiles), by way of the FFT."""
+    import numpy as np
+    fy = np.fft.fftfreq(x.shape[0])[:, None]
+    fx = np.fft.rfftfreq(x.shape[1])[None, :]
+    g = np.exp(-2 * (np.pi * sigma) ** 2 * (fx * fx + fy * fy))
+    return np.fft.irfft2(np.fft.rfft2(x) * g, s=x.shape)
+
+
+def speck_mask(diff, depth):
+    """Where a picture is darker than its surroundings by more than depth (0..1): a mask,
+    widened and softened."""
+    import numpy as np
+    from PIL import ImageFilter
+    lum = np.asarray(diff.convert("L"), dtype=np.float64) / 255.0
+    dark = ((_blur(lum, 14) - lum) > depth).astype(np.uint8) * 255
+    m = Image.fromarray(dark).filter(ImageFilter.MaxFilter(9))
+    return np.clip(_blur(np.asarray(m, dtype=np.float64) / 255.0, 2.5) * 1.6, 0, 1)
+
+
+def fill_specks(im, mask):
+    """Fills the masked part of im from the picture about it (a blur that leaves the masked
+    pixels out, widening until all are reached)."""
+    import numpy as np
+    a = np.asarray(im, dtype=np.float64)
+    chans = a[..., None] if a.ndim == 2 else a
+    keep = (mask < 0.05).astype(np.float64)
+    out = np.zeros_like(chans)
+    have = np.zeros(keep.shape, bool)
+    for r in (3, 6, 12, 24, 48):
+        w = _blur(keep, r)
+        reach = (w > 0.02) & ~have
+        for c in range(chans.shape[2]):
+            v = _blur(chans[..., c] * keep, r) / np.maximum(w, 1e-6)
+            out[..., c][reach] = v[reach]
+        have |= reach
+    k = mask[..., None]
+    res = chans * (1 - k) + out * k
+    res = res[..., 0] if a.ndim == 2 else res
+    return Image.fromarray(np.clip(res + 0.5, 0, 255).astype(np.uint8))
 
 
 def build_textures(packs):
@@ -41,6 +86,7 @@ def build_textures(packs):
             print("  (missing)", name)
             continue
         files = os.listdir(folder)
+        mask = None
         for kind, key in (("diff", "_diff_"), ("nor", "_nor_gl_"), ("rough", "_rough_")):
             pick = [f for f in files if key in f and f.endswith((".jpg", ".png"))]
             if not pick:
@@ -51,6 +97,11 @@ def build_textures(packs):
             im = Image.open(os.path.join(folder, pick[0]))
             im = im.convert("L" if kind == "rough" else "RGB")
             im = im.resize((SIZE, SIZE), Image.LANCZOS)
+            if name in CLEAN:
+                if mask is None:
+                    diff = [f for f in files if "_diff_" in f][0]
+                    mask = speck_mask(Image.open(os.path.join(folder, diff)).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS), CLEAN[name])
+                im = fill_specks(im, mask)
             im.save(out, "JPEG", quality=86, optimize=True)
             n += 1
     print("textures:", n, "written to", dst)
