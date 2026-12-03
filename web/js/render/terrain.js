@@ -55,9 +55,9 @@ export class Terrain {
     this.belt = map.belt ? map.belt : null;
     this.road = map.road || null;
     this.lights = [];     // fixed light sources (fires, braziers) for the light pool
-    // Water, swamp and ice lie in hollows of the ground with shelving banks (see shoreF);
-    // lava and the void drop away in cliffs.
-    this.soft = { water: 1.05, swamp: 0.85, ice: 0.6 }[look.liquid] || 0;
+    // Water, swamp, ice and lava lie in hollows of the ground with shelving banks (see shoreF);
+    // the void drops away in cliffs.
+    this.soft = { water: 1.05, swamp: 0.85, ice: 0.6, lava: 0.8 }[look.liquid] || 0;
     if (this.soft) this.prepareShore();
     this.buildGround();
     this.buildPitSides();
@@ -344,7 +344,7 @@ export class Terrain {
       }
       idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
       // Lava and the void light the ground about them (one light to a stretch of six tiles).
-      if (kind === 'lava' || kind === 'void') {
+      if ((kind === 'lava' || kind === 'void') && this.t(x, y) === PIT) {
         const b = Math.floor(x / 6) + ',' + Math.floor(y / 6);
         if (!blocks.has(b) && hash(x, y, 71) < 0.5) {
           blocks.add(b);
@@ -504,9 +504,13 @@ export class Terrain {
     if (kind !== 'dungeon') {
       const rocks = Models.rockWall(this, list, this.look);
       this.group.add(rocks);
-      const core = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
-        // (unlit: the filler between the boulders stays a shadow, never a box catching the light)
-        patchWorldMaterial(new THREE.MeshBasicMaterial({ color: 0x070605 }), { cut: true }), list.length);
+      // (dark earth and stone, lit only a little: the filler between the boulders reads as the
+      // ground heaped under them, neither a black hole nor a box catching the light)
+      const coreGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+      const cu = coreGeo.attributes.uv;
+      for (let i = 0; i < cu.count; i++) cu.setXY(i, cu.getX(i) * 0.35, cu.getY(i) * 0.35);
+      const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(0.3) });
+      const core = new THREE.InstancedMesh(coreGeo, coreMat, list.length);
       const m4 = new THREE.Matrix4();
       // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
       list.forEach(([x, y], i) => { m4.makeScale(1, 0.5, 1); m4.setPosition(x + 0.5, 0, y + 0.5); core.setMatrixAt(i, m4); });
