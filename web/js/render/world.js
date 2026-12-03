@@ -120,6 +120,23 @@ export class World {
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, samples: MSAA }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.78);
+    // Lone pixels thousands of times brighter than white (a lamp's glints off rippling water)
+    // bloomed into soft squares from the blur's small levels. The bright pass takes each 2x2 of the
+    // picture as one, each pixel weighed down by its own brightness (Karis's average), and no more
+    // than three times white: a lone glint is lost in its dark neighbours, a fire's broad glow stays.
+    const hp = this.bloom.materialHighPassFilter;
+    hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', `
+			vec2 px = 0.5 / vec2( textureSize( tDiffuse, 0 ) );
+			vec4 texel = vec4( 0.0 ); float wsum = 0.0;
+			for ( int k = 0; k < 4; k ++ ) {
+				vec2 o = vec2( ( k == 0 || k == 2 ) ? - px.x : px.x, k < 2 ? - px.y : px.y );
+				vec4 s = texture2D( tDiffuse, vUv + o );
+				s.rgb = clamp( s.rgb, vec3( 0.0 ), vec3( 3.0 ) );
+				float wk = 1.0 / ( 1.0 + dot( s.rgb, vec3( 0.299, 0.587, 0.114 ) ) );
+				texel += s * wk; wsum += wk;
+			}
+			texel /= wsum;`);
+    hp.needsUpdate = true;
     if (this.q !== 'low') this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     this.composer.addPass(this.grade);

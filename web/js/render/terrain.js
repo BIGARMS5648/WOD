@@ -689,7 +689,7 @@ function liquidMaterial(kind) {
   let m, hook;
   if (kind === 'water' || kind === 'swamp') {
     const swamp = kind === 'swamp';
-    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.26 : 0.05, metalness: 0.25,
+    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.26 : 0.1, metalness: 0.25,
       emissive: swamp ? 0x0a1306 : 0x040b12, transparent: true, opacity: swamp ? 0.93 : 0.84, depthWrite: false });
     // Ripples: the surface's normal moves with two drifting noises; scum floats on the swamp.
     hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
