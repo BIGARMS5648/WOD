@@ -13,9 +13,11 @@ function hash(x, y, s = 0) {
 
 // Model sets: [model name, scale range, sink below ground]. Names are files in assets/models.
 const SETS = {
-  trees_coast: [['tree_small_02', 0.9, 1.25], ['noble_fir', 0.8, 1.1], ['dead_conifer', 0.9, 1.1], ['conifer_shrub', 0.8, 1.1], ['shrub_01', 0.9, 1.3]],
+  // (no tree_small_02: its leaves, thousands of loose cards, cost 42000 triangles a tree and,
+  // cut out, showed only as a few sticks)
+  trees_coast: [['noble_fir', 0.7, 0.95], ['noble_fir', 0.8, 1.1], ['dead_conifer', 0.9, 1.1], ['conifer_shrub', 0.8, 1.1], ['shrub_01', 0.9, 1.3]],
   trees_snow: [['noble_fir', 0.85, 1.2], ['dead_fir', 0.85, 1.1], ['dead_fir_2', 0.8, 1.0], ['conifer_sapling', 0.9, 1.3], ['dead_conifer', 0.8, 1.0]],
-  trees_moss: [['tree_small_02', 0.9, 1.3], ['conifer_shrub', 0.9, 1.2], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2], ['fern_02', 1.0, 1.6]],
+  trees_moss: [['noble_fir', 0.7, 1.0], ['conifer_shrub', 0.9, 1.2], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2], ['fern_02', 1.0, 1.6]],
   trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_trees', 0.9, 1.1], ['dead_conifer_2', 0.8, 1.0]],
   trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
   rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
@@ -102,7 +104,7 @@ const CAP = {
   wooden_crate_01: 1.0, wooden_crate_02: 1.0, rock_09: 1.2, rock_07: 1.1, namaqualand_boulder_02: 1.9, namaqualand_boulder_04: 1.8,
   namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, plain_boulder: 1.8, wooden_picnic_table: 1.8,
   GothicCabinet_01: 1.4, stone_fire_pit: 1.4, tree_stump_01: 1.0, tree_stump_02: 1.0, noble_fir: 3.6, conifer_shrub: 2.6,
-  tree_small_02: 2.6, dead_fir: 3.2, dead_fir_2: 3.2, dead_conifer: 2.4, dead_conifer_2: 2.2, stone_01: 0.9,
+  dead_fir: 3.2, dead_fir_2: 3.2, dead_conifer: 2.4, dead_conifer_2: 2.2, stone_01: 0.9,
 };
 function capScale(name) {
   const e = ready.get(name);

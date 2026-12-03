@@ -30,7 +30,7 @@ FIRS = "e844586b21d04da9a7bfded2e1b55a10"         # 4 Dead Firs Trees pack (Sere
 ANGELS = "8ac9f760bc7e4931a491d56a57986199"       # Scanned Angel Statue Collection (That's Cool Jack)
 HUTS = "377413861d004cd6b33680a948904b51"         # Medieval Houses Asset (UgurYksk)
 SCENERY = {
-    "noble_fir": (("sketchfab", CONIFER, {"parent": "NobleFirTree_2"}), 5.4, 9000, 1024),
+    "noble_fir": (("sketchfab", CONIFER, {"parent": "NobleFirTree_2"}), 5.4, 4200, 1024),
     "conifer_shrub": (("sketchfab", CONIFER, {"parent": "ConiferousShrub_3"}), 3.2, 6000, 1024),
     "conifer_sapling": (("sketchfab", CONIFER, {"parent": "Coniferous Sapling_4"}), 2.0, 2000, 512),
     "dead_conifer": (("sketchfab", CONIFER, {"parent": "Coniferous Dead Tree_6"}), 5.2, 2000, 1024),
@@ -46,7 +46,6 @@ SCENERY = {
     "angel_statue_2": (("sketchfab", ANGELS, {"objects": ["Object_6"]}), 1.7, 3000, 1024),
     "dead_trees": (("sketchfab", "0b36646f7e824d3b954052be91e7459a", None), 4.2, 6000, 1024),
     "tombstone": (("sketchfab", "805187f02f8e424cb11b4f7c3a63a1c3", None), 1.3, 3000, 1024),
-    "tree_small_02": ("tree_small_02", 3.6, 8000, 1024),
     "dead_tree_trunk": ("dead_tree_trunk", 3.4, 4000, 1024),
     "dead_tree_trunk_02": ("dead_tree_trunk_02", 3.6, 4000, 1024),
     "dead_quiver_trunk": ("dead_quiver_trunk", 3.0, 4000, 1024),
@@ -56,9 +55,9 @@ SCENERY = {
     "shrub_03": ("shrub_03", 0.9, 3000, 512),
     "root_cluster_01": ("root_cluster_01", 1.4, 4000, 1024),
     "fern_02": ("fern_02", 0.7, 2000, 512),
-    "namaqualand_boulder_02": ("namaqualand_boulder_02", 1.2, 2500, 1024),
-    "namaqualand_boulder_04": ("namaqualand_boulder_04", 1.1, 2500, 1024),
-    "namaqualand_boulder_05": ("namaqualand_boulder_05", 1.3, 2500, 1024),
+    "namaqualand_boulder_02": ("namaqualand_boulder_02", 1.2, 1400, 1024),
+    "namaqualand_boulder_04": ("namaqualand_boulder_04", 1.1, 1400, 1024),
+    "namaqualand_boulder_05": ("namaqualand_boulder_05", 1.3, 1400, 1024),
     "rock_07": ("rock_07", 0.8, 1500, 512),
     "rock_09": ("rock_09", 0.7, 1500, 512),
     "stone_01": ("stone_01", 0.6, 1500, 512),
