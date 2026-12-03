@@ -793,6 +793,19 @@ export class World {
         const gate = model(cave ? 'mine_gate' : 'crypt_gate', cave ? 0.78 : 0.74, Math.PI / 4)
           || model('stone_arch', 0.52, Math.PI / 4) || model('large_iron_gate', 0.8, Math.PI / 4);
         if (gate) gate.position.set(-0.42, 0, -0.42);
+        // (its rocks take the colour of the area's own: grey-blue in the ice caves)
+        const rt = this.look && this.look.rockTint;
+        if (gate && rt) {
+          const tone = new THREE.Color(rt[0], rt[1], rt[2]);
+          gate.traverse((o) => {
+            if (!o.isMesh) return;
+            const m = o.material.clone();
+            m.color.multiply(tone);
+            m.userData = Object.assign({}, m.userData, { patched: false });
+            patchWorldMaterial(m, { cut: true, cutFrom: 1 });
+            o.material = m;
+          });
+        }
         const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.7).translate(0, 0.85, 0), new THREE.MeshBasicMaterial({
           map: doorwayTexture(down), transparent: true, depthWrite: false, fog: false,
           blending: down ? THREE.NormalBlending : THREE.AdditiveBlending }));

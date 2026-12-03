@@ -33,8 +33,9 @@ export const LOOKS = {
   snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [1, 1, 1] }),
   ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.88, 0.96, 1.05] }),
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.95, 0.93, 0.92] }),
-  crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1] }),
-  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.8, 0.9, 1.05] }),
+  crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.62, 0.7, 0.86], rockSet: 'ice', lantern: 0xd0dcf4 }),
+  // (a cold light in the ice caves: a warm lantern turns rime to sand)
+  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.74, 0.84, 1.02], rockTint: [0.62, 0.7, 0.84], rockSet: 'ice', lantern: 0xc4d2ee }),
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.8, 0.9, 1.05] }),
   keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.75, 0.85, 1] }),
   // Act III: the Mycelium Deep
@@ -88,7 +89,8 @@ export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', 
 export const ROAD_SCALE = { cobblestone_floor_04: 1.0 };
 
 // Rock walls take a little of each look's tint.
-for (const k in LOOKS) { LOOKS[k].key = k; const t = LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
+// (rockTint: the boulders' own, where the ground's tint would leave them the wrong colour)
+for (const k in LOOKS) { LOOKS[k].key = k; const t = LOOKS[k].rockTint || LOOKS[k].tint || [1, 1, 1]; LOOKS[k].wallTint = { r: t[0], g: t[1], b: t[2], isColor: true }; }
 
 export function lookFor(key, gen) {
   if (LOOKS[key]) return LOOKS[key];

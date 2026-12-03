@@ -216,7 +216,7 @@ export const Models = {
     Object.values(TOWN).forEach((t) => { t.m.forEach((n) => names.add(n)); (t.void || []).forEach((n) => names.add(n)); });
     PALISADE.forEach((n) => names.add(n));
     if (look.kind === 'dungeon') names.add(look.kit || 'dungeon_kit');
-    if (look.kind !== 'dungeon') (look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast)).forEach(([n]) => names.add(n));
+    if (look.kind !== 'dungeon') wallRocksFor(look).forEach(([n]) => names.add(n));
     OBJECT_MODELS.forEach((n) => names.add(n));
     // The ways down and up: a mine's mouth in a cave, a crypt's door elsewhere.
     names.add(look.kind === 'cave' ? 'mine_gate' : 'crypt_gate');
@@ -408,7 +408,7 @@ export const Models = {
   // faces open ground, overlapping into a natural cliff.
   rockWall(terrain, tiles, look) {
     const group = new THREE.Group();
-    const set = look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast);
+    const set = wallRocksFor(look);
     const byModel = new Map();
     for (const [x, y] of tiles) {
       const r = hash(x, y, 31);
@@ -433,7 +433,13 @@ const WALL_ROCKS = {
   peak: [['plain_boulder', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
   town: [['plain_boulder', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
   cave: [['plain_boulder', 1.7, 2.3], ['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
+  // (the ice caves: grey stone only; the red sandstone boulders stay warm under any tint)
+  ice: [['plain_boulder', 1.7, 2.3], ['plain_boulder', 1.5, 2.0]],
 };
+function wallRocksFor(look) {
+  if (look.rockSet && WALL_ROCKS[look.rockSet]) return WALL_ROCKS[look.rockSet];
+  return look.kind === 'cave' ? WALL_ROCKS.cave : (WALL_ROCKS[look.mood] || WALL_ROCKS.coast);
+}
 
 function instance(group, byModel, tint) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
