@@ -175,7 +175,9 @@ export class Hud {
         const r = i.res && i.res[k];
         if (r) res.push(`${names[k]} ${r >= 100 ? '면역' : r + '%'}`);
       }
-      this.target.lastChild.textContent = `레벨 ${i.level}  ${res.join('  ')}`;
+      const KIND = { dead: '망자', fiend: '악마', beast: '짐승', folk: '약탈자' };
+      const info = [KIND[i.kind], `레벨 ${i.level}`, ...res].filter(Boolean).join('  ·  ');
+      if (this.target.lastChild.textContent !== info) this.target.lastChild.textContent = info;
     } else {
       // (the same creature hovered again keeps its trail: the pick drops out for a frame now and then)
       this.target.style.display = 'none';
