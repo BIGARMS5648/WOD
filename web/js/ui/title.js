@@ -3,6 +3,10 @@ import { stripCodes } from './hud.js';
 
 const CLASS_PORTRAIT = {};
 
+// The two braziers before the gate in the backdrop (title_bg, 2048 x 1024): where the rim of each
+// bowl stands in the picture, and how wide a fire it holds.
+const BRAZIERS = [[780, 712, 104], [1267, 712, 104]];
+
 export class Title {
   constructor(game) {
     this.game = game;
@@ -11,11 +15,68 @@ export class Title {
 
   T(t) { return Array.isArray(t) ? (t[this.game.lang] ?? t[0]) : t; }
 
+  // Fire in the braziers: Flare-style flame flipbooks (two to a bowl, out of step) laid over the
+  // backdrop where it is drawn (it covers the window, keeping its shape), and a warm flicker of
+  // light about them.
+  fires() {
+    const box = document.createElement('div');
+    box.className = 'fires';
+    this.root.appendChild(box);
+    const parts = [];
+    for (const [ix, iy, iw] of BRAZIERS) {
+      const glow = document.createElement('div');
+      glow.className = 'glow';
+      box.appendChild(glow);
+      const flames = [0, 1, 2].map((k) => {
+        const f = document.createElement('div');
+        f.className = 'flame' + (k === 1 ? ' flip' : '');
+        box.appendChild(f);
+        return f;
+      });
+      parts.push({ ix, iy, iw, glow, flames, seed: Math.random() * 16 });
+    }
+    this.firePlace = () => {
+      const W = this.root.clientWidth, H = this.root.clientHeight;
+      const k = Math.max(W / 2048, H / 1024), ox = (W - 2048 * k) / 2, oy = (H - 1024 * k) / 2;
+      for (const p of parts) {
+        const cx = ox + p.ix * k, cy = oy + p.iy * k, w = p.iw * k;
+        p.w = w;
+        p.flames.forEach((f, i) => {
+          const fw = w * (i === 2 ? 0.7 : 0.95), fh = fw * 1.25;
+          f.style.width = fw + 'px'; f.style.height = fh + 'px';
+          f.style.left = (cx - fw / 2 + (i - 1) * w * 0.12) + 'px'; f.style.top = (cy - fh * 0.92) + 'px';
+          f.style.backgroundSize = `${fw * 4}px ${fh * 4}px`;
+          f._w = fw; f._h = fh;
+        });
+        const gw = w * 4.2;
+        Object.assign(p.glow.style, { width: gw + 'px', height: gw + 'px', left: (cx - gw / 2) + 'px', top: (cy - gw * 0.62) + 'px' });
+      }
+    };
+    this.firePlace();
+    if (!this.fireResize) { this.fireResize = () => this.firePlace && this.firePlace(); window.addEventListener('resize', this.fireResize); }
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (!box.isConnected) return;
+      const t = (now - t0) / 1000;
+      for (const p of parts) {
+        p.flames.forEach((f, i) => {
+          const fr = Math.floor(t * 15 + p.seed + i * 5.3) % 16;
+          f.style.backgroundPosition = `${-(fr % 4) * f._w}px ${-Math.floor(fr / 4) * f._h}px`;
+        });
+        const fl = 0.75 + 0.12 * Math.sin(t * 9.1 + p.seed) + 0.08 * Math.sin(t * 23.7 + p.seed * 2);
+        p.glow.style.opacity = fl.toFixed(3);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   show() {
     const g = this.game;
     const roll = JSON.parse(g.web.Heroes());
     this.root.classList.remove('hidden');
     this.root.innerHTML = '';
+    this.fires();
     const logo = document.createElement('div');
     logo.className = 'logo';
     this.root.appendChild(logo);
@@ -46,6 +107,7 @@ export class Title {
 
   panel(title) {
     this.root.innerHTML = '';
+    this.fires();
     const logo = document.createElement('div');
     logo.className = 'logo';
     logo.style.height = '18vh';

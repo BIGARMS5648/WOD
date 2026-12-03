@@ -161,6 +161,12 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 /* Title and hero select */
 #title { position: absolute; inset: 0; z-index: 40; background: #000 url("../assets/img/title_bg.webp") center/cover; display: flex; flex-direction: column; align-items: center; }
+#title .fires { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#title .fires .flame { position: absolute; background: url("../assets/img/fx_flame.webp") 0 0 no-repeat; mix-blend-mode: screen; }
+#title .fires .flame.flip { transform: scaleX(-1); }
+#title .fires .glow { position: absolute; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255,150,60,.34), rgba(255,110,30,.12) 45%, rgba(255,90,20,0)); }
+#title > :not(.fires) { position: relative; }
 #title .logo { margin-top: 6vh; width: min(620px, 80vw); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
 #title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
