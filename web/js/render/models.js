@@ -80,7 +80,7 @@ const TOWN = {
   crystal: { m: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['ice_cluster', 'ice_cluster_2', 'ice_cluster_4'], voidTint: '0.78,0.5,1' },
   bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
-  coffin: { m: ['sarcophagus'], fit: 0.95 },
+  coffin: { m: ['sarcophagus'], fit: 0.95, tint: '0.7,0.66,0.6' },
   altar: { m: ['stone_altar'], fit: 1.0 },
   tower: { m: ['tower_damaged', 'tower_ruined'], fit: 1.3, tint: '0.66,0.6,0.56' },
   arch: { m: ['stone_arch'], fit: 1.0 },

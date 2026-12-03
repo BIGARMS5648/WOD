@@ -267,7 +267,7 @@ author chose):
 | `boletus` | [Boletus edulis mushroom](https://sketchfab.com/3d-models/boletus-edulis-mushroom-d4ce6c6ce6e5449485936f9efb46a97c) | JevinJones | CC-BY 4.0 |
 | `menhir_marz` | ["Men Marz" Menhir](https://sketchfab.com/3d-models/men-marz-menhir-2b663b9f273b4d3087a52916c4957005) | Loïc Norgeot | CC-BY 4.0 |
 | `pillar_broken` | [Broken Stone Pillar](https://sketchfab.com/3d-models/broken-stone-pillar-fa6b7acf284041428b8a0fbe9fd5e762) | Aupuma | CC-BY 4.0 |
-| `sarcophagus` | [sarcophagus](https://sketchfab.com/3d-models/sarcophagus-72e6ec7290f24ceaa034f4bb79a0bf90) | persnetto | CC-BY 4.0 |
+| `sarcophagus` (decimated, its colours baked onto the cut-down mesh) | [Stone Sarcophagus with Effigy Lid](https://sketchfab.com/3d-models/stone-sarcophagus-with-effigy-lid-4f3d8c87a8614490bb616649d14fd27e) | Pigcraft | CC-BY 4.0 |
 | `wall_torch` | [Medieval Wall Torch](https://sketchfab.com/3d-models/medieval-wall-torch-77db436da2844cbfb4dde0bb9b396835) | Kigha | CC-BY 4.0 |
 | `stone_altar` | [Stone Altar](https://sketchfab.com/3d-models/stone-altar-3d4f2edb18e4424cabb41b60aa160cb5) | TheoClarke | CC-BY 4.0 |
 | `tower_damaged`, `tower_ruined` | [Pack of old towers in ruins](https://sketchfab.com/3d-models/pack-of-old-towers-in-ruins-f213359c6cbb4c29bf8880764faa0fb8) | JB3D | CC-BY 4.0 |

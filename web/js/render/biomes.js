@@ -35,7 +35,7 @@ export const LOOKS = {
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.95, 0.93, 0.92], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.66, 0.74, 0.9], rockSat: 0.25, lantern: 0xd0dcf4 }),
   // (a cold light in the ice caves: a warm lantern turns rime to sand)
-  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.74, 0.84, 1.02], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee }),
+  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.58, 0.66, 0.82], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee }),
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.8, 0.9, 1.05] }),
   keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.75, 0.85, 1] }),
   // Act III: the Mycelium Deep
@@ -44,7 +44,7 @@ export const LOOKS = {
   fen:        T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'moss', kind: 'outdoor', tint: [0.8, 0.92, 0.7] }),
   glow:       T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.7, 1, 0.85] }),
   burrow:     T('red_laterite_soil_stones', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.9, 0.85, 0.65] }),
-  root:       T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.9, 0.85, 0.65] }),
+  root:       T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.6, 0.6, 0.47] }),
   catacomb:   T('granite_tile', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.92, 0.75] }),
   heart:      T('forrest_ground_01', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.95, 0.75, 0.95] }),
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', tint: [0.85, 1, 0.65] }),

@@ -131,7 +131,8 @@ SCENERY = {
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
     "menhir_marz": (("sketchfab", "2b663b9f273b4d3087a52916c4957005", {"objects": ["tmp.o.001_menhir_0"], "drop_grass": True}), 2.6, 3000, 1024),
     "pillar_broken": (("sketchfab", "fa6b7acf284041428b8a0fbe9fd5e762", {"tone": (0.58, 0.56, 0.53)}), 3.0, 3000, 1024),
-    "sarcophagus": (("sketchfab", "72e6ec7290f24ceaa034f4bb79a0bf90", None), 0.95, 2600, 1024),
+    # (a scanned tomb with a knight lying on its lid; the low one before was near black)
+    "sarcophagus": (("sketchfab", "4f3d8c87a8614490bb616649d14fd27e", {"bake": True}), 0.95, 5000, 1024),
     "wall_torch": (("sketchfab", "77db436da2844cbfb4dde0bb9b396835", None), 0.75, 1800, 512),
     "stone_altar": (("sketchfab", "3d4f2edb18e4424cabb41b60aa160cb5", None), 1.0, 3200, 1024),
     "tower_damaged": (("sketchfab", "f213359c6cbb4c29bf8880764faa0fb8", {"objects": ["Object_2"]}), 7.0, 5000, 1024),
