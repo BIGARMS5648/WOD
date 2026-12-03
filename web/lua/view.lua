@@ -463,7 +463,8 @@ function Web.Forge()
                 lines[#lines + 1] = { where .. Items.AffixText(eff[1], eff[2][rank]), "#8cbfff" }
             end
             stones[#stones + 1] = { fam = fam, rank = rank, n = G:StoneCount(fam, rank), name = ns.StoneName(fam, rank),
-                color = hex(def.color[1], def.color[2], def.color[3]), numeral = ns.TIER_NUMERALS[rank], tip = lines }
+                color = hex(def.color[1], def.color[2], def.color[3]), icon = def.icon,
+                numeral = ns.TIER_NUMERALS[rank], tip = lines }
         end
     end
     local recipes = {}
@@ -476,7 +477,7 @@ function Web.Forge()
         for key, v in pairs(Items.InscriptionStats({ ilvl = char.level }, i, 0.8)) do parts[#parts + 1] = Items.AffixText(key, v) end
         table.sort(parts)
         local seq = {}
-        for k, fam in ipairs(i.seq) do seq[k] = { fam, hex(ns.STONES[fam].color[1], ns.STONES[fam].color[2], ns.STONES[fam].color[3]) } end
+        for k, fam in ipairs(i.seq) do seq[k] = { fam, hex(ns.STONES[fam].color[1], ns.STONES[fam].color[2], ns.STONES[fam].color[3]), ns.STONES[fam].icon } end
         ins[#ins + 1] = { name = T(i.name), where = where, level = ns.INSCRIPTION_LEVEL[#i.seq] or 1, seq = seq, stats = table.concat(parts, ", ") }
     end
     local worn = {}

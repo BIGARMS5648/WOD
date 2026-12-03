@@ -5,6 +5,14 @@ import { h, rich, itemCell, button, withTip, showTip, hideTip, comma } from './k
 import { iconStyle } from './icons.js';
 import { Labels } from '../render/labels.js';
 
+// A stone of the forge: its gem's picture in its family's tint (as the addon tints it), its rank over it.
+function gem(icon, color, size, numeral) {
+  const g = h('i', { class: 'gem', style: { width: size + 'px', height: size + 'px' } }, numeral || '');
+  Object.assign(g.style, iconStyle(icon, size));
+  g.style.setProperty('--tint', color);
+  return g;
+}
+
 const LEFT = new Set(['char', 'skills', 'quests', 'talk', 'vendor', 'smith', 'captain', 'vault', 'waygate', 'forge', 'merc', 'help']);
 const RIGHT = new Set(['inv', 'auto']);
 // Windows that belong to a place: they close when the hero walks away.
@@ -631,7 +639,7 @@ export class Panels {
     if (this.forgeTab === 2) {
       const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
       for (const i of d.inscriptions) {
-        const gems = h('span', { class: 'gems' }, ...i.seq.map(([f, c]) => h('i', { style: { background: c } })));
+        const gems = h('span', { class: 'gems' }, ...i.seq.map(([, c, ic]) => gem(ic, c, 16)));
         list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st' }, `${i.where} · 소켓 ${i.seq.length} · 레벨 ${i.level}`)),
           h('div', { class: 'qd' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
       }
@@ -652,7 +660,7 @@ export class Panels {
       const c = h('div', { class: 'cell stone', style: { width: '30px', height: '30px' } });
       if (st) {
         const info = d.stones.find((x) => x.fam === st[0] && x.rank === st[1]);
-        c.appendChild(h('div', { class: 'gem', style: { background: info.color } }, info.numeral));
+        c.appendChild(gem(info.icon, info.color, 26, info.numeral));
         c.addEventListener('click', () => { pot.stones.splice(i, 1); this.render('forge'); });
       }
       row.appendChild(c);
@@ -672,7 +680,7 @@ export class Panels {
     const pouch = h('div', { class: 'pouch slab' });
     for (const st of d.stones) {
       const c = h('div', { class: 'cell stone' + (this.pick && this.pick[0] === st.fam && this.pick[1] === st.rank ? ' on' : ''), style: { width: '34px', height: '34px', opacity: st.n ? 1 : 0.3 } });
-      c.appendChild(h('div', { class: 'gem', style: { background: st.color } }, st.numeral));
+      c.appendChild(gem(st.icon, st.color, 28, st.numeral));
       if (st.n) c.appendChild(h('div', { class: 'n' }, String(st.n)));
       c.addEventListener('click', () => {
         const used = pot.stones.filter((s) => s[0] === st.fam && s[1] === st.rank).length;

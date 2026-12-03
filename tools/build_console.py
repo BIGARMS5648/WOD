@@ -12,8 +12,14 @@ the carved joints, the stone panel, gold-framed groups of buttons, the six rivet
 weapon sets and the belt. Nothing is drawn here. The pack's pieces are copied; its grey orb liquid
 is tinted as its author coloured it in the mock-up (the tints were fitted to it); the gold glyphs
 the mock-up shows on its buttons (runner, bust, scroll, tree, sword, bow, triskelion) are lifted
-off those buttons, the mock-up less the pack's bare button giving each pixel's cover; and four of
+off those buttons, the mock-up less the pack's bare button giving each pixel's cover; and three of
 Chibizilla's gold glyphs (pouch, map, menu) are scaled for the buttons the mock-up lacks.
+
+The same pieces dress the windows (see web/css/game.css): the panel's stone, tiled (a shade darker
+inside a window), framed by the panel's own metal lip and the gold line of the carved joint, mitred
+at the corners; the lip again under each title; the gold frame round each inset; the pack's wide
+button for buttons and tabs; its belt slot for item cells and fields; its skill slot behind the
+quest medallions; and the orb's liquid, red and gold, in the bars that fill.
 """
 import os
 import sys
@@ -27,6 +33,8 @@ OUT = os.path.join(ROOT, "web", "assets", "img")
 
 # Tints of the grey liquid: life red and mana blue (fitted to the pack's mock-up).
 TINTS = {"life": (0, (0.93, 0.014, 0.014)), "mana": (1, (0.010, 0.61, 0.92))}
+# The same liquid for the windows: the life red, and a gold.
+LIQUIDS = {"red": (0, (0.93, 0.014, 0.014)), "gold": (0, (0.92, 0.62, 0.22))}
 # Glyphs on the mock-up's buttons: name -> (bare button, its place in panel_2.png, areas to leave
 # out: the marker over the first slot and set, the slot's number).
 MOCK_GLYPHS = {"run": ("button_1", 381, 123, None), "char": ("button_0", 381, 159, None),
@@ -70,6 +78,28 @@ def lift(mock, button, x, y, leave):
     return im.crop(im.getbbox())
 
 
+def window():
+    """A window's frame, for a nine-slice of 14 pixels: from the outside in, the panel's upper edge
+    (its metal lip and a band of its stone) and the gold line of the carved frame beside the orbs,
+    on all four sides, mitred at the corners (each pixel taken from the edge it lies nearest)."""
+    lip = np.asarray(load("panel"))[3:12]                               # 9 rows, 496 long
+    joint = np.asarray(load("orb_panel"))
+    gold = np.tile(joint[102:107, 214:225], (1, 46, 1))[:, :496]       # stone, gold line, shadow: 5 rows
+    profile = np.concatenate([lip, gold], 0)                           # 14 deep
+    depth, side = profile.shape[0], 2 * profile.shape[0] + 228
+    out = np.zeros((side, side, 4), np.uint8)
+    # (each side takes the stone from another stretch of the panel, so that no two sides match)
+    strips = [np.roll(profile, -k * 120, 1) for k in range(4)]
+    for y in range(side):
+        for x in range(side):
+            d = (y, side - 1 - y, x, side - 1 - x)             # to the top, bottom, left, right
+            k = int(np.argmin(d))
+            if d[k] >= depth:
+                continue
+            out[y, x] = strips[k][d[k], x if k < 2 else y]
+    return Image.fromarray(out, "RGBA")
+
+
 def main():
     for src, dst in (("orb_angel", "con_angel"), ("orb_panel", "con_joint"), ("panel", "con_panel"),
                      ("skill_base", "con_skill"), ("belt_slot", "con_belt"), ("divider", "con_divider"),
@@ -79,6 +109,24 @@ def main():
                      ("button_1", "con_btn1"), ("button_1_pressed", "con_btn1_down"),
                      ("button_2", "con_btn2"), ("button_2_pressed", "con_btn2_down")):
         save(load(src), dst)
+    # The windows: the panel's stone, without its edges, laid against itself upside down so that it
+    # tiles both ways; its upper edge, a rule under each window's title; and the orb's liquid, red
+    # (under what cannot be worn) and gold (in a bar that fills), without the orb's round mask.
+    stone = load("panel").crop((0, 12, 496, 117))
+    both = Image.new("RGBA", (496, 210))
+    both.paste(stone, (0, 0))
+    both.paste(stone.transpose(Image.FLIP_TOP_BOTTOM), (0, 105))
+    save(both, "con_stone")
+    save(load("panel").crop((0, 3, 496, 12)), "con_rule")
+    # (the stone a shade darker for the windows' ground, as text sits on it)
+    dark = np.asarray(both, np.float32)
+    dark[..., :3] *= 0.62
+    save(Image.fromarray(dark.astype(np.uint8), "RGBA"), "con_slab")
+    save(window(), "con_win")
+    for name, (i, tint) in LIQUIDS.items():
+        grey = np.asarray(load("orb_fill_%d" % i).convert("L"), np.float32)[40:216, 40:216]
+        rgb = np.stack([grey * t for t in tint], -1)
+        save(Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB"), "con_" + name)
     mask = np.asarray(load("orb_mask"))[:, :, 3]
     for name, (i, tint) in TINTS.items():
         grey = np.asarray(load("orb_fill_%d" % i).convert("L"), np.float32)[25:231, 25:231]
