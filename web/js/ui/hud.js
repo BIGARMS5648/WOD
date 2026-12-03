@@ -275,16 +275,27 @@ export class Hud {
       else if ((this.trailHold -= dt) <= 0) this.trail = Math.max(hover.life, this.trail - dt * Math.max(0.2, (this.trail - hover.life) * 1.8));
       tb.children[1].style.width = (hover.life * 100).toFixed(1) + '%';
       tb.children[0].style.width = (this.trail * 100).toFixed(1) + '%';
+      // (each resistance in its element's colour, an immunity brighter, as Diablo II names them)
       const res = [];
-      if (i.physRes >= 1) res.push('물리 면역'); else if (i.physRes > 0) res.push(`물리 ${Math.round(i.physRes * 100)}%`);
+      if (i.physRes >= 1) res.push(['phys imm', '물리 면역']); else if (i.physRes > 0) res.push(['phys', `물리 ${Math.round(i.physRes * 100)}%`]);
       const names = { fire: '화염', cold: '냉기', light: '번개', poison: '독' };
       for (const k of ['fire', 'cold', 'light', 'poison']) {
         const r = i.res && i.res[k];
-        if (r) res.push(`${names[k]} ${r >= 100 ? '면역' : r + '%'}`);
+        if (r) res.push([r >= 100 ? k + ' imm' : k, `${names[k]} ${r >= 100 ? '면역' : r + '%'}`]);
       }
       const KIND = { dead: '망자', fiend: '악마', beast: '짐승', folk: '약탈자' };
-      const info = [KIND[i.kind], `레벨 ${i.level}`, ...res].filter(Boolean).join('  ·  ');
-      if (this.target.lastChild.textContent !== info) this.target.lastChild.textContent = info;
+      const parts = [['', KIND[i.kind]], ['', `레벨 ${i.level}`], ...res].filter((p) => p[1]);
+      const key = parts.map((p) => p.join(':')).join('|');
+      const box = this.target.lastChild;
+      if (box._key !== key) {
+        box._key = key;
+        box.replaceChildren(...parts.flatMap(([c, t], n) => {
+          const e = document.createElement('span');
+          if (c) e.className = c;
+          e.textContent = t;
+          return n ? [document.createTextNode('  ·  '), e] : [e];
+        }));
+      }
     } else {
       // (the same creature hovered again keeps its trail: the pick drops out for a frame now and then)
       this.target.style.display = 'none';
