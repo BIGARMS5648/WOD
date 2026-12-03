@@ -73,7 +73,10 @@ export function monsterModelState(kind) {
 }
 
 // (a glow of red, not a flat salmon silhouette over a dark hide)
-const FLASH = new THREE.Color(0.26, 0.05, 0.02);
+// A blow landing reddens the body: its own colours, warmed, with only a little light of its own
+// (a strong glow turned a monster struck in the dark into a pink silhouette).
+const FLASH = new THREE.Color(0.07, 0.012, 0.004);
+const FLASH_TINT = new THREE.Color(1.45, 0.78, 0.72);
 
 export class MonsterModel {
   constructor(kind, entry, info, shadows) {
@@ -135,6 +138,7 @@ export class MonsterModel {
         s.m.color.copy(s.color);
         if (frozen) s.m.color.multiply(new THREE.Color(0.55, 0.75, 1.3));
         else if (flags & 8) s.m.color.multiply(new THREE.Color(0.7, 0.85, 1.1));
+        if (flash) s.m.color.multiply(FLASH_TINT);
         if (s.emissive) {
           s.m.emissive.copy(s.emissive);
           if (flash) s.m.emissive.add(FLASH);
