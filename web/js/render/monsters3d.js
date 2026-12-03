@@ -56,7 +56,7 @@ export const MONSTER_MODEL = {
 const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4 };
 // Models whose pictures are too loud for the dark (the archer's raw flesh read as pink once lifted):
 // their colours drawn toward grey, kept to this much of their own.
-const SAT = { mon_archer: 0.3 };
+const SAT = { mon_archer: 0.3, mon_zombie: 0.45 };
 
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,

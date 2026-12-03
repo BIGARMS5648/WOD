@@ -2099,8 +2099,11 @@ function G:KillMonster(m, pkt)
         p.mana = min(p.st.maxMana, p.mana + p.st.manaOnKill)
         self:QuestEvent("kill", m)
     end
-    -- A killing blow far past what was left tears the body apart; a champion's fall shakes the view.
-    local over = (m.lastBlow or 0) >= 0.45 or (pkt and pkt.crit and (m.lastBlow or 0) >= 0.25)
+    -- A killing blow far past what was left may tear the body apart (now and then: as in Diablo II
+    -- most of the slain lie where they fell, for the corpse-users and the look of a fought field,
+    -- even once the hero far outclasses them); a champion's fall shakes the view.
+    local blow = m.lastBlow or 0
+    local over = (blow >= 0.45 or (pkt and pkt.crit and blow >= 0.25)) and rng:next() < 0.22 + min(0.2, blow * 0.05)
     local c = ns.GORE[m.sprite]
     -- A frozen body shatters into ice rather than falling (Diablo II).
     local frozen = (m.frozenUntil or 0) > self.time and m.rarity ~= 3
