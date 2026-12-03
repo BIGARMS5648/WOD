@@ -816,9 +816,13 @@ export class World {
         // (lit from before its door, so the face is seen and the roof does not burn white)
         v.light = { color: down ? 0x7a8aa8 : 0xc8d4ff, power: down ? 0.35 : 0.3, radius: 5, h: 1.8, dx: 0.9, dy: 0.9 };
       }
-      // A soft pool of pale light on the ground before it (no hard-edged disc).
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({
-        map: cloneSheet('p_glow'), color: 0x7f93b4, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+      // A soft pool of pale light on the ground before it (no hard-edged disc). A road off the edge
+      // is lit by a real light on the ground's own grain, the glow only a breath under it: alone,
+      // the glow lay on the ground as a flat white oval.
+      const road = !(info.style === 'up' || info.style === 'down');
+      if (road) v.light = { color: 0xa8bce0, power: 0.55, radius: 4.5, h: 1.6 };
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(road ? 3.2 : 2.4, road ? 3.2 : 2.4), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0x7f93b4, transparent: true, opacity: road ? 0.12 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05;
       root.add(glow);
     } else if (this.data.townsfolk[kind]) {
