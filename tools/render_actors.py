@@ -143,12 +143,12 @@ BOAR_JOINTS = {
 # job: model uid, clips (as above), standing height in metres, turn (degrees, for a model whose front
 # is not where its skeleton says), drop (mesh names to leave out), lift (metres above the ground)
 JOBS = {
-    "hero_vanguard": dict(model="1c7a83c0832a4ab28d9f1a46d282fcf9", clips=SHIELD, height=1.85),
-    "hero_oath": dict(model="e318f536fd0249efae3b5e30c2a13159", clips=MACE, height=1.9),
+    "hero_vanguard": dict(model="1c7a83c0832a4ab28d9f1a46d282fcf9", clips=SHIELD, height=1.85, tris=24000),
+    "hero_oath": dict(model="e318f536fd0249efae3b5e30c2a13159", clips=MACE, height=1.9, tris=24000),
     "hero_ember": dict(model="7aab96637055455297d158584b1602cd", clips=CAST, height=1.85),
     "hero_grave": dict(model="60f6f26ac2054b09a0b4757fbc771d18", clips=CAST2, height=1.85, drop=("smg",), up=2.35),
-    "hero_stalker": dict(model="62acff8d004948b7b99ac714c99954d7", clips=BOW, height=1.8),
-    "hero_wild": dict(model="79321179bafb4d558f0cd6a4a014ba9a", clips=STAFF, height=1.85),
+    "hero_stalker": dict(model="62acff8d004948b7b99ac714c99954d7", clips=BOW, height=1.8, tris=24000, tex=512),
+    "hero_wild": dict(model="79321179bafb4d558f0cd6a4a014ba9a", clips=STAFF, height=1.85, tris=24000),
     "hero_night": dict(model="b5327e9137a04468a8d1ebce48383470", clips=TWIN, height=1.8),
     # The Wildcaller's companions, with their own clips. Heights are at the shoulder or the head.
     "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.9, lift=1.3, seq=SEQ_PET, half_width=1.3, up=2.75,
