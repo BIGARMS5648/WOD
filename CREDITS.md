@@ -243,7 +243,7 @@ author chose):
 | `merchant_cart` | [Medival Merchant Cart](https://sketchfab.com/3d-models/medival-merchant-cart-841287177d964568b360109e70ed7a4b) | Loukey | CC-BY 4.0 |
 | `brazier` | [Medieval Brazier](https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c) | Sky_Hunter | CC-BY 4.0 |
 | `brazier_iron` | [Fantasy Fire Pit Brazier ( Medieval Iron Stand )](https://sketchfab.com/3d-models/fantasy-fire-pit-brazier-medieval-iron-stand-2666e5fcd7a34fc78fa5faea0e0ba78c) | ThE-BeAsT45459 | CC-BY 4.0 |
-| `torch_stand` | [Torch stand](https://sketchfab.com/3d-models/torch-stand-627ec2c0a6724bb8b875aba6863512d2) | Milan Čivović | CC-BY 4.0 |
+| `torch_post` | [Black Iron Torch](https://sketchfab.com/3d-models/black-iron-torch-4b7940a19c0f48858d2bc088392f28aa) | Dr_Kryzel | CC-BY 4.0 |
 | `weapon_rack` | [Weapon rack](https://sketchfab.com/3d-models/weapon-rack-391b1373d3bd4480810cc311ad1d870c) | Marc Ed | CC-BY 4.0 |
 | `well` | [Well](https://sketchfab.com/3d-models/well-d8442bc92f224f0ebfa8446a1bca836d) | FlukierJupiter | CC-BY 4.0 |
 | `banner` | [Medieval banner](https://sketchfab.com/3d-models/medieval-banner-0a87672db9ef4059ae559d25f199baf2) | ejtamovic | CC-BY 4.0 |

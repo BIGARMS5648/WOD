@@ -104,7 +104,9 @@ SCENERY = {
     "merchant_cart": (("sketchfab", "841287177d964568b360109e70ed7a4b", None), 3.0, 9000, 1024),
     "brazier": (("sketchfab", "cff29e533e3a4298a5d112cf7bb2558c", None), 1.15, 1200, 1024),
     "brazier_iron": (("sketchfab", "2666e5fcd7a34fc78fa5faea0e0ba78c", None), 1.3, 1500, 1024),
-    "torch_stand": (("sketchfab", "627ec2c0a6724bb8b875aba6863512d2", None), 2.0, 1000, 512),
+    # (the towns' torches: an iron torch on a pole, driven into the ground; the torch stand before
+    # it was a wall torch on its plate, and out in the open the plate stood beside it like a board)
+    "torch_post": (("sketchfab", "4b7940a19c0f48858d2bc088392f28aa", {"upright": True}), 2.4, 2000, 512),
     "weapon_rack": (("sketchfab", "391b1373d3bd4480810cc311ad1d870c", None), 1.7, 3500, 1024),
     "well": (("sketchfab", "d8442bc92f224f0ebfa8446a1bca836d", None), 2.6, 6000, 1024),
     "banner": (("sketchfab", "0a87672db9ef4059ae559d25f199baf2", None), 3.4, 2500, 1024),
@@ -679,6 +681,24 @@ def scenery(name, spec):
         # (a figure modelled standing, laid down on its back: a skeleton as the remains on the ground)
         from mathutils import Matrix
         obj.data.transform(Matrix.Rotation(math.radians(sel["lay"]), 4, "X"))
+        obj.data.update()
+    if sel and sel.get("upright"):
+        # (a pole modelled leaning, as a thing held in the hand: stood on end along its longest
+        # line, the end that spreads wider (a torch's cage) up)
+        vs = [v.co.copy() for v in obj.data.vertices]
+        c = sum(vs, Vector()) / len(vs)
+        cov = [[sum((v - c)[i] * (v - c)[j] for v in vs) for j in range(3)] for i in range(3)]
+        ax = Vector((0.3, 0.5, 0.8))
+        for _ in range(60):
+            ax = Vector([sum(cov[i][j] * ax[j] for j in range(3)) for i in range(3)]).normalized()
+        obj.data.transform(ax.rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4())
+        vs = [v.co for v in obj.data.vertices]
+        c = sum(vs, Vector()) / len(vs)
+        def spread(top):
+            return max(((v.x - c.x) ** 2 + (v.y - c.y) ** 2) for v in vs if (v.z > c.z) == top)
+        if spread(False) > spread(True):
+            from mathutils import Matrix
+            obj.data.transform(Matrix.Rotation(math.pi, 4, "X"))
         obj.data.update()
     if sel and sel.get("colour"):
         # (a sculpt with no picture, only a flat glossy colour: given a matte one)

@@ -61,7 +61,8 @@ const TOWN = {
   forge: { m: ['brazier_iron'], fit: 1.0, flame: [1.05, 0.7] },
   trough: { m: ['smith_set'], fit: 1.0 },
   banner: { m: ['banner'], fit: 1.2 },
-  torch: { m: ['torch_stand'], fit: 0.8, flame: [1.95, 0.35] },
+  // (sink: the part of its height driven into the ground, a spike's)
+  torch: { m: ['torch_post'], h: 2.4, sink: 0.14, flame: [1.88, 0.35] },
   brazier: { m: ['brazier'], fit: 1.0, flame: [1.0, 0.8] },
   well: { m: ['well'], fit: 1.0 },
   tree: { m: ['noble_fir'], fit: 1.0 },
@@ -400,7 +401,8 @@ export const Models = {
       if (fw === 1 && fh === 1) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
     }
     // (A tint rides on the name: "model~r,g,b"; its instances are drawn with a darkened copy.)
-    put(tint ? name + '~' + tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0), lift);
+    put(tint ? name + '~' + tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0),
+      lift - (def.sink && e ? def.sink * e.height * sc : 0));
     if (def.flame) {
       const [hgt, size] = def.flame;
       terrain.lights.push({ x: cx, y: cz, h: hgt * (kind === 'fire' ? 1 : sc), color: 0xff8a3a, power: size > 1 ? 1.8 : (size > 0.5 ? 1.1 : 0.7), flame: size });
