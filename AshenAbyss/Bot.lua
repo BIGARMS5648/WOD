@@ -242,13 +242,17 @@ function Bot:Verdict(item)
         if item.unid then return "keep" end
         local worth = G:CharmWorth(item)
         if worth <= 0 then return o.sell and "sell" or "keep" end
-        local better = 0
+        -- (counted in cells: ten grand charms filled three quarters of the bags, and with no room
+        -- left for a breastplate the bot went home for bag space every few steps)
+        local w, h = Items.Size(item)
+        local cells = w * h
         for _, other in ipairs(G.char.inv) do
             if other ~= item and ns.BASES[other.base].charm and not other.unid and G:CharmWorth(other) > worth then
-                better = better + 1
+                local ow, oh = Items.Size(other)
+                cells = cells + ow * oh
             end
         end
-        return (better < ns.CHARM_KEEP or not o.sell) and "keep" or "sell"
+        return (cells <= ns.CHARM_CELLS or not o.sell) and "keep" or "sell"
     end
     if item.rarity < 5 then
         return (o.sell and item.rarity <= o.sellMax) and "sell" or "keep"
@@ -871,7 +875,9 @@ function Bot:Town()
         return
     end
 
-    -- 6. Leave town.
+    -- 6. Leave town. (Bags that are still full after selling and stashing stay so in the field:
+    -- not a reason to come straight back.)
+    self.bagsStuck = G:BagsFull()
     if G.away and self.resume then
         local portal = G:FindObject("portal")
         self.status = ns.tr("마을: 사냥터로 복귀", "Town: returning to the field")
@@ -1056,8 +1062,20 @@ function Bot:Fight(threats)
     -- A target that takes no damage for a while (out of reach, behind cover) is dropped.
     if tgt ~= self.watch then
         self.watch, self.watchLife, self.watchT = tgt, tgt.life, G.time
+        self.watch0, self.watch0T = tgt.life, G.time
     elseif tgt.life < self.watchLife then
         self.watchLife, self.watchT = tgt.life, G.time
+        -- Hurt, but so slowly it would take minutes: an immunity that only a sliver of the hero's
+        -- damage gets through (a stone-skinned brute against a sword). Left be, as a player skips
+        -- an immune; not a lord or a quest's named foe, which have to fall.
+        if G.time - self.watch0T > 12 then
+            if self.watch0 - tgt.life < tgt.maxLife * 0.05 and tgt.rarity < 3 and not tgt.named then
+                self.blacklist[tgt.uid] = G.time + 90
+                self.watch, self.target = nil, nil
+                return
+            end
+            self.watch0, self.watch0T = tgt.life, G.time
+        end
     elseif G.time - self.watchT > (tgt.botFar and 18 or 6) then
         self.blacklist[tgt.uid] = G.time + 30
         self.watch, self.target = nil, nil
@@ -1065,6 +1083,8 @@ function Bot:Fight(threats)
     end
     self.target = tgt
     self.status = ns.tr("전투: ", "Fighting: ") .. T(tgt.name)
+    -- (the champion or lord the hero is up against, for Routed)
+    if (tgt.rarity or 0) >= 1 then self.toughFoe, self.toughT = tgt.pack or tgt.uid, G.time end
     if p.act then return end
 
     local melee = CLASSES[cls].melee
@@ -1242,6 +1262,36 @@ function Bot:BestDrop()
     return best
 end
 
+-- The potions gave out against the same champion or lord a second time (thorns that hurt more than
+-- the blows do, an aura the hero cannot stand): back through the portal would only meet it again
+-- and burn the gold on more potions. Leave this run (a new one has new monsters) and farm a while.
+-- (So too a third time in the same run of an area, whatever it was against.)
+function Bot:Routed()
+    -- (asked again every moment the recall is being cast: the one answer holds)
+    local p = G.player
+    if p.act and p.act.recall then return self.routedNow or false end
+    local uid = self.toughFoe
+    local routed = false
+    if uid and G.time - (self.toughT or -1e9) <= 30 then
+        local r = self.routs or {}
+        self.routs = r
+        r[uid] = (r[uid] or 0) + 1
+        routed = r[uid] >= 2
+    end
+    local run = self.potRun
+    if not run or run.zone ~= G.zone then run = { zone = G.zone, n = 0 }; self.potRun = run end
+    run.n = run.n + 1
+    routed = routed or run.n >= 3
+    self.routedNow = routed
+    if not routed then return false end
+    self.toughFoe, self.potRun = nil, nil
+    self.farmLevel = G.char.level + 1
+    self.farmT = G.time + 900
+    G:Log(ns.tr("자동사냥: 감당하기 힘든 정예 - 잠시 다른 곳에서 파밍한 뒤 재도전합니다.",
+        "Auto-play: an elite too tough for now - farming elsewhere before trying again."), 1, 0.7, 0.3)
+    return true
+end
+
 function Bot:Recall(resume)
     local p = G.player
     self.status = ns.tr("마을로 귀환 중", "Recalling to town")
@@ -1310,7 +1360,7 @@ function Bot:Field()
         -- scroll (a moment's casting) even if something is.
         if char.potions.life == 0 and ((p.life < p.st.maxLife * 0.25 and threats[1].botD > 5)
             or (p.life < p.st.maxLife * 0.35 and (char.scrolls.tp or 0) > 0)) then
-            return self:Recall(true)
+            return self:Recall(not self:Routed())
         end
         return self:Fight(threats)
     end
@@ -1344,7 +1394,7 @@ function Bot:Field()
 
     -- Bags full or potions gone: quick trip to town and back.
     if o.sell and G:BagsFull() and not self.bagsStuck then return self:Recall(true) end
-    if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(true) end
+    if o.potion and char.potions.life == 0 and char.gold >= G:PotionPrice() * 3 then return self:Recall(not self:Routed()) end
     -- A broken weapon or body armor that can be mended: back to the merchant with it.
     if o.equip then
         local w, c = char.equip.weapon, char.equip.chest

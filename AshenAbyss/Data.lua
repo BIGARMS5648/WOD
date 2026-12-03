@@ -653,7 +653,7 @@ ns.BASES.charm_s = { slot = "charm", name = { "작은 부적", "Small Charm" }, 
 ns.BASES.charm_l = { slot = "charm", name = { "큰 부적", "Large Charm" }, charm = 0.4 }
 ns.BASES.charm_g = { slot = "charm", name = { "대형 부적", "Grand Charm" }, charm = 0.6 }
 ns.CHARM_BASES = { { "charm_s", 5 }, { "charm_l", 3 }, { "charm_g", 2 } }
-ns.CHARM_KEEP = 10            -- auto-play keeps this many of the best charms in its bags
+ns.CHARM_CELLS = 18           -- auto-play keeps its best charms in at most this many bag cells (of 40)
 -- Jewels (Diablo II's): set into a free socket of any gear, like a stone, they carry random magic
 -- (one or two affixes) or rare (three or four, two of a side at most) affixes at half strength.
 ns.BASES.jewel = { slot = "jewel", name = { "주얼", "Jewel" }, jewel = 0.5 }
