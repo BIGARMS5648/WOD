@@ -80,7 +80,7 @@ export class World {
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
     this.weather = new Weather(this.scene);
-    this.lantern = new THREE.PointLight(0xffb46a, 55, 19, 1.35);
+    this.lantern = new THREE.PointLight(0xffb46a, 55, 19, 1.5);
     this.lantern.castShadow = this.q === 'high';
     this.lantern.shadow.mapSize.set(1024, 1024);
     this.lantern.shadow.bias = -0.004;
@@ -204,7 +204,7 @@ export class World {
     this.moon.intensity = mood.moonI;
     this.lantern.color.setHex(mood.lantern);
     this.fill.color.setHex(mood.lantern);
-    this.lantern.intensity = look.kind === 'outdoor' ? 45 : 60;
+    this.lantern.intensity = look.kind === 'outdoor' ? 75 : 99;
     // Fog of war.
     this.fogData = new Uint8Array(map.w * map.h);
     this.fogRaw = new Uint8Array(map.w * map.h);
@@ -404,8 +404,10 @@ export class World {
     // The lantern hangs at the hero's side; the moon's shadows follow the hero around.
     this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
     // Held high (an arch or a wall beside the hero must not burn white under it); brighter to make up.
-    this.lantern.position.set(this.heroPos.x + 0.5, 4.0, this.heroPos.y + 0.5);
-    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 60 : 70) * (0.96 + 0.04 * Math.sin(this.clock * 9));
+    // (at 5 m with a steeper falloff the floor is lit as before, but a pillar's top beside the hero
+    // gets four times the floor's light, not nine)
+    this.lantern.position.set(this.heroPos.x + 0.5, 5.0, this.heroPos.y + 0.5);
+    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 99 : 116) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);
     this.fill.intensity = this.look && this.look.kind === 'outdoor' ? 6 : 12;
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
