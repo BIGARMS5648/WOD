@@ -184,9 +184,10 @@ JOBS = {
                                            ("toe", "Toe0"))})),
     # Andy Woodhead's Saxon, rigged by his maker (Unreal's skeleton): a nasal helm, a tunic over
     # cross-gartered legs, an empty scabbard at his hip. His sword and round shield are left out,
-    # and a horn bow put in his left fist.
+    # and a horn bow put in his left fist. His helm and scabbard were given no roughness at all
+    # (a perfect mirror, black in the dark): brushed steel.
     "hero_stalker": dict(model="8b241785d74347f89f4d0f201c88600a", clips=BOW, height=1.8, tris=HERO_TRIS, tex=768,
-                         drop=("Object_7", "Object_9"),
+                         drop=("Object_7", "Object_9"), matte={"Scabbard": (0.35, 1.0)},
                          hold=dict(model="596e833e014a4723994664bd5432d80d", bow=True, length=1.35, hand="hand.L"),
                          # (the archer's first frame stands side-on to her mark: stood up mid-stride instead,
                          # so that the body turns away and the bow arm points ahead as hers do)
@@ -1427,6 +1428,11 @@ def prepare_job(key, job):
 
 def render_job(key, job):
     ctx = prepare_job(key, job)
+    if job.get("matte"):
+        # (mirror-finished paint and steel taken back to brushed, as for the browser's models)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import web_models_blender
+        web_models_blender.matte(ctx["meshes"], job["matte"])
     if job.get("hold") or job.get("shield"):
         # (the weapons and shields are hung on the hands as for the browser's models; Blender does
         # not put a script's own folder on the path, so this one is put there for its neighbour)

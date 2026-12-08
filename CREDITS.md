@@ -147,7 +147,7 @@ moved across skeletons (retargeted) by `tools/render_actors.py`.
 | Oathknight (`hero_oath`) | [Medieval Knight - rigged for UE4/5](https://sketchfab.com/3d-models/medieval-knight-rigged-for-ue45-1c7a83c0832a4ab28d9f1a46d282fcf9) (with his own sword and kite shield; the shield's face and the helm made less mirror-like) | Andy Woodhead |
 | Emberweaver (`hero_ember`) | [Swamp Witch (Personal Design)](https://sketchfab.com/3d-models/swamp-witch-personal-design-1c5cf4ff54b84eea86dc1c426dee7116) | Blue Spirit |
 | Gravecaller (`hero_grave`) | [Witch](https://sketchfab.com/3d-models/witch-2a7672475d514543b618b5a82fd5582b) (her staff left out) | MAXDESIGN-3D |
-| Stalker (`hero_stalker`) | [Rigged for UE4 - Saxon - free](https://sketchfab.com/3d-models/rigged-for-ue4-saxon-free-8b241785d74347f89f4d0f201c88600a) (his spear and shield left out) | Andy Woodhead |
+| Stalker (`hero_stalker`) | [Rigged for UE4 - Saxon - free](https://sketchfab.com/3d-models/rigged-for-ue4-saxon-free-8b241785d74347f89f4d0f201c88600a) (his sword and shield left out) | Andy Woodhead |
 | Stalker's bow | [Mongol Bow](https://sketchfab.com/3d-models/mongol-bow-596e833e014a4723994664bd5432d80d) | Scott Ewing |
 | Wildcaller (`hero_wild`) | [Viking berserker - Game Ready (Rigged)](https://sketchfab.com/3d-models/viking-berserker-game-ready-rigged-43b83664595a49ccbbf2b3f9cd1d7f84) | Blue Spirit |
 | Nightblade (`hero_night`) | [Cursed Knight - UE5 Character (Game Ready)](https://sketchfab.com/3d-models/cursed-knight-ue5-character-game-ready-f204e0ad3af645bcb0ecffd9e9ae9a15) (her greatsword, shield and dagger left out) | Blue Spirit |

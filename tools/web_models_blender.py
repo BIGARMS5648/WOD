@@ -1097,6 +1097,16 @@ def matte(meshes, spec):
                     n.inputs["Roughness"].default_value = max(n.inputs["Roughness"].default_value, rough)
                 if not n.inputs["Metallic"].links:
                     n.inputs["Metallic"].default_value = min(n.inputs["Metallic"].default_value, metal)
+                # (a roughness factor of 0 makes a mirror of any picture: the importer's multiply)
+                walk = [l.from_node for l in n.inputs["Roughness"].links]
+                while walk:
+                    src = walk.pop()
+                    if src.type == "MATH" and src.operation == "MULTIPLY":
+                        for inp in src.inputs:
+                            if not inp.links and inp.default_value < 1.0:
+                                inp.default_value = 1.0
+                    if src.type != "TEX_IMAGE":
+                        walk.extend(l.from_node for inp in src.inputs for l in inp.links)
                 stack = [l.from_node for name in ("Roughness", "Metallic") for l in n.inputs[name].links]
                 while stack:
                     src = stack.pop()
