@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads Poly Haven assets (CC0) used by the render scripts.
+"""Downloads Poly Haven assets (CC0) for the browser version's model and texture builds.
 
 Usage: python3 tools/fetch_polyhaven.py <packs dir> textures|models <id> [<id> ...]
 

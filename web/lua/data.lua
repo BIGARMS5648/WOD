@@ -48,11 +48,9 @@ function Web.Static()
         eliteMods = ns.ELITE_MODS, auraRadius = ns.AURA_RADIUS, gore = ns.GORE, zoneLook = ns.ZONE_LOOK,
         sounds = ns.SOUNDS or ns.SOUND_FILES, music = ns.MUSIC,
         art = {
-            sprites = A.sprites, npcs = A.npcs, loot = A.loot, fx = A.fx, tex = A.tex, icons = A.icons,
+            sprites = A.sprites, npcs = A.npcs, loot = A.loot, fx = A.fx, icons = A.icons,
             iconAtlas = A.iconAtlas, itemIcons = A.itemIcons, shrine = A.shrine, creatureSeq = ns.CREATURE_SEQ,
-            ui = A.ui, title = A.title,
         },
-        props = ns.PROP_ART, propDress = ns.PROP_DRESS,
     }
     return Json.encode(data)
 end

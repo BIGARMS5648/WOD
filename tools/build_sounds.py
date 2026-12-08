@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Converts the sound effects listed below to OGG and writes AshenAbyss/Sounds.lua.
+"""Converts the sound effects listed below to OGG (web/assets/sound) and writes web/lua/game/Sounds.lua.
 
 Usage: python3 tools/build_sounds.py <sound packs dir> [<flare-game checkout>] [--only key,key...]
 
-With the Flare checkout given, its soundtrack is re-encoded into AshenAbyss/Music as well.
+With the Flare checkout given, its soundtrack is re-encoded into web/assets/music as well.
 With --only, just those sounds are converted again and every other file is left as it is.
 
 <sound packs dir> holds the extracted packs listed in CREDITS.md under these folder names:
@@ -25,8 +25,9 @@ import sys
 
 PACKS = sys.argv[1]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "AshenAbyss", "Sound")
-LUA = os.path.join(ROOT, "AshenAbyss", "Sounds.lua")
+OUT = os.path.join(ROOT, "web", "assets", "sound")
+MUSIC_OUT = os.path.join(ROOT, "web", "assets", "music")
+LUA = os.path.join(ROOT, "web", "lua", "game", "Sounds.lua")
 
 R = "x_rpg_sound_pack/RPG Sound Pack/"
 F = "x_fantasy/Fantasy Sound Library/Wav/"
@@ -151,7 +152,7 @@ MUSIC = {
 
 
 def build_music(flare):
-    out = os.path.join(ROOT, "AshenAbyss", "Music")
+    out = MUSIC_OUT
     os.makedirs(out, exist_ok=True)
     total = 0
     for key in sorted(MUSIC):
@@ -200,7 +201,7 @@ def main():
     music = None
     if len(sys.argv) > 2 and only is None:
         music = build_music(sys.argv[2])
-    elif os.path.isdir(os.path.join(ROOT, "AshenAbyss", "Music")):
+    elif os.path.isdir(MUSIC_OUT):
         music = sorted(MUSIC)
     if music:
         lines += ["-- Background music (files are Music\\<key>.ogg).", "ns.MUSIC = {"]

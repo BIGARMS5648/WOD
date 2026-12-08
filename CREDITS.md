@@ -1,9 +1,10 @@
-# Art credits
+# Credits
 
-All art in `AshenAbyss/Art` was built from freely licensed packs published on
-[OpenGameArt.org](https://opengameart.org) and from the open-source game [Flare](https://flarerpg.org). `tools/build_art.py`, `tools/build_ui.py` and `tools/build_tiles.py` crop, recompose, resize and
-convert them to TGA; the game tints some of them at runtime. Nothing here was drawn for this
-project.
+Everything the game ships under `web/assets` comes from freely licensed work: packs published on
+[OpenGameArt.org](https://opengameart.org) and itch.io, the open-source game [Flare](https://flarerpg.org),
+[Poly Haven](https://polyhaven.com) and [Sketchfab](https://sketchfab.com). The 2D pictures in `web/assets/img`
+(WebP) were cropped, recomposed and resized from the packs below, and the game tints some of them at runtime.
+Nothing here was drawn for this project.
 
 | Used for | Pack | Author | License |
 | --- | --- | --- | --- |
@@ -18,36 +19,30 @@ project.
 | `spr_orc_archer`, `spr_orc_heavy` | [Orc FLARE sprite sheets](https://opengameart.org/content/orc-flare-sprite-sheets) | johndh | CC-BY-SA 3.0 |
 | `spr_spider` | [Spider FLARE sprite sheets](https://opengameart.org/content/spider-flare-sprite-sheets) | Wciow and johndh | CC-BY-SA 3.0 |
 | `spr_bear` | [Werebear FLARE sprite sheets](https://opengameart.org/content/werebear-flare-sprite-sheets) | johndh | CC-BY-SA 3.0 |
-| Map tiles (`ts_cave_*`, `ts_dungeon_*`, `ts_grassland_*`): ground, walls, cliffs, trees, props, gates, chests | [Flare](https://github.com/flareteam/flare-game) tilesets | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
-| Map tiles (`ts_snowplains_*`) | [Flare](https://github.com/flareteam/flare-game) snow tileset ([OGA page](http://opengameart.org/content/isometric-snow-tileset-flare)) | rubberduck, based on Clint Bellanger's grassland tileset | CC-BY-SA 3.0 |
-| The browser's bottom console (`web/assets/img/con_*`, built by `tools/build_console.py`): the angels holding the orbs, the orb liquid (tinted red and blue as in the pack's mock-up) and glass, the carved joints, the stone panel, gold frames and dividers, the riveted skill slots, belt slots, buttons, the marker and the stamina pip; and the gold glyphs on its buttons (runner, bust, scroll, tree, sword, bow, triskelion), lifted off the buttons of the pack's mock-up `panel_2.png`. The same pieces dress every window (`con_win`, `con_slab`, `con_stone`, `con_rule`, `con_red`, `con_gold`): the stone, the panel's metal lip and the carved joint's gold line as the frame, the gold frame round insets and the enemy's life bar, the wide button for buttons, the belt slot for item cells and fields, the skill slot behind the quest medallions, and the orb liquid in the bars | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0, and itsmars's [Health Orb 1.1](https://opengameart.org/content/health-orb-11), CC0) | CC-BY 4.0 |
+| The bottom console (`web/assets/img/con_*`, built by `tools/build_console.py`): the angels holding the orbs, the orb liquid (tinted red and blue as in the pack's mock-up) and glass, the carved joints, the stone panel, gold frames and dividers, the riveted skill slots, belt slots, buttons, the marker and the stamina pip; and the gold glyphs on its buttons (runner, bust, scroll, tree, sword, bow, triskelion), lifted off the buttons of the pack's mock-up `panel_2.png`. The same pieces dress every window (`con_win`, `con_slab`, `con_stone`, `con_rule`, `con_red`, `con_gold`): the stone, the panel's metal lip and the carved joint's gold line as the frame, the gold frame round insets and the enemy's life bar, the wide button for buttons, the belt slot for item cells and fields, the skill slot behind the quest medallions, and the orb liquid in the bars | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0, and itsmars's [Health Orb 1.1](https://opengameart.org/content/health-orb-11), CC0) | CC-BY 4.0 |
 | The bag, map and menu glyphs on the console's buttons (`con_g_inv`, `con_g_map`, `con_g_menu`; toned to the Dark ARPG UI's gold) | [Rusty Menu Icons](https://opengameart.org/content/rusty-menu-icons) | Chibizilla (Jaqueline Martin) | CC0 |
-| The browser's skill icons, and its class and recall icons (`web/assets/img/sk_icons.webp`, built by `tools/build_skill_icons.py`: scaled, some toned to their skill's element, all graded alike) | [Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-1) parts [1](https://opengameart.org/content/painterly-spell-icons-part-1) to [4](https://opengameart.org/content/painterly-spell-icons-part-4) | J. W. Bjerk (eleazzaar) | CC-BY 3.0 |
+| The skill icons, and the class and recall icons (`web/assets/img/sk_icons.webp`, built by `tools/build_skill_icons.py`: scaled, some toned to their skill's element, all graded alike) | [Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-1) parts [1](https://opengameart.org/content/painterly-spell-icons-part-1) to [4](https://opengameart.org/content/painterly-spell-icons-part-4) | J. W. Bjerk (eleazzaar) | CC-BY 3.0 |
 | More of them | [Free RPG Skill Icons for Knight](https://opengameart.org/content/free-rpg-skill-icons-for-knight), [RPG Night Elf Skills Icon Pack](https://opengameart.org/content/rpg-night-elf-skills-icon-pack), [RPG Warlock Skills](https://opengameart.org/content/rpg-warlock-skills) | craftpix.net | OGA-BY 3.0 |
 | The Wildcaller's beasts and hides: bear, boar, bear paw, bird's talon, tiger and brown pelts (set on dimmed Painterly Spell Icons) | [Hunting Game 512x512 Icons](https://opengameart.org/content/hunting-game-512x512-icons) | craftpix.net | OGA-BY 3.0 |
 | The wolf and the ape (toned grey) | [RPG Fantasy icons: portraits, monsters, heroes](https://opengameart.org/content/rpg-fantasy-icons-portraits-monsters-heroes-vampires) (free sample) | Sons of Welder (posted by MedicineStorm) | CC0 |
 | The broodlings' eyes (without the bevel they were framed in) | [Skill, item and spell icons](https://opengameart.org/content/skill-item-and-spell-icons) | DustyChest (posted by qubodup) | CC0 |
-| HUD orbs: liquid and glass (`hud_orb_back`, `hud_orb_fill*`, `hud_orb_glass`) | [Dark ARPG UI](https://opengameart.org/content/dark-arpg-ui) | vault13dweller (uses p0ss's [Rusted Metal Texture Pack](https://opengameart.org/content/rusted-metal-texture-pack), CC-BY 3.0) | CC-BY 4.0 |
-| Orb ring (`hud_orb_ring`) | [Health Orb 1.1](https://opengameart.org/content/health-orb-11) | itsmars | CC0 |
-| Stash lintel (`ui_banner`) | [RPG BankStash](https://opengameart.org/content/rpg-bankstash) | itsmars | CC0 |
-| The remaining Flare interface pieces: jewelled close and plus buttons, check boxes, tabs, the experience line, the enemy life bar (`ui_close`, `ui_plus`, `ui_tick`, `ui_tab_*`, `hud_xp`, `ui_foe*`) | [Flare](https://github.com/flareteam/flare-game) menu art | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
-| The interface skin: panel frames, panel and field leather, title bands, buttons, slots, sockets, portrait frame and the bar along the bottom (`ui_panel`, `ui_wall`, `ui_slab`, `ui_header`, `ui_button*`, `ui_slot*`, `ui_inset`, `ui_portrait`, `hud_socket`, `hud_run`, `hud_end`, `hud_knot`), rendered by `tools/render_ui.py` and cut by `tools/build_ui_skin.py` (the addon's windows; the browser's are dressed in the Dark ARPG UI's pieces) | [Poly Haven](https://polyhaven.com): model fancy_picture_frame_02 (rendered with the rusty_metal_04 texture in place of its gilt), textures brown_leather and fabric_leather_02 | Poly Haven | CC0 |
-| Skill, class and menu glyphs (carved into the icons in `ui_icons` and `ui_icons2`; the browser shows its own painted skill icons, above, in their place) | [700+ RPG Icons](https://opengameart.org/content/700-rpg-icons) | Lorc (pack posted by manwesulimo2004) | CC-BY 3.0 |
+| The jewelled close button of the windows (`ui_close`) | [Flare](https://github.com/flareteam/flare-game) menu art | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| Class and menu glyphs (carved into the icons in `ui_icons` and `ui_icons2`; the skills have the painted icons above) | [700+ RPG Icons](https://opengameart.org/content/700-rpg-icons) | Lorc (pack posted by manwesulimo2004) | CC-BY 3.0 |
 | Key and mouse prompts (in `ui_icons2`; keys 3 and 4 in `ui_icons5`) | [FREE Keyboard and controllers prompts pack](https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack) | xelu | CC0 |
 | Character portraits (in `ui_icons2`): details of old oil paintings by F. Yates, R. Bergh, N. Yaroshenko, A. Pike Barney, Antonello da Messina, G. B. Tiepolo, F. de Zurbarán, D. Velázquez, A. Allori and F. Hayez | [public domain portraits](https://opengameart.org/content/public-domain-portraits) | collected by qubodup from Wikimedia Commons | public domain / CC0 |
-| Item, potion and gold icons (in `ui_icons3`; the rejuvenation potions in `ui_icons5`, the full one Flare's glowing potion turned purple, and the rejuvenation potions lying on the ground, Flare's life potion from `obj_loot` turned purple, the charms, Flare's carved beast figurines (each also in a second colour), and the jewels, Flare's white gem turned to six colours, built by `tools/build_misc_art.py`), the blank icon plate (under every glyph in `ui_icons`), empty equipment slot outlines (`ui_doll`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
+| Item, potion and gold icons (in `ui_icons3`; the rejuvenation potions in `ui_icons5`, the full one Flare's glowing potion turned purple, and the rejuvenation potions lying on the ground, Flare's life potion from `obj_loot` turned purple, the charms, Flare's carved beast figurines (each also in a second colour), and the jewels, Flare's white gem turned to six colours), the blank icon plate (under every glyph in `ui_icons`) | [Flare](https://github.com/flareteam/flare-game) icons and menus | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Townsfolk (`spr_npcs`; the twenty townsfolk share six of these models, several of them tinted apart at runtime), shrine stones (`obj_shrine`) and the items that lie on the ground (`obj_loot`) | [Flare](https://github.com/flareteam/flare-game) NPC and loot renders | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
-| Things in flight and effects on the ground (`fx_proj`, `fx_strike`, `fx_quake`, `fx_frost`, `fx_blast`, `fx_mend`, `fx_barrier`, `fx_spikes`, `fx_mist`, `fx_gore`, `fx_sigil`, `fx_caltrops`, `fx_trap`) | [Flare](https://github.com/flareteam/flare-game) power effects | Clint Bellanger and the Flare team | CC-BY-SA 3.0 |
 | Effect flipbooks (`fx_*`) | [RPG VFX pack](https://opengameart.org/content/rpg-vfx-pack) | System G6 (Qoma) | CC0 |
 | Particles (`p_*`; `p_glow` is also the firelight round the title's braziers) | [Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | Kenney (kenney.nl) | CC0 |
 
-## Font (`AshenAbyss/Fonts/NanumMyeongjoBold.ttf`)
+## Fonts (`web/assets/fonts`)
 
-Nanum Myeongjo Bold, copyright 2010 NAVER Corporation, under the SIL Open Font License 1.1, shipped unmodified
-(taken from Debian's `fonts-nanum` package). The licence text is in `AshenAbyss/Fonts/OFL.txt`.
-Used for headings, names and the story; everything else uses the client's own font.
+Nanum Myeongjo Bold and Nanum Barun Gothic (regular and bold), copyright NAVER Corporation, under the SIL Open
+Font License 1.1, converted to WOFF2 and otherwise unmodified (taken from Debian's `fonts-nanum` package).
+The licence text is in `web/assets/fonts/OFL.txt`. Nanum Myeongjo is used for headings, names and the story,
+Nanum Barun Gothic for everything else.
 
-## Sound effects (`AshenAbyss/Sound/*.ogg`)
+## Sound effects (`web/assets/sound/*.ogg`)
 
 Trimmed, levelled and re-encoded by `tools/build_sounds.py`, which lists the source file of every sound.
 
@@ -68,24 +63,18 @@ License texts: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY
 [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-The atlases derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
-`spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, `fx_proj` and the effect textures named above, every `ts_*` tile atlas, and the interface textures still taken from Flare's menus and icons (the `ui_*` and `hud_*` files listed for Flare above, `ui_icons`, `ui_icons3`, `ui_icons5`, `ui_doll`) stay under CC-BY-SA 3.0.
-The heroes' voices (`effort`, `shout`, `hurt`, `grunt`, `dying` and the same with `_f`, in `AshenAbyss/Sound` and `web/assets/sound`) stay under CC-BY-SA 4.0 (`dying_f1` is CC0).
-
-`AshenAbyss/Tiles.lua` is generated from Flare's tileset definitions and Tiled automapping rules
-(`tiled/*/rules` in the Flare repository, CC-BY-SA 3.0) and stays under that license as well.
-`tests/fixtures/automap_*.lua` are excerpts of Flare's test maps used to check the rule interpreter.
-
-All icons are shipped with the addon; nothing is taken from the game client's own icon files.
+The pictures derived from CC-BY-SA works (`spr_orc_archer`, `spr_orc_heavy`, `spr_spider`,
+`spr_bear`, `spr_npcs`, `obj_loot`, `obj_shrine`, and the interface pictures taken from Flare's menus and icons: `ui_close`, `ui_icons`, `ui_icons3`, `ui_icons5`) stay under CC-BY-SA 3.0.
+The heroes' voices (`effort`, `shout`, `hurt`, `grunt`, `dying` and the same with `_f`, in `web/assets/sound`) stay under CC-BY-SA 4.0 (`dying_f1` is CC0).
 
 ## Music
 
 | Files | Source | Authors | Licence |
 | --- | --- | --- | --- |
-| `AshenAbyss/Music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
-| `AshenAbyss/Sound/{flesh,bone,crit,gib,shatter,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
+| `web/assets/music/*.ogg` (title, town, wild, cave, dungeon, boss, abyss), re-encoded | [Flare](https://github.com/flareteam/flare-game) soundtrack (`mods/fantasycore/music`) | Brandon Morris, remaxim and the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
+| `web/assets/sound/{flesh,bone,crit,gib,shatter,slam}*.ogg`, re-encoded | [Flare](https://github.com/flareteam/flare-game) sound effects (`mods/fantasycore/soundfx`) | the Flare team (see Flare's CREDITS.txt) | CC-BY-SA 3.0 |
 
-## Ambient sound and footsteps (browser version, `web/assets/ambience`, `web/assets/steps`)
+## Ambient sound and footsteps (`web/assets/ambience`, `web/assets/steps`)
 
 Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept whole, steps cut to one footfall.
 
@@ -102,7 +91,7 @@ Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept 
 
 ## Pre-rendered creatures
 
-Packed by `tools/build_creatures.py` (frames chosen, cropped and resized; nothing redrawn) into `AshenAbyss/Art/cr_*.tga`.
+Frames chosen, cropped and resized (nothing redrawn) into `web/assets/img/cr_*.webp`, drawn for the kinds of monster that have no 3D model.
 Each pack's page says it may be used in commercial and non-commercial projects and modified.
 
 | Sprites | Source (itch.io) | Author |
@@ -123,22 +112,13 @@ Each pack's page says it may be used in commercial and non-commercial projects a
 | `c_halberd` | [Free Isometric Halberd Warrior](https://engvee.itch.io/animated-isometric-halberd-warrior) | Engvee |
 | `c_reptile` | [Free Animated Isometric Reptile](https://engvee.itch.io/animated-isometric-reptile) | Engvee |
 
-## Rendered ground
+## Heroes and companions (3D models from Sketchfab)
 
-`AshenAbyss/Art/fl_*.tga` are rendered with Blender by `tools/render_floors.py` and cut by `tools/build_floors.py`
-from these [Poly Haven](https://polyhaven.com) textures (CC0, no attribution required; credited with thanks):
-coast_sand_rocks_02, brown_mud_leaves_01, forrest_ground_01, snow_02, snow_field_aerial, rocks_ground_02, gray_rocks,
-monastery_stone_floor, medieval_blocks_05, cobblestone_floor_04, forest_leaves_02, dry_ground_rocks, rock_boulder_dry,
-grassy_cobblestone, lichen_rock, aerial_rocks_02.
-
-## Rendered heroes and companions (3D models from Sketchfab)
-
-`AshenAbyss/Art/ac_*.tga` are rendered with Blender by `tools/render_actors.py` (eight facings, quarter view)
-and packed by `tools/build_actors.py`; the beasts' skill icons (`ui_icons4`) are cut by `tools/build_icons.py`
-from the same models' outlines. Each model is used under
-[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the licence its author chose on Sketchfab), and is
-reposed, re-lit and rendered; nothing is redrawn. Where a hero moves with another model's clips, the clip is
-moved across skeletons (retargeted) by `tools/render_actors.py`.
+`web/assets/models/hero_*.glb` and `pet_*.glb` are built with Blender by `tools/web_models_blender.py` from the
+jobs in `tools/render_actors.py`; the beasts' outline icons (`ui_icons4`) were cut from the same models.
+Each model is used under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the licence its author chose
+on Sketchfab), decimated and re-lit; nothing is redrawn. Where a hero moves with another model's clips, the clip
+is moved across skeletons (retargeted).
 
 | Used for | Model | Author |
 | --- | --- | --- |
@@ -171,50 +151,24 @@ Animation clips moved onto the heroes (each was rigged by its maker but has no c
 | The gorilla's knuckle idle and gallop | [Gorilla](https://sketchfab.com/3d-models/gorilla-e69585d870ce4ae382fd071e87ae3b0e) | planeta-elefante |
 | The gorilla's overhead blow | [Troll](https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e) (also `mon_troll`) | SJunior3d |
 
-These replace the earlier Flare-based hero sprites (`spr_hero_*`), which are no longer shipped.
-
-## Rendered props and walls
-
-`AshenAbyss/Art/obj_props_*.tga` hold the map's scenery and wall blocks, rendered with Blender by
-`tools/render_props.py` and `tools/render_walls.py` and packed by `tools/build_props.py`.
-
-From [Poly Haven](https://polyhaven.com) (CC0): models dead_tree_trunk, dead_tree_trunk_02, tree_stump_01,
-tree_stump_02, root_cluster_01, boulder_01, namaqualand_boulder_02/03/04/05/06, rock_moss_set_01/02, rock_07,
-rock_09, gothic_statue, horse_statue_01, marble_bust_01, stone_fire_pit, wooden_crate_01/02, wine_barrel_01,
-barrel_03, wooden_barrels_01, treasure_chest, ceramic_pot, antique_ceramic_vase_01, wooden_bucket_02,
-wicker_basket_01, Lantern_01, wooden_lantern_01, brass_candleholders, wooden_candlestick, wooden_picnic_table,
-wooden_stool_01, GothicCabinet_01, wooden_axe, rusted_spade_01, fern_02, shrub_01/02/03/04, nettle_plant,
-grass_medium_01, dry_branches_medium_01, bark_debris_01; wall textures rock_face_03, castle_wall_slates,
-cliff_side, rock_face_04 (tops: rocks_ground_02, medieval_blocks_05, forrest_ground_01, snow_02).
-
-From Sketchfab, under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/):
-
-| Used for | Model | Author |
-| --- | --- | --- |
-| Pines, leafy and bare trees, rock heaps (`pine*`, `leaf*`, `dead*`, `rocks*`) | [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) | Dari |
-| Old oaks (`oak*`) | [3 English Oak Set (Quercus Robur)](https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa) | Yag1z |
-| Dead firs (`fir*`) | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib |
-| Grave angels (`angel*`) | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack |
-| Tombstone (`tomb`) | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan |
 
 ## Title screen
 
-`AshenAbyss/Art/title_bg.tga` and `title_logo.tga` are rendered with Blender by `tools/render_title.py` and
-packed by `tools/build_title.py`; the game burns the effect flipbook `fx_flame` over the fires and the letters.
+`web/assets/img/title_bg.webp` and `title_logo.webp` were rendered with Blender; the page burns the effect
+flipbook `fx_flame` over the braziers.
 
 - The fortress gate at night: [Poly Haven](https://polyhaven.com) (CC0) models modular_fort_01, large_iron_gate,
   stone_fire_pit, mountainside, namaqualand_boulder_05 and textures forrest_ground_01, cobblestone_floor_04;
-  dead trees, rocks, a grave angel and a tombstone from the Sketchfab packs listed under *Rendered props and walls*
-  (Dari, Sereib, That's Cool Jack, 3dhdscan; CC-BY 4.0).
-- The title letters: Nanum Myeongjo Bold (the addon's font, SIL OFL 1.1) cut from Poly Haven's rusty_metal_04 (CC0).
-- The menu slabs (`ui_menu*`): Poly Haven's granite_tile in the iron moulding of the interface skin (CC0).
+  dead trees, rocks, a grave angel and a tombstone from the Sketchfab packs listed under *3D models, textures and
+  the world* (Dari, Sereib, That's Cool Jack, 3dhdscan; CC-BY 4.0).
+- The title letters: Nanum Myeongjo Bold (SIL OFL 1.1) cut from Poly Haven's rusty_metal_04 (CC0).
 
-## Browser version (`web/assets`)
+## 3D models, textures and the world (`web/assets/models`, `web/assets/tex`)
 
-The browser version draws the world in 3D. Its models are made by `tools/web_models_blender.py` (run by
+The game draws the world in 3D. Its models are made by `tools/web_models_blender.py` (run by
 `tools/build_web_assets.py`) from the packs below: pieces picked out of a pack, decimated, scaled, their
 pictures shrunk and re-encoded, a sand plate cut from under the wreck; nothing is redrawn. The heroes and the
-Wildcaller's beasts are the Sketchfab models listed under *Rendered heroes and companions*, as rigged models
+Wildcaller's beasts are the Sketchfab models listed under *Heroes and companions*, as rigged models
 with the same clips. Ground, walls, roads and the surfaces of water, swamp, ice, lava and the void (shaders over
 the pits) are made at runtime from the textures; the dungeons' walls are clad in the pieces of `dungeon_kit` or
 `dungeon_kit_keep`, the stone walls of two towns in those of `dungeon_kit_keep`, and the ruins' broken walls are

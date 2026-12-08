@@ -1376,7 +1376,7 @@ def hold_shield(arm, spec):
 
 def arm_actor(arm, job):
     """The job's weapons (its "hold": one, or a list, a bow among them) and shield, hung on the
-    hands of its skeleton (also used by tools/render_actors.py for the addon's sprites)."""
+    hands of its skeleton."""
     for spec in ([job["hold"]] if isinstance(job.get("hold"), dict) else job.get("hold") or []):
         (hold_bow if spec.get("bow") else hold_weapon)(arm, spec)
     if job.get("shield"):
@@ -1515,6 +1515,6 @@ def main():
             print("FAILED", name, repr(e), flush=True)
 
 
-# (also imported by tools/render_actors.py, for arm_actor)
+# (the weapons and shields in the heroes' hands)
 if __name__ == "__main__":
     main()

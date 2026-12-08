@@ -5,7 +5,7 @@ import { h, rich, itemCell, button, withTip, showTip, hideTip, comma } from './k
 import { iconStyle } from './icons.js';
 import { Labels } from '../render/labels.js';
 
-// A stone of the forge: its gem's picture in its family's tint (as the addon tints it), its rank over it.
+// A stone of the forge: its gem's picture in its family's tint, its rank over it.
 function gem(icon, color, size, numeral) {
   const g = h('i', { class: 'gem', style: { width: size + 'px', height: size + 'px' } }, numeral || '');
   Object.assign(g.style, iconStyle(icon, size));

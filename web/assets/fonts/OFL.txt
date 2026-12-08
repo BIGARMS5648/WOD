@@ -1,4 +1,4 @@
-NanumMyeongjoBold.ttf (Nanum Myeongjo Bold), unmodified.
+NanumMyeongjoBold.woff2, NanumBarunGothic.woff2, NanumBarunGothicBold.woff2 (Nanum Myeongjo Bold, Nanum Barun Gothic): converted to WOFF2 from the TTFs of Debian's fonts-nanum package, otherwise unmodified.
 
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: NanumFontSetup_TTF_ALL

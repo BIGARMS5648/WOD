@@ -1,5 +1,5 @@
 // Ashen Abyss (web): effects. The game names what happened (Game.lua G:Fx); this draws it with
-// what the browser allows: flipbooks of the addon's effect art, real particles (embers, frost,
+// what the browser allows: flipbooks of effect art (assets/img/fx_*), real particles (embers, frost,
 // sparks, blood, dust), lights that come and go with the fire, rings and runes on the ground and
 // beams between points. Text (damage, banners) goes to the labels layer.
 import * as THREE from 'three';

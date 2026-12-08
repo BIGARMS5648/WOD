@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads Sketchfab models (glTF) for the render scripts, keeping only free-to-use licences.
+"""Downloads Sketchfab models (glTF) for the browser version's model builds, keeping only free-to-use licences.
 
 Usage: python3 tools/fetch_sketchfab.py <packs dir> <uid>[:<file in its source archive>] [...]
 

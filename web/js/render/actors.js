@@ -42,7 +42,7 @@ export function faceRow(fx, fy) {
   return (i + 4) % 8;
 }
 
-// The frame of a sheet for an entity's animation (UI.lua animFrame).
+// The frame of a sheet for an entity's animation.
 export function animFrame(A, seqDefault, e, attackK) {
   const Q = A.seq || (A.nf === 32 ? seqDefault : null);
   const t = e.animT || 0;

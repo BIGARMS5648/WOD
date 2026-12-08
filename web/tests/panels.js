@@ -16,6 +16,7 @@ server.listen(0, async () => {
   const page = await browser.newPage({ viewport: { width: Number(process.env.W || 1366), height: Number(process.env.H || 768) } });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('response', (r) => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
   await page.goto(`http://localhost:${server.address().port}/web/index.html?q=low`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 });

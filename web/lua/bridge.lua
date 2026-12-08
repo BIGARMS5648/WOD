@@ -1,4 +1,4 @@
--- Ashen Abyss (web): the bridge between the game (the same Lua as the addon's rules) and the
+-- Ashen Abyss (web): the bridge between the game (web/lua/game: its rules) and the
 -- browser. The page calls Web.* each frame and on every input; everything the page draws comes
 -- back as JSON. Nothing here decides how the game plays.
 local ns, Json = ...
@@ -16,7 +16,7 @@ local msgIndex = 0
 local fogFull = true
 
 ---------------------------------------------------------------------------
--- Saved data (the addon's SavedVariables, kept by the page in localStorage)
+-- Saved data (AshenAbyssDB, kept by the page in localStorage under "ashen-abyss-save")
 ---------------------------------------------------------------------------
 local function initDB()
     AshenAbyssDB = AshenAbyssDB or {}

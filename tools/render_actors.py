@@ -1,36 +1,26 @@
-"""Renders rigged Sketchfab models as eight-facing quarter-view sprite frames with Blender.
-
-Usage: blender -b --factory-startup -P tools/render_actors.py -- <packs dir> <out dir> [job ...]
+"""The rigged characters of the browser version: which Sketchfab model each hero and companion is,
+how it is rigged, and the animation clips it moves with. Imported by tools/web_models_blender.py,
+which builds the models (web/assets/models/hero_*.glb, pet_*.glb) from these jobs.
 
 A job names a model (tools/fetch_sketchfab.py puts it under <packs>/sketchfab/<uid>/) and, for each
-part of the sprite sequence, an animation clip. A clip is either the model's own, or one taken from
+part of the sequence (SEQ), an animation clip. A clip is either the model's own, or one taken from
 another rigged model and moved across to this one's skeleton (retargeted): both skeletons are read
 into a common set of joints (hips, spine, neck, head, and each side's shoulder, arm, forearm, hand,
 thigh, shin, foot and toe), and every frame each joint of the target is turned so that it points the
 way the source's joint points, whatever the two skeletons' rest poses and bone rolls.
-
-Frames are written as <out>/<job>/<row>_<frame>.png, with <out>/<job>/meta.json giving the canvas,
-where the feet stand and how many pixels a metre is. The camera is the game's: orthographic,
-30 degrees above the ground, looking down the (-1, -1) diagonal, as in render_props.py.
 """
 import glob
-import json
 import math
 import os
 import re
 import sys
 
 import bpy
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 PACKS, OUT = ARGS[0], ARGS[1]
-ONLY = set(a for a in ARGS[2:] if not a.startswith("--"))
 SAMPLES = 20
-# QUICK=1 renders only two facings (a check of the retarget and framing, not for the game).
-QUICK = bool(os.environ.get("QUICK"))
-QUICK_ROWS = (6,)
-SILHOUETTE = bool(os.environ.get("SILHOUETTE"))
 
 # The sprite sequence every actor is rendered in, in order. Loops are sampled without repeating
 # their first frame; the others end on their last.
@@ -39,9 +29,6 @@ SEQ = [("stance", 8, True), ("run", 10, True), ("attack", 12, False), ("die", 10
 # Companions never die or flinch (they leave in a puff when dismissed): one frame each will do.
 SEQ_PET = [("stance", 8, True), ("run", 10, True), ("attack", 12, False), ("die", 1, False), ("hit", 1, False)]
 
-# Each game facing row and the direction (Blender ground plane) the actor faces in it. Row 0 looks
-# left on screen, and the rows go round clockwise (up-left, up, up-right, right, ...).
-ROW_DIR = [(1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0)]
 
 SOLUS = "566d1224b48e4765acad9593bd9637b8"      # Solus The Knight: sword, shield, great-weapon and twin-blade clips
 LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"    # Lucille: sword combos, jog, death
@@ -210,29 +197,28 @@ JOBS = {
                        hold=[dict(model="04e112cbf3ae4473bcd82549de8ca7b3", auto=True, length=0.5, hand="hand.R"),
                              dict(model="04e112cbf3ae4473bcd82549de8ca7b3", auto=True, length=0.5, hand="hand.L")]),
     # The Wildcaller's companions, with their own clips. Heights are at the shoulder or the head.
-    "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.9, lift=1.3, seq=SEQ_PET, half_width=1.3, up=2.75,
-                      icon=("stance", 0.5), icon_view="top",
+    "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.9, lift=1.3, seq=SEQ_PET,
                       clips=dict(stance=("Fly_Flap",), run=("Fly_Glide",), attack=("Fly_Dive",), die=("Fly_Flap",), hit=("Fly_Flap",))),
     # A war boar (bristled, tusked; a sculpt with no skeleton): rigged here (BOAR_RIG), moving as a
     # boar's clips move another boar (BOAR_CLIPS).
     "pet_boar": dict(model="fda8a6f543a849a6bcceb442239c8529", height=1.0, seq=SEQ_PET, rig=BOAR_RIG,
-                     half_width=1.4, up=1.4, down=1.05, icon_turn=90, src_joints={BOAR_CLIPS: BOAR_JOINTS},
+                     src_joints={BOAR_CLIPS: BOAR_JOINTS},
                      src_ref={BOAR_CLIPS: ("idle", 0.0)},
                      clips=dict(stance=(BOAR_CLIPS, "idle"), run=(BOAR_CLIPS, "run"), attack=(BOAR_CLIPS, "Attack01"),
                                 die=(BOAR_CLIPS, "idle"), hit=(BOAR_CLIPS, "idle"))),
-    "pet_wolf": dict(model="5d55506494e5460eaadf04370e07cd5c", height=0.9, seq=SEQ_PET, half_width=1.3, down=1.0, up=1.7,
+    "pet_wolf": dict(model="5d55506494e5460eaadf04370e07cd5c", height=0.9, seq=SEQ_PET,
                      clips=dict(stance=("Wolf_Idle_", 0.0, 0.1), run=("Wolf_Run_Cycle_",), attack=("Wolf_creep_cycle",),
                                 die=("Wolf_Idle_",), hit=("Wolf_Idle_",))),
-    "pet_bear": dict(model="bffc3c87d2d148ff8533e1cc8a11c9f1", height=1.35, seq=SEQ_PET, half_width=2.1, up=2.6, down=1.4,
+    "pet_bear": dict(model="bffc3c87d2d148ff8533e1cc8a11c9f1", height=1.35, seq=SEQ_PET,
                      tone=0.5,  # (its fur is painted a pale cream: under the lantern it read as a polar bear)
                      clips=dict(stance=("Stand_Idle_01",), run=("Run",), attack=("Attack_StandAngry_01_High",),
                                 die=("Stand_Idle_01",), hit=("Stand_Idle_01",))),
-    "pet_tiger": dict(model="6b5d14b2de984ffcb00ee00e404ad208", height=1.05, seq=SEQ_PET, turn=-90, half_width=1.7, down=1.2, up=1.95,
+    "pet_tiger": dict(model="6b5d14b2de984ffcb00ee00e404ad208", height=1.05, seq=SEQ_PET, turn=-90,
                       clips=dict(stance=("Howl", 0.0, 0.3), run=("Run",), attack=("Attack",), die=("Howl",), hit=("Howl",))),
     # A black-furred gorilla (a sculpt with no skeleton): rigged here (APE_RIG), it idles and gallops on
     # its knuckles as a gorilla does, and rears up into the cave troll's overhead blow.
     "pet_gorilla": dict(model="109d9138ce904946bb7b76e3de822795", height=1.75, seq=SEQ_PET, rig=APE_RIG,
-                        half_width=1.7, up=2.5, down=1.3, src_joints={APE: APE_JOINTS, TROLL: TROLL_JOINTS},
+                        src_joints={APE: APE_JOINTS, TROLL: TROLL_JOINTS},
                         src_ref={APE: ("gorillaidle", 0.0)},
                         clips=dict(stance=(APE, "gorillaidle"), run=(APE, "gorillarun"), attack=(TROLL, "attack1"),
                                    die=(APE, "gorillaidle"), hit=(APE, "gorillaidle"))),
@@ -1337,9 +1323,6 @@ def prepare_job(key, job):
     retargets = {uid: Retarget(sarm, arm, ref_of(uid, sacts)) for uid, (sarm, sacts) in sources.items()}
     jt = joints(arm)
     front = facing(arm, jt)
-    turn = math.radians(job.get("turn", 0))
-    FACING[job["model"]] = Vector((front.x * math.cos(turn) - front.y * math.sin(turn),
-                                   front.x * math.sin(turn) + front.y * math.cos(turn), 0))
 
     def resolve(clip):
         """(skeleton the clip plays on, action, retarget uid or None, start, end frame)."""
@@ -1424,142 +1407,3 @@ def prepare_job(key, job):
 
     return dict(sc=sc, arm=arm, meshes=meshes, root=root, pose=pose, front=front, drift=drift,
                 source_objs=source_objs, joints=jt)
-
-
-def render_job(key, job):
-    ctx = prepare_job(key, job)
-    if job.get("matte"):
-        # (mirror-finished paint and steel taken back to brushed, as for the browser's models)
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import web_models_blender
-        web_models_blender.matte(ctx["meshes"], job["matte"])
-    if job.get("hold") or job.get("shield"):
-        # (the weapons and shields are hung on the hands as for the browser's models; Blender does
-        # not put a script's own folder on the path, so this one is put there for its neighbour)
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import web_models_blender
-        web_models_blender.arm_actor(ctx["arm"], job)
-    sc, meshes, root, pose, front, drift = ctx["sc"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
-    if SILHOUETTE:
-        silhouette(key, job, sc, root, meshes, pose)
-        return
-    H = job["height"]
-    px_per_m = job.get("ppm", 120)
-    half_w = job.get("half_width", 0.85 * H + 0.2)
-    up = job.get("up", (H + job.get("lift", 0.0)) * math.cos(math.radians(30)) + 0.35)
-    down = job.get("down", 0.55 * H + 0.2)
-    res_x = int(math.ceil(2 * half_w * px_per_m / 2)) * 2
-    res_y = int(math.ceil((up + down) * px_per_m / 2)) * 2
-    cam_data = bpy.data.cameras.new("cam")
-    cam_data.type = "ORTHO"
-    cam_data.ortho_scale = max(res_x, res_y) / px_per_m
-    cam = bpy.data.objects.new("cam", cam_data)
-    sc.collection.objects.link(cam)
-    d = Vector((1, 1, 0)).normalized()
-    elev = math.radians(30)
-    cam.location = Vector((d.x * math.cos(elev), d.y * math.cos(elev), math.sin(elev))) * 60
-    cam.rotation_euler = (-cam.location).to_track_quat("-Z", "Y").to_euler()
-    # The feet (the origin) sit 'down' metres above the bottom edge.
-    big = max(res_x, res_y)
-    cam_data.shift_y = (res_y / 2 - down * px_per_m) / big
-    sc.camera = cam
-    sc.render.resolution_x, sc.render.resolution_y = res_x, res_y
-    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
-    bpy.context.object.is_shadow_catcher = True
-    sun_data = bpy.data.lights.new("sun", "SUN")
-    sun_data.energy = 3.4
-    sun_data.angle = math.radians(6)
-    sun = bpy.data.objects.new("sun", sun_data)
-    sc.collection.objects.link(sun)
-    # The props' sun direction, but high overhead: a long shadow would make every frame twice as
-    # wide, and halve the resolution the atlases can afford.
-    sun.rotation_euler = (math.radians(18), 0, math.radians(-160))
-    rim_data = bpy.data.lights.new("rim", "SUN")
-    rim_data.energy = 1.6
-    rim_data.use_shadow = False
-    rim = bpy.data.objects.new("rim", rim_data)
-    sc.collection.objects.link(rim)
-    rim.rotation_euler = (math.radians(60), 0, math.radians(35))     # from behind, picks out the edges
-
-    out = os.path.join(OUT, key)
-    os.makedirs(out, exist_ok=True)
-    base_yaw = math.atan2(front.y, front.x)
-    frame = 0
-    seq = job.get("seq", SEQ)
-    for part, n, loop in seq:
-        for i in range(n):
-            if QUICK and i % 2:
-                frame += 1
-                continue
-            pose(part, i, n, loop)
-            for row, (dx, dy) in enumerate(ROW_DIR):
-                if QUICK and row not in QUICK_ROWS:
-                    continue
-                root.rotation_euler = (0, 0, math.atan2(dy, dx) - base_yaw + math.radians(job.get("turn", 0)))
-                root.location = Vector((0, 0, job.get("lift", 0.0)))
-                bpy.context.view_layer.update()
-                root.location -= root.matrix_world.to_3x3() @ drift[0]
-                sc.render.filepath = os.path.join(out, "%d_%02d.png" % (row, frame))
-                bpy.ops.render.render(write_still=True)
-            frame += 1
-            print("frame", key, part, i, flush=True)
-    meta = {"px_per_m": px_per_m, "height": H, "size": [res_x, res_y], "feet": [res_x / 2, res_y - down * px_per_m],
-            "seq": [[p, n] for p, n, _ in seq], "lift": job.get("lift", 0.0)}
-    json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
-
-
-def silhouette(key, job, sc, root, meshes, pose):
-    """The actor seen side on, as a white shape on nothing: the glyph its skill icon is cut from
-    (tools/build_icons.py). The pose is the one named by the job's 'icon' (part, fraction)."""
-    part, frac = job.get("icon", ("attack", 0.4))
-    n = 100
-    pose(part, int(frac * (n - 1)), n, False)
-    root.rotation_euler = (0, 0, 0)
-    bpy.context.view_layer.update()
-    lo, hi = mesh_bounds(meshes)
-    ctr = (lo + hi) / 2
-    size = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
-    front = facing_of(job)
-    a = math.radians(job.get("icon_turn", 0))
-    front = Vector((front.x * math.cos(a) - front.y * math.sin(a), front.x * math.sin(a) + front.y * math.cos(a), 0))
-    side = Vector((-front.y, front.x, 0))         # looking at the actor's left flank
-    cam_data = bpy.data.cameras.new("cam")
-    cam_data.type = "ORTHO"
-    cam_data.ortho_scale = size * 1.08
-    cam = bpy.data.objects.new("cam", cam_data)
-    sc.collection.objects.link(cam)
-    if job.get("icon_view") == "top":             # a bird is known by its spread wings
-        cam.location = ctr + Vector((0, 0, size * 4)) - front * 0.001
-    else:
-        cam.location = ctr + side * (size * 4) + Vector((0, 0, size * 0.25))
-    cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
-    sc.camera = cam
-    sc.render.resolution_x = sc.render.resolution_y = 256
-    sc.cycles.samples = 4
-    white = bpy.data.materials.new("white")
-    for o in meshes:
-        o.data.materials.clear()
-        o.data.materials.append(white)
-    out = os.path.join(OUT, key)
-    os.makedirs(out, exist_ok=True)
-    sc.render.filepath = os.path.join(out, "silhouette.png")
-    bpy.ops.render.render(write_still=True)
-
-
-FACING = {}
-
-
-def facing_of(job):
-    return FACING.get(job["model"], Vector((0, -1, 0)))
-
-
-def main():
-    for key, job in JOBS.items():
-        if ONLY and key not in ONLY:
-            continue
-        render_job(key, job)
-
-
-# Also imported by tools/web_models_blender.py, which reuses the jobs and the retargeting.
-if __name__ == "__main__":
-    main()

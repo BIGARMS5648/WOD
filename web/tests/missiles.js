@@ -15,6 +15,7 @@ server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
   pg.on('pageerror', (e) => console.log('pageerror', e.message));
+  pg.on('response', (r) => { if (r.status() >= 400) console.log('HTTP', r.status(), r.url()); });
   pg.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text()); });
   await pg.goto(`http://localhost:${server.address().port}/web/index.html?q=${process.env.Q || 'medium'}&cam=${process.env.CAM || 1}`);
   await pg.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});

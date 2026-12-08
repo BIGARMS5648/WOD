@@ -1134,7 +1134,7 @@ function npcScale(key, root) {
   }
   return npcScales[key];
 }
-// Who the townsfolk are: person -> sheet model and tint (as UI.lua's NPC_LOOK).
+// Who the townsfolk are: person -> sheet model and tint.
 const NPC_LOOK = {
   maren: ['woman1'], tobin: ['man2'], ivar: ['man1'], helga: ['woman2'],
   nell: ['woman2', 0.85, 1, 0.85], gurum: ['trader'], oren: ['guild'],

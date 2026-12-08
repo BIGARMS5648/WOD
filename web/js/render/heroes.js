@@ -1,5 +1,5 @@
 // Ashen Abyss (web): the hero as a rigged, animated 3D model (assets/models/hero_<class>.glb, made
-// by tools/web_models_blender.py from the Sketchfab models the addon's sprites were rendered from,
+// by tools/web_models_blender.py from Sketchfab models, as tools/render_actors.py rigs them,
 // with stance, run, attack, die and hit clips). Nothing shows until it has loaded.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

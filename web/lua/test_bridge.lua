@@ -1,8 +1,8 @@
 -- Headless check of the web bridge: lua5.4 web/lua/test_bridge.lua (from the repository root).
 local ns = {}
-for _, f in ipairs({ "Core", "Sounds", "Data", "Classes", "Loot", "Story", "Art", "Creatures", "Actors", "UIArt", "BeastIcons",
-    "MiscArt", "UISkin", "TitleArt", "Tiles", "Props", "Map", "Items", "Game", "Monsters", "Skills", "Bot" }) do
-    assert(loadfile("AshenAbyss/" .. f .. ".lua"))("AshenAbyss", ns)
+for _, f in ipairs({ "Core", "Sounds", "Data", "Classes", "Loot", "Story", "Art", "Creatures", "UIArt", "BeastIcons",
+    "MiscArt", "Map", "Landmarks", "Items", "Game", "Monsters", "Skills", "Bot" }) do
+    assert(loadfile("web/lua/game/" .. f .. ".lua"))("AshenAbyss", ns)
 end
 local Json = dofile("web/lua/json.lua")
 assert(loadfile("web/lua/bridge.lua"))(ns, Json)

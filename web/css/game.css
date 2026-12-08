@@ -1,5 +1,5 @@
 /* Ashen Abyss (web): page and interface styles. Blackened iron and dark leather; gold only for
-   accents. The skin textures are the addon's (Poly Haven renders, see CREDITS.md). */
+   accents. The console and window pieces are the Dark ARPG UI's (see CREDITS.md). */
 /* Kodia (Emigre Inc. & YoonDesign Inc.): the game's lettering when its file is present (it is a
    commercial font and is not in the public repository); the Nanum faces stand in otherwise. */
 @font-face { font-family: "Kodia"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }

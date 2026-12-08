@@ -1,6 +1,6 @@
 // Ashen Abyss (web): starts the Lua runtime and loads the game's rules into it.
-// The same Lua files the addon runs (AshenAbyss/*.lua) are bundled into gen/lua_bundle.js by
-// tools/build_web.py; web/lua/bridge.lua is the only way the page talks to them.
+// The game's Lua (web/lua/game/*.lua) is bundled into gen/lua_bundle.js by tools/build_web.py;
+// web/lua/bridge.lua is the only way the page talks to it.
 import { LUA, LUA_ORDER } from '../../gen/lua_bundle.js';
 
 export async function startLua(lang) {
@@ -9,7 +9,7 @@ export async function startLua(lang) {
   const locale = lang === 'en' ? 'enUS' : 'koKR';
   await lua.doString(`
     function GetLocale() return "${locale}" end
-    -- The rules were written for Lua 5.1 (the WoW client's); what 5.4 dropped is put back.
+    -- The rules are written for Lua 5.1 (their headless tests still run on it); what 5.4 dropped is put back.
     math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
     math.pow = math.pow or function(a, b) return a ^ b end
     math.log10 = math.log10 or function(v) return math.log(v, 10) end
