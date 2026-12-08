@@ -19,6 +19,10 @@ const SETS = {
   trees_coast: [['noble_fir', 0.7, 0.95], ['noble_fir', 0.8, 1.1], ['dead_conifer', 0.9, 1.1], ['conifer_shrub', 0.8, 1.1], ['shrub_01', 0.9, 1.3]],
   trees_snow: [['noble_fir', 0.85, 1.2], ['dead_fir', 0.85, 1.1], ['dead_fir_2', 0.8, 1.0], ['conifer_sapling', 0.9, 1.3], ['dead_conifer', 0.8, 1.0]],
   trees_moss: [['noble_fir', 0.7, 1.0], ['conifer_shrub', 0.9, 1.2], ['shrub_02', 1.0, 1.4], ['root_cluster_01', 0.9, 1.2], ['fern_02', 1.0, 1.6]],
+  // (the fungal wood and fen of the third act: toadstools the height of trees, some faintly aglow
+  // under their caps (GLOWS), ferns and roots in their shade)
+  trees_fungal: [['amanita', 2.6, 3.6], ['boletus', 2.4, 3.4], ['amanita', 1.7, 2.5], ['boletus', 1.5, 2.2],
+    ['boletus', 2.8, 3.6], ['fern_02', 1.0, 1.5], ['root_cluster_01', 0.9, 1.2], ['conifer_shrub', 0.8, 1.0]],
   trees_ash: [['dead_tree_trunk', 0.9, 1.2], ['dead_tree_trunk_02', 0.9, 1.2], ['dead_quiver_trunk', 0.9, 1.1], ['dead_fir_2', 0.8, 1.0], ['dead_conifer_2', 0.8, 1.0]],
   trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
   rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
@@ -28,7 +32,8 @@ const SETS = {
   cave_stone: [['cave_pillar', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
   cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_4', 0.8, 1.1], ['ice_cluster_4', 0.65, 0.9], ['ice_cluster', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
-  cave_glow: [['glow_mushroom', 0.7, 1.2], ['glow_mushroom', 0.5, 0.8], ['cave_pillar', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
+  // (no glow_mushroom: its spotted blue caps read as a cartoon among the scanned stone)
+  cave_glow: [['boletus', 1.1, 1.8], ['amanita', 0.9, 1.5], ['cave_pillar', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
   cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['rock_07', 0.9, 1.3], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
@@ -107,6 +112,7 @@ const CAP = {
   namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, plain_boulder: 1.8, wooden_picnic_table: 1.8,
   GothicCabinet_01: 1.4, stone_fire_pit: 1.4, tree_stump_01: 1.0, tree_stump_02: 1.0, noble_fir: 3.6, conifer_shrub: 2.6,
   dead_fir: 3.2, dead_fir_2: 3.2, dead_conifer: 2.4, dead_conifer_2: 2.2, stone_01: 0.9,
+  amanita: 2.7, boletus: 2.4,
 };
 function capScale(name) {
   const e = ready.get(name);
@@ -131,14 +137,19 @@ const SCATTER = {
   bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
   cave: [['rock_07', 0.2, 0.4], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
   dungeon: [['bone_pile', 0.8, 1.1], ['skull_pile', 0.65, 0.85], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
+  // (the fungal wood: little toadstools in rings and clumps, glowing caps, ferns)
+  fungal: [['amanita', 0.28, 0.5], ['boletus', 0.3, 0.5], ['boletus', 0.22, 0.36], ['amanita', 0.2, 0.32], ['fern_02', 0.4, 0.7],
+    ['shrub_03', 0.3, 0.5], ['rock_09', 0.25, 0.45], ['root_cluster_01', 0.25, 0.35], ['boletus', 0.18, 0.3]],
   // (the wreck's beach: driftwood and roots the sea threw up, the bones of the drowned; no crates
   // or casks, which would read as things to break open)
   shore: [['rock_09', 0.2, 0.4], ['stone_01', 0.25, 0.5], ['dead_tree_trunk_02', 0.12, 0.18], ['root_cluster_01', 0.26, 0.38],
     ['bone_pile', 0.8, 1.1], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35],
     ['dry_branches_medium_01', 1.3, 1.9]],
 };
+const FUNGAL = new Set(['fungal', 'fen']);
 function scatterFor(look) {
   if (look.key === 'shore') return SCATTER.shore;
+  if (FUNGAL.has(look.key)) return SCATTER.fungal;
   if (look.kind === 'cave') return SCATTER.cave;
   if (look.kind === 'dungeon') return SCATTER.dungeon;
   return (look.mood === 'coast' || look.mood === 'moss') ? SCATTER.green : SCATTER.bare;
@@ -146,10 +157,12 @@ function scatterFor(look) {
 
 // Scenery that glows: a coloured light where it stands (colour, power, height).
 // (the light stands over a crystal, not inside it, where it would burn its faces white)
-const GLOWS = { glow_mushroom: [0x4aa8ff, 0.45, 1.0], ice_cluster: [0x6fc0ff, 0.36, 1.9],
+// (a toadstool's light hangs under its cap, the glow of its gills on the stem and the ground)
+const GLOWS = { amanita: [0x7fe0c0, 0.34, 0.8], boletus: [0x7fe0c0, 0.3, 0.8], ice_cluster: [0x6fc0ff, 0.36, 1.9],
   ice_cluster_4: [0x6fc0ff, 0.4, 2.1], stalagmite: [0xa060ff, 0.45, 1.4] };
 
 function treesFor(look) {
+  if (FUNGAL.has(look.key)) return SETS.trees_fungal;
   switch (look.mood) {
     case 'snow': return SETS.trees_snow;
     case 'moss': return SETS.trees_moss;
@@ -357,7 +370,7 @@ export const Models = {
   // Small things strewn over the open ground (not in town, not on the road, not by the ways out).
   scatter(terrain, look, keepClear) {
     const set = scatterFor(look);
-    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : set === SCATTER.shore ? 0.065 : 0.04);
+    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : set === SCATTER.shore || set === SCATTER.fungal ? 0.065 : 0.04);
     const byModel = new Map();
     const { w, h } = terrain;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {

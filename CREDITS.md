@@ -218,7 +218,6 @@ author chose):
 | `ice_cluster_4` | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |
 | `skull_pile` | [Mossy Animal Skull Pile Prop](https://sketchfab.com/3d-models/mossy-animal-skull-pile-prop-0bc374e4c7de42a8b2a3cd801b2bcc8d) | Pigcraft | CC-BY 4.0 |
 | `bone_pile` (laid down as remains) | [Free Pack - Human Skeleton](https://sketchfab.com/3d-models/free-pack-human-skeleton-950d0a46531f492ab8715777e312a5bf) | PolyOne Studio | CC-BY 4.0 |
-| `glow_mushroom` | [Glowing Mushroom](https://sketchfab.com/3d-models/glowing-mushroom-cfc2172e2c414b708d8eadcd38d27b0c) | rabbiturnal | CC-BY 4.0 |
 | `amanita` | [Amanita muscaria mushroom](https://sketchfab.com/3d-models/amanita-muscaria-mushroom-e5964d20519f41afba07e01cf1aa96a4) | JevinJones | CC-BY 4.0 |
 | `boletus` | [Boletus edulis mushroom](https://sketchfab.com/3d-models/boletus-edulis-mushroom-d4ce6c6ce6e5449485936f9efb46a97c) | JevinJones | CC-BY 4.0 |
 | `waystone_dais` (the waypoints' carved stone dais) | [Ancient Stone Platform – Runic Ritual Floor](https://sketchfab.com/3d-models/ancient-stone-platform-runic-ritual-floor-fb327bafd02e4b8d8f58e713e8299866) | UNREAL JOELAB (Unreal_Joelab) | CC-BY 4.0 |

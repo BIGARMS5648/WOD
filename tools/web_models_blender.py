@@ -128,7 +128,6 @@ SCENERY = {
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
     "skull_pile": (("sketchfab", "0bc374e4c7de42a8b2a3cd801b2bcc8d", {"bake": True}), 0.55, 5000, 1024),
     "bone_pile": (("sketchfab", "950d0a46531f492ab8715777e312a5bf", {"under": ("SM_HumanSkeleton",), "lay": -90, "colour": (0.36, 0.35, 0.32)}), 0.24, 5000, 512),
-    "glow_mushroom": (("sketchfab", "cfc2172e2c414b708d8eadcd38d27b0c", None), 1.4, 3000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
     # (the waypoints' dais: a round platform of carved stone, its rings of runes; about 3.7 m across)
