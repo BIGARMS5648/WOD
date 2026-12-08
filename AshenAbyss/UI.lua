@@ -1295,13 +1295,16 @@ function UI:RefreshTiles()
                         -- Tall pieces standing between the camera and the hero turn see-through
                         -- wherever their picture crosses his body: a forest belt on the near side
                         -- of a path stacks dozens of trees over him, so each must all but vanish,
-                        -- and those whose middle is on him the most.
+                        -- and those whose middle is on him the most. Those just beside him are
+                        -- half faded, so the hole in the wood has no hard edge.
                         if t and t[5] > 120 and (x + y + 1) > pDepth then
                             local kk = t[8] and k / t[8] or k
                             local l, top = sx - t[6] * kk, sy - t[7] * kk
-                            local half = t[4] * kk * 0.5
-                            if l < psx + bodyW and l + 2 * half > psx - bodyW and top < psy and top + t[5] * kk > psy - bodyH then
-                                tex:SetVertexColor(r, g, b, abs(l + half - psx) < half * 0.5 and 0.1 or 0.25)
+                            local half, bot = t[4] * kk * 0.5, top + t[5] * kk
+                            if l < psx + bodyW and l + 2 * half > psx - bodyW and top < psy and bot > psy - bodyH then
+                                tex:SetVertexColor(r, g, b, abs(l + half - psx) < half * 0.6 and 0.04 or 0.12)
+                            elseif l < psx + bodyW * 5 and l + 2 * half > psx - bodyW * 5 and top < psy + bodyH * 0.5 and bot > psy - bodyH * 1.5 then
+                                tex:SetVertexColor(r, g, b, 0.45)
                             end
                         end
                         tex:SetDrawLayer("BORDER", 0)
