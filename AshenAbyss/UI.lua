@@ -1267,6 +1267,7 @@ function UI:RefreshTiles()
     if ymax > h - 1 then ymax = h - 1 end
     local pDepth = p.x + p.y
     local psx, psy = (p.x - p.y) * HW, (p.x + p.y) * HH
+    local bodyW, bodyH = TW * 0.25, TW * 1.05      -- the hero's figure above his feet
     local town = zone.isTown
 
     pbegin(self.pFloor); pbegin(self.pFloor2)
@@ -1291,11 +1292,16 @@ function UI:RefreshTiles()
                         local row = self:Row(x + y + 1)
                         local tex = pget(row.walls)
                         local t = putTile(tex, ts, id, world, sx, sy, k, r, g, b, 1)
-                        -- Tall pieces standing between the camera and the hero turn translucent.
+                        -- Tall pieces standing between the camera and the hero turn see-through
+                        -- wherever their picture crosses his body: a forest belt on the near side
+                        -- of a path stacks dozens of trees over him, so each must all but vanish,
+                        -- and those whose middle is on him the most.
                         if t and t[5] > 120 and (x + y + 1) > pDepth then
-                            local dx, dy = sx - psx, sy - psy
-                            if dx > -TW * 0.9 and dx < TW * 0.9 and dy > 0 and dy < TW * 1.8 then
-                                tex:SetVertexColor(r, g, b, 0.4)
+                            local kk = t[8] and k / t[8] or k
+                            local l, top = sx - t[6] * kk, sy - t[7] * kk
+                            local half = t[4] * kk * 0.5
+                            if l < psx + bodyW and l + 2 * half > psx - bodyW and top < psy and top + t[5] * kk > psy - bodyH then
+                                tex:SetVertexColor(r, g, b, abs(l + half - psx) < half * 0.5 and 0.1 or 0.25)
                             end
                         end
                         tex:SetDrawLayer("BORDER", 0)

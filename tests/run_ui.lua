@@ -830,7 +830,9 @@ end
 -- Comparing gear: the worn item shows in a tooltip of its own beside the hovered one.
 do
     local char = G.char
-    local base = char.equip.weapon and char.equip.weapon.base or "sword"
+    -- (the deaths above left the hero's gear on his corpse: he needs a weapon in hand to compare)
+    char.equip.weapon = char.equip.weapon or ns.Items.Generate(ns.rng, char.level, { rarity = 1, base = "sword" })
+    local base = char.equip.weapon.base
     char.inv = { ns.Items.Generate(ns.rng, char.level, { rarity = 3, base = base }) }
     UI:ShowPanel("inv")
     local cell = UI.panels.inv.cells[1]
