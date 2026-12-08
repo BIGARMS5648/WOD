@@ -2299,6 +2299,12 @@ function G:QuestTurnIn(id)
         self:Log("  + " .. Items.ColoredName(item))
     end
     if q.index == #ns.ACTS[q.act].quests then
+        -- The act's close, told once per hero.
+        local epi = ns.STORY and ns.STORY.epilogues and ns.STORY.epilogues[q.act]
+        if epi and not char.seen["epi" .. q.act] then
+            char.seen["epi" .. q.act] = true
+            self:Story(epi.title, epi)
+        end
         if q.act < #ns.ACTS then
             if char.maxAct[char.diff] < q.act + 1 then
                 char.maxAct[char.diff] = q.act + 1

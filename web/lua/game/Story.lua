@@ -351,6 +351,39 @@ S.bosses = {
                  die  = { "빛... 눈이 부시구나...", "Light... how it dazzles..." } },
 }
 
+-- Shown once when the last quest of each act (before the fifth) is handed in: the act's close,
+-- under its own title, before the road leads on.
+S.epilogues = {
+    { title = { "등대의 불", "The Lighthouse Burns" },
+      { "서른 해 만에 등대의 불빛이 바다를 쓸었다. 빛이 닿는 곳마다 물 위를 떠돌던 주검들이 하나둘 가라앉았다. 이번에는 다시 떠오르지 않았다.",
+        "For the first time in thirty years the lighthouse beam swept the sea. Wherever it touched, the drifting dead sank one by one. This time they did not rise again." },
+      { "당신은 등대의 불에서 불씨를 덜어 등불에 옮겨 담았다. 그 불이 수평선을 넘어갈 때, 빛이 닿지 않는 먼 곳에서 무언가가 그 불을 보았다.",
+        "You took an ember from the lighthouse flame into your lantern. As its light passed over the horizon, something far off, where no light reaches, saw that fire." },
+      { "고원으로 가는 길은 눈에 묻혀 있다. 산허리에 가늘게 걸린 연기 한 줄기만이 화롯골이 아직 살아 있음을 알려 준다.",
+        "The road to the highlands lies buried in snow. Only a thin thread of smoke on the mountainside says that Hearthhollow still lives." } },
+    { title = { "선조의 잠", "The Ancestor Sleeps" },
+      { "요른이 쓰러지자 빙하가 길게 울었다. 서른 해 동안 그를 묶어 두었던 얼음이 갈라지고, 그 아래로 김이 오르는 검은 틈이 드러났다.",
+        "When Jorn fell, the glacier let out a long groan. The ice that had bound him for thirty years split, baring a black cleft with steam rising from it." },
+      { "그날 밤 화롯골 사람들은 화로 앞에서 요른의 이름을 노래했다. 선조가 마지막에 화로 쪽을 바라보았다는 이야기는 고원의 모든 집으로 퍼졌다.",
+        "That night the people of Hearthhollow sang Jorn's name before the hearth. The tale that their ancestor had turned toward the hearth at the last spread to every house on the highlands." },
+      { "틈 아래에서 축축한 바람이 올라온다. 단내와 썩은 내가 뒤섞인 바람이다. 불씨는 이제 땅 밑으로 내려간다.",
+        "A damp wind rises from the cleft, sweet and rotten at once. The ember goes beneath the earth now." } },
+    { title = { "숲이 놓여나다", "The Forest Lets Go" },
+      { "미카르가 쓰러지자 정원의 꽃들이 한꺼번에 시들었다. 뿌리가 사람의 뼈를 놓아주는 소리가 숲 전체에 오래도록 울렸다.",
+        "When Mykarr fell, every bloom in the garden withered at once. The sound of roots letting go of human bones echoed through the whole forest for a long time." },
+      { "포자 장터의 등불이 처음으로 버섯빛보다 밝게 타올랐다. 넬은 당신의 불씨를 장터의 등불마다 나누어 붙였다.",
+        "For the first time, the Spore Market's lanterns burned brighter than the fungus glow. Nell shared your ember out among every lantern in the market." },
+      { "뿌리를 타고 지상으로 올라오니 남쪽 하늘이 핏빛으로 물들어 있었다. 태양이 떨어진 곳이다. 그 빛에는 온기가 없다.",
+        "Climbing the roots back to the surface, you find the southern sky stained the colour of blood. It is where the sun fell. That light holds no warmth." } },
+    { title = { "태양의 심지", "The Sun's Wick" },
+      { "움브라엘이 주검에서 떨어져 나가자 태양에 남아 있던 마지막 온기가 재가 되어 흩어졌다. 그 재 속에서 당신은 태양의 심지를 꺼냈다. 차갑고, 생각보다 가벼웠다.",
+        "When Umbrael was torn from the corpse, the last warmth left in the sun scattered as ash. From that ash you drew the sun's wick. It was cold, and lighter than you expected." },
+      { "등불지기들은 마지막 등불 앞에 모여 말없이 심지를 바라보았다. 그것에 불을 붙일 불꽃은 별 없는 봉우리 꼭대기에만 남아 있다.",
+        "The lantern-bearers gathered before the Last Lantern and looked at the wick in silence. The only flame that can light it remains atop the Starless Peak." },
+      { "그날 밤, 봉우리 위의 빈 하늘이 숨을 한 번 들이켰다. 무언가가 당신의 불씨를 알아차렸다.",
+        "That night the empty sky above the peak drew in a single breath. Something had noticed your ember." } },
+}
+
 -- Shown after the last quest of each difficulty is handed in.
 S.endings = {
     {
