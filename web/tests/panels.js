@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
 const window_lua = (page, code) => page.evaluate((c) => window.game.lua.doString(c), code);
 server.listen(0, async () => {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: Number(process.env.W || 1366), height: Number(process.env.H || 768) } });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
