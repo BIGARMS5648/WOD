@@ -233,7 +233,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   .lbl.dmg { font-size: 12px; } .lbl.dmg.crit { font-size: 17px; } }
 @media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
   #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
-  #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; } #title .newfoot { margin-top: 6px; } }
+  #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; flex-shrink: 0; }
+  /* (the class's name on the line of its account: two lines would not fit under the cards) */
+  #title .newhero .desc b { display: inline; margin: 0 10px 0 0; } #title .newfoot { margin-top: 6px; } }
 .newhero { width: min(960px, calc(100vw - 24px)); }
 .heroes { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); }
 .heroes canvas.lineup { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }

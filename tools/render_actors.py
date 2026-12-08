@@ -47,7 +47,6 @@ SOLUS = "566d1224b48e4765acad9593bd9637b8"      # Solus The Knight: sword, shiel
 LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"    # Lucille: sword combos, jog, death
 CASTER = "0daac04aa3f04efbbf435423b5e3d257"     # Standing 2H Cast Spell 01
 ARCHER = "a7556957754d428ea59f23f01c086e1f"     # Priestess: drawing and loosing a bow
-WIZARD = "0561d94ddd46405aaea85043dbebbdaa"     # Old Wizard: a blow of the staff
 # A part is a clip (model uid, clip name[, start fraction, end fraction]) or a list of clips played
 # one after another; a clip without a uid is the model's own.
 SHIELD = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"),
@@ -63,8 +62,15 @@ CAST2 = dict(stance=(SOLUS, "anim_idle"), run=(SOLUS, "anim_run_root"), attack=(
              die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
 BOW = dict(stance=(ARCHER, "Draw Idle"), run=(ARCHER, "Run"), attack=[(ARCHER, "Draw"), (ARCHER, "Fire")],
            die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"))
-STAFF = dict(stance=(SOLUS, "anim_idle_heavy_weapon"), run=(SOLUS, "anim_run_heavy_weapon_in_place"),
-             attack=(WIZARD, "attack"), die=(SOLUS, "anim_right_attacked_fall"), hit=(SOLUS, "anim_hurt_right"))
+
+# Auto-Rig Pro's exported skeleton (one spine bone; the legs and spine hang from root.x).
+ARP = {"hips": "root.x", "spine": ["spine_01.x"], "neck": "neck.x", "head": "head.x"}
+for _s in ("l", "r"):
+    _S = _s.upper()
+    ARP.update({"shoulder." + _S: "shoulder." + _s, "arm." + _S: "arm_stretch." + _s,
+                "forearm." + _S: "forearm_stretch." + _s, "hand." + _S: "hand." + _s,
+                "thigh." + _S: "thigh_stretch." + _s, "shin." + _S: "leg_stretch." + _s,
+                "foot." + _S: "foot." + _s, "toe." + _S: "toes_01." + _s})
 
 # Rigs laid into sculpts that have none (see autorig): (bone, parent, head, tail), each point as
 # fractions of the body's box (across from its right side, along from tail to snout, up from the
@@ -140,16 +146,68 @@ BOAR_JOINTS = {
     "arm.R": "Leg_Front_Upper_R_015", "forearm.R": "Leg_Front_Mid_R_016", "hand.R": "Leg_Front_Lower_R_017",
 }
 
+# A hero is seen large (the class choice, the character sheet): fewer triangles than this and a
+# cloak's hem or a pauldron's curve goes to facets.
+HERO_TRIS = 40000
+
 # job: model uid, clips (as above), standing height in metres, turn (degrees, for a model whose front
 # is not where its skeleton says), drop (mesh names to leave out), lift (metres above the ground)
 JOBS = {
-    "hero_vanguard": dict(model="1c7a83c0832a4ab28d9f1a46d282fcf9", clips=SHIELD, height=1.85, tris=24000),
-    "hero_oath": dict(model="e318f536fd0249efae3b5e30c2a13159", clips=MACE, height=1.9, tris=24000),
-    "hero_ember": dict(model="7aab96637055455297d158584b1602cd", clips=CAST, height=1.85),
-    "hero_grave": dict(model="60f6f26ac2054b09a0b4757fbc771d18", clips=CAST2, height=1.85, drop=("smg",), up=2.35),
-    "hero_stalker": dict(model="62acff8d004948b7b99ac714c99954d7", clips=BOW, height=1.8, tris=24000, tex=512),
-    "hero_wild": dict(model="79321179bafb4d558f0cd6a4a014ba9a", clips=STAFF, height=1.85, tris=24000),
-    "hero_night": dict(model="b5327e9137a04468a8d1ebce48383470", clips=TWIN, height=1.8),
+    # sanyaork's knight in plate over mail, under a kettle hat and coif, rigged by his maker (Auto-Rig
+    # Pro, exported with Unreal's joint names): his own sword already in his right fist (its fingers
+    # left closed as he made them), a heater shield on his left arm.
+    "hero_vanguard": dict(model="b05342642ee1475985c746a5b64332fc", clips=SHIELD, height=1.85, tris=HERO_TRIS, tex=768,
+                          grip={"R": 0.0},
+                          shield=dict(model="2a3aba2c1ef041168fab0c595e2e5882", height=0.85, front=-1)),
+    # Andy Woodhead's knight, rigged by his maker (Unreal's skeleton): plate edged in gold, a great
+    # helm with a cross for its eye-slits, his own sword and his own kite shield, the cross on it in
+    # gold, bound to his hands as he made them (their fingers left as he closed them). The shield's
+    # painted face and his helm were left as flawless mirrors (black slabs in the dark): the face made
+    # paint again, the helm brushed steel.
+    "hero_oath": dict(model="1c7a83c0832a4ab28d9f1a46d282fcf9", clips=MACE, height=1.9, tris=HERO_TRIS,
+                      grip={"L": 0.0, "R": 0.0}, matte={"Shield": (0.5, 0.15), "Head": (0.35, 1.0)}),
+    # The Swamp Witch: her glTF lost her hood, robes and chains (see import_model), so from her FBX.
+    "hero_ember": dict(model="1c5cf4ff54b84eea86dc1c426dee7116", clips=CAST, height=1.8, tris=HERO_TRIS, source=True,
+                       cloak=("Hood", "Dress")),
+    # MAXDESIGN's witch, rigged by her maker (3ds Max's Biped: its joints by name): an old woman,
+    # hooded, in a long dark dress, casting with her bare hands. Her crooked staff (a piece of its
+    # own, hung on nothing) is left out: held in a fist that other clips turn every way, it swung
+    # flat through her. She was built stooped, her face lifted to look ahead: her head is read in
+    # level, or the upright clips would turn her face to the sky.
+    "hero_grave": dict(model="2a7672475d514543b618b5a82fd5582b", clips=CAST, height=1.7, tris=HERO_TRIS,
+                       drop=("witch_Material #27_0",), level_head=True,
+                       joints=dict(hips="Bip001 Pelvis", spine=["Bip001 Spine", "Bip001 Spine1", "Bip001 Spine2"],
+                                   neck="Bip001 Neck", head="Bip001 Head", **{
+                                       k + "." + s: "Bip001 %s %s" % (s, v) for s in ("L", "R") for k, v in (
+                                           ("shoulder", "Clavicle"), ("arm", "UpperArm"), ("forearm", "Forearm"),
+                                           ("hand", "Hand"), ("thigh", "Thigh"), ("shin", "Calf"), ("foot", "Foot"),
+                                           ("toe", "Toe0"))})),
+    # Andy Woodhead's Saxon, rigged by his maker (Unreal's skeleton): a nasal helm, a tunic over
+    # cross-gartered legs, an empty scabbard at his hip. His sword and round shield are left out,
+    # and a horn bow put in his left fist.
+    "hero_stalker": dict(model="8b241785d74347f89f4d0f201c88600a", clips=BOW, height=1.8, tris=HERO_TRIS, tex=768,
+                         drop=("Object_7", "Object_9"),
+                         hold=dict(model="596e833e014a4723994664bd5432d80d", bow=True, length=1.35, hand="hand.L"),
+                         # (the archer's first frame stands side-on to her mark: stood up mid-stride instead,
+                         # so that the body turns away and the bow arm points ahead as hers do)
+                         src_ref={ARCHER: ("Walk", 0.5, True)}),
+    # Blue Spirit's Viking Berserker, rigged by his maker (Unreal's skeleton): a wild man of the
+    # north, bare to the waist and tattooed, chains across his chest and a skull at his belt; the
+    # beasts come at his bare-handed call. From his FBX (the glTF conversion sets his eyes on his
+    # brow and his beard askew); his two axes hang crossed on his back unskinned: held by the top
+    # of the spine.
+    "hero_wild": dict(model="43b83664595a49ccbbf2b3f9cd1d7f84", clips=CAST2, height=1.85, tris=HERO_TRIS, tex=640,
+                      source=True, drop=("Horn.008",), rigid={"Axe": "spine"}),
+    # Blue Spirit's Cursed Knight, rigged by her maker (Unreal's skeleton), from her FBX: skull-faced
+    # mask and blackened plate over mail, a stiletto in each fist. Her breastplate, her left gauntlet
+    # and her sheathed sword were left off the skin (each its own piece): held by the bone they sit
+    # on. Her trousers (under the leg plates; also left off the skin), her greatsword, shield and
+    # dagger are left out.
+    "hero_night": dict(model="f204e0ad3af645bcb0ecffd9e9ae9a15", clips=TWIN, height=1.75, tris=HERO_TRIS, tex=768,
+                       source=True, drop=("Pants", "Heavy Sword", "Shield", "Dagger"),
+                       rigid={"Body_Armor": "spine", "L Hand Armor": "hand.L", "Scabbared": "hips", "Sword": "hips"},
+                       hold=[dict(model="04e112cbf3ae4473bcd82549de8ca7b3", auto=True, length=0.5, hand="hand.R"),
+                             dict(model="04e112cbf3ae4473bcd82549de8ca7b3", auto=True, length=0.5, hand="hand.L")]),
     # The Wildcaller's companions, with their own clips. Heights are at the shoulder or the head.
     "pet_eagle": dict(model="ff6588d455f04291a033463925a449bf", height=0.9, lift=1.3, seq=SEQ_PET, half_width=1.3, up=2.75,
                       icon=("stance", 0.5), icon_view="top",
@@ -306,12 +364,116 @@ def joints(arm):
     return found
 
 
-def import_model(uid):
+def import_model(uid, source=False):
+    """A model's objects, its skeleton and its own clips. With source, the shapes and the skin come
+    from its original upload (source.fbx, see tools/fetch_sketchfab.py) and only the materials from
+    Sketchfab's glTF: a model whose pieces were each scaled on their own (a hood at 1.003, chains at
+    68) came out of the glTF conversion with those pieces metres away from the bones."""
     d = os.path.join(PACKS, "sketchfab", uid)
     files = glob.glob(os.path.join(d, "*.glb")) + glob.glob(os.path.join(d, "**", "*.gltf"), recursive=True)
     before = set(bpy.data.objects)
     acts_before = set(bpy.data.actions)
+    mats_before = set(bpy.data.materials)
     bpy.ops.import_scene.gltf(filepath=files[0])
+    if source:
+        key = lambda n: re.sub(r"[^a-z0-9]", "", re.sub(r"\.\d{3}$", "", n).lower())
+        mats = {key(m.name): m for m in bpy.data.materials if m not in mats_before}
+        # (where each material's pictures sit on the glTF's own shapes: some conversions turned the
+        # pictures upside down, and the original's UVs are then turned with them, below)
+        from mathutils.kdtree import KDTree
+        gl_v, gl_pts = {}, []
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH" and o.data.uv_layers]:
+            uvl = o.data.uv_layers.active
+            for p in o.data.polygons:
+                m = o.material_slots[p.material_index].material if o.material_slots else None
+                if m:
+                    vs = [uvl.data[i].uv.y for i in p.loop_indices]
+                    gl_v.setdefault(m, []).append(sum(vs) / len(vs) % 1.0)
+            e = o.evaluated_get(dg)
+            me = e.to_mesh()
+            if me.uv_layers:
+                ul = me.uv_layers.active
+                for li, lo in enumerate(me.loops):
+                    gl_pts.append((e.matrix_world @ me.vertices[lo.vertex_index].co, ul.data[li].uv.y))
+            e.to_mesh_clear()
+        gl_tree = KDTree(max(len(gl_pts), 1))
+        for i, (c, _) in enumerate(gl_pts):
+            gl_tree.insert(c, i)
+        gl_tree.balance()
+        for o in [o for o in bpy.data.objects if o not in before]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        for a in [a for a in bpy.data.actions if a not in acts_before]:
+            bpy.data.actions.remove(a)
+        for m in mats.values():
+            m.use_fake_user = True
+        mats_before = set(bpy.data.materials)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(d, "source.fbx"))
+        new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+        claimed = {key(s.material.name) for o in new for s in o.material_slots if s.material and s.material not in mats_before}
+        spare = [m for k, m in mats.items() if k not in claimed]
+        lost = {key(s.material.name) for o in new for s in o.material_slots
+                if s.material and s.material not in mats_before and key(s.material.name) not in mats}
+        for o in new:
+            for slot in o.material_slots:
+                if slot.material and slot.material in mats_before:
+                    continue
+                m = slot.material and mats.get(key(slot.material.name))
+                if not m and len(spare) == 1 and len(lost) == 1:
+                    # (the one material the glTF renamed, "Axe" to "material": the one left over)
+                    m = spare[0]
+                if m:
+                    slot.material = m
+                else:
+                    print("no material for", o.name, slot.material and slot.material.name, flush=True)
+        # Upside down or not: how each material's faces spread up its pictures (in ten bands),
+        # here and in the glTF; a picture turned over puts each band at one minus where it was.
+        fb_v = {}
+        for o in new:
+            if not o.data.uv_layers:
+                continue
+            uvl = o.data.uv_layers.active
+            for p in o.data.polygons:
+                m = o.material_slots[p.material_index].material if o.material_slots else None
+                if m in gl_v:
+                    v = [uvl.data[i].uv.y for i in p.loop_indices]
+                    fb_v.setdefault(m, []).append(sum(v) / len(v) % 1.0)
+        bands = lambda vs: [sum(1 for v in vs if i / 10 <= v < (i + 1) / 10) / len(vs) for i in range(10)]
+        keep = turn = 0.0
+        for m, v in fb_v.items():
+            g, f = bands(gl_v[m]), bands(v)
+            keep += len(v) * sum(abs(a - b) for a, b in zip(g, f))
+            turn += len(v) * sum(abs(a - b) for a, b in zip(g, f[::-1]))
+        # Better, where the two files' shapes still meet: the same corner, read in each.
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        same = over = 0
+        for o in new:
+            e = o.evaluated_get(dg)
+            me = e.to_mesh()
+            if me.uv_layers and gl_pts:
+                ul = me.uv_layers.active
+                for p in list(me.polygons)[::5]:
+                    li = p.loop_indices[0]
+                    _, j, dist = gl_tree.find(e.matrix_world @ me.vertices[me.loops[li].vertex_index].co)
+                    if dist > 0.002:
+                        continue
+                    g, f = gl_pts[j][1], ul.data[li].uv.y
+                    a = abs((g - f + 0.5) % 1.0 - 0.5)
+                    b = abs((g - (1.0 - f) + 0.5) % 1.0 - 0.5)
+                    if min(a, b) < 0.01:
+                        same += a < b
+                        over += b <= a
+            e.to_mesh_clear()
+        print("source UVs against the glTF's: %.0f as they are, %.0f turned over; corners met: %d alike, %d turned"
+              % (keep, turn, same, over), flush=True)
+        if (over > 3 * same) if same + over >= 30 else (turn < keep * 0.6):
+            print("source UVs turned over to meet the glTF's pictures", flush=True)
+            for o in new:
+                for uvl in o.data.uv_layers:
+                    for l in uvl.data:
+                        l.uv.y = 1.0 - l.uv.y
     objs = [o for o in bpy.data.objects if o not in before]
     # The importer adds a sphere to draw the bones with; some files bring their own lights and cameras.
     for o in list(objs):
@@ -454,6 +616,171 @@ def autorig(meshes, rig):
     return arm, [body]
 
 
+HUMAN_BONES = [   # (bone, parent, from point, to point)
+    ("hips", None, "pelvis", "spine"), ("spine", "hips", "spine", "chest"), ("chest", "spine", "chest", "neck"),
+    ("neck", "chest", "neck", "head"), ("head", "neck", "head", "top"),
+    ("shoulder.L", "chest", "clav.L", "shoulder.L"), ("arm.L", "shoulder.L", "shoulder.L", "elbow.L"),
+    ("forearm.L", "arm.L", "elbow.L", "wrist.L"), ("hand.L", "forearm.L", "wrist.L", "knuckle.L"),
+    ("thigh.L", "hips", "hip.L", "knee.L"), ("shin.L", "thigh.L", "knee.L", "ankle.L"),
+    ("foot.L", "shin.L", "ankle.L", "ball.L"), ("toe.L", "foot.L", "ball.L", "tiptoe.L"),
+]
+
+
+def humanrig(meshes, rig):
+    """A skeleton for a person sculpted without one (or posed: a knight with his sword raised, an
+    archer at the draw), laid through rig["pts"]: each joint where it is in the imported model,
+    Blender's metres (pelvis, spine, chest, neck, head, top of the skull; per side clav, shoulder,
+    elbow, wrist, knuckle, hip, knee, ankle, ball, tiptoe; the right side mirrors the left across
+    x = 0 unless given). The skin's weights are bone heat worked out on a closed copy of the body
+    (voxel-remeshed: armour plates and loose cloth that heat cannot reach) and carried over; pieces
+    named in rig["rigid"] (a sword, a bow) are not skinned but held by one bone where they are."""
+    vl = bpy.context.view_layer
+    pts = dict(rig["pts"])
+    for k, v in list(pts.items()):
+        if k.endswith(".L") and k[:-2] + ".R" not in pts:
+            pts[k[:-2] + ".R"] = (-v[0], v[1], v[2])
+    if rig.get("mirror_x"):
+        swap = {"L": "R", "R": "L"}
+        pts = {(k[:-1] + swap[k[-1]] if k[-2:] in (".L", ".R") else k): (-v[0], v[1], v[2]) for k, v in pts.items()}
+    rigid = {}
+    for o in list(meshes):
+        for sub, bone in rig.get("rigid", {}).items():
+            if sub in o.name:
+                rigid[o] = bone
+    body_parts = [o for o in meshes if o not in rigid]
+    bpy.ops.object.select_all(action="DESELECT")
+    for m in meshes:
+        if m.data.users > 1:
+            m.data = m.data.copy()
+        m.select_set(True)
+    vl.objects.active = body_parts[0]
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if rig.get("mirror_x"):
+        # (a model holding its sword in the left hand: turned over, left for right)
+        for m in meshes:
+            m.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+            m.data.flip_normals()
+            m.data.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    for m in body_parts:
+        m.select_set(True)
+    vl.objects.active = body_parts[0]
+    if len(body_parts) > 1:
+        bpy.ops.object.join()
+    body = vl.objects.active
+    body.name = "body"
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(body.data)
+    bm.free()
+
+    def ntris(o):
+        return sum(len(f.vertices) - 2 for f in o.data.polygons)
+
+    def decimate(o, budget):
+        t = ntris(o)
+        if t > budget:
+            md = o.modifiers.new("dec", "DECIMATE")
+            md.ratio = budget / t
+            with bpy.context.temp_override(object=o, active_object=o):
+                bpy.ops.object.modifier_apply(modifier=md.name)
+    decimate(body, rig.get("tris", 90000))
+    data = bpy.data.armatures.new("human")
+    arm = bpy.data.objects.new("human_rig", data)
+    bpy.context.scene.collection.objects.link(arm)
+    vl.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, parent, a, b in HUMAN_BONES + [(n[:-2] + ".R", p and (p[:-2] + ".R" if p.endswith(".L") else p),
+                                              a[:-2] + ".R", b[:-2] + ".R") for n, p, a, b in HUMAN_BONES if n.endswith(".L")]:
+        eb = data.edit_bones.new(name)
+        eb.head, eb.tail = Vector(pts[a]), Vector(pts[b])
+        if parent:
+            eb.parent = data.edit_bones[parent]
+            eb.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    lo = Vector((min(v.co[i] for v in body.data.vertices) for i in range(3)))
+    hi = Vector((max(v.co[i] for v in body.data.vertices) for i in range(3)))
+    # (bone heat sometimes finds no solution at all on a fine closed copy, a hat's brim or a buckle
+    # leaving pockets in it: coarser copies until it reaches the whole)
+    for voxels in (rig.get("voxels", 140), 110, 90, 70, 55):
+        proxy = body.copy()
+        proxy.data = body.data.copy()
+        bpy.context.scene.collection.objects.link(proxy)
+        md = proxy.modifiers.new("vox", "REMESH")
+        md.mode = "VOXEL"
+        md.voxel_size = (hi.z - lo.z) / voxels
+        with bpy.context.temp_override(object=proxy, active_object=proxy):
+            bpy.ops.object.modifier_apply(modifier=md.name)
+        decimate(proxy, rig.get("proxy_tris", 60000))
+        # (decimation leaves slivers of no area, on which heat's solver gives up on every bone)
+        bm = bmesh.new()
+        bm.from_mesh(proxy.data)
+        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=(hi.z - lo.z) * 1e-4)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(proxy.data)
+        bm.free()
+        bpy.ops.object.select_all(action="DESELECT")
+        proxy.select_set(True)
+        arm.select_set(True)
+        vl.objects.active = arm
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+        reached = sum(1 for v in proxy.data.vertices if v.groups)
+        print("humanrig: heat reached %d of %d vertices of the closed body (%d voxels high)" % (
+            reached, len(proxy.data.vertices), voxels), flush=True)
+        if reached >= 0.97 * len(proxy.data.vertices) or voxels == 55:
+            break
+        bpy.data.objects.remove(proxy, do_unlink=True)
+    for g in proxy.vertex_groups:
+        body.vertex_groups.new(name=g.name)
+    md = body.modifiers.new("weights", "DATA_TRANSFER")
+    md.object = proxy
+    md.use_vert_data = True
+    md.data_types_verts = {"VGROUP_WEIGHTS"}
+    md.vert_mapping = "POLYINTERP_NEAREST"
+    md.layers_vgroup_select_src = "ALL"
+    md.layers_vgroup_select_dst = "NAME"
+    with bpy.context.temp_override(object=body, active_object=body):
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.data.objects.remove(proxy, do_unlink=True)
+    body.parent = arm
+    md = body.modifiers.new("Armature", "ARMATURE")
+    md.object = arm
+    # Whatever the heat missed goes wholly to the nearest bone.
+    segs = [(b.name, b.head_local, b.tail_local) for b in data.bones]
+    groups = {g.name: g for g in body.vertex_groups}
+    loose = 0
+    for v in body.data.vertices:
+        if sum(g.weight for g in v.groups) > 1e-3:
+            continue
+        p = v.co
+
+        def dist(seg):
+            a, b = seg[1], seg[2]
+            ab = b - a
+            t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.dot(ab))))
+            return (a + ab * t - p).length
+        name = min(segs, key=dist)[0]
+        if name not in groups:
+            groups[name] = body.vertex_groups.new(name=name)
+        groups[name].add([v.index], 1.0, "REPLACE")
+        loose += 1
+    vl.update()
+    for o, bone in rigid.items():
+        mw = o.matrix_world.copy()
+        o.parent = arm
+        o.parent_type = "BONE"
+        o.parent_bone = bone
+        vl.update()
+        o.matrix_world = mw
+    print("humanrig: %d bones, %d triangles, %d vertices left by the heat, %d held" % (
+        len(data.bones), ntris(body), loose, len(rigid)), flush=True)
+    return arm, [body] + list(rigid)
+
+
 def bake_rest(arm, meshes):
     """Makes the pose the model is shown in its skeleton's rest pose. Some exporters (Character
     Creator, for one) leave a rest pose that is nothing like the body, with the real one held in
@@ -553,11 +880,105 @@ NEXT = {"shoulder": "arm", "arm": "forearm", "forearm": "hand", "thigh": "shin",
 # second axis from the front, so the body's frames take it from the side instead; and a leg whose
 # last joint has no toe after it is framed along the joint above. Set per job (see prepare_job).
 BEAST = [False]
+# A stooped body whose head is to be read in level (see anatomy). Set per job.
+LEVEL_HEAD = [False]
 
 
-def anatomy(arm, j, front, posed=False):
+def knuckle(hand, *words):
+    """A finger's first joint below a hand bone, found by name: its root bone, past any palm bone
+    (a metacarpal - indexfingerbase, pinky_meta - starts at the wrist, not at the knuckle)."""
+    # (some skeletons call the index finger the pointer, and the little finger "pink")
+    # (3ds Max's Biped numbers them from the thumb: Finger0 to Finger4)
+    words = words + tuple(a for w in words for a in {
+        "index": ("point", "finger1"), "pinky": ("pink", "finger4"), "middle": ("finger2",), "ring": ("finger3",),
+        "thumb": ("finger0",)}.get(w, ()))
+    c = [b for b in hand.children_recursive if any(w in b.name.lower() for w in words)]
+    k = [b for b in c if not any(m in b.name.lower() for m in ("base", "meta", "carpal", "palm"))] or c
+    return min(k, key=lambda b: len(b.parent_recursive)) if k else None
+
+
+def finger_chain(root):
+    """A finger from its first joint out: the bone and each one that follows it."""
+    chain = [root]
+    while len(chain) < 4 and len(chain[-1].children) == 1:
+        chain.append(chain[-1].children[0])
+    return chain
+
+
+# How far each joint of a finger bends (degrees, knuckle first) in a fist round a grip; a hand
+# that holds nothing is curled to a third of it.
+FIST = (60, 80, 50, 30)
+THUMB = (12, 28, 24, 10)
+
+
+def curl_fingers(arm, hand, side, amount):
+    """Bends a hand's fingers in toward its palm (amount 1: closed round a grip), joint by joint
+    about the line of its knuckles, and folds the thumb a little across. Clips moved across from
+    another skeleton leave the fingers as the model was built (flat and spread): this closes them.
+    Which way the palm faces follows from the side: for a right hand, the line of the knuckles
+    (towards the thumb) crossed with the way the fingers point; for a left hand, the reverse."""
+    hb = arm.data.bones.get(hand)
+    if not hb:
+        return
+    idx, little = knuckle(hb, "index"), knuckle(hb, "pinky", "little") or knuckle(hb, "ring")
+    if not idx or not little:
+        return
+    a = idx.head_local - little.head_local
+    f = (idx.head_local + little.head_local) / 2 - hb.head_local
+    if a.length < 1e-6 or f.length < 1e-6:
+        return
+    a.normalize()
+    f = (f - a * f.dot(a)).normalized()
+    axis = a if side == "R" else -a              # turning +angle about it brings the fingers to the palm
+    palm = axis.cross(f)
+    roots = [r for r in (idx, knuckle(hb, "middle", "mfinger"), knuckle(hb, "ring"), little) if r]
+    for r in dict.fromkeys(roots):
+        for b, deg in zip(finger_chain(r), FIST):
+            loc = (b.matrix_local.to_3x3().inverted() @ axis).normalized()
+            pb = arm.pose.bones[b.name]
+            pb.matrix_basis = Matrix.Rotation(math.radians(deg * amount), 4, loc)
+    th = knuckle(hb, "thumb")
+    if th:
+        for b, deg in zip(finger_chain(th), THUMB):
+            t = (b.tail_local - b.head_local)
+            ax = t.cross(palm)
+            if ax.length < 1e-6:
+                continue
+            loc = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
+            arm.pose.bones[b.name].matrix_basis = Matrix.Rotation(math.radians(deg * amount), 4, loc)
+
+
+def grips(job):
+    """How far each hand of a job's actor is closed: round what it holds, or a little at rest."""
+    g = {"L": 0.35, "R": 0.35}
+    for spec in ([job["hold"]] if isinstance(job.get("hold"), dict) else job.get("hold") or []):
+        g[spec.get("hand", "hand.R")[-1]] = 1.0
+    if job.get("shield"):
+        g[job["shield"].get("side", "L")] = 0.85
+    g.update(job.get("grip", {}))
+    return g
+
+
+def thumb_side(arm, hand, posed=False):
+    """Which way a hand's thumb side looks (index knuckle minus little-finger knuckle, or the ring
+    finger's on a hand built without a little finger; world), or None for a hand without them."""
+    hb = arm.data.bones[hand]
+    idx, little = knuckle(hb, "index"), knuckle(hb, "pinky", "little") or knuckle(hb, "ring")
+    if not idx or not little:
+        return None
+    mw = arm.matrix_world
+    d = (mw @ head_of(arm, idx.name, posed)) - (mw @ head_of(arm, little.name, posed))
+    return d if d.length > 1e-6 else None
+
+
+def anatomy(arm, j, front, posed=False, palms=(), level_head=False):
     """Per mapped bone, a frame built from where the joints are (not from the bone's own axes,
-    which differ from one skeleton to the next): y along the limb or up the body, z to the front."""
+    which differ from one skeleton to the next): y along the limb or up the body, z to the front.
+    For the sides in palms, the hand and forearm take z from the thumb side of the hand instead,
+    so that a skeleton built palms down and one built palms forward turn their hands alike. With
+    level_head, the head's frame stands straight up: a body built stooped, its neck thrust forward
+    and its face lifted to look ahead, would otherwise have that face turned to the sky when an
+    upright clip stands the neck up."""
     mw = arm.matrix_world
     pos = {}
     for key, b in j.items():
@@ -593,7 +1014,7 @@ def anatomy(arm, j, front, posed=False):
                 out[sb] = body_frame(up_of[sb])
             continue
         if b in up_of:
-            out[b] = body_frame(up_of[b])
+            out[b] = body_frame(Vector((0, 0, 1)) if level_head and key == "head" and not BEAST[0] else up_of[b])
             continue
         part, side = key.split(".")
         nxt = NEXT.get(part)
@@ -613,6 +1034,11 @@ def anatomy(arm, j, front, posed=False):
             continue
         if y.length < 1e-6:
             continue
+        if part in ("hand", "forearm") and side in palms:
+            t = thumb_side(arm, j["hand." + side], posed)
+            if t is not None and t.cross(y).length > 0.2 * t.length * y.length:
+                out[b] = frame(y, t)
+                continue
         out[b] = frame(y, front if part not in ("foot", "toe") else Vector((0, 0, 1)))
     return out
 
@@ -628,6 +1054,14 @@ class Retarget:
         if ref:
             use_action(src, ref[0])
             bpy.context.scene.frame_set(int(ref[1]))
+            if len(ref) > 2 and ref[2]:
+                # Only the body is stood up by the clip: every bone below the hips is put back at
+                # rest, so that the limbs are read in as the skeleton was built (arms out, no
+                # forearm pointing ahead, where its twist could not be read).
+                hips = joints(src).get("hips")
+                if hips:
+                    for b in src.data.bones[hips].children_recursive:
+                        src.pose.bones[b.name].matrix_basis = Matrix.Identity(4)
             bpy.context.view_layer.update()
         js, jt = joints(src), joints(tgt)
         self.map = {}
@@ -654,7 +1088,12 @@ class Retarget:
         self.mws, self.mt0_inv = mws, mwt.inverted()
         self.qobj_t = world_q(mwt)
         self.rest_s, self.rest_t, self.corr = {}, {}, {}
-        fa_s, fa_t = anatomy(src, js, ft, posed), anatomy(tgt, jt, ft)
+        # (hands are matched by their fingers where both skeletons have them)
+        palms = tuple(sd for sd in ("L", "R") if "hand." + sd in js and "hand." + sd in jt
+                      and thumb_side(src, js["hand." + sd], posed) is not None
+                      and thumb_side(tgt, jt["hand." + sd]) is not None)
+        fa_s, fa_t = anatomy(src, js, ft, posed, palms), anatomy(tgt, jt, ft, palms=palms, level_head=LEVEL_HEAD[0])
+        print("palms matched by fingers:", palms)
         for tb, sb in list(self.map.items()):
             if tb not in fa_t or sb not in fa_s:
                 del self.map[tb]
@@ -788,7 +1227,7 @@ def prepare_job(key, job):
     """Imports a job's model and its clips' sources, stands it on the origin at its height, and
     returns what posing it needs (see render_job, and tools/web_models_blender.py)."""
     sc = reset()
-    objs, arm, acts = import_model(job["model"])
+    objs, arm, acts = import_model(job["model"], job.get("source"))
     meshes = [o for o in objs if o.type == "MESH"]
     for o in list(meshes):
         if any(x in o.name for x in job.get("drop", ())):
@@ -796,8 +1235,12 @@ def prepare_job(key, job):
             meshes.remove(o)
     if job.get("join"):
         meshes = join_skin(meshes, job.get("tris"))
-    BEAST[0] = bool(job.get("rig") or job.get("beast"))
-    if job.get("rig"):
+    human = bool(job.get("rig") and "pts" in job["rig"])
+    BEAST[0] = bool((job.get("rig") and not human) or job.get("beast"))
+    LEVEL_HEAD[0] = bool(job.get("level_head"))
+    if human:
+        arm, meshes = humanrig(meshes, job["rig"])
+    elif job.get("rig"):
         arm, meshes = autorig(meshes, job["rig"])
     if job.get("joints"):
         JOINT_OVERRIDES[arm.name] = job["joints"]
@@ -808,6 +1251,46 @@ def prepare_job(key, job):
         bake_rest(arm, skinned)          # its own clips (if any) are not used, so its rest may change
     elif arm.animation_data:
         arm.animation_data.action = None
+    if job.get("cloak"):
+        # A long cloak skinned to the legs splits into flaps as they stride: what the leg bones
+        # carry of it goes to the hips, and it swings with the body.
+        jt0 = joints(arm)
+        legs = set()
+        for side in ("L", "R"):
+            if "thigh." + side in jt0:
+                b = arm.data.bones[jt0["thigh." + side]]
+                legs |= {b.name} | {c.name for c in b.children_recursive}
+        for o in meshes:
+            if not any(x in o.name for x in job["cloak"]):
+                continue
+            hips = o.vertex_groups.get(jt0["hips"]) or o.vertex_groups.new(name=jt0["hips"])
+            gone = {g.index for g in o.vertex_groups if g.name in legs}
+            for v in o.data.vertices:
+                w = sum(g.weight for g in v.groups if g.group in gone)
+                if w > 0:
+                    hips.add([v.index], w + sum(g.weight for g in v.groups if g.group == hips.index), "REPLACE")
+            for g in [g for g in o.vertex_groups if g.index in gone]:
+                o.vertex_groups.remove(g)
+            print("cloak", o.name, "off the legs", flush=True)
+    if job.get("rigid"):
+        # Pieces that hang from empties instead of the skin (axes slung on the back, a quiver): held
+        # where they are, on a bone ("spine" is the top of the spine), so they go where it goes.
+        bpy.context.view_layer.update()
+        jt0 = joints(arm)
+        for o in meshes:
+            if any(md.type == "ARMATURE" for md in o.modifiers):
+                continue
+            for sub, j in job["rigid"].items():
+                if sub in o.name:
+                    bone = jt0["spine"][-1] if j == "spine" else jt0.get(j, j)
+                    mw = o.matrix_world.copy()
+                    o.parent = arm
+                    o.parent_type = "BONE"
+                    o.parent_bone = bone
+                    bpy.context.view_layer.update()
+                    o.matrix_world = mw
+                    print("rigid", o.name, "->", bone, flush=True)
+                    break
     # Clips from other models: import each source once, keep only its skeleton.
     sources, source_objs = {}, set()
     specs = [c for spec in job["clips"].values() for c in (spec if isinstance(spec, list) else [spec])]
@@ -831,9 +1314,25 @@ def prepare_job(key, job):
     def ref_of(uid, sacts):
         r = job.get("src_ref", {}).get(uid)
         if not r:
-            return None
+            # A source whose rest lies on its back (Lucille's skeleton lies along the ground until
+            # a clip stands it up) gives every body frame a spine that runs along the front: the
+            # frames turn over, and the target's spine and thighs with them. It is read in stood up
+            # as the first frame of the first clip taken from it has it, its limbs at rest.
+            sarm = sources[uid][0]
+            js = joints(sarm)
+            top = js.get("neck") or js.get("head")
+            if BEAST[0] or "hips" not in js or not top:
+                return None
+            mw = sarm.matrix_world
+            up = (mw @ head_of(sarm, top)) - (mw @ head_of(sarm, js["hips"]))
+            if up.length < 1e-6 or up.normalized().z > 0.7:
+                return None
+            first = next(c[1] for c in specs if len(c) > 1 and c[0] == uid)
+            print("source", uid, "lies at rest: read in standing, from", first, flush=True)
+            return (find_action(sacts, first), find_action(sacts, first).frame_range[0], True)
         act = find_action(sacts, r[0])
-        return act, act.frame_range[0] + (act.frame_range[1] - act.frame_range[0]) * r[1]
+        # (a third element, True: that frame stands a lying source up, its limbs left at rest)
+        return (act, act.frame_range[0] + (act.frame_range[1] - act.frame_range[0]) * r[1]) + tuple(r[2:3])
     retargets = {uid: Retarget(sarm, arm, ref_of(uid, sacts)) for uid, (sarm, sacts) in sources.items()}
     jt = joints(arm)
     front = facing(arm, jt)
@@ -855,6 +1354,7 @@ def prepare_job(key, job):
         return skel, act, uid, a + (b - a) * f0, a + (b - a) * f1
 
     drift, rest_mid = [Vector((0, 0, 0))], [None]
+    grip = grips(job)
 
     def mid_in_root(pose):
         """Mean of the skeleton's joints, in the actor root's frame (rotation-free)."""
@@ -876,6 +1376,9 @@ def prepare_job(key, job):
         sc.frame_set(int(math.floor(t)), subframe=t - math.floor(t))
         if uid:
             retargets[uid].apply()
+            for side, amount in grip.items():
+                if "hand." + side in jt:
+                    curl_fingers(arm, jt["hand." + side], side, amount)
         bpy.context.view_layer.update()
         # A model's own clips may carry it forward (root motion): a run that travels four metres
         # would leave the picture. Its skeleton's middle is held over where it stands at rest;
@@ -895,7 +1398,16 @@ def prepare_job(key, job):
     k = job["height"] / max(0.01, hi.z - lo.z)
     root = bpy.data.objects.new("actor_root", None)
     sc.collection.objects.link(root)
-    hips = arm.matrix_world @ arm.data.bones[jt["hips"]].head_local if "hips" in jt else (lo + hi) / 2
+    # (a skeleton that lies at rest, far from where its clips stand it - the forest witch's lies on its
+    # back a hundred units off - is placed, and its drift measured, from the stance it stands in)
+    top_t = jt.get("neck") or jt.get("head")
+    up_t = (arm.matrix_world @ head_of(arm, top_t)) - (arm.matrix_world @ head_of(arm, jt["hips"])) \
+        if "hips" in jt and top_t else Vector((0, 0, 1))
+    lying = up_t.length > 1e-6 and up_t.normalized().z <= 0.7
+    if lying:
+        print("target lies at rest: placed from its stance", flush=True)
+    hips = arm.matrix_world @ (arm.pose.bones[jt["hips"]].head if lying else arm.data.bones[jt["hips"]].head_local) \
+        if "hips" in jt else (lo + hi) / 2
     for o in list(bpy.data.objects):
         if o.parent is None and o is not root and o.type in ("MESH", "EMPTY", "ARMATURE"):
             if o.name in source_objs:
@@ -905,7 +1417,7 @@ def prepare_job(key, job):
     root.scale = (k, k, k)
     root.location.z = job.get("lift", 0.0)
     bpy.context.view_layer.update()
-    rest_mid[0] = mid_in_root(pose=False)
+    rest_mid[0] = mid_in_root(pose=lying)
     # Sources follow the target's scale and place so that world-space deltas stay comparable.
     bpy.context.view_layer.update()
 
@@ -915,6 +1427,12 @@ def prepare_job(key, job):
 
 def render_job(key, job):
     ctx = prepare_job(key, job)
+    if job.get("hold") or job.get("shield"):
+        # (the weapons and shields are hung on the hands as for the browser's models; Blender does
+        # not put a script's own folder on the path, so this one is put there for its neighbour)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import web_models_blender
+        web_models_blender.arm_actor(ctx["arm"], job)
     sc, meshes, root, pose, front, drift = ctx["sc"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
     if SILHOUETTE:
         silhouette(key, job, sc, root, meshes, pose)

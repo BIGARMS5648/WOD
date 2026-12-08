@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { patchWorldMaterial, capTextures } from './shaders.js';
 import { StandIn } from './actors.js';
 
@@ -17,6 +18,59 @@ export function loadHero(key) {
   });
   cache.set(key, pr);
   return pr;
+}
+
+// Stands a model's bones in its stance's first frame. A mixer, when it first takes a bone, keeps the
+// bone's own values to fall back on wherever its clips' weights add up to less than one (the first
+// frames of a cross-fade): from this, a standing pose rather than the skeleton's rest, which may be
+// a T-pose or, for a skeleton made lying down, a body lying far off on its back.
+export function standInStance(root, clips) {
+  const clip = clips.find((c) => c.name === 'stance') || clips[0];
+  if (!clip) return;
+  for (const t of clip.tracks) {
+    const i = t.name.lastIndexOf('.');
+    const o = root.getObjectByName(t.name.slice(0, i));
+    const v = o && o[t.name.slice(i + 1)];
+    if (v && v.fromArray) v.fromArray(t.values, 0);
+  }
+  root.updateMatrixWorld(true);
+}
+
+// A castle cellar's light (Poly Haven's "Castle Zavelstein Cellar", CC0) for the characters alone to
+// mirror: with nothing to reflect, a standard material's steel shows black. Made once per renderer
+// (the prefiltered picture belongs to the renderer that made it); the world's is the one every Rig
+// takes, set when the world's renderer is made.
+let hdr = null;
+const envs = new WeakMap();
+let worldEnv = null;
+export function characterEnv(renderer) {
+  if (envs.has(renderer)) return envs.get(renderer);
+  hdr = hdr || new Promise((resolve) => {
+    new RGBELoader().load('assets/tex/castle_zavelstein_cellar_1k.hdr', resolve, undefined, () => resolve(null));
+  });
+  const pr = hdr.then((t) => {
+    if (!t) return null;
+    t.mapping = THREE.EquirectangularReflectionMapping;
+    const pm = new THREE.PMREMGenerator(renderer);
+    const rt = pm.fromEquirectangular(t);
+    pm.dispose();
+    return rt.texture;
+  });
+  envs.set(renderer, pr);
+  return pr;
+}
+export function setWorldEnv(renderer) { worldEnv = characterEnv(renderer); }
+export function mirrorEnv(root, env, k = 0.7) {
+  if (!env) return;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m.isMeshStandardMaterial) continue;
+      m.envMap = env;
+      m.envMapIntensity = k;
+      m.needsUpdate = true;
+    }
+  });
 }
 
 // One animated model: a mixer and its clips by the game's animation names.
@@ -34,6 +88,8 @@ export class Rig {
         patchWorldMaterial(o.material);
       }
     });
+    if (worldEnv) worldEnv.then((e) => mirrorEnv(this.root, e));
+    standInStance(this.root, gltf.animations);
     this.mixer = new THREE.AnimationMixer(this.root);
     this.clips = {};
     for (const c of gltf.animations) this.clips[c.name] = c;

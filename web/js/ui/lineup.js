@@ -4,7 +4,7 @@
 // swings its weapon.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { loadHero } from '../render/heroes.js';
+import { loadHero, standInStance, characterEnv, mirrorEnv } from '../render/heroes.js';
 
 export class Lineup {
   // host: the element the cards sit in (positioned); cards: the card elements, in order;
@@ -47,11 +47,19 @@ export class Lineup {
           }
         });
         group.add(root);
+        h.root = root;
+        characterEnv(this.renderer).then((e) => mirrorEnv(root, e));
+        standInStance(root, gltf.animations);
         h.mixer = new THREE.AnimationMixer(root);
         for (const c of gltf.animations) h.actions[c.name] = h.mixer.clipAction(c);
         const stance = h.actions.stance;
         if (stance) { stance.play(); h.mixer.setTime(i * 0.37); }
-        if (h.actions.attack) { h.actions.attack.setLoop(THREE.LoopOnce, 1); h.actions.attack.clampWhenFinished = false; }
+        if (h.actions.attack) { h.actions.attack.setLoop(THREE.LoopOnce, 1); h.actions.attack.clampWhenFinished = true; }
+        // How far the hero reaches to either side in its stance (a shield held out, a bow): the
+        // widest are drawn a little smaller, to stand within their cards.
+        group.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(root, true), gx = group.position.x, sc = group.scale.x || 1;
+        if (!b.isEmpty()) h.half = Math.max(b.max.x - gx, gx - b.min.x) / sc;
       });
       return h;
     });
@@ -107,7 +115,9 @@ export class Lineup {
     this.cards.forEach((c, i) => {
       const r = c.getBoundingClientRect();
       const h = this.heroes[i];
-      if (h) h.group.position.set((r.left + r.width / 2 - box.left - W / 2) * k, (box.bottom - r.bottom + FOOT) * k, 0);
+      if (!h) return;
+      h.group.position.set((r.left + r.width / 2 - box.left - W / 2) * k, (box.bottom - r.bottom + FOOT) * k, 0);
+      h.fit = h.half ? Math.min(1, Math.max(0.88, r.width * k * 0.47 / h.half)) : 1;
     });
   }
 
@@ -118,10 +128,26 @@ export class Lineup {
       const want = h.i === this.focus ? 1 : 0;
       h.glow += (want - h.glow) * Math.min(1, dt * 6);
       h.light.intensity = 6 * h.glow;
-      h.group.scale.setScalar(1 + 0.05 * h.glow);
+      h.group.scale.setScalar((h.fit || 1) * (1 + 0.05 * h.glow));
       if (h.mixer) h.mixer.update(dt);
     }
-    this.renderer.render(this.scene, this.camera);
+    // Each hero is drawn within its own card's width: a shield or a blade held out wide is cut at
+    // the card's edge rather than laid over the next card.
+    const r = this.renderer, box = this.host.getBoundingClientRect();
+    r.autoClear = false;
+    r.setScissorTest(false);
+    r.clear();
+    r.setScissorTest(true);
+    for (const h of this.heroes) {
+      const c = this.cards[h.i];
+      if (!h.root || !c) continue;
+      const cr = c.getBoundingClientRect();
+      for (const o of this.heroes) if (o.root) o.root.visible = o === h;
+      r.setScissor(cr.left - box.left, 0, cr.width, this.h);
+      r.render(this.scene, this.camera);
+    }
+    for (const o of this.heroes) if (o.root) o.root.visible = true;
+    r.setScissorTest(false);
   }
 
   dispose() {

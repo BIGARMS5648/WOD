@@ -142,13 +142,16 @@ moved across skeletons (retargeted) by `tools/render_actors.py`.
 
 | Used for | Model | Author |
 | --- | --- | --- |
-| Vanguard (`hero_vanguard`) | [Medieval Knight - rigged for UE4/5](https://sketchfab.com/3d-models/medieval-knight-rigged-for-ue45-1c7a83c0832a4ab28d9f1a46d282fcf9) | Andy Woodhead |
-| Oathknight (`hero_oath`) | [Letholdus The Crusader](https://sketchfab.com/3d-models/letholdus-the-crusader-e318f536fd0249efae3b5e30c2a13159) | Wolf3D |
-| Emberweaver (`hero_ember`) | [PBR Shadowkin Mage (Rigged)](https://sketchfab.com/3d-models/pbr-shadowkin-mage-rigged-7aab96637055455297d158584b1602cd) | Ferocious Industries |
-| Gravecaller (`hero_grave`) | [cultist](https://sketchfab.com/3d-models/cultist-60f6f26ac2054b09a0b4757fbc771d18) (its gun left out) | DJMaesen |
-| Stalker (`hero_stalker`) | [Deadly Assassin - Warrior Body Armor Weapons](https://sketchfab.com/3d-models/deadly-assassin-warrior-body-armor-weapons-62acff8d004948b7b99ac714c99954d7) | Half Brain Animations |
-| Wildcaller (`hero_wild`) | [Viking - rigged for animation](https://sketchfab.com/3d-models/viking-rigged-for-animation-79321179bafb4d558f0cd6a4a014ba9a) | Andy Woodhead |
-| Nightblade (`hero_night`) | [Stealthy_Ranger_Walking](https://sketchfab.com/3d-models/stealthy-ranger-walking-b5327e9137a04468a8d1ebce48383470) | Ali_Sha |
+| Vanguard (`hero_vanguard`) | [knight](https://sketchfab.com/3d-models/knight-b05342642ee1475985c746a5b64332fc) (with his own sword) | sanyaork |
+| Vanguard's shield | [Medieval Wood Heater Shield](https://sketchfab.com/3d-models/medieval-wood-heater-shield-2a3aba2c1ef041168fab0c595e2e5882) | iedalton |
+| Oathknight (`hero_oath`) | [Medieval Knight - rigged for UE4/5](https://sketchfab.com/3d-models/medieval-knight-rigged-for-ue45-1c7a83c0832a4ab28d9f1a46d282fcf9) (with his own sword and kite shield; the shield's face and the helm made less mirror-like) | Andy Woodhead |
+| Emberweaver (`hero_ember`) | [Swamp Witch (Personal Design)](https://sketchfab.com/3d-models/swamp-witch-personal-design-1c5cf4ff54b84eea86dc1c426dee7116) | Blue Spirit |
+| Gravecaller (`hero_grave`) | [Witch](https://sketchfab.com/3d-models/witch-2a7672475d514543b618b5a82fd5582b) (her staff left out) | MAXDESIGN-3D |
+| Stalker (`hero_stalker`) | [Rigged for UE4 - Saxon - free](https://sketchfab.com/3d-models/rigged-for-ue4-saxon-free-8b241785d74347f89f4d0f201c88600a) (his spear and shield left out) | Andy Woodhead |
+| Stalker's bow | [Mongol Bow](https://sketchfab.com/3d-models/mongol-bow-596e833e014a4723994664bd5432d80d) | Scott Ewing |
+| Wildcaller (`hero_wild`) | [Viking berserker - Game Ready (Rigged)](https://sketchfab.com/3d-models/viking-berserker-game-ready-rigged-43b83664595a49ccbbf2b3f9cd1d7f84) | Blue Spirit |
+| Nightblade (`hero_night`) | [Cursed Knight - UE5 Character (Game Ready)](https://sketchfab.com/3d-models/cursed-knight-ue5-character-game-ready-f204e0ad3af645bcb0ecffd9e9ae9a15) (her greatsword, shield and dagger left out) | Blue Spirit |
+| Nightblade's daggers | [Stiletto](https://sketchfab.com/3d-models/stiletto-04e112cbf3ae4473bcd82549de8ca7b3) | Arnold Konrad |
 | Eagle (`pet_eagle`, `w_eagle`) | [Falcon](https://sketchfab.com/3d-models/falcon-ff6588d455f04291a033463925a449bf), with its own flight clips | Arvin-Gao |
 | War boar (`pet_boar`, `w_boar`) | [Armored War Boar - Dark Fantasy Creature](https://sketchfab.com/3d-models/armored-war-boar-dark-fantasy-creature-fda8a6f543a849a6bcceb442239c8529), rigged by `tools/render_actors.py` (it has no skeleton of its own) | Pigcraft |
 | Wolves (`pet_wolf`, `w_wolf`) | [Animated Wolf Scene](https://sketchfab.com/3d-models/animated-wolf-scene-5d55506494e5460eaadf04370e07cd5c), with its own clips | Roo |
@@ -156,7 +159,7 @@ moved across skeletons (retargeted) by `tools/render_actors.py`.
 | Tiger (`pet_tiger`, `w_tiger`) | [Tiger rebuilt](https://sketchfab.com/3d-models/tiger-rebuilt-6b5d14b2de984ffcb00ee00e404ad208), with its own clips | kenchoo |
 | Gorilla (`pet_gorilla`, `w_gorilla`) | [Guardian Gorilla 3d model free](https://sketchfab.com/3d-models/guardian-gorilla-3d-model-free-109d9138ce904946bb7b76e3de822795), rigged by `tools/render_actors.py` (it has no skeleton of its own) | iRahulRajput |
 
-Animation clips moved onto the heroes, the war boar and the gorilla:
+Animation clips moved onto the heroes (each was rigged by its maker but has no clips of its own), the war boar and the gorilla:
 
 | Clips | Model | Author |
 | --- | --- | --- |
@@ -164,7 +167,6 @@ Animation clips moved onto the heroes, the war boar and the gorilla:
 | Sword blows, jog, death, stagger | [Lucille](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea |
 | Two-handed spell cast (a Mixamo motion, as uploaded) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio |
 | Drawing and loosing a bow, run, idle, death | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 |
-| A blow of the staff | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba |
 | The war boar's idle, gallop and charge | [fantasy boar animation](https://sketchfab.com/3d-models/fantasy-boar-animation-a9dd958971ea462fbaab621410c30748) | blam |
 | The gorilla's knuckle idle and gallop | [Gorilla](https://sketchfab.com/3d-models/gorilla-e69585d870ce4ae382fd071e87ae3b0e) | planeta-elefante |
 | The gorilla's overhead blow | [Troll](https://sketchfab.com/3d-models/troll-bceb1cb47186457c8571a23e6aff1b8e) (also `mon_troll`) | SJunior3d |
@@ -219,6 +221,8 @@ the pits) are made at runtime from the textures; the dungeons' walls are clad in
 lengths of `ruin_kit` (below).
 
 Textures ([Poly Haven](https://polyhaven.com), CC0): aerial_beach_01, aerial_grass_rock, brown_mud_leaves_01, burned_ground_01, castle_wall_slates, cliff_side, coast_sand_rocks_02, cobblestone_floor_04, cobblestone_floor_08, dark_wood, dirt, forest_leaves_02, forrest_ground_01, granite_tile, granite_wall, medieval_blocks_05, metal_plate, mossy_rock, red_laterite_soil_stones, rock_06, rock_face_03, rock_face_04, rocks_ground_02, rocky_trail, rusty_metal_02, slate_floor_02, snow_02 (its scattered twigs filled in from the snow about them, by tools/build_web_assets.py), snow_field_aerial, stone_block_wall, volcanic_rock_tiles.
+
+The light reflected in the heroes' steel and leather (`assets/tex/castle_zavelstein_cellar_1k.hdr`): the HDRI [Castle Zavelstein Cellar](https://polyhaven.com/a/castle_zavelstein_cellar) from Poly Haven (CC0).
 
 The frozen lakes' ice (`lake_ice_*`): the surface from "Surface pack" by prolific (https://opengameart.org/content/surface-pack, `ice2.jpg`) and the normal map from "Calinou's high-resolution texture pack (with normal maps)" by Calinou (https://opengameart.org/content/calinous-high-resolution-texture-pack-with-normal-maps, `ice1_n.jpg`), both CC0; the roughness map is levelled from the surface.
 

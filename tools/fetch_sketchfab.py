@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Downloads Sketchfab models (glTF) for the render scripts, keeping only free-to-use licences.
 
-Usage: python3 tools/fetch_sketchfab.py <packs dir> <uid> [<uid> ...]
+Usage: python3 tools/fetch_sketchfab.py <packs dir> <uid>[:<file in its source archive>] [...]
 
 Each model is saved as <packs>/sketchfab/<uid>/model.glb (Sketchfab's single-file glTF, whose
 textures are already sized for real-time use; the zipped glTF is taken only when there is no
@@ -9,14 +9,21 @@ textures are already sized for real-time use; the zipped glTF is taken only when
 page and licence, which CREDITS.md repeats. Only CC0 and CC-BY models are fetched: anything
 non-commercial, no-derivatives or share-alike is refused.
 
+A uid followed by a colon and a path (uid:source/model.fbx) also fetches that one file of the
+model's original upload, as <packs>/sketchfab/<uid>/source.<extension>: for a model whose glTF
+conversion broke something the original keeps (see render_actors.import_model). Only that file is
+read out of the archive, by ranges: the whole would be hundreds of megabytes of 8K pictures.
+
 The Sketchfab API wants a token for downloads; this environment's network proxy adds it to
 requests to api.sketchfab.com, so the script sends none itself.
 """
 import json
 import os
+import struct
 import sys
 import urllib.request
 import zipfile
+import zlib
 
 API = "https://api.sketchfab.com/v3/models/"
 UA = {"User-Agent": "ashen-abyss-asset-build"}
@@ -72,10 +79,48 @@ def fetch(root, uid):
     print("fetched", uid, info["name"], "by", info["author"], "(%s)" % lic, size // 1024, "KB", flush=True)
 
 
+def fetch_member(root, uid, member):
+    out = os.path.join(root, "sketchfab", uid, "source" + os.path.splitext(member)[1].lower())
+    if os.path.exists(out):
+        print("have", uid, member)
+        return
+    src = get_json(API + uid + "/download")["source"]
+    url, size = src["url"], src["size"]
+
+    def ranged(a, b):
+        req = urllib.request.Request(url, headers={**UA, "Range": "bytes=%d-%d" % (a, b)})
+        with urllib.request.urlopen(req, timeout=900) as r:
+            return r.read()
+    # (the archive's directory is at its end: read it, find the file, then read just the file)
+    tail = ranged(max(0, size - (1 << 20)), size - 1)
+    i = tail.rfind(b"PK\x05\x06")
+    cd_size, cd_off = struct.unpack("<II", tail[i + 12:i + 20])
+    cd = tail[len(tail) - (size - cd_off):][:cd_size]
+    p = 0
+    while cd[p:p + 4] == b"PK\x01\x02":
+        method = struct.unpack("<H", cd[p + 10:p + 12])[0]
+        csize = struct.unpack("<I", cd[p + 20:p + 24])[0]
+        n, e, c = struct.unpack("<HHH", cd[p + 28:p + 34])
+        off = struct.unpack("<I", cd[p + 42:p + 46])[0]
+        if cd[p + 46:p + 46 + n].decode("utf8", "replace") == member:
+            ln, le = struct.unpack("<HH", ranged(off, off + 29)[26:30])
+            body = ranged(off + 30 + ln + le, off + 30 + ln + le + csize - 1)
+            with open(out, "wb") as f:
+                f.write(body if method == 0 else zlib.decompress(body, -15))
+            print("fetched", uid, member, os.path.getsize(out) // 1024, "KB", flush=True)
+            return
+        p += 46 + n + e + c
+    print("not in the source archive:", uid, member)
+
+
 def main():
     root, uids = sys.argv[1], sys.argv[2:]
     for uid in uids:
         try:
+            if ":" in uid:
+                fetch(root, uid.split(":")[0])
+                fetch_member(root, *uid.split(":", 1))
+                continue
             fetch(root, uid)
         except Exception as e:      # one failure should not stop the rest
             print("failed", uid, e)

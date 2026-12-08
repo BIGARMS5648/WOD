@@ -1074,6 +1074,52 @@ def tone_base_colour(meshes, k):
     print("toned", sorted(done), k, flush=True)
 
 
+def matte(meshes, spec):
+    """Takes the mirror off painted faces: spec = {material name part: (least roughness, most
+    metal)}, applied to the picture that gives those materials their roughness (green) and metal
+    (blue). A kite shield whose painted face was left as polished chrome (roughness 0, metal 1)
+    shows only the dark of the dungeon in it, a black slab."""
+    import numpy as np
+    done = set()
+    for m in meshes:
+        for slot in m.material_slots:
+            mat = slot.material
+            if not (mat and mat.use_nodes):
+                continue
+            hit = next((v for k, v in spec.items() if k in mat.name), None)
+            if not hit:
+                continue
+            rough, metal = hit
+            for n in mat.node_tree.nodes:
+                if n.type != "BSDF_PRINCIPLED":
+                    continue
+                if not n.inputs["Roughness"].links:
+                    n.inputs["Roughness"].default_value = max(n.inputs["Roughness"].default_value, rough)
+                if not n.inputs["Metallic"].links:
+                    n.inputs["Metallic"].default_value = min(n.inputs["Metallic"].default_value, metal)
+                stack = [l.from_node for name in ("Roughness", "Metallic") for l in n.inputs[name].links]
+                while stack:
+                    src = stack.pop()
+                    if src.type == "TEX_IMAGE" and src.image and src.image.name not in done:
+                        img = src.image
+                        px = np.empty(len(img.pixels), dtype=np.float32)
+                        img.pixels.foreach_get(px)
+                        px = px.reshape(-1, 4)
+                        px[:, 1] = np.maximum(px[:, 1], rough)
+                        px[:, 2] = np.minimum(px[:, 2], metal)
+                        # (into a new picture, as tone_base_colour does)
+                        out = bpy.data.images.new(img.name + "_matte", img.size[0], img.size[1], alpha=True)
+                        out.colorspace_settings.name = img.colorspace_settings.name
+                        out.pixels.foreach_set(px.ravel())
+                        for user in mats_nodes_using(img):
+                            user.image = out
+                        done.add(img.name)
+                        done.add(out.name)
+                    elif src.type != "TEX_IMAGE":
+                        stack.extend(l.from_node for inp in src.inputs for l in inp.links)
+    print("matte", sorted(done), spec, flush=True)
+
+
 def hold_weapon(arm, spec):
     """A weapon in the actor's hand: spec = dict(model=Sketchfab uid, crop=(x0, x1, y0, y1, z0, z1)
     keeping one of a pack's weapons by its pieces, or object=the name of the one mesh to keep,
@@ -1108,6 +1154,25 @@ def hold_weapon(arm, spec):
     if spec.get("flip"):
         # (a weapon modelled head up - a gaff hook, its handle below: turned over, the handle up as a hilt is)
         w.data.transform(Matrix.Rotation(3.141592653589793, 4, "X"))
+    if spec.get("auto"):
+        # (a blade modelled lying any way: its length stood up along Z, then its guard - the widest
+        # slice - turned to the upper half, the pommel up)
+        vs = [v.co for v in w.data.vertices]
+        size = [max(v[i] for v in vs) - min(v[i] for v in vs) for i in range(3)]
+        long_ax = max(range(3), key=lambda i: size[i])
+        if long_ax == 0:
+            w.data.transform(Matrix.Rotation(-3.141592653589793 / 2, 4, "Y"))
+        elif long_ax == 1:
+            w.data.transform(Matrix.Rotation(3.141592653589793 / 2, 4, "X"))
+        vs = [v.co for v in w.data.vertices]
+        z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
+        bins = {}
+        for v in vs:
+            b = min(39, int((v.z - z0) / max(1e-6, z1 - z0) * 40))
+            lo, hi = bins.get(b, (1e9, -1e9))
+            bins[b] = (min(lo, v.x, v.y), max(hi, v.x, v.y))
+        if max(bins, key=lambda b: bins[b][1] - bins[b][0]) < 20:
+            w.data.transform(Matrix.Rotation(3.141592653589793, 4, "X"))
     vs = [v.co.copy() for v in w.data.vertices]
     z0, z1 = min(v.z for v in vs), max(v.z for v in vs)
     # (the guard: the widest slice in the upper half; the grip halfway from it to the pommel)
@@ -1125,12 +1190,9 @@ def hold_weapon(arm, spec):
     # The hand: where the grip sits, which way the blade and the edge point (armature rest space).
     J = RA.joints(arm)
     hand = arm.data.bones[J[spec.get("hand", "hand.R")]]
-    desc = [b for b in hand.children_recursive]
-
-    def first(word):
-        c = [b for b in desc if word in b.name.lower()]
-        return min(c, key=lambda b: len(b.parent_recursive)) if c else None
-    idx, pinky, mid = first("index"), first("pinky") or first("little"), first("middle")
+    idx = RA.knuckle(hand, "index")
+    pinky = RA.knuckle(hand, "pinky", "little") or RA.knuckle(hand, "ring")
+    mid = RA.knuckle(hand, "middle", "mfinger")
     h = hand.head_local
     knuck = mid.head_local if mid else hand.tail_local
     g = (h + knuck) / 2
@@ -1153,8 +1215,162 @@ def hold_weapon(arm, spec):
     w.parent_bone = hand.name
     w.matrix_parent_inverse = Matrix.Identity(4)
     w.matrix_basis = tail.inverted() @ want
+    if spec.get("tris"):
+        thin_out(w, spec["tris"])
     print("weapon in", hand.name, "tris", tris(w), flush=True)
     return w
+
+
+def thin_out(o, most):
+    """A held thing over its triangle budget: decimated on export."""
+    t = tris(o)
+    if t > most:
+        o.modifiers.new("dec", "DECIMATE").ratio = most / t
+
+
+def hold_bow(arm, spec):
+    """A bow in the fist: spec = dict(model=Sketchfab uid, object=the one mesh to keep, length=metres,
+    hand="hand.L", tris). Its grip (the bulk of its middle) sits in the palm, its limbs run along the
+    knuckles (out by the index finger and the little finger), its back looks the way the knuckles
+    do and its string lies towards the wrist, as a bow held out at arm's length."""
+    import render_actors as RA
+    from mathutils import Matrix
+    before = set(bpy.data.objects)
+    import_any(("sketchfab", spec["model"], None))
+    meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and len(o.data.polygons)]
+    if spec.get("object"):
+        meshes = [o for o in meshes if o.name.split(".")[0] == spec["object"]]
+    normalize_materials(meshes)
+    with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+    w = meshes[0]
+    for o in [o for o in bpy.data.objects if o not in before and o is not w]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    w.name = w.data.name = "bow"
+    vs = [v.co.copy() for v in w.data.vertices]
+    lo = Vector([min(v[i] for v in vs) for i in range(3)])
+    hi = Vector([max(v[i] for v in vs) for i in range(3)])
+    size = hi - lo
+    thin, deep, tall = sorted(range(3), key=lambda i: size[i])
+    mid = (lo + hi) / 2
+    # The grip: the middle tenth of its length, where the thin string is outweighed by the handle.
+    grip_vs = [v for v in vs if abs(v[tall] - mid[tall]) < 0.05 * size[tall]]
+    back = 1 if sum(v[deep] for v in grip_vs) / max(1, len(grip_vs)) > mid[deep] else -1
+    grip_vs = [v for v in grip_vs if (v[deep] - mid[deep]) * back > 0] or grip_vs
+    grip = sum(grip_vs, Vector((0, 0, 0))) / len(grip_vs)
+    U, B = Vector((0, 0, 0)), Vector((0, 0, 0))
+    U[tall], B[deep] = 1, back
+    to_local = Matrix((B, U.cross(B), U))        # rows: its own axes -> (x, y, z) = (back, side, up)
+    w.data.transform(Matrix.Translation(-grip))
+    w.data.transform(to_local.to_4x4())
+    J = RA.joints(arm)
+    hand = arm.data.bones[J[spec.get("hand", "hand.L")]]
+    idx = RA.knuckle(hand, "index")
+    little = RA.knuckle(hand, "pinky", "little") or RA.knuckle(hand, "ring")
+    mid_f = RA.knuckle(hand, "middle", "mfinger")
+    h = hand.head_local
+    knuck = mid_f.head_local if mid_f else hand.tail_local
+    g = (h + knuck) / 2
+    d = (idx.head_local - little.head_local).normalized()
+    f = knuck - h
+    f = (f - d * f.dot(d)).normalized()
+    rot = Matrix((f, d.cross(f), d)).transposed()          # columns: x (its back) -> f, z (its top) -> d
+    k = spec.get("length", 1.3) / arm.matrix_world.to_scale().z / max(1e-6, size[tall])
+    want = Matrix.Translation(g) @ rot.to_4x4() @ Matrix.Diagonal((k, k, k, 1))
+    tail = hand.matrix_local @ Matrix.Translation((0, hand.length, 0))
+    w.parent = arm
+    w.parent_type = "BONE"
+    w.parent_bone = hand.name
+    w.matrix_parent_inverse = Matrix.Identity(4)
+    w.matrix_basis = tail.inverted() @ want
+    thin_out(w, spec.get("tris", 6000))
+    print("bow in", hand.name, "tris", tris(w), "back", back, flush=True)
+    return w
+
+
+def hold_shield(arm, spec):
+    """A shield strapped to the forearm: spec = dict(model=Sketchfab uid, object=the one mesh to keep,
+    height=metres, side="L", front=+1/-1 to say which way the shield's face looks along its thinnest
+    side when the bulge of its middle does not tell, up=+1/-1 likewise for its top, along=where on
+    the forearm (0 the elbow, 1 the wrist)). Its face looks the way the back of the hand does, its top
+    the way the thumb does (a heater shield held upright, the forearm across its back)."""
+    import render_actors as RA
+    from mathutils import Matrix
+    before = set(bpy.data.objects)
+    import_any(("sketchfab", spec["model"], None))
+    meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH" and len(o.data.polygons)]
+    if spec.get("object"):
+        meshes = [o for o in meshes if o.name.split(".")[0] == spec["object"]]
+    normalize_materials(meshes)
+    with bpy.context.temp_override(selected_editable_objects=meshes, active_object=meshes[0], selected_objects=meshes):
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+    s = meshes[0]
+    for o in [o for o in bpy.data.objects if o not in before and o is not s]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    s.name = s.data.name = "shield"
+    vs = [v.co.copy() for v in s.data.vertices]
+    lo = Vector([min(v[i] for v in vs) for i in range(3)])
+    hi = Vector([max(v[i] for v in vs) for i in range(3)])
+    size = hi - lo
+    order = sorted(range(3), key=lambda i: size[i])
+    thin, wide, tall = order[0], order[1], order[2]
+    mid = (lo + hi) / 2
+    # Its face: the middle of a shield (the boss, the curve) stands out past its rim.
+    centre = [v for v in vs if abs(v[wide] - mid[wide]) < 0.2 * size[wide] and abs(v[tall] - mid[tall]) < 0.2 * size[tall]]
+    face = spec.get("front") or (1 if sum(v[thin] for v in centre) / max(1, len(centre)) > mid[thin] else -1)
+    # Its top: a heater shield is wider at the top than at its point.
+    def width(z0, z1):
+        sl = [v[wide] for v in vs if z0 <= v[tall] <= z1]
+        return (max(sl) - min(sl)) if sl else 0.0
+    top = spec.get("up") or (1 if width(hi[tall] - 0.25 * size[tall], hi[tall]) >= width(lo[tall], lo[tall] + 0.25 * size[tall]) else -1)
+    N, U = Vector((0, 0, 0)), Vector((0, 0, 0))
+    N[thin], U[tall] = face, top
+    W = U.cross(N)
+    to_local = Matrix((W, U, N))                 # rows: the shield's own axes -> (x, y, z) = (side, up, face)
+    s.data.transform(Matrix.Translation(-mid))
+    s.data.transform(to_local.to_4x4())
+    # The forearm at rest: along it, the thumb side, the back of the hand (away from the thumb's root).
+    side = spec.get("side", "L")
+    J = RA.joints(arm)
+    fore, hand = arm.data.bones[J["forearm." + side]], arm.data.bones[J["hand." + side]]
+    y = (hand.head_local - fore.head_local).normalized()
+    idx = RA.knuckle(hand, "index")
+    little = RA.knuckle(hand, "pinky", "little") or RA.knuckle(hand, "ring")
+    thumb = RA.knuckle(hand, "thumb")
+    t = (idx.head_local - little.head_local)
+    t = (t - y * t.dot(y)).normalized()
+    p = thumb.head_local - (idx.head_local + little.head_local) / 2
+    back = -(p - y * p.dot(y) - t * p.dot(t)).normalized()
+    up = t
+    face_dir = back
+    rot = Matrix((up.cross(face_dir), up, face_dir)).transposed()     # columns: x, y = up, z = face
+    k = spec.get("height", 0.85) / arm.matrix_world.to_scale().z / max(1e-6, size[tall])
+    radius = spec.get("offset", 0.07) / arm.matrix_world.to_scale().z
+    at = fore.head_local.lerp(hand.head_local, spec.get("along", 0.55)) + face_dir * (radius + 0.5 * size[thin] * k)
+    want = Matrix.Translation(at) @ rot.to_4x4() @ Matrix.Diagonal((k, k, k, 1))
+    tail = fore.matrix_local @ Matrix.Translation((0, fore.length, 0))
+    s.parent = arm
+    s.parent_type = "BONE"
+    s.parent_bone = fore.name
+    s.matrix_parent_inverse = Matrix.Identity(4)
+    s.matrix_basis = tail.inverted() @ want
+    print("shield on", fore.name, "tris", tris(s), "face", face, "top", top, flush=True)
+    return s
+
+
+def arm_actor(arm, job):
+    """The job's weapons (its "hold": one, or a list, a bow among them) and shield, hung on the
+    hands of its skeleton (also used by tools/render_actors.py for the addon's sprites)."""
+    for spec in ([job["hold"]] if isinstance(job.get("hold"), dict) else job.get("hold") or []):
+        (hold_bow if spec.get("bow") else hold_weapon)(arm, spec)
+    if job.get("shield"):
+        hold_shield(arm, job["shield"])
 
 
 def actor(key):
@@ -1168,6 +1384,8 @@ def actor(key):
         normalize_materials(meshes)
     if job.get("tone"):
         tone_base_colour(meshes, job["tone"])
+    if job.get("matte"):
+        matte(meshes, job["matte"])
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
     base_yaw = math.atan2(front.y, front.x)
     root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))
@@ -1234,13 +1452,21 @@ def actor(key):
         tr.strips.new(a.name, 1, a)
         tr.mute = True
     root.location = Vector((0, 0, job.get("lift", 0.0)))
-    if job.get("hold"):
-        hold_weapon(arm, job["hold"])
-    # (each piece at most 30000 triangles, and the whole at most the job's "tris", where it gives one)
-    total = sum(tris(m) for m in meshes) or 1
+    arm_actor(arm, job)
+    # (each piece at most 30000 triangles, and the whole at most the job's "tris", where it gives one.
+    # Hair and fur cut out of cards by their pictures' alpha are left whole: cut down, the cards
+    # fold into specks, a beard into scattered black dots. The rest is cut down the more for them.)
+    cards = [m for m in meshes if any(s.material and s.material.blend_method in ("CLIP", "HASHED")
+                                      for s in m.material_slots)]
+    cards = [m for m in cards if tris(m) <= 30000]
+    total = sum(tris(m) for m in meshes if m not in cards) or 1
+    budget = max(job.get("tris", total + sum(tris(m) for m in cards)) - sum(tris(m) for m in cards), job.get("tris", total) // 2)
     for m in meshes:
+        if m in cards:
+            print("cards kept whole:", m.name, tris(m), flush=True)
+            continue
         t = tris(m)
-        r = min(1.0, 30000 / max(t, 1), job.get("tris", total) / total)
+        r = min(1.0, 30000 / max(t, 1), budget / total)
         if r < 1.0:
             # (shape keys stop the exporter from applying the modifier: a sculpt's face controls
             # would send out a million triangles, slowly)
@@ -1279,4 +1505,6 @@ def main():
             print("FAILED", name, repr(e), flush=True)
 
 
-main()
+# (also imported by tools/render_actors.py, for arm_actor)
+if __name__ == "__main__":
+    main()

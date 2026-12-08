@@ -14,7 +14,7 @@ import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.j
 import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
-import { Heroes, Rig, allyModel, loadHero } from './heroes.js';
+import { Heroes, Rig, allyModel, loadHero, setWorldEnv } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
@@ -61,6 +61,7 @@ export class World {
     r.shadowMap.enabled = this.q !== 'low';
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(r.domElement);
+    setWorldEnv(r);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x000000);
