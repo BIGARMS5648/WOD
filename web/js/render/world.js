@@ -990,8 +990,17 @@ export class World {
         const c = info.color || [1, 1, 1];
         const css = `rgb(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0})`;
         this.labels.tag(x, y, 0.5, info.text, css, uid, info.kind === 'item' ? (info.rarity || 0) : 1);
-        if ((info.rarity || 0) >= 3) this.fx.lights.want(x, y, 1.3, new THREE.Color(c[0], c[1], c[2]).getHex(), 0.28, 2.2);
+        if ((info.rarity || 0) >= 3) this.fx.lights.want(x, y, 1.3, new THREE.Color(c[0], c[1], c[2]).getHex(), 0.28 / (v.loot.crowd || 1), 2.2);
       }
+    }
+    // (a heap of loot: the pools and lights of its pieces added up to a white blot that burnt their
+    // pictures out; each shines the less, the more lie about it)
+    const lit = [];
+    for (const v of this.drops.values()) if (v.vis && (v.loot.pool || v.loot.beam)) lit.push(v);
+    for (const v of lit) {
+      let n = 0;
+      for (const u of lit) if (Math.abs(u.x - v.x) < 1.3 && Math.abs(u.y - v.y) < 1.3) n++;
+      v.loot.crowd = Math.sqrt(n);
     }
     for (const [uid, v] of this.drops) if (!seen.has(uid)) { this.removeVisual(v); this.drops.delete(uid); this.dropInfo.delete(uid); }
   }

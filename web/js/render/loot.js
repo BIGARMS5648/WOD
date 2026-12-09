@@ -122,7 +122,7 @@ export class GroundLoot {
       this.glint.scale.set(s, s, 1);
       this.glint.material.opacity = k < 1 ? 0 : 0.5 + 0.4 * tw;
     }
-    if (this.pool) this.pool.material.opacity = 0.36 * k;
+    if (this.pool) this.pool.material.opacity = (0.36 * k) / (this.crowd || 1);
   }
 
   dispose() {

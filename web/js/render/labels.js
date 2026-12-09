@@ -22,6 +22,30 @@ export class Labels {
     this.w = 1; this.h = 1;
     this.plates = [];
     this.tags = [];
+    this.widths = new Map();
+    this.measure = null;
+    // (measured again once a font arrives: the widths taken in the fallback's are not its)
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => this.widths.clear());
+  }
+
+  // A ground name's width on the screen, its box included (measured in the labels' own font, once
+  // per name: an estimate by the number of letters left wide gaps between short names and let long
+  // ones run into each other).
+  tagWidth(text) {
+    let w = this.widths.get(text);
+    if (w) return w;
+    if (!this.measure) {
+      this.measure = document.createElement('canvas').getContext('2d');
+      const probe = this.el('drop');
+      const cs = getComputedStyle(probe);
+      this.measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      this.used.drop--;
+      probe.style.display = 'none';
+    }
+    w = Math.ceil(this.measure.measureText(text).width) + 12;
+    if (this.widths.size > 2000) this.widths.clear();
+    this.widths.set(text, w);
+    return w;
   }
 
   setView(camera, w, h) { this.camera = camera; this.w = w; this.h = h; }
@@ -174,11 +198,13 @@ export class Labels {
       return true;
     };
     for (const t of list) {
-      const w = t.text.length * 11 + 14;
+      const w = this.tagWidth(t.text) + 4;
       t.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, t.sx));
       [t.sx, t.sy] = this.clearOfMap(t.sx, t.sy, w, H);
+      // (rows further and further off, above and below, until one is free: a heap of loot once ran
+      // out of rows and laid its last name over another's)
       let top = t.sy - H;
-      for (let i = 1; i < 16 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
+      for (let i = 1; i < 80 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
       placed.push({ cx: t.sx, w, top, bottom: top + H });
       const e = this.el('drop');
       if (e._text !== t.text) { e.textContent = t.text; e._text = t.text; }
