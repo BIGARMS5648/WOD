@@ -121,7 +121,7 @@ SCENERY = {
     # (remains on the ground: a scanned cow skull rested on its palate, and a whole skeleton laid
     # on its back, its clean ivory dulled to old bone)
     "cow_skull": (("sketchfab", "f653d706fd184c329148f6b23b0183bc", {"turn": (("Y", 90),), "tone": (0.8, 0.75, 0.66)}), 0.22, 4000, 1024),
-    "skeleton_remains": (("sketchfab", "b8e05af2837d483190d196928b2bd9dc", {"lay": 90, "floor": 0.8, "tone": (0.84, 0.79, 0.7)}), 0.3, 12000, 1024),
+    "skeleton_remains": (("sketchfab", "b8e05af2837d483190d196928b2bd9dc", {"lay": 90, "floor": 0.9, "tone": (0.82, 0.88, 0.97)}), 0.3, 12000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
     # (the waypoints' dais: a round platform of carved stone, its rings of runes; about 3.7 m across)
