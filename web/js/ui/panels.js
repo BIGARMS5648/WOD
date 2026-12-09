@@ -850,41 +850,85 @@ export class Panels {
     return { title: L('게임 메뉴', 'Game Menu'), el };
   }
 
+  // The controls as a table of keys and what they do (each key on the belt's dark well), then
+  // the town and death in a few lines each.
   help() {
-    const el = h('div', { class: 'scroll help', style: { width: '520px' } });
-    el.innerHTML = rich(L(HELP, HELP_EN));
+    const el = h('div', { class: 'scroll help', style: { width: '520px', maxHeight: '62vh' } });
+    const T = HELP[L('ko', 'en')];
+    const keys = (spec) => h('span', { class: 'k' }, ...spec.split(' + ').flatMap((part, i) => [
+      i ? h('span', { class: 'plus' }, '+') : null,
+      ...(/^[A-Z0-9](?: [A-Z0-9])+$/.test(part) ? part.split(' ') : [part]).map((k) => h('span', { class: 'kc' }, k)),
+    ]));
+    const table = (rows, cls) => h('div', { class: 'keys ' + (cls || '') }, ...rows.flatMap(([k, a]) => [keys(k), h('span', { class: 'a', html: rich(a) })]));
+    el.appendChild(h('div', { class: 'sub' }, T.controls));
+    el.appendChild(table(T.keys));
+    el.appendChild(h('div', { class: 'sub' }, T.windows));
+    el.appendChild(table(T.wins, 'two'));
+    el.appendChild(h('div', { class: 'sub' }, T.touch));
+    el.appendChild(table(T.touches));
+    for (const [head, lines] of T.notes) {
+      el.appendChild(h('div', { class: 'sub' }, head));
+      for (const line of lines) el.appendChild(h('p', {}, line));
+    }
     return { title: L('도움말', 'Help'), el };
   }
 }
 
-const HELP = `|cffffd060조작|r
-왼쪽 클릭: 이동·공격·줍기·말 걸기 (누르고 있으면 계속)  ·  오른쪽 클릭: 두 번째 기술
-Q W E R: 기술  ·  1 2 3: 생명·마나·활력 물약  ·  T: 마을로 귀환  ·  X: 무기 세트 바꾸기
-C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  U 도가니  ·  Tab 지도  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기 (열린 창이 없으면 게임 메뉴: 소리·화질·저장)
-Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 바닥의 모든 물건 이름 (평범한 장비는 평소 이름을 숨깁니다)
-터치 화면: 누르고 있으면 이동·공격  ·  기술 칸을 누르면 싸우는 적에게 시전, 길게 누르면 기술 창  ·  아이템을 길게 누르면 오른쪽 클릭
-
-|cffffd060마을|r
-퀘스트 주는 이, 상인(매매·물약·두루마리·도박), 대장장이(수리·강화), 용병 대장(고용·되살리기), 보관함, 차원문이 있습니다.
-가까이 가서 클릭하면 창이 열립니다.
-
-|cffffd060죽음|r
-죽으면 입고 있던 장비와 잃은 금화·경험치가 시체에 남고, 마을에서 맨몸으로 일어납니다. 그 지역으로 돌아가 시체를 클릭하면 모두 되찾습니다.
-맨몸으로 돌아가기 어려우면 게임 메뉴에서 저장하고 나갔다 들어오세요. 시체가 그 막의 마을 모닥불 옆으로 옮겨집니다.`;
-
-const HELP_EN = `|cffffd060Controls|r
-Left click: move, attack, pick up, talk (hold to keep going)  ·  Right click: second skill
-Q W E R: skills  ·  1 2 3: life, mana and rejuvenation potions  ·  T: back to town  ·  X: swap weapon sets
-C character  ·  I bag  ·  K skills  ·  J quests  ·  O hireling  ·  U crucible  ·  Tab map  ·  H help  ·  F auto-hunt  ·  Esc close windows (with none open, the game menu: sound, quality, save)
-Shift+left click: attack in place  ·  Space: stop  ·  Alt: names of everything on the ground (plain gear hides its name otherwise)
-Touch screen: hold to move and attack  ·  tap a skill slot to cast at the foe you fight, hold it for the skills  ·  hold an item to right click it
-
-|cffffd060Town|r
-The quest giver, the merchant (trade, potions, scrolls, gambling), the smith (repair, enhance), the captain (hire, revive), the stash and the waygate.
-Walk up and click to open their window.
-
-|cffffd060Death|r
-When you die, the gear you wore and the gold and experience you lost stay on your corpse, and you rise bare in town. Go back and click the corpse to take it all back.
-If going back bare is too hard, save and leave from the game menu, then come back: the corpse is moved beside the campfire of that act's town.`;
+const HELP = {
+  ko: {
+    controls: '조작', windows: '창', touch: '터치 화면',
+    keys: [
+      ['왼쪽 클릭', '이동, 공격, 줍기, 말 걸기 |cff877e6e(누르고 있으면 계속)|r'],
+      ['오른쪽 클릭', '두 번째 기술'],
+      ['Shift + 왼쪽 클릭', '제자리에서 공격'],
+      ['Q W E R', '기술'],
+      ['1 2 3', '생명 물약, 마나 물약, 활력 물약'],
+      ['T', '마을로 귀환'],
+      ['X', '무기 세트 바꾸기'],
+      ['스페이스', '멈춤'],
+      ['Alt', '바닥의 모든 물건 이름 |cff877e6e(평범한 장비는 평소 이름을 숨깁니다)|r'],
+    ],
+    wins: [['C', '캐릭터'], ['I', '가방'], ['K', '기술'], ['J', '퀘스트'], ['O', '용병'], ['U', '도가니'], ['Tab', '지도'], ['H', '도움말'], ['F', '자동사냥'],
+      ['Esc', '창 닫기 |cff877e6e(열린 창이 없으면 게임 메뉴)|r']],
+    touches: [
+      ['누르고 있기', '이동하며 공격'],
+      ['기술 칸 누르기', '싸우는 적에게 시전'],
+      ['기술 칸 길게 누르기', '기술 창'],
+      ['아이템 길게 누르기', '오른쪽 클릭'],
+    ],
+    notes: [
+      ['마을', ['퀘스트 주는 이, 상인(매매, 물약, 두루마리, 도박), 대장장이(수리, 강화), 용병 대장(고용, 되살리기), 보관함, 차원문이 있습니다. 가까이 가서 클릭하면 창이 열립니다.']],
+      ['죽음', ['죽으면 입고 있던 장비와 잃은 금화, 경험치가 시체에 남고, 마을에서 맨몸으로 일어납니다. 그 지역으로 돌아가 시체를 클릭하면 모두 되찾습니다.',
+        '맨몸으로 돌아가기 어려우면 게임 메뉴에서 저장하고 나갔다 들어오세요. 시체가 그 막의 마을 모닥불 옆으로 옮겨집니다.']],
+    ],
+  },
+  en: {
+    controls: 'Controls', windows: 'Windows', touch: 'Touch screen',
+    keys: [
+      ['Left click', 'Move, attack, pick up, talk |cff877e6e(hold to keep going)|r'],
+      ['Right click', 'Second skill'],
+      ['Shift + Left click', 'Attack in place'],
+      ['Q W E R', 'Skills'],
+      ['1 2 3', 'Life, mana and rejuvenation potions'],
+      ['T', 'Back to town'],
+      ['X', 'Swap weapon sets'],
+      ['Space', 'Stop'],
+      ['Alt', 'Names of everything on the ground |cff877e6e(plain gear hides its name otherwise)|r'],
+    ],
+    wins: [['C', 'Character'], ['I', 'Bag'], ['K', 'Skills'], ['J', 'Quests'], ['O', 'Hireling'], ['U', 'Crucible'], ['Tab', 'Map'], ['H', 'Help'], ['F', 'Auto-hunt'],
+      ['Esc', 'Close windows |cff877e6e(with none open, the game menu)|r']],
+    touches: [
+      ['Hold', 'Move and attack'],
+      ['Tap a skill slot', 'Cast at the foe you fight'],
+      ['Hold a skill slot', 'The skills window'],
+      ['Hold an item', 'Right click it'],
+    ],
+    notes: [
+      ['Town', ['The quest giver, the merchant (trade, potions, scrolls, gambling), the smith (repair, enhance), the captain (hire, revive), the stash and the waygate. Walk up and click to open their window.']],
+      ['Death', ['When you die, the gear you wore and the gold and experience you lost stay on your corpse, and you rise bare in town. Go back and click the corpse to take it all back.',
+        'If going back bare is too hard, save and leave from the game menu, then come back: the corpse is moved beside the campfire of that act\'s town.']],
+    ],
+  },
+};
 
 export { KEYS };
