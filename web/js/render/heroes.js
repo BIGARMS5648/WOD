@@ -22,7 +22,9 @@ export function loadHero(key) {
       capTextures(gltf.scene);
       for (const c of gltf.animations) if (c.name === 'run' || c.name === 'stance') mendLoop(c, gltf.scene);
       const die = gltf.animations.find((c) => c.name === 'die');
-      if (die) groundFall(die, gltf.scene, gltf.animations.find((c) => c.name === 'stance'));
+      const stance = gltf.animations.find((c) => c.name === 'stance');
+      if (die) groundFall(die, gltf.scene, stance);
+      for (const c of gltf.animations) if (c !== die && c !== stance) groundStand(c, gltf.scene, stance);
       const tame = TAME[key];
       if (tame) gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -200,43 +202,80 @@ function loopCut(clip, scene) {
 // breadth in the air, the horned brute sank to the chest through the floor: their clips had lost or
 // gained the drop of the body): the body is let down or lifted over the fall so that, lying, it
 // rests on the ground the figure stood on.
+// A sampler of a clone of the model: where its body rests at a moment of a clip.
+function poser(scene) {
+  const root = SkeletonUtils.clone(scene);
+  const skinned = [];
+  root.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  if (!skinned.length) return null;
+  const mixer = new THREE.AnimationMixer(root);
+  // (how low the body lies: the lowest few in a hundred of its points, so that a blade or a
+  // horn through the floor does not count for the body; and how high its top stands)
+  const pose = (c, t) => {
+    mixer.stopAllAction();
+    const a = mixer.clipAction(c);
+    a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
+    mixer.setTime(t);
+    root.updateMatrixWorld(true);
+    const ys = [];
+    const v = new THREE.Vector3();
+    for (const m of skinned) {
+      const pos = m.geometry.attributes.position;
+      const k = Math.max(1, Math.floor(pos.count / 3000));
+      for (let i = 0; i < pos.count; i += k) { v.fromBufferAttribute(pos, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); ys.push(v.y); }
+    }
+    ys.sort((x, y) => x - y);
+    // (what rests on the ground: the lowest height with a dozen of its points within a few
+    // centimetres above it, a sole, a knee, a back; a blade's or a horn's tip has but a few)
+    let rest = ys[0];
+    for (let i = 0; i + 12 < ys.length; i++) if (ys[i + 11] - ys[i] <= 0.03) { rest = ys[i]; break; }
+    return { rest, min: ys[0], foot: ys[Math.min(3, ys.length - 1)], low: ys[Math.floor(0.03 * (ys.length - 1))] };
+  };
+  const done = () => { mixer.stopAllAction(); mixer.uncacheRoot(root); };
+  return { root, pose, done };
+}
+
+// Lays the clip's topmost moved bone (else the topmost bone) down again as a smooth track, raised
+// by lift(t) along the world's up: a root's own track is often two keys held as steps.
+function liftClip(clip, root, n, lift, still = false) {
+  const moved = new Set(clip.tracks.filter((t) => t.name.endsWith('.position')).map((t) => t.name.slice(0, -9)));
+  let bone = null;
+  root.traverse((o) => { if (!bone && o.isBone && moved.has(o.name)) bone = o; });
+  if (!bone) root.traverse((o) => { if (!bone && o.isBone) bone = o; });
+  if (!bone || !bone.parent) return;
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix3().setFromMatrix4(bone.parent.matrixWorld.clone().invert());
+  const d = new THREE.Vector3(0, 1, 0).applyMatrix3(inv);
+  const old = clip.tracks.find((t) => t.name === bone.name + '.position');
+  const it = old ? old.createInterpolant() : null;
+  // (raised by a constant, a moving track keeps its own keys; else, or held as steps, it is laid
+  // out anew over the clip)
+  const keyed = still && old && old.times.length > 2 && old.getInterpolation() !== THREE.InterpolateDiscrete;
+  const D = clip.duration;
+  const times = keyed ? Float32Array.from(old.times) : Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) * D);
+  const values = new Float32Array(times.length * 3);
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i];
+    const base = it ? it.evaluate(t) : bone.position.toArray();
+    const up = lift(t);
+    for (let k = 0; k < 3; k++) values[i * 3 + k] = base[k] + d.getComponent(k) * up;
+  }
+  const track = new THREE.VectorKeyframeTrack(bone.name + '.position', times, values);
+  if (old) clip.tracks[clip.tracks.indexOf(old)] = track; else clip.tracks.push(track);
+}
+
 function groundFall(clip, scene, stance) {
   if (mended.has(clip)) return;
   mended.add(clip);
   try {
-    const root = SkeletonUtils.clone(scene);
-    const skinned = [];
-    root.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
-    if (!skinned.length) return;
-    const mixer = new THREE.AnimationMixer(root);
-    // (how low the body lies: the lowest few in a hundred of its points, so that a blade or a
-    // horn through the floor does not count for the body; and how high its top stands)
-    const pose = (c, t) => {
-      mixer.stopAllAction();
-      const a = mixer.clipAction(c);
-      a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
-      mixer.setTime(t);
-      root.updateMatrixWorld(true);
-      const ys = [];
-      const v = new THREE.Vector3();
-      for (const m of skinned) {
-        const pos = m.geometry.attributes.position;
-        const k = Math.max(1, Math.floor(pos.count / 3000));
-        for (let i = 0; i < pos.count; i += k) { v.fromBufferAttribute(pos, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); ys.push(v.y); }
-      }
-      ys.sort((x, y) => x - y);
-      // (what rests on the ground: the lowest height with a dozen of its points within a few
-      // centimetres above it, a sole, a knee, a back; a blade's or a horn's tip has but a few)
-      let rest = ys[0];
-      for (let i = 0; i + 12 < ys.length; i++) if (ys[i + 11] - ys[i] <= 0.03) { rest = ys[i]; break; }
-      return { rest, min: ys[0], low: ys[Math.floor(0.03 * (ys.length - 1))] };
-    };
+    const P0 = poser(scene);
+    if (!P0) return;
+    const { root, pose } = P0;
     const D = clip.duration, n = 31;
     const st = stance ? pose(stance, 0) : { rest: 0, min: 0 };
     const P = [];
     for (let i = 0; i < n; i++) P.push(pose(clip, Math.min(D - 1e-3, (i / (n - 1)) * D)));
-    mixer.stopAllAction();
-    mixer.uncacheRoot(root);
+    P0.done();
     // How far the body lying at the end is to be moved (its lowest few points to the ground the
     // feet stood on); on the way, as far as it rests above or under the ground then, within that
     // (kneeling, the archer's knees touch it, not a while after), smoothed, from nothing at the start.
@@ -246,27 +285,35 @@ function groundFall(clip, scene, stance) {
     const lift = raw.map((_, i) => (i === n - 1 ? dy : (raw[Math.max(0, i - 1)] + raw[i] + raw[i + 1]) / 3));
     const at0 = lift[0];
     for (let i = 0; i < n; i++) lift[i] -= at0 * (1 - i / (n - 1));
-    // The topmost bone the clip moves (else the topmost bone): its position track carries the drop.
-    const moved = new Set(clip.tracks.filter((t) => t.name.endsWith('.position')).map((t) => t.name.slice(0, -9)));
-    let bone = null;
-    root.traverse((o) => { if (!bone && o.isBone && moved.has(o.name)) bone = o; });
-    if (!bone) root.traverse((o) => { if (!bone && o.isBone) bone = o; });
-    if (!bone || !bone.parent) return;
-    const inv = new THREE.Matrix3().setFromMatrix4(bone.parent.matrixWorld.clone().invert());
-    const d = new THREE.Vector3(0, 1, 0).applyMatrix3(inv);
-    // (laid down again as a smooth track over the whole fall: a root's own is often two keys held
-    // as steps, which would let the body down only at the very last moment)
-    const old = clip.tracks.find((t) => t.name === bone.name + '.position');
-    const it = old ? old.createInterpolant() : null;
-    const times = new Float32Array(n), values = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const t = (i / (n - 1)) * D;
-      const base = it ? it.evaluate(t) : bone.position.toArray();
-      times[i] = t;
-      for (let k = 0; k < 3; k++) values[i * 3 + k] = base[k] + d.getComponent(k) * lift[i];
-    }
-    const track = new THREE.VectorKeyframeTrack(bone.name + '.position', times, values);
-    if (old) clip.tracks[clip.tracks.indexOf(old)] = track; else clip.tracks.push(track);
+    // (laid over the whole fall, so the body is let down on the way, not at the very last moment)
+    liftClip(clip, root, n, (t) => {
+      const f = Math.min(n - 1, Math.max(0, (t / D) * (n - 1))), i = Math.min(n - 2, Math.floor(f));
+      return lift[i] + (lift[i + 1] - lift[i]) * (f - i);
+    });
+  } catch (e) { /* left as it came */ }
+}
+
+// A clip played standing (a swing, a flinch, a run) whose body never touches the ground the
+// stance stands on, or is sunk under it the whole while, is moved by that much: the gorilla's
+// swing hung a hand's breadth in the air, the wolf's flinch stood knee-deep in the floor.
+const grounded = new WeakSet();
+function groundStand(clip, scene, stance) {
+  if (grounded.has(clip)) return;
+  grounded.add(clip);
+  try {
+    const P0 = poser(scene);
+    if (!P0) return;
+    const { root, pose } = P0;
+    const D = clip.duration, n = 13;
+    // (a standing body's lowest few points: a sole has but a few dozen of them, too few to rest as
+    // a lying body does; a blade dipping through the floor at a moment only keeps it from moving)
+    const st = stance ? pose(stance, 0).foot : 0;
+    const rs = [];
+    for (let i = 0; i < n; i++) rs.push(pose(clip, Math.min(D - 1e-3, (i / (n - 1)) * D)).foot - st);
+    P0.done();
+    const lo = Math.min(...rs), hi = Math.max(...rs);
+    const dy = lo > 0.04 ? -lo : hi < -0.04 ? -hi : 0;
+    if (dy) liftClip(clip, root, 31, () => dy, true);
   } catch (e) { /* left as it came */ }
 }
 
