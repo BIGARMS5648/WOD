@@ -1,5 +1,5 @@
 // Screenshots a fight: the hero (auto-play on) beside a pack in an area, a few frames apart.
-// Usage: node web/tests/fight.js <out dir> <zone> [class]   (env Q, CAM, W, H)
+// Usage: node web/tests/fight.js <out dir> <zone> [class]   (env Q, CAM, W, H, LVL, SKP, KIND, N, GAP)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..', '..');
@@ -28,7 +28,7 @@ server.listen(0, async () => {
   await pg.waitForTimeout(1000);
   await pg.evaluate(() => window.game.panels.closeTop());
   // (KIND=reaver: beside the first pack of that kind instead of the first champion)
-  await pg.evaluate(async ([z, kind, lv]) => {
+  await pg.evaluate(async ([z, kind, lv, skp]) => {
     window.game.web.Call('EnterZone', z);
     await window.game.lua.doString(`
       local ns = Web.ns
@@ -37,6 +37,8 @@ server.listen(0, async () => {
       -- (LVL=n for a later act's areas)
       local lvl = ${lv}
       G.char.level = lvl
+      -- (SKP=1: the points of those levels to spend too, so the bot fights with the build's skills)
+      if ${skp ? 'true' : 'false'} then G.char.skillPts = (G.char.skillPts or 0) + lvl - 1 end
       for k in pairs(G.char.stats) do G.char.stats[k] = G.char.stats[k] + math.max(20, lvl * 2) end
       G:Recalc()
       G.player.life = G.player.st.maxLife
@@ -50,7 +52,7 @@ server.listen(0, async () => {
       G:UpdateVision(true)
     `);
     window.game.web.Bot(true);
-  }, [zone, process.env.KIND || '', Number(process.env.LVL || 12)]);
+  }, [zone, process.env.KIND || '', Number(process.env.LVL || 12), !!process.env.SKP]);
   await pg.waitForTimeout(500);
   await built();
   // (N=frames, GAP=ms between them: a close look at a blow's few frames)
