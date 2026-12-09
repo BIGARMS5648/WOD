@@ -6,10 +6,11 @@ const T = (ground, wall, extra = {}) => ({ ground, wall, ...extra });
 // Moods: ambient (sky and ground colours, strength), fog, the moon (outdoors), the lantern.
 export const MOODS = {
   coast:  { sky: 0x3a4a5a, earth: 0x15120e, amb: 0.55, fog: 0x0b0f13, fogD: 0.028, moon: 0x7f98b8, moonI: 0.9, lantern: 0xffb46a },
-  snow:   { sky: 0x5a6a80, earth: 0x1a1c22, amb: 0.6, fog: 0x10141a, fogD: 0.03, moon: 0x9ab4d8, moonI: 1.1, lantern: 0xffbf7a },
+  // (on snow the lantern is near white: an orange torchlight turned the drifts to a sand beach)
+  snow:   { sky: 0x5a6a80, earth: 0x1a1c22, amb: 0.6, fog: 0x10141a, fogD: 0.03, moon: 0x9ab4d8, moonI: 1.1, lantern: 0xf2e0cc },
   moss:   { sky: 0x3a5038, earth: 0x10130c, amb: 0.5, fog: 0x0a0f08, fogD: 0.034, moon: 0x7fa070, moonI: 0.6, lantern: 0xffc07a },
-  ash:    { sky: 0x5a3428, earth: 0x140c08, amb: 0.55, fog: 0x160a06, fogD: 0.032, moon: 0xd08050, moonI: 0.7, lantern: 0xffa860 },
-  peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xffbf80 },
+  ash:    { sky: 0x5a3428, earth: 0x140c08, amb: 0.55, fog: 0x160a06, fogD: 0.032, moon: 0xc8906c, moonI: 0.7, lantern: 0xf6c08c },
+  peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xeedcd0 },
   cave:   { sky: 0x34343c, earth: 0x0d0b0a, amb: 0.5, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
   crypt:  { sky: 0x363844, earth: 0x0d0b0a, amb: 0.48, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
   town:   { sky: 0x6a7488, earth: 0x2a2218, amb: 1.25, fog: 0x0c0d10, fogD: 0.014, moon: 0xa8b8d0, moonI: 1.6, lantern: 0xffc080 },
@@ -24,8 +25,9 @@ export const LOOKS = {
   shore:      T('aerial_beach_01', 'cliff_side', { ground2: 'coast_sand_rocks_02', mood: 'coast', kind: 'outdoor', tint: [1, 0.97, 0.9] }),
   marsh:      T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'coast', kind: 'outdoor', tint: [0.85, 0.95, 0.85] }),
   cliffs:     T('aerial_grass_rock', 'cliff_side', { ground2: 'rocks_ground_02', mood: 'coast', kind: 'outdoor', tint: [0.95, 1, 0.95] }),
-  grotto:     T('coast_sand_rocks_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.85, 0.95, 1] }),
-  tidepool:   T('rocks_ground_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.75, 1, 0.95] }),
+  // (sea caves of dark wet rock: the coast's orange sandstone boulders read as a desert canyon)
+  grotto:     T('coast_sand_rocks_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.8, 0.88, 0.92], rockTint: [0.56, 0.6, 0.64], rockSat: 0.3, lantern: 0xf2d6b8 }),
+  tidepool:   T('rocks_ground_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.72, 0.9, 0.88], rockTint: [0.5, 0.58, 0.58], rockSat: 0.3, lantern: 0xe8dcc4 }),
   cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 1, 0.95] }),
   lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 0.95, 1] }),
   // Act II: the Rime Highlands
@@ -51,7 +53,8 @@ export const LOOKS = {
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6eabc, tint: [0.85, 1, 0.65] }),
   // Act IV: the Dead Sun
   town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
-  cinder:     T('burned_ground_01', 'rock_06', { ground2: 'red_laterite_soil_stones', mood: 'ash', kind: 'outdoor', tint: [0.84, 0.7, 0.64] }),
+  // (ash and grey stone under a red sky: the red laterite soil under it turned the plain to Mars)
+  cinder:     T('burned_ground_01', 'rock_06', { ground2: 'rocks_ground_02', mood: 'ash', kind: 'outdoor', tint: [0.84, 0.72, 0.66] }),
   charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
   obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.7, 0.66, 0.85] }),
   // (an ash mine: soot-black rock and ash underfoot, the light the lava's; under a warm lantern
@@ -87,7 +90,8 @@ for (const kind in LIQUID) for (const k of LIQUID[kind]) LOOKS[k].liquid = kind;
 
 // The road worn through open ground, by mood: a dirt track, a stony trail, an old paved way; in
 // town the streets and the square are cobbled.
-export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'cobblestone_floor_08', peak: 'cobblestone_floor_08', town: 'cobblestone_floor_04' };
+// (no paving in the ash plains: neat cobbles there read as a town square)
+export const ROADS = { coast: 'dirt', snow: 'rocky_trail', moss: 'rocky_trail', ash: 'rocky_trail', peak: 'cobblestone_floor_08', town: 'cobblestone_floor_04' };
 // How many times a road's texture repeats over the ground's (cobbles laid at their own size).
 export const ROAD_SCALE = { cobblestone_floor_04: 1.0 };
 // How bright each paving is laid (the pale town cobbles burned white under the lantern).
