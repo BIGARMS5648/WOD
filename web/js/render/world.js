@@ -643,8 +643,11 @@ export class World {
         const a = dead ? Math.max(0, Math.min(1, (30 - deadT) / 3)) : 1;
         v.card.setColor(cr, cg, cb, a);
       }
-      if (v.ring) { v.ring.position.set(ix, 0.05, iy); v.ring.rotation.y = this.clock * 0.8; }
-      if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; }
+      // (the rings dim with the sight's reach, as the ground and the creature on them do: a ring
+      // shone on in the dark where its creature was hardly seen)
+      const reach = 1 - 0.78 * THREE.MathUtils.smoothstep(Math.hypot(ix - this.heroPos.x, iy - this.heroPos.y), 7, 11.8);
+      if (v.ring) { v.ring.position.set(ix, 0.05, iy); v.ring.rotation.y = this.clock * 0.8; v.ring.material.opacity = reach; }
+      if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; v.aura.material.opacity = 0.45 * reach; }
       if (!dead) {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;

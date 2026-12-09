@@ -344,7 +344,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .cell.skill { width: 56px; height: 56px; justify-self: center; z-index: 1; }
 .tree.short { grid-auto-rows: 40px; row-gap: 4px; }
 .tree.short .cell.skill { width: 42px; height: 42px; align-self: center; }
-.cell.skill.can { border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
+/* (every skill sits in the same frame, as in Diablo II: one out of reach is dimmed, frame and all;
+   one that can take a point now glows) */
+.cell.skill { border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
+.cell.skill:not(.can):not(.have) { filter: brightness(.8); }
+.cell.skill.can { box-shadow: 0 0 9px rgba(232, 170, 80, .42); }
 .cell.skill .n { color: #fff; font-size: 13px; }
 .pts b { margin-left: 4px; }
 .picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, 70px); gap: 4px; padding: 2px;

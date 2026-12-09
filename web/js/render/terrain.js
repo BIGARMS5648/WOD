@@ -1000,6 +1000,10 @@ function liquidMaterial(kind) {
   float lavaHeat; vec3 lavaGlow;
   {
     vec2 p = vFowWorld.xz; float t = uTime;
+    // (the ground's place bent by a slow noise of its own: the cracks, lines where a noise crosses
+    // its middle, closed on themselves in rounds and loops that read as letters, O and S)
+    p += (vec2(lqNoise(p * 0.42 + vec2(1.7, 9.2)), lqNoise(p * 0.42 + vec2(8.3, 2.8))) - 0.5) * 3.4
+      + (vec2(lqNoise(p * 1.3 + vec2(4.1, 0.6)), lqNoise(p * 1.3 + vec2(0.9, 6.7))) - 0.5) * 0.9;
     float n = lqNoise(p * 0.55 + vec2(t * 0.02, -t * 0.015)) * 0.6 + lqNoise(p * 1.7 - vec2(t * 0.035, t * 0.025)) * 0.4;
     float n2 = lqNoise(p * 2.3 + vec2(-t * 0.03, t * 0.02));
     // How open a crack runs here: along its length it widens, narrows and crusts over (one even
