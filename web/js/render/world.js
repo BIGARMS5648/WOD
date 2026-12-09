@@ -799,7 +799,7 @@ export class World {
           ? { w: info.rarity === 3 ? 90 : 42, frac: life, color: RARITY_COLOR[info.rarity] } : null;
         const name = (info.rarity >= 2 || (hovered && info.rarity > 0))
           ? { kind: info.rarity === 3 ? 'boss' : 'name', text: info.name, color: RARITY_COLOR[info.rarity] } : null;
-        if (bar || name) this.labels.plate(ix, iy, top, { bar, name, pri: (hovered ? 4 : 0) + info.rarity });
+        if ((bar || name) && uid !== this.topUid) this.labels.plate(ix, iy, top, { bar, name, pri: (hovered ? 4 : 0) + info.rarity });
         this.hoverCandidates.push({ uid, x: ix, y: iy, top, r: info.r, life, info });
       }
     }

@@ -207,6 +207,9 @@ class Game {
     if (!shown && this.goingFor && at - this.goingFor.t < 1500 && !(snap.p && snap.p.dead)) {
       shown = (this.world.hoverCandidates || []).find((c) => c.uid === this.goingFor.uid) || null;
     }
+    // (the world leaves that one's own plate off: its name and life at the top already, a boss's name
+    // stood three times over at once - the bar, the banner and over its head)
+    this.world.topUid = shown ? shown.uid : null;
     this.hud.update(snap, dt, shown);
   }
 
