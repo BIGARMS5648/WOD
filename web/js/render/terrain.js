@@ -747,7 +747,10 @@ export class Terrain {
       // A rough mound on each tile, turned and sized at random, overlapping the next: no straight
       // edge or flat slab shows between two boulders (a box per tile read as paving under them).
       const coreGeo = moundGeometry();
-      const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(0.24) });
+      // (on the snowfields the heap is drifted snow, a little shaded: dark earth there showed as
+      // black slabs under every boulder of a white field)
+      const drift = this.look.mood === 'snow' || this.look.mood === 'peak';
+      const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(drift ? 0.62 : 0.24) });
       const core = new THREE.InstancedMesh(coreGeo, coreMat, list.length);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
       const yAxis = new THREE.Vector3(0, 1, 0);
