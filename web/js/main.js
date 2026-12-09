@@ -92,6 +92,16 @@ class Game {
     this.title.show();
     setInterval(() => this.save(), 30000);
     window.addEventListener('beforeunload', () => this.save());
+    // A phone puts a page away without closing it, and may end it later unasked (no beforeunload
+    // then): saved as it goes out of sight, and its sound stilled until it comes back.
+    window.addEventListener('pagehide', () => this.save());
+    document.addEventListener('visibilitychange', () => {
+      const ctx = this.audio.ctx;
+      if (document.visibilityState === 'hidden') {
+        this.save();
+        if (ctx && ctx.state === 'running') ctx.suspend();
+      } else if (ctx && ctx.state === 'suspended') ctx.resume();
+    });
     requestAnimationFrame((t) => this.tick(t));
   }
 
