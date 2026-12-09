@@ -184,7 +184,7 @@ export class World {
     // The townsfolk of this town and the guards stand as rigged models: load them first.
     if (info.town) {
       const story = this.data.story.acts[(info.act || 1) - 1] || {};
-      const want = new Set(['npc_priestess']);
+      const want = new Set([GATE_GUARD]);
       for (const role of ['quest', 'vendor', 'smith', 'captain']) { const l = NPC_MODEL[story[role]]; if (l) want.add(l[0]); }
       await Promise.all([...want].map((k) => (STILL_FOLK.has(k) ? Models.load(k)
         : loadHero(k).then((g) => { allyModel(k); return g; }))));
@@ -254,10 +254,11 @@ export class World {
     this.guards = [];
     for (const tp of map.townProps || []) {
       if (tp[2] !== 'guard') continue;
-      const g = allyModel('npc_priestess');
+      const g = allyModel(GATE_GUARD);
       if (!g) continue;
       const rig = new Rig(g);
-      rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(0.85, 0.62, 0.55)); });
+      // (in the town's colours, a shade darker than a hired sword)
+      rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiply(new THREE.Color(0.7, 0.62, 0.56)); });
       rig.root.position.set(tp[0] + 0.5, 0, tp[1] + 0.5);
       rig.root.rotation.y = Math.PI / 2;     // looking out along the road
       rig.play('stance');
@@ -1113,11 +1114,13 @@ export class World {
 const NPC_MODEL = {
   maren: ['npc_woman'], tobin: ['npc_innkeeper'], bram: ['npc_smith'], sera: ['npc_crossbow'],
   ivar: ['npc_oldwizard'], helga: ['npc_woman', 0.85, 0.9, 1], ulf: ['npc_smith', 1, 0.92, 0.85], bryn: ['npc_crossbow', 0.9, 1, 0.88],
-  nell: ['npc_witch'], gurum: ['npc_plague'], mor: ['npc_smith', 0.88, 0.95, 0.85], luka: ['npc_templar', 0.58, 0.64, 0.56],
-  oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['npc_templar', 0.66, 0.62, 0.58],
-  ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['npc_templar', 0.58, 0.6, 0.7],
+  nell: ['npc_witch'], gurum: ['npc_plague'], mor: ['npc_smith', 0.88, 0.95, 0.85], luka: ['merc_guard', 0.74, 0.8, 0.7],
+  oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['merc_guard', 0.84, 0.76, 0.68],
+  ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['merc_guard', 0.72, 0.76, 0.9],
 };
 // Townsfolk without a skeleton: they stand as models, breathing and shifting their weight.
+// The camp's gate guards: the hired swords' templar, standing with his shield up.
+const GATE_GUARD = 'merc_guard';
 const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager']);
 class StillFolk {
   constructor(mesh, tint) {

@@ -129,7 +129,7 @@ CLIPS = {'stance', 'run', 'attack', 'die', 'hit'}
 
 
 # Nodes (by name, with everything under them) whose meshes are dropped, per model.
-DROP_NODES = {'npc_templar': {'Cylinder001'}}
+DROP_NODES = {}
 
 
 def drop_nodes(j, names):

@@ -311,12 +311,10 @@ LUCILLE = "940ca0a626404fcd966a309c03ff2ad9"
 SOLUS = "566d1224b48e4765acad9593bd9637b8"
 ARCHER = "a7556957754d428ea59f23f01c086e1f"
 NPC_JOBS = {
-    "npc_priestess": dict(model=ARCHER, clips=dict(stance=("Draw Idle",)), height=1.75),
     "npc_oldwizard": dict(model="0561d94ddd46405aaea85043dbebbdaa", clips=dict(stance=("idle",)), height=1.8),
     "npc_plague": dict(model="41f7a1dfd6984135b876f334908e3ca4", clips=dict(stance=("Take 001",)), height=1.8),
     "npc_witch": dict(model="2a7672475d514543b618b5a82fd5582b", clips=dict(stance=("Take 001",)), height=1.6),
     "npc_crossbow": dict(model="9b48ece66abf43219f23065e1636f18e", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.72),
-    "npc_templar": dict(model="e57edad1bb8e4dbd8573f85695ceecde", clips=dict(stance=(SOLUS, "anim_idle_shield")), height=1.9),
 }
 # The monsters: rigged and animated models from Sketchfab (CC-BY; see CREDITS.md), each with stance,
 # run, attack, die and hit clips: their own where they have them, otherwise a person's clips moved
@@ -422,7 +420,12 @@ MONSTER_JOBS = {
 # that class as a twin.
 MERC_JOBS = {
     "merc_archer": dict(model="9b48ece66abf43219f23065e1636f18e", height=1.72, clips=_BOW),
-    "merc_guard": dict(model="e57edad1bb8e4dbd8573f85695ceecde", height=1.85, clips=_MELEE, drop=("Cylinder",)),
+    # (his sword and shield stood beside him and his cloak hung stiff from no bone: the sword and
+    # shield are put in his hands, the cloak left off; the surcoat is part of his skin)
+    "merc_guard": dict(model="e57edad1bb8e4dbd8573f85695ceecde", height=1.85, clips=_MELEE,
+                       drop=("Cylinder", "Object001", "Object003", "Object004"),
+                       hold=dict(model="e57edad1bb8e4dbd8573f85695ceecde", object="Object004_templar_0", length=1.05),
+                       shield=dict(model="e57edad1bb8e4dbd8573f85695ceecde", object="Object001_templar_0", height=0.78, square=True)),
     "merc_mystic": dict(model="0561d94ddd46405aaea85043dbebbdaa", height=1.8,
                         clips=_own("idle", "run", "attack", "death", ("idle", 0.0, 0.12))),
 }
@@ -1392,6 +1395,16 @@ def hold_shield(arm, spec):
     for o in [o for o in bpy.data.objects if o not in before and o is not s]:
         bpy.data.objects.remove(o, do_unlink=True)
     s.name = s.data.name = "shield"
+    if spec.get("square"):
+        # (a shield left leaning against something: turned square to its own axes first, so that its
+        # box tells its face, its breadth and its height)
+        import numpy as np
+        P = np.array([tuple(v.co) for v in s.data.vertices])
+        _, vecs = np.linalg.eigh(np.cov((P - P.mean(0)).T))
+        R = Matrix([tuple(vecs[:, i]) for i in range(3)])
+        if R.determinant() < 0:
+            R[0] = -R[0]
+        s.data.transform(R.to_4x4())
     vs = [v.co.copy() for v in s.data.vertices]
     lo = Vector([min(v[i] for v in vs) for i in range(3)])
     hi = Vector([max(v[i] for v in vs) for i in range(3)])
