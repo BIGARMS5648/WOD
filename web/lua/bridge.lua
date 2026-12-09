@@ -202,6 +202,14 @@ local function weaponName(c, set)
     return w and Items.Name(w) or false
 end
 
+local function mercHud()
+    local mc, def = G:Merc(), G.char.hire and ns.HIRE_BY_ID[G.char.hire]
+    if not mc or not def then return false end
+    local ms = G:MercStats()
+    local life = mc.dead and 0 or ((mc.life or (ms and ms.maxLife) or 1) / max(1, ms and ms.maxLife or 1))
+    return { icon = def.icon or false, name = T(def.name), level = mc.level or 1, life = r3(max(0, min(1, life))), dead = mc.dead or false }
+end
+
 local function hud()
     local c, p = G.char, G.player
     local slots = {}
@@ -219,6 +227,8 @@ local function hud()
         botStatus = Bot.enabled and (Bot.status or "") or "", weaponSet = c.weaponSet or 1,
         weapons = { weaponName(c, 1), weaponName(c, 2) }, walk = c.walk or false,
         diff = T(ns.Difficulty(c.diff).name), class = c.class,
+        -- (the hireling's portrait at the top left, as Diablo II's: its picture, name, level and life)
+        merc = mercHud(),
     }
 end
 

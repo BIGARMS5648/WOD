@@ -222,6 +222,33 @@ export class Hud {
     d.style.setProperty('--k', Math.min(1, p.deadT / 1.2).toFixed(2));
   }
 
+  // The hireling's portrait at the top left, as Diablo II's: its picture in a belt slot over its life
+  // (the bar of the foe's at the top, turned green); grey once fallen. A click opens its window (O).
+  mercBox(m) {
+    if (!this.mercEl) {
+      const d = this.mercEl = el('div', 'hidden', document.getElementById('game'));
+      d.id = 'merc';
+      const c = el('div', 'cell', d);
+      this.mercIc = el('div', 'ic', c);
+      this.mercLife = el('i', '', el('div', 'lb', d));
+      d.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.game.panels.toggle('merc'); });
+      withTip(d, () => {
+        const v = this.mercNow;
+        if (!v) return null;
+        return [[v.name, GOLD], L(`레벨 ${v.level}  ·  `, `Level ${v.level}  ·  `) + (v.dead ? L('쓰러짐 - 마을의 용병 대장이 되살려 줍니다', 'Fallen - the captain in town revives it')
+          : L(`생명 ${Math.round(v.life * 100)}%`, `Life ${Math.round(v.life * 100)}%`)), L('클릭: 용병 창 (O)', 'Click: the hireling (O)')];
+      });
+    }
+    this.mercNow = m || null;
+    const d = this.mercEl;
+    if (!m) { if (!d.classList.contains('hidden')) d.classList.add('hidden'); return; }
+    d.classList.remove('hidden');
+    if (this.mercIc._icon !== m.icon) { Object.assign(this.mercIc.style, iconStyle(m.icon, 36)); this.mercIc._icon = m.icon; }
+    d.classList.toggle('dead', !!m.dead);
+    const w = (m.life * 100).toFixed(1) + '%';
+    if (this.mercLife._w !== w) { this.mercLife.style.width = w; this.mercLife._w = w; }
+  }
+
   update(snap, dt, hover) {
     const p = snap.p, h = snap.hud;
     this.deathScreen(p, h);
@@ -265,6 +292,7 @@ export class Hud {
       if (pt.n.textContent !== String(counts[i])) pt.n.textContent = counts[i];
       pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.3;
     });
+    this.mercBox(h.merc);
     const info = this.game.zoneInfo;
     if (info) {
       // (a plate hung under the corner map, as the map's own caption: the area's name, its level and

@@ -103,6 +103,13 @@ export class Labels {
       const r = zl.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.lineRect = { l: r.left - o.left - 10, t: r.top - o.top - 4, r: r.right - o.left + 10, b: r.bottom - o.top + 4 };
     }
+    // (and the hireling's portrait in the other top corner)
+    const mc = document.getElementById('merc');
+    this.mercRect = null;
+    if (mc && !mc.classList.contains('hidden')) {
+      const r = mc.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0) this.mercRect = { l: r.left - o.left - 6, t: r.top - o.top - 4, r: r.right - o.left + 6, b: r.bottom - o.top + 4 };
+    }
     // (and the banner under it, while a boss's name and words stand there)
     const bn = document.getElementById('banner');
     if (bn && !bn.classList.contains('hidden') && Number(bn.style.opacity || 0) > 0.05) {
@@ -126,8 +133,9 @@ export class Labels {
     // (and below the target's bar at the top)
     const t = this.barRect;
     if (t && !(cx + w / 2 < t.l || cx - w / 2 > t.r || bottom < t.t || bottom - h > t.b)) bottom = t.b + h + 1;
-    const z = this.lineRect;
-    if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
+    for (const z of [this.lineRect, this.mercRect]) {
+      if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
+    }
     return [cx, bottom];
   }
 
