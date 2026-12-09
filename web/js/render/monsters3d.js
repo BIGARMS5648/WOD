@@ -26,7 +26,7 @@ export const MONSTER_MODEL = {
   spitter: ['mon_archer', 1.0, [0.9, 0.75, 1]],
   priest: ['mon_caster', 1.0, [0.85, 0.66, 0.95]],
   burstcap: ['mon_blob', 0.85, [1, 0.7, 0.42]],
-  behemoth: ['mon_troll', 1.15, [0.75, 0.95, 0.6]],
+  behemoth: ['mon_minotaur', 1.0, [0.8, 0.95, 0.66]],
   // Act IV: the Dead Sun
   legion: ['mon_legion', 1.0, [1, 0.8, 0.72]],
   cinderbat: ['mon_scorpion', 0.7, [1, 0.6, 0.35]],

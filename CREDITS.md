@@ -283,7 +283,7 @@ told apart by colour and size (`web/js/render/monsters3d.js`).
 | `mon_captain` | [Pirate Captain](https://sketchfab.com/3d-models/pirate-captain-bae2223031094f629ad86242e26a37e6) | Shurt | CC-BY 4.0 |
 | `mon_captain`'s hook | [Dagon 's sectarian](https://sketchfab.com/3d-models/dagon-s-sectarian-b883b0b1190f4c5f9617ae20d3d3fad9) | David Glynch | CC-BY 4.0 |
 | `mon_hound` | [Hellhound](https://sketchfab.com/3d-models/hellhound-2b661389de024343b17cab26e75c108f) | Kolbaca | CC-BY 4.0 |
-| `mon_minotaur` (the colossus and titan) | [Monster from Wolf. Old Blood](https://sketchfab.com/3d-models/monster-from-wolf-old-blood-df87cbf6beff47439f6ca24aca651caf) | Nazar Okruzhko | CC-BY 4.0 |
+| `mon_minotaur` (the root behemoth, the colossus and the titan) | [Monster from Wolf. Old Blood](https://sketchfab.com/3d-models/monster-from-wolf-old-blood-df87cbf6beff47439f6ca24aca651caf) | Nazar Okruzhko | CC-BY 4.0 |
 | `mon_warlord` | [Hollow War Lord Demon](https://sketchfab.com/3d-models/hollow-war-lord-demon-ad34cf21d5a94d2594784b65c9c79985) | DemonDogsRevenge666 | CC-BY 4.0 |
 | `mon_revenant` | [Infernal Revenant](https://sketchfab.com/3d-models/infernal-revenant-a781a2803d8e4da9af2a1a1c95077399) | DemonDogsRevenge666 | CC-BY 4.0 |
 | clips for casting (monsters that cast) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio | CC-BY 4.0 |
