@@ -47,8 +47,8 @@ export const MONSTER_MODEL = {
   brine: ['mon_captain', 1.45, [0.74, 0.92, 0.88]],
   jorn: ['mon_troll', 1.35, [0.5, 0.64, 0.9]],
   mykarr: ['mon_spider', 1.5, [0.75, 1, 0.5]],
-  umbrael: ['mon_revenant', 1.15, null],
-  nocturne: ['mon_warlord', 1.25, [0.48, 0.5, 0.74]],
+  umbrael: ['mon_revenant', 1.3, null],
+  nocturne: ['mon_warlord', 1.5, [0.48, 0.5, 0.74]],
 };
 
 // Models whose pictures are near black (the undead archer's leathers): lifted so that they read
