@@ -43,7 +43,9 @@ export const LOOKS = {
   // (a cold light in the ice caves: a warm lantern turns rime to sand)
   rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.58, 0.66, 0.82], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee }),
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.8, 0.9, 1.05] }),
-  keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.75, 0.85, 1] }),
+  // (the slate is a rust-brown stone: tinted against its brown, or under the torches the frozen
+  // keep's floor read as terracotta between blue walls)
+  keep:       T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.6, 0.72, 0.95] }),
   // Act III: the Mycelium Deep
   town_moss:  T('forest_leaves_02', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'town', kind: 'outdoor', tint: [0.85, 1, 0.8] }),
   fungal:     T('forest_leaves_02', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'moss', kind: 'outdoor', tint: [0.8, 1, 0.8] }),
@@ -76,11 +78,11 @@ export const LOOKS = {
   slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.79, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.74, 0.81, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   windscar:   T('rocks_ground_02', 'rock_face_04', { ground2: 'snow_02', mood: 'cave', kind: 'cave', tint: [0.74, 0.8, 1.0], rockTint: [0.74, 0.8, 0.94], rockSat: 0.22, lantern: 0xd4def4 }),
-  observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.82, 0.82, 1.05] }),
+  observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.62, 0.68, 1.0] }),
   voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.7, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   hollows:    T('rocks_ground_02', 'rock_06', { ground2: 'slate_floor_02', mood: 'cave', kind: 'cave', tint: [0.62, 0.62, 0.9], rockTint: [0.58, 0.58, 0.74], rockSat: 0.18, lantern: 0xc6c8ec }),
   lightless:  T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.62, 0.62, 0.88] }),
-  summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.95, 0.95, 1.05] }),
+  summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.72, 0.76, 1.0] }),
   // The hidden Field of Oblivion: pale, dead grass under a violet dark.
   oblivion:   T('forest_leaves_02', 'rock_06', { ground2: 'burned_ground_01', mood: 'peak', kind: 'outdoor', tint: [0.78, 0.74, 0.92] }),
 };
