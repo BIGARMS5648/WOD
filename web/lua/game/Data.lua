@@ -1193,7 +1193,9 @@ ns.ACTS = {
                 { item = { "꺼지지 않는 숯", "The Undying Coal" } }),
             Q("a2q3", "named", "a2z4", "수정 여왕", "The Crystal Matriarch",
                 "수정 광산의 수정 여왕 실리스를 처치하세요.", "Slay Silith in the Crystal Delve.", { stat = 5 },
-                { base = "skitter", mods = { "chilling", "stoneskin" }, target = { "수정 여왕 실리스", "Silith the Crystal Matriarch" } }),
+                -- (the queen of the crystal spiders, the greatest of them, her young about her)
+                { base = "skitter", size = 1.8, hpMul = 1.6, brood = "skitter", broodCount = 4,
+                  mods = { "chilling", "stoneskin" }, target = { "수정 여왕 실리스", "Silith the Crystal Matriarch" } }),
             Q("a2q4", "kill", "a2z5", "서리 굴 정화", "Clearing the Rime",
                 "서리 동굴에서 괴물 45마리를 처치하세요.", "Slay 45 monsters in Rimecavern.", { gold = 900, item = 3 }, { count = 45 }),
             Q("a2q5", "fetch", "a2z6", "선조의 뿔피리", "The Ancestors' Horn",
