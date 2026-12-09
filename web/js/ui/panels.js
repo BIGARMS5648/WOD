@@ -8,8 +8,15 @@ import { Labels } from '../render/labels.js';
 // A stone of the forge: its gem's picture in its family's tint, its rank over it.
 function gem(icon, color, size, numeral) {
   const g = h('i', { class: 'gem', style: { width: size + 'px', height: size + 'px' } }, numeral || '');
-  Object.assign(g.style, iconStyle(icon, size));
+  const st = iconStyle(icon, size);
+  Object.assign(g.style, st);
   g.style.setProperty('--tint', color);
+  // (the tint is cut to the stone's own shape: the pictures' ground is see-through, and a whole
+  // square of it showed as a pastel tile behind the stone)
+  // (made absolute: a relative url in a custom property is read against the stylesheet's folder)
+  g.style.setProperty('--mi', String(st.backgroundImage).replace(/url\((['"]?)(?![a-z]+:|\/)/, (m, q) => `url(${q}${new URL('.', document.baseURI).href}`));
+  g.style.setProperty('--ms', st.backgroundSize || 'auto');
+  g.style.setProperty('--mp', st.backgroundPosition || '0 0');
   return g;
 }
 
