@@ -189,6 +189,8 @@ class Game {
     // The screen goes dark while the next area is made, and comes up on it.
     const veil = document.getElementById('veil');
     veil.classList.add('on');
+    // (the name of the place left goes with it: it stood over the dark screen while the next was made)
+    if (this.zoneSerial >= 0) this.hud.clearBanner();
     if (this.zoneSerial >= 0) await new Promise((r) => setTimeout(r, 220));
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;

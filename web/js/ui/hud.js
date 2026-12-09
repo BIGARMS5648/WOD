@@ -175,6 +175,8 @@ export class Hud {
     this.bannerT = 2.8;
   }
 
+  clearBanner() { this.bannerT = 0; this.banner.style.opacity = 0; }
+
   // Fallen: the screen darkens to red, the words stand in the middle, and a button brings the
   // hero back in town (the auto-hunt does it by itself after a moment). A hero sworn to one life
   // goes back to the roll of heroes instead.
