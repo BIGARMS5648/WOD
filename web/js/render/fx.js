@@ -272,7 +272,8 @@ export class Fx {
 
   burst(x, y, z, kind, size = 2, color) {
     const el = BURST_ELEMENT[kind] || 'phys';
-    const n = Math.min(80, Math.round(10 + size * 10));
+    const blow = kind === 'hit';
+    const n = Math.min(80, Math.round((10 + size * 10) * (blow ? 0.45 : 1)));
     if (el === 'blood') {
       for (let i = 0; i < n * 0.7; i++) {
         const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
@@ -302,7 +303,7 @@ export class Fx {
     }
     // The flash lights the ground round it, not the whole screen.
     const lc = new THREE.Color(c[0], c[1], c[2]).getHex();
-    this.flash(x, y, z + 0.6, lc, Math.min(1.6, 0.6 + size * 0.2) * (el === 'poison' ? 0.5 : 1), 3 + size * 1.2, 0.3);
+    this.flash(x, y, z + 0.6, lc, Math.min(1.6, 0.6 + size * 0.2) * (el === 'poison' || blow ? 0.5 : 1), 3 + size * 1.2, 0.3);
   }
 
   // A flipbook that stays (a portal's swirl over its spot) until dropped.
@@ -339,9 +340,12 @@ export class Fx {
         const def = this.fxDefs[e.key];
         if (def) {
           // A big blast is wide, not taller than a man and a half; its colour a little under white.
-          const sz = Math.min(e.key === 'poison_burst' ? 3.2 : 4.2, (e.size || 2) * 0.9);
-          const c = e.color || [1, 1, 1];
-          const dim = e.key === 'poison_burst' ? 0.6 : 0.85;
+          // (a blow's spark is smaller and warmer: struck beside the hero, a white star a metre and
+          // a half across burned the hero out of sight under the bloom at every swing)
+          const blow = e.key === 'hit';
+          const sz = Math.min(e.key === 'poison_burst' ? 3.2 : (blow ? 1 : 4.2), (e.size || 2) * (blow ? 0.6 : 0.9));
+          const c = e.color || (blow ? [1, 0.8, 0.58] : [1, 1, 1]);
+          const dim = e.key === 'poison_burst' ? 0.6 : (blow ? 0.5 : 0.85);
           this.list.push(new Flip(this, def, x, y, lift + Math.min(0.6, sz * 0.3), sz, [c[0] * dim, c[1] * dim, c[2] * dim],
             e.dur || 0.5, null, true));
         }
