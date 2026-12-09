@@ -61,8 +61,10 @@ export function showTip(x, y, lines, worn) {
   };
   t.appendChild(block(lines, 'tipmain'));
   if (worn && worn.length) {
-    t.appendChild(h('div', { class: 'dim', style: { marginTop: '8px', borderTop: '1px solid #3a2c1c', paddingTop: '6px' } }, L('현재 착용', 'Currently worn')));
-    t.appendChild(block(worn, 'tipworn'));
+    const side = h('div', { class: 'tipside' });
+    side.appendChild(h('div', { class: 'dim' }, L('현재 착용', 'Currently worn')));
+    side.appendChild(block(worn, 'tipworn'));
+    t.appendChild(side);
   }
   t.classList.remove('hidden');
   // (a long one, as a socketed weapon's beside the one worn, is drawn smaller on a low screen
@@ -72,15 +74,39 @@ export function showTip(x, y, lines, worn) {
   t.style.transform = '';
   t.style.transformOrigin = '0 0';
   t.style.width = '';
+  const LAYS = ['cols', 'pair', 'flow2', 'flow3'];
+  t.classList.remove(...LAYS);
   t.style.left = '0px'; t.style.top = '0px';
-  const r0 = t.getBoundingClientRect();
+  const fitOf = (r) => Math.min(1, (window.innerHeight - 16) / Math.max(1, r.height), (window.innerWidth - 16) / Math.max(1, r.width));
+  let r0 = t.getBoundingClientRect(), best = { fit: fitOf(r0), cls: null, r: r0 };
+  // (one too tall for a low screen, as a set piece's on a phone held sideways, is laid out wider
+  // where the width allows: beside the one worn, the two side by side; else its lines run on into
+  // two or three columns. The one that needs the least shrinking is kept.)
+  if (best.fit < 1 && window.innerWidth - 16 > r0.width * 1.6) {
+    const tries = worn && worn.length ? ['pair', 'flow2', 'flow3'] : ['flow2', 'flow3'];
+    for (const cls of tries) {
+      if (cls === 'flow3' && window.innerWidth < 700) continue;
+      t.classList.add('cols', cls);
+      const r = t.getBoundingClientRect(), fit = fitOf(r);
+      t.classList.remove('cols', cls);
+      if (fit > best.fit + 0.01) best = { fit, cls, r };
+      if (fit >= 1) break;
+    }
+    if (best.cls) t.classList.add('cols', best.cls);
+  }
+  r0 = best.r;
   // (and kept at that width wherever it goes: by the right edge it would fold narrower again)
   t.style.width = Math.ceil(r0.width) + 'px';
-  const fit = Math.min(1, (window.innerHeight - 16) / Math.max(1, r0.height), (window.innerWidth - 16) / Math.max(1, r0.width));
+  const fit = best.fit;
   if (fit < 1) t.style.transform = `scale(${Math.max(0.55, fit).toFixed(3)})`;
+  placeTip(t, x, y);
+}
+// Beside the pointer, on whichever side has room; one wider than either side is kept on the screen.
+function placeTip(t, x, y) {
   const r = t.getBoundingClientRect();
   let px = x + 18, py = y + 12;
   if (px + r.width > window.innerWidth - 8) px = x - r.width - 18;
+  px = Math.max(8, Math.min(px, window.innerWidth - r.width - 8));
   if (py + r.height > window.innerHeight - 8) py = Math.max(8, window.innerHeight - r.height - 8);
   t.style.left = px + 'px';
   t.style.top = py + 'px';
@@ -93,11 +119,7 @@ export function withTip(el, fn) {
   el.addEventListener('mousemove', (e) => {
     const t = tip();
     if (t.classList.contains('hidden')) return;
-    const rr = t.getBoundingClientRect();
-    let px = e.clientX + 18, py = e.clientY + 12;
-    if (px + rr.width > window.innerWidth - 8) px = e.clientX - rr.width - 18;
-    if (py + rr.height > window.innerHeight - 8) py = Math.max(8, window.innerHeight - rr.height - 8);
-    t.style.left = px + 'px'; t.style.top = py + 'px';
+    placeTip(t, e.clientX, e.clientY);
   });
   el.addEventListener('mouseleave', hideTip);
   return el;
