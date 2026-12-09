@@ -433,6 +433,9 @@ export const Models = {
       tint = a.map((v, i) => (v * look.stoneTint[i]).toFixed(2)).join(',');
     }
     const name = list[Math.floor(r * list.length) % list.length];
+    // (a fir the map sets down by hand takes the area's needles too, or it stood summer-green
+    // among the frosted ones)
+    if (!tint && look && look.treeTint && EVERGREEN.has(name)) tint = look.treeTint;
     const e = ready.get(name);
     if (kind === 'sconce') {
       // A torch on the face of a wall, turned out from it (0: south, 90: east, -90: west).

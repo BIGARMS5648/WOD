@@ -129,7 +129,7 @@ for (const k in LOOKS) {
   L.rockOnlyTint = L.rockSat !== undefined ? { ...L.wallTint, rocksOnly: true } : null;
   // (on the snowfields the firs' needles, lit from above by the lantern on white ground, glowed
   // lime: darker and colder there, as evergreens read at night in the snow)
-  if (L.mood === 'snow' || L.mood === 'peak') L.treeTint = '0.5,0.62,0.66';
+  if (L.mood === 'snow' || L.mood === 'peak') L.treeTint = '0.44,0.56,0.6';
   // (and the snowfields under the lantern stood a third brighter than every other area at night)
   if ((L.mood === 'snow' || L.mood === 'peak') && L.kind === 'outdoor' && L.lanternK === undefined) L.lanternK = 0.62;
 }
