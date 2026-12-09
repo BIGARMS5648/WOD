@@ -14,7 +14,7 @@ import { lookFor, MOODS } from './biomes.js';
 import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.js';
 import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
-import { SheetCard, StandIn, faceRow, animFrame, cloneSheet } from './actors.js';
+import { SheetCard, StandIn, faceRow, animFrame, cloneSheet, sheetTexture } from './actors.js';
 import { Heroes, Rig, allyModel, loadHero, setWorldEnv } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
@@ -24,6 +24,9 @@ import { GroundLoot } from './loot.js';
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
 const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
+// The most bodies given a patch of shade at 'low'.
+const BLOBS = 160;
+const BLOB_M = new THREE.Matrix4();
 // Where the moon stands from what it lights.
 const MOON_FROM = new THREE.Vector3(-25, 40, 8);
 const RARITY_COLOR = ['#ffffff', '#6f9cff', '#e8c070', '#ff8a30'];
@@ -116,6 +119,19 @@ export class World {
     this.fx = new Fx(this.scene, data, this.labels);
     this.fx.resolve = (ref) => this.resolve(ref);
     this.heroes = new Heroes(this.scene);
+    // At 'low' no shadows are drawn, and the hero and the creatures stood on the ground as if pasted
+    // over it: a soft dark patch under each body, the particle pack's glow in black, sets it down.
+    if (this.q === 'low') {
+      const mat = new THREE.MeshBasicMaterial({ map: sheetTexture('p_glow'), color: 0x000000, transparent: true, opacity: 0.8, depthWrite: false });
+      // (the glow's edge, its square root: as it is, its dark heart lay hidden under the body standing on it)
+      mat.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a = sqrt(diffuseColor.a);');
+      };
+      this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, BLOBS);
+      this.blobs.frustumCulled = false;
+      this.blobs.count = 0;
+      this.scene.add(this.blobs);
+    }
 
     this.monsters = new Map();
     this.allies = new Map();
@@ -466,8 +482,11 @@ export class World {
     this.updateCamera(dt);
     this.labels.begin();
     this.heroes.update(p, this.heroPos, dt, this.data);
+    if (this.blobs) this.blobs.count = 0;
+    if (!p.dead) this.blob(this.heroPos.x, this.heroPos.y, 0.42);
     this.updateMonsters(snap, alpha, web);
     this.updateAllies(snap, alpha);
+    if (this.blobs) this.blobs.instanceMatrix.needsUpdate = true;
     this.updateObjects(snap);
     this.updateDrops(snap, web);
     this.updateProjectiles(snap, alpha);
@@ -642,6 +661,13 @@ export class World {
     worldUniforms.uCamDir.value.set(0.7071, 0.7071);
   }
 
+  // A body's patch of shade at 'low' (r: its radius on the ground).
+  blob(x, y, r) {
+    const b = this.blobs;
+    if (!b || b.count >= BLOBS) return;
+    b.setMatrixAt(b.count++, BLOB_M.makeScale(r * 3.4, 1, r * 3.4).setPosition(x, 0.03, y));
+  }
+
   // ------------------------------------------------------------ monsters
   monsterVisual(uid, web) {
     let v = this.monsters.get(uid);
@@ -735,6 +761,7 @@ export class World {
       const reach = 1 - 0.78 * THREE.MathUtils.smoothstep(Math.hypot(ix - this.heroPos.x, iy - this.heroPos.y), 7, 11.8);
       if (v.ring) { v.ring.position.set(ix, 0.05, iy); v.ring.rotation.y = this.clock * 0.8; v.ring.material.opacity = reach; }
       if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; v.aura.material.opacity = 0.45 * reach; }
+      if (!dead) this.blob(ix, iy, info.r || 0.4);
       if (!dead) {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;
@@ -790,6 +817,7 @@ export class World {
       const [ix, iy] = this.lerpPos(this.prevPos, 'a' + uid, x, y, alpha);
       v.pos.x = ix; v.pos.y = iy;
       let top = 1.8;
+      if (v.root.visible) this.blob(ix, iy, 0.4);
       if (v.rig) {
         v.root.position.set(ix, 0, iy);
         const want = Math.atan2(fx, fy);
