@@ -22,6 +22,12 @@ export function loadHero(key) {
         const n = o.material.name;
         if (tame.blue && tame.blue.test(n)) o.material.userData.tameBlue = true;
         if (tame.pale && tame.pale.test(n)) o.material.userData.tamePale = true;
+        if (tame.dim && tame.dim[0].test(n) && !o.material.userData.dimmed) {
+          o.material.userData.dimmed = true;
+          o.material.color.multiplyScalar(tame.dim[1]);
+          // (most of its glare was the room's light given back, not the lantern's)
+          o.material.userData.envK = tame.dim[2] ?? 1;
+        }
       });
       resolve(gltf);
     }, undefined, () => resolve(null));
@@ -35,7 +41,9 @@ export function loadHero(key) {
 // (pale: parts in near-white cloth or hair, the Hunter's silver hair and grey sleeves, which under
 // the lantern held over the hero's head burned to a white cap and white shoulders: their pale
 // greys alone are dimmed, skin and dyed cloth left as they are)
-const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ } };
+// (dim: a part drawn darker all over, the Vanguard's shield of pale leather and wood, which under the
+// lantern was a blank peach board)
+const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ }, hero_vanguard: { dim: [/^(Leather|Wood)$/, 0.62, 0.45] } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
   const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
@@ -114,7 +122,7 @@ export function mirrorEnv(root, env, k = 0.7) {
     for (const m of [].concat(o.material)) {
       if (!m.isMeshStandardMaterial) continue;
       m.envMap = env;
-      m.envMapIntensity = k;
+      m.envMapIntensity = k * (m.userData.envK ?? 1);
       m.needsUpdate = true;
     }
   });
