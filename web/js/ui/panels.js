@@ -26,6 +26,10 @@ const RIGHT = new Set(['inv', 'auto']);
 const SERVICE = { talk: 'npc_quest', vendor: 'npc_vendor', smith: 'npc_smith', captain: 'npc_captain', vault: 'stash', waygate: 'waygate' };
 const KEYS = { c: 'char', i: 'inv', b: 'inv', k: 'skills', j: 'quests', l: 'quests', h: 'help', o: 'merc', u: 'forge' };
 
+// The faint outline an empty gear slot shows, so the doll and the smith's row say what goes where.
+const GHOST = { weapon: 'sword_2', offhand: 'shield_2', helm: 'helm_2', chest: 'chest_2', gloves: 'gloves_2', boots: 'boots_2',
+  belt: 'belt_1', amulet: 'amulet_1', ring1: 'ring_1', ring2: 'ring_1' };
+
 export class Panels {
   constructor(game) {
     this.game = game;
@@ -245,8 +249,6 @@ export class Panels {
       offhand: [310, TOP, 2, 4], boots: [310, TOP + 4 * U + 8, 2, 2] };
     const NAMES = L({ weapon: '무기', offhand: '보조', helm: '머리', chest: '몸통', gloves: '손', boots: '발', belt: '허리', amulet: '목', ring1: '반지', ring2: '반지' },
       { weapon: 'Weapon', offhand: 'Off hand', helm: 'Head', chest: 'Body', gloves: 'Hands', boots: 'Feet', belt: 'Waist', amulet: 'Neck', ring1: 'Ring', ring2: 'Ring' });
-    const GHOST = { weapon: 'sword_2', offhand: 'shield_2', helm: 'helm_2', chest: 'chest_2', gloves: 'gloves_2', boots: 'boots_2',
-      belt: 'belt_1', amulet: 'amulet_1', ring1: 'ring_1', ring2: 'ring_1' };
     for (const slot in AT) {
       const v = d.equip[slot];
       const [x, y, cw, ch] = AT[slot];
@@ -608,7 +610,7 @@ export class Panels {
     for (const s of d.slots) {
       const v = s.item;
       const box = h('div', { class: 'enhcell' });
-      box.appendChild(itemCell(v, { size: 32, onClick: () => { if (v) { this.call('Enhance', 'equip', s.slot); this.refresh(['smith', 'inv', 'char']); } },
+      box.appendChild(itemCell(v, { size: 32, ghost: v ? null : GHOST[s.slot], onClick: () => { if (v) { this.call('Enhance', 'equip', s.slot); this.refresh(['smith', 'inv', 'char']); } },
         tipFn: () => { if (!v) return [[s.name, '#cccccc']]; const t = this.J(this.web.ItemTip('equip', s.slot, false)); t.lines.push(['', null], [L(`클릭: +${v.plus + 1} 강화 - ${comma(v.cost)} 금화`, `Click: enhance to +${v.plus + 1} - ${comma(v.cost)} gold`), '#80ccff']); return t; } }));
       if (v && v.dur !== false) {
         const pct = Math.round(v.dur * 100);
@@ -702,17 +704,20 @@ export class Panels {
     if (!d) { el.appendChild(h('div', { class: 'dim note' }, L('마을의 용병 대장에게서 용병을 고용할 수 있습니다.', 'Hire one from the captain in town.'))); return { title: L('용병', 'Hireling'), el }; }
     el.appendChild(h('div', { class: 'nm big' }, `${d.name}  ${L('레벨', 'Level')} ${d.level}` + (d.dead ? L('  (쓰러짐)', '  (fallen)') : '')));
     el.appendChild(h('div', { class: 'dim' }, L(`생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}  ·  경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`, `Life ${d.life} / ${d.maxLife}  ·  Armor ${d.armor}  ·  XP ${comma(d.xp)} / ${comma(d.xpNeed)}`)));
-    // Shaped as on the hero's doll (a weapon long, a helm square), empty ones outlined.
+    // Shaped and set as on the hero's doll: the weapon long at the side, the helm above the
+    // body in the middle; empty ones outlined.
     const row = h('div', { class: 'enh slab merc-doll' });
+    const mid = h('div', { class: 'col' });
     const U = 32, SHAPE = { weapon: [2, 4], helm: [2, 2], chest: [2, 3] };
-    const GHOST = { weapon: (d.arm || 'sword') + '_2', helm: 'helm_2', chest: 'chest_2' };
+    const MGHOST = { weapon: (d.arm || 'sword') + '_2', helm: 'helm_2', chest: 'chest_2' };
     const NAMES = L({ weapon: '무기', helm: '머리', chest: '몸통' }, { weapon: 'Weapon', helm: 'Head', chest: 'Body' });
     for (const slot of ['weapon', 'helm', 'chest']) {
       const v = d.equip[slot];
-      row.appendChild(itemCell(v, { w: SHAPE[slot][0] * U, h: SHAPE[slot][1] * U, ghost: v ? null : GHOST[slot],
+      (slot === 'weapon' ? row : mid).appendChild(itemCell(v, { w: SHAPE[slot][0] * U, h: SHAPE[slot][1] * U, ghost: v ? null : MGHOST[slot],
         onClick: () => { if (v) { this.call('MercUnequip', slot); this.refresh(['merc', 'inv']); } },
         tipFn: () => (v ? this.J(this.web.ItemTip('merc', slot, false)) : [[NAMES[slot] + L(' (비어 있음)', ' (empty)'), '#a89880']]) }));
     }
+    row.appendChild(mid);
     el.appendChild(row);
     el.appendChild(h('div', { class: 'dim note' }, L('이 창이 열려 있는 동안 가방의 장비를 클릭하면 용병에게 입힙니다.', 'While this is open, click gear in the bag to dress the hireling.')));
     return { title: L('용병', 'Hireling'), el };
