@@ -593,7 +593,7 @@ export class Panels {
 
   captain() {
     const d = this.J(this.web.Captain());
-    const el = h('div', { style: { width: '380px' } });
+    const el = h('div', { style: { width: '440px' } });
     el.appendChild(h('div', { class: 'dim note' }, L('용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 O 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.',
       'A hireling fights at your side, gains levels and wears its own weapon, helm and armor. O opens its window. Hiring another sends the current one away and its gear back to your bag.')));
     for (const m of d.list) {
@@ -608,7 +608,7 @@ export class Panels {
         h('div', { class: 'mb' }, button(label, () => { if (m.dead) this.call('ReviveMerc'); else this.call('Hire', m.id); this.refresh(['captain', 'inv', 'merc']); }, { off }),
           h('div', { style: { color, fontSize: '12px', textAlign: 'center' } }, state))));
     }
-    return { title: `${L('용병 대장', 'Captain')}  |cffb0a080${d.who}|r`, el };
+    return { title: `${L('용병 고용', 'Hirelings')}  |cffb0a080${d.who}|r`, el };
   }
 
   vault() {
