@@ -26,6 +26,8 @@ server.listen(0, async () => {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  // (INIT='<js>': run in the page before its own scripts, e.g. to set a test switch)
+  if (process.env.INIT) await page.addInitScript(process.env.INIT);
   await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}${process.env.TEX ? '&tex=' + process.env.TEX : ''}${process.env.LANG_ ? '&lang=' + process.env.LANG_ : ''}`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   // (CLS=<class>: another hero than the Vanguard)

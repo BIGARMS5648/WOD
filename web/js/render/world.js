@@ -87,12 +87,17 @@ export class World {
     this.moon.shadow.bias = -0.0005;
     this.scene.add(this.moon, this.moon.target);
     this.weather = new Weather(this.scene);
-    this.lantern = new THREE.PointLight(0xffb46a, 55, 19, 1.5);
+    // (a spot opened almost flat, hung over the hero and turned straight down: it lights the ground and
+    // walls around as the old point light did, but its shadow is one picture a frame, not six, and
+    // that picture covers the ground about the hero, 13 m each way, at 1.3 cm a texel)
+    this.lantern = new THREE.SpotLight(0xffb46a, 55, 19, 1.48, 0.2, 1.5);
     this.lantern.castShadow = this.q === 'high';
-    this.lantern.shadow.mapSize.set(1024, 1024);
-    this.lantern.shadow.bias = -0.004;
-    this.lantern.shadow.camera.near = 0.3;
-    this.scene.add(this.lantern);
+    this.lantern.shadow.mapSize.set(2048, 2048);
+    this.lantern.shadow.focus = 0.82;
+    this.lantern.shadow.bias = -0.0004;
+    this.lantern.shadow.normalBias = 0.02;
+    this.lantern.shadow.camera.near = 0.5;
+    this.scene.add(this.lantern, this.lantern.target);
     // A faint second glow on the camera's side of the hero: the faces of walls and rocks turned
     // towards the viewer (away from the lantern) show dimly within the light's reach instead of
     // standing as black slabs.
@@ -470,6 +475,7 @@ export class World {
     // (at 5 m with a steeper falloff the floor is lit as before, but a pillar's top beside the hero
     // gets four times the floor's light, not nine)
     this.lantern.position.set(this.heroPos.x + 0.5, 5.0, this.heroPos.y + 0.5);
+    this.lantern.target.position.set(this.heroPos.x + 0.5, 0, this.heroPos.y + 0.5);
     // (lanternK: an area's own share of it, where the ground under it is white)
     this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 99 : 116) * ((this.look && this.look.lanternK) || 1) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);

@@ -614,7 +614,10 @@ function instance(group, byModel, tint, whole = false) {
           mesh.setMatrixAt(i, m4);
         });
         mesh.name = name;
-        mesh.castShadow = true;
+        // (only what stands higher than a knee casts a shadow: the ground's litter of ferns, roots,
+        // toadstools and fallen logs was drawn again for the lantern's and the moon's shadow views,
+        // and its shadows lay hidden under itself)
+        mesh.castShadow = topH > 0.9;
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
         group.add(mesh);
