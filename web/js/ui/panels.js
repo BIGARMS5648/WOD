@@ -796,7 +796,7 @@ export class Panels {
     el.appendChild(h('div', { class: 'sub' }, L('착용 장비  ', 'Worn gear  '), h('span', { class: 'dim' }, L('고른 돌을 빈 소켓에 끼웁니다', 'The picked stone goes in an empty socket'))));
     const worn = h('div', { class: 'enh slab' });
     for (const w of d.worn) {
-      worn.appendChild(itemCell(w.item, { size: 34, onClick: () => {
+      worn.appendChild(itemCell(w.item, { size: 34, ghost: w.item ? null : GHOST[w.slot], onClick: () => {
         if (!w.item || !this.pick) return;
         if (!this.call('SocketStone', 'equip', w.slot, this.pick[0], this.pick[1])) this.game.audio.play('deny');
         this.pick = null;

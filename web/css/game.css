@@ -244,6 +244,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
 #banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 #banner .b2 { font-size: 15px; color: var(--ink); margin-top: 6px; text-shadow: 0 0 6px #000; }
+/* (the console's gold notch bar set under the title, so the banner reads as a carved title card) */
+#banner .b1::after { content: ''; display: block; width: 144px; height: 33px; margin: 2px auto -10px;
+  background: url("../assets/img/con_marker.webp") center / 144px 33px no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .9)); }
+#banner .b2:empty { display: none; }
 #target { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: clamp(220px, calc(100vw - 480px), 340px); z-index: 9; text-align: center; pointer-events: none; }
 /* (the pack's gold frame round the orb's red liquid; the life just lost, its gold liquid) */
 #target .tb { position: relative; height: 28px; border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
@@ -297,7 +301,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
 @media (max-height: 520px) { #game.cine #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 /* (a short screen: the area's name under the target's bar at the top, smaller) */
-@media (max-height: 520px) { #banner { padding-top: 10px; } #banner .b1 { font-size: 23px; } #banner .b2 { font-size: 13px; margin-top: 3px; }
+@media (max-height: 520px) { #banner { padding-top: 10px; } #banner .b1 { font-size: 23px; } #banner .b1::after { width: 108px; height: 25px; background-size: 108px 25px; margin-bottom: -8px; } #banner .b2 { font-size: 13px; margin-top: 3px; }
   /* (the numbers off a struck pack: smaller in a phone's short view, so they read as numbers) */
   .lbl.dmg { font-size: 12px; } .lbl.dmg.crit { font-size: 17px; } }
 @media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
