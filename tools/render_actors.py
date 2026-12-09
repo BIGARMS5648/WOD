@@ -875,10 +875,10 @@ def knuckle(hand, *words):
     """A finger's first joint below a hand bone, found by name: its root bone, past any palm bone
     (a metacarpal - indexfingerbase, pinky_meta - starts at the wrist, not at the knuckle)."""
     # (some skeletons call the index finger the pointer, and the little finger "pink")
-    # (3ds Max's Biped numbers them from the thumb: Finger0 to Finger4)
+    # (3ds Max's Biped numbers them from the thumb: Finger0 to Finger4; its CAT rig Digit1 to Digit5)
     words = words + tuple(a for w in words for a in {
-        "index": ("point", "finger1"), "pinky": ("pink", "finger4"), "middle": ("finger2",), "ring": ("finger3",),
-        "thumb": ("finger0",)}.get(w, ()))
+        "index": ("point", "finger1", "digit2"), "pinky": ("pink", "finger4", "digit5"), "middle": ("finger2", "digit3"),
+        "ring": ("finger3", "digit4"), "thumb": ("finger0", "digit1")}.get(w, ()))
     c = [b for b in hand.children_recursive if any(w in b.name.lower() for w in words)]
     k = [b for b in c if not any(m in b.name.lower() for m in ("base", "meta", "carpal", "palm"))] or c
     return min(k, key=lambda b: len(b.parent_recursive)) if k else None

@@ -419,7 +419,12 @@ MONSTER_JOBS = {
 # wizard), each with a fighter's clips; a hireling drawn as one of the heroes stood beside a hero of
 # that class as a twin.
 MERC_JOBS = {
-    "merc_archer": dict(model="9b48ece66abf43219f23065e1636f18e", height=1.72, clips=_BOW),
+    # (a nomad marksman in black rags and goggles, rigged by his maker; his rifle left out and the
+    # Stalker's horn bow put in his fist. The crossbow lady before him was a posed statue, her skin
+    # bound to no bone)
+    "merc_archer": dict(model="aa3d08c56cc84d308e36920d3bcbe122", height=1.78, clips=_BOW,
+                        drop=("Icosphere", "Object_31", "Object_35", "Object_37", "Object_83"),
+                        hold=dict(model="596e833e014a4723994664bd5432d80d", bow=True, length=1.3, hand="hand.L", tris=4000)),
     # (his sword and shield stood beside him and his cloak hung stiff from no bone: the sword and
     # shield are put in his hands, the cloak left off; the surcoat is part of his skin)
     "merc_guard": dict(model="e57edad1bb8e4dbd8573f85695ceecde", height=1.85, clips=_MELEE,
