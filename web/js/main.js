@@ -238,6 +238,8 @@ class Game {
     bar.style.width = '100%';
     load.classList.remove('on');
     requestAnimationFrame(() => veil.classList.remove('on'));
+    // (once the area's own creatures and things have come into the scene)
+    setTimeout(() => { if (this.zoneSerial === serial) this.world.releaseTextures(); }, 4000);
     const info = map.info;
     this.audio.music(info.town ? 'town' : (info.boss ? 'boss' : (info.gen === 'cave' ? 'cave' : (info.gen === 'rooms' ? 'dungeon' : 'wild'))));
   }

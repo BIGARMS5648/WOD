@@ -26,6 +26,8 @@ const CAM_PITCH = THREE.MathUtils.degToRad(42);
 const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
 const RARITY_COLOR = ['#ffffff', '#6f9cff', '#e8c070', '#ff8a30'];
 const RARITY_RGB = [[1, 1, 1], [0.44, 0.61, 1], [0.91, 0.75, 0.44], [1, 0.54, 0.19]];
+// (the pictures a material may hold: see World.releaseTextures)
+const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'displacementMap', 'specularMap'];
 
 // A grade-and-vignette pass after bloom: a slightly crushed, warm-shadowed look.
 const GradeShader = {
@@ -273,6 +275,25 @@ export class World {
       this.guards.push(rig);
     }
     this.camSnap = true;
+  }
+
+  // The pictures of the areas left behind are let go from the graphics card: every area's models
+  // stay loaded (for the way back), and their pictures stayed on the card with them, some hundreds
+  // more with each act walked into. Whatever the scene has not shown in this area or the one before
+  // goes; its picture is kept, and goes up again if it is wanted.
+  releaseTextures() {
+    const seen = this.texSeen || (this.texSeen = new Map());
+    const n = this.areaCount = (this.areaCount || 0) + 1;
+    this.scene.traverse((o) => {
+      if (!o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        for (const k of TEX_KEYS) {
+          const t = m[k];
+          if (t && t.isTexture && !t.isRenderTargetTexture && t !== this.fogTex) seen.set(t, n);
+        }
+      }
+    });
+    for (const [t, at] of seen) if (at < n - 1) { t.dispose(); seen.delete(t); }
   }
 
   clearArea() {
