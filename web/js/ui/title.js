@@ -98,11 +98,55 @@ export class Title {
     // (with no hero yet, a list of none is a step for nothing: the new hero is the first choice)
     if (roll.heroes.length) btn(L('영웅 선택', 'Heroes'), () => this.showRoll(roll));
     btn(L('새 영웅', 'New Hero'), () => this.showNew());
+    btn(L('제작진', 'Credits'), () => this.showCredits());
     this.game.audio.music('title');
     // (with no hero yet the next screen is the row of seven: on a first visit their cards stood
     // empty for seconds while the models came down, so they are fetched, one after another,
     // while the title stands)
     if (!roll.heroes.length) setTimeout(() => this.warmHeroes(), 700);
+  }
+
+  // Who made what the game is drawn and played with (CREDITS.md, as tools/build_web.py lays it out).
+  async showCredits() {
+    const { CREDITS } = await import('../../gen/credits.js');
+    const p = this.panel(L('제작진', 'Credits'));
+    p.classList.add('credits');
+    const body = document.createElement('div');
+    body.className = 'scroll cbody';
+    const add = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    body.appendChild(add('p', 'thanks', L('이 게임의 그림, 모델, 소리와 음악은 모두 아래의 작가들이 자유 이용 허락으로 나눠 준 것입니다. 고맙습니다.',
+      'Every picture, model, sound and tune in this game was shared under a free licence by the people below. Thank you.')));
+    const TITLES = { Credits: ['그림과 화면', 'Pictures and interface'], Fonts: ['글꼴', 'Fonts'], 'Sound effects': ['효과음', 'Sound effects'],
+      Music: ['음악', 'Music'], 'Ambient sound and footsteps': ['주변 소리와 발소리', 'Ambient sound and footsteps'],
+      'Pre-rendered creatures': ['그려 둔 괴물', 'Pre-rendered creatures'], 'Title screen': ['타이틀 화면', 'Title screen'],
+      'Heroes and companions (3D models from Sketchfab)': ['영웅과 동료 (Sketchfab의 3D 모델)', 'Heroes and companions (3D models from Sketchfab)'],
+      '3D models, textures and the world': ['3D 모델, 질감과 세계', '3D models, textures and the world'] };
+    for (const sec of CREDITS) {
+      const t = TITLES[sec.title];
+      body.appendChild(add('h3', '', t ? L(t[0], t[1]) : sec.title));
+      for (const b of sec.blocks) {
+        if (b.p) { body.appendChild(add('p', 'note', b.p)); continue; }
+        for (const row of b.rows) {
+          const r = add('div', 'crow');
+          const line = add('div', 'who');
+          const [pack, url] = row[1] || ['', null];
+          const name = url ? add('a', 'pack', pack) : add('span', 'pack', pack);
+          if (url) { name.href = url; name.target = '_blank'; name.rel = 'noopener'; }
+          line.appendChild(name);
+          if (row[2]) line.appendChild(add('span', 'by', ' · ' + row[2][0]));
+          if (row[3]) line.appendChild(add('span', 'lic', ' · ' + row[3][0]));
+          r.appendChild(line);
+          if (row[0] && row[0][0]) r.appendChild(add('div', 'use', row[0][0]));
+          body.appendChild(r);
+        }
+      }
+    }
+    p.appendChild(body);
   }
 
   warmHeroes() {
