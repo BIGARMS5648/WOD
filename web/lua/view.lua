@@ -243,7 +243,9 @@ function Web.Quests()
                 avail = G:QuestAvailable(q.id) and true or false, prog = G:QuestProgress(q.id), count = q.count or false,
                 reward = rewardText(q), zone = T(ns.ZONES[q.zone].name) }
         end
-        out.acts[ai] = { name = T(act.name), open = ai <= maxAct, quests = list }
+        -- (who gives the act's quests, and where: "speak to someone in town" named no one)
+        out.acts[ai] = { name = T(act.name), open = ai <= maxAct, quests = list,
+            giver = T(act.questNpc), town = T(act.town.name) }
     end
     out.act = G.zone.act or 1
     return enc(out)

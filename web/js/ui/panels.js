@@ -483,8 +483,10 @@ export class Panels {
     el.appendChild(grid);
     if (pick) {
       const st = stateOf(pick);
-      const label = L({ done: '완료', report: '완료 — 마을에 보고하세요', active: '진행 중', open: '받을 수 있음 — 마을에서 이야기하세요', locked: '아직 열리지 않음' },
-        { done: 'Done', report: 'Done — report in town', active: 'In progress', open: 'Available — speak to someone in town', locked: 'Not open yet' })[st];
+      const a = d.acts[this.questAct - 1] || {};
+      const who = a.giver ? L(`${a.town}의 ${a.giver}`, `${a.giver} in ${a.town}`) : L('마을', 'town');
+      const label = L({ done: '완료', report: `완료 — ${who}에게 보고하세요`, active: '진행 중', open: `받을 수 있음 — ${who}에게 말을 거세요`, locked: '아직 열리지 않음' },
+        { done: 'Done', report: `Done — report to ${who}`, active: 'In progress', open: `Available — speak to ${who}`, locked: 'Not open yet' })[st];
       const box = h('div', { class: 'slab qtell ' + st },
         h('div', { class: 'qn' }, pick.name),
         h('div', { class: 'qs' }, label + (pick.zone ? '  ·  ' + pick.zone : '')),
