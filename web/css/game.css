@@ -200,8 +200,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: pointer; pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
 .con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
-.con .belt > .key { left: 5px; top: 2px; font-size: max(14px, calc(9px / var(--hud-s, 1))); }
-.con .belt > .n { position: absolute; right: 5px; bottom: 3px; font: 700 max(14px, calc(9px / var(--hud-s, 1))) "Barun", sans-serif; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
+.con .belt > .key { left: 5px; top: 2px; font-size: max(14px, calc(7px / var(--hud-s, 1))); opacity: .85; }
+.con .belt > .n { position: absolute; right: 4px; bottom: 2px; font: 700 max(14px, calc(8px / var(--hud-s, 1))) "Barun", sans-serif; line-height: 1; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #log div { transition: opacity 1s; }
