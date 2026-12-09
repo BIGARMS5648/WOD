@@ -20,6 +20,7 @@ export function loadHero(key) {
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${key}.glb`, (gltf) => {
       capTextures(gltf.scene);
+      for (const c of gltf.animations) if (c.name === 'run' || c.name === 'stance') mendLoop(c, gltf.scene);
       const tame = TAME[key];
       if (tame) gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -95,6 +96,104 @@ function tame(shader, blue, pale) {
 // bone's own values to fall back on wherever its clips' weights add up to less than one (the first
 // frames of a cross-fade): from this, a standing pose rather than the skeleton's rest, which may be
 // a T-pose or, for a skeleton made lying down, a body lying far off on its back.
+// A looping clip whose last pose is not its first jumps at every turn of the loop: a run cut a
+// little past one stride (the casters' jog), a beast's that carried it forward over the ground and
+// snapped it back (the bear's), an idle that went on into another motion (the wolf's sitting down).
+// Each is mended once as it loads: whatever moves steadily away over the clip (a body carried
+// forward) is taken off; one that has come round to its first pose well before its end is cut
+// there; and what little is left between the last pose and the first is eased away over the last
+// part of the loop.
+const mended = new WeakSet();
+function mendLoop(clip, scene) {
+  if (mended.has(clip) || !clip.tracks.length) return;
+  mended.add(clip);
+  try {
+    unDrift(clip);
+    const cut = loopCut(clip, scene);
+    if (cut) {
+      for (const t of clip.tracks) {
+        const at = t.createInterpolant().evaluate(cut).slice();
+        const n = t.getValueSize();
+        let keep = 0;
+        while (keep < t.times.length && t.times[keep] < cut - 1e-4) keep++;
+        const times = new Float32Array(keep + 1), values = new Float32Array((keep + 1) * n);
+        times.set(t.times.subarray(0, keep));
+        values.set(t.values.subarray(0, keep * n));
+        times[keep] = cut;
+        values.set(at, keep * n);
+        t.times = times; t.values = values;
+      }
+      clip.duration = cut;
+      unDrift(clip);
+    }
+    easeSeam(clip);
+  } catch (e) { /* left as it came */ }
+}
+function unDrift(clip) {
+  const D = clip.duration;
+  for (const t of clip.tracks) {
+    if (!/\.(position|scale)$/.test(t.name) || t.times.length < 2) continue;
+    const n = t.times.length, t0 = t.times[0], t1 = t.times[n - 1];
+    if (t1 - t0 < D * 0.5) continue;
+    const a = t.values.slice(0, 3), b = t.values.slice((n - 1) * 3, n * 3);
+    for (let i = 0; i < n; i++) {
+      // (from its first key to its last: a clip whose keys start a frame in holds the first)
+      const f = (t.times[i] - t0) / (t1 - t0);
+      for (let k = 0; k < 3; k++) t.values[i * 3 + k] -= (b[k] - a[k]) * f;
+    }
+  }
+}
+function easeSeam(clip) {
+  const D = clip.duration, from = D * 0.7;
+  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), d = new THREE.Quaternion(), w = new THREE.Quaternion(), I = new THREE.Quaternion();
+  for (const t of clip.tracks) {
+    if (!/\.quaternion$/.test(t.name) || t.times.length < 2) continue;
+    const it = t.createInterpolant();
+    q0.fromArray(it.evaluate(0)); q1.fromArray(it.evaluate(D));
+    if (q0.dot(q1) < 0) q0.set(-q0.x, -q0.y, -q0.z, -q0.w);
+    d.copy(q1).invert().multiply(q0);
+    for (let i = 0; i < t.times.length; i++) {
+      if (t.times[i] < from) continue;
+      const f = Math.min(1, (t.times[i] - from) / (D - from));
+      w.copy(I).slerp(d, f * f * (3 - 2 * f));
+      q1.fromArray(t.values, i * 4).multiply(w).normalize();
+      q1.toArray(t.values, i * 4);
+    }
+  }
+}
+// The time, well after its start, where the clip's pose comes back nearest its first, if the
+// clip runs on far past it; else null.
+function loopCut(clip, scene) {
+  const root = SkeletonUtils.clone(scene);
+  const bones = [];
+  root.traverse((o) => { if (o.isBone) bones.push(o); });
+  if (!bones.length) return null;
+  const mixer = new THREE.AnimationMixer(root);
+  mixer.clipAction(clip).play();
+  const N = 96, D = clip.duration, P = [];
+  for (let i = 0; i <= N; i++) {
+    mixer.setTime(Math.min(D - 1e-4, (i * D) / N));
+    root.updateMatrixWorld(true);
+    P.push(bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)));
+  }
+  mixer.uncacheRoot(root);
+  let lo = Infinity, hi = -Infinity;
+  for (const q of P[0]) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+  const H = hi - lo || 1;
+  const dist = (A, B) => A.reduce((s, q, j) => s + q.distanceTo(B[j]), 0) / A.length / H;
+  let step = 0;
+  for (let i = 1; i <= N; i++) step += dist(P[i - 1], P[i]);
+  step = step / N || 1e-6;
+  const seam = dist(P[N], P[0]) / step;
+  if (seam <= 3) return null;
+  let best = null;
+  for (let i = Math.round(N * 0.45); i < N; i++) {
+    const e = dist(P[i], P[0]) / step;
+    if (!best || e < best.e) best = { i, e };
+  }
+  return best && best.e < Math.min(2.5, seam / 2) ? (best.i * D) / N : null;
+}
+
 export function standInStance(root, clips) {
   const clip = clips.find((c) => c.name === 'stance') || clips[0];
   if (!clip) return;
@@ -224,11 +323,17 @@ export class Rig {
   // second (times its scale for the world's): the speed of a foot while it is planted, from bones
   // that touch the ground. A run played at the speed the figure really moves over this keeps its
   // feet where they land instead of sliding. Null where it cannot be told.
-  stride() {
+  stride() { return this.gait().speed; }
+
+  // Where in its run (0..1) each foot comes down, for the sound of the step.
+  footfalls() { return this.gait().plants; }
+
+  gait() {
     const clip = this.clips.run;
-    if (!clip) return null;
+    if (!clip) return { speed: null, plants: null };
     if (strides.has(clip)) return strides.get(clip);
     let out = null;
+    const downs = [];
     try {
       const bones = [];
       this.root.traverse((o) => { if (o.isBone) bones.push(o); });
@@ -249,7 +354,7 @@ export class Rig {
       let lo = Infinity, hi = -Infinity;
       for (const t of tracks) for (const q of t) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
       const H = hi - lo;
-      const v = [];
+      const v = [], feet = [];
       if (H > 0) {
         for (const t of tracks) {
           const m = Math.min(...t.map((q) => q.y));
@@ -257,6 +362,7 @@ export class Rig {
           // (only a foot that lifts and swings: a still root or a helper bone on the ground at its
           // origin stands at no speed at all and drew the measure toward nothing)
           if (Math.max(...t.map((q) => q.y)) - m < 0.03 * H) continue;
+          feet.push(t);
           for (let i = 1; i < t.length; i++) {
             if (t[i].y > m + 0.025 * H || t[i - 1].y > m + 0.025 * H) continue;
             v.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt);
@@ -264,9 +370,59 @@ export class Rig {
         }
       }
       if (v.length >= 4) { v.sort((x, y) => x - y); out = v[v.length >> 1] || null; }
+      // A step falls where the weight goes over from one side's foot to the other's: at each
+      // moment the lowest of the feet bears it (its side from where that foot stands on average).
+      if (feet.length >= 2) {
+        const mx = feet.map((t) => t.slice(0, N).reduce((acc, q) => acc + q.x, 0) / N);
+        const mid = mx.reduce((acc, x) => acc + x, 0) / mx.length;
+        const side = mx.map((x) => (x >= mid ? 1 : -1));
+        // (one foot a side, the one that comes lowest: a hem or a sash that sweeps the ground is
+        // no foot)
+        const lowOf = (t) => Math.min(...t.map((q) => q.y));
+        const pick = [1, -1].map((sd) => {
+          let best = -1;
+          feet.forEach((t, j) => { if (side[j] === sd && (best < 0 || lowOf(t) < lowOf(feet[best]))) best = j; });
+          return best;
+        }).filter((j) => j >= 0);
+        // A foot comes down when it drops to near its lowest after it has been well up (round
+        // the loop twice, so one that lands at the seam is counted).
+        // (one landing a foot: the one after its longest time in the air, a stumble or a toe
+        // tapping down mid-swing being none)
+        for (const j of pick) {
+          const t = feet[j], m = lowOf(t);
+          let upAt = -1, best = null;
+          for (let i = 0; i < 2 * N; i++) {
+            const y = t[i % N].y;
+            if (y > m + 0.08 * H) { if (upAt < 0) upAt = i; } else if (upAt >= 0 && y <= m + 0.03 * H) {
+              if (i >= N && (!best || i - upAt > best.len)) best = { at: (i % N) / N, len: i - upAt };
+              upAt = -1;
+            }
+          }
+          if (best) downs.push(best.at);
+        }
+      }
     } catch (e) { out = null; }
-    strides.set(clip, out);
-    return out;
+    // (the toes and heel of one foot come down together: one step for those close in time)
+    downs.sort((x, y) => x - y);
+    const plants = [];
+    for (const d of downs) if (!plants.length || d - plants[plants.length - 1] > 0.15) plants.push(d);
+    if (plants.length > 1 && plants[0] + 1 - plants[plants.length - 1] <= 0.15) plants.pop();
+    // (two feet in turn land half a stride apart: one read far off that is set there from the other)
+    if (plants.length === 2 && Math.abs(plants[1] - plants[0] - 0.5) > 0.15) plants[1] = (plants[0] + 0.5) % 1;
+    const g = { speed: out, plants: out && plants.length ? plants : null };
+    strides.set(clip, g);
+    return g;
+  }
+
+  // True once each time the run, as it plays, brings a foot down.
+  stepped() {
+    const a = this.current;
+    if (!a || this.currentName !== 'run' || !this.footfalls()) { this.lastPhase = null; return false; }
+    const ph = (a.time / a.getClip().duration) % 1;
+    const was = this.lastPhase;
+    this.lastPhase = ph;
+    if (was == null) return false;
+    return this.footfalls().some((p) => (ph >= was ? p > was && p <= ph : p > was || p <= ph));
   }
 
   // Gives back what this figure alone holds once it leaves the scene: its own copies of the

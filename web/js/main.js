@@ -185,9 +185,13 @@ class Game {
     this.world.frame(snap, alpha, dt, this.web);
     if (!this.loadingArea) {
       this.audio.ambience(this.world.ambience());
-      // A footstep every stride the hero runs.
+      // A footstep each time a foot comes down in the hero's run (without a model to tell, every
+      // stride's length).
       const p = snap.p;
-      if (this.stepAt && p.anim === 'run' && !p.dead) {
+      const rig = this.world.heroes.rig;
+      if (rig && rig.footfalls()) {
+        if (rig.stepped() && p.anim === 'run' && !p.dead) this.audio.step(this.world.footSurface());
+      } else if (this.stepAt && p.anim === 'run' && !p.dead) {
         this.stride = (this.stride || 0) + Math.min(1, Math.hypot(p.x - this.stepAt[0], p.y - this.stepAt[1]));
         if (this.stride > 1.6) { this.stride = 0; this.audio.step(this.world.footSurface()); }
       } else this.stride = 0.8;
