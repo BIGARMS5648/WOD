@@ -118,15 +118,19 @@ export class Audio {
     if (key === this.trackKey) return;
     this.trackKey = key;
     const old = this.track;
+    // (a piece no longer playing is let go once faded: the seven pieces, each kept decoded once
+    // heard, came to half a gigabyte of memory by the fifth act; the next visit decodes it again)
+    const drop = (url) => { if (url !== `assets/music/${this.trackKey}.ogg`) this.buffers.delete(url); };
     if (old) {
       old.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.8);
-      setTimeout(() => { try { old.src.stop(); } catch (e) { /* already stopped */ } }, 4000);
+      setTimeout(() => { try { old.src.stop(); } catch (e) { /* already stopped */ } drop(old.url); }, 4000);
       this.track = null;
     }
     const file = this.musicFiles[key];
     if (!file) return;
-    const buf = await this.buffer(`assets/music/${key}.ogg`);
-    if (!buf || this.trackKey !== key) return;
+    const url = `assets/music/${key}.ogg`;
+    const buf = await this.buffer(url);
+    if (!buf || this.trackKey !== key) { drop(url); return; }
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -136,7 +140,7 @@ export class Audio {
     src.connect(gain);
     gain.connect(this.musicGain);
     src.start();
-    this.track = { src, gain };
+    this.track = { src, gain, url };
   }
 
   // The air of the place under the music: loops of rain, wind or a cave's hum, and the crackle of
