@@ -433,8 +433,10 @@ export class World {
         this.fx.event(e);
       }
     }
+    // (a flake's size in pixels follows the picture's height: drawn as at 720 lines, in a small window
+    // the snow fell in white balls)
+    this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.domElement.height / 720);
     // The lantern hangs at the hero's side; the moon's shadows follow the hero around.
-    this.weather.update(dt, this.heroPos.x + 0.5, this.heroPos.y + 0.5, this.renderer.getPixelRatio());
     // Held high (an arch or a wall beside the hero must not burn white under it); brighter to make up.
     // (at 5 m with a steeper falloff the floor is lit as before, but a pillar's top beside the hero
     // gets four times the floor's light, not nine)

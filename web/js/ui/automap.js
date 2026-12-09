@@ -159,6 +159,7 @@ export class Automap {
     // Ways out, the waygate, the townsfolk.
     ctx.font = `${over ? 13 : 10}px Kodia, Barun, sans-serif`;
     ctx.textAlign = 'center';
+    this.placed = [];
     for (const o of this.objects) {
       if (!seen(o.x, o.y) && !this.town) continue;
       const [sx, sy] = at(o.x, o.y);
@@ -204,6 +205,16 @@ export class Automap {
     const half = ctx.measureText(s).width / 2 + 3, W = ctx.canvas.width, H = ctx.canvas.height;
     x = Math.max(half, Math.min(W - half, x));
     y = Math.max(12, Math.min(H - 3, y));
+    // (two names side by side in the small corner map ran into one another: the second goes under
+    // its mark, or is left out)
+    const fs = parseFloat(ctx.font) || 10;
+    const hits = (yy) => (this.placed || []).some((r) => Math.abs(r.x - x) < r.half + half && Math.abs(r.y - yy) < fs + 1);
+    if (hits(y)) {
+      const below = Math.min(H - 3, y + fs + 12);
+      if (hits(below)) return;
+      y = below;
+    }
+    if (this.placed) this.placed.push({ x, y, half });
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
     ctx.strokeText(s, x, y);
