@@ -109,6 +109,9 @@ const PIP = { ember: '#ff7a30', frost: '#7ac8ff', storm: '#c0c8ff', venom: '#80f
 
 // How far to turn each long weapon's picture to stand it up (its hilt or head lies to that corner).
 const LONG_TURN = { sword: -45, offblade: -45, dagger: -45, staff: 45, wand: 45 };
+// The quiver lies a little flatter (its arrows to the upper right) and fills less of its picture: in
+// any taller room it is turned upright and drawn larger, its length to the room's height.
+const QUIVER_TURN = -55, QUIVER_LEN = 0.88;
 
 export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, mark, placeholder, ghost } = {}) {
   const W = w || size, H = hgt || size;
@@ -123,8 +126,10 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
     // (a sword hilt up, a staff head up) and drawn large enough to fill it, as Diablo II's stand;
     // a belt fills its wide room by its width.
     const base = String(view.icon || '').replace(/_\d+$/, '');
-    const turn = H >= 2 * W ? (LONG_TURN[base] || 0) : 0;
-    const isz = turn ? Math.round((H - 6) / Math.SQRT2) : W > H && base === 'belt' ? W - 6 : Math.min(W, H) - 8;
+    const quiver = base === 'quiver' && H > W;
+    const turn = quiver ? QUIVER_TURN : H >= 2 * W ? (LONG_TURN[base] || 0) : 0;
+    const isz = quiver ? Math.round(Math.min((H - 14) / QUIVER_LEN, W * 1.6))
+      : turn ? Math.round((H - 6) / Math.SQRT2) : W > H && base === 'belt' ? W - 6 : Math.min(W, H) - 8;
     Object.assign(ic.style, iconStyle(view.icon, isz));
     if (W !== H) {
       Object.assign(ic.style, { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
