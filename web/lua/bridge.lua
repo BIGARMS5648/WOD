@@ -166,6 +166,9 @@ local function allyRow(a)
         a.tint or false, a.dead and 1 or 0 }
 end
 
+-- (a shrine's blessing shown by a thing of its kind, from the items' pictures)
+local SHRINE_ICON = { war = "sword_2", ward = "shield_2", winds = "boots_1", insight = "tome_1", fortune = "gold" }
+
 local function playerState(p)
     local act = p.act
     local a
@@ -173,8 +176,18 @@ local function playerState(p)
         a = { t = r2(act.t or 0), dur = r2(act.dur or 0), hitAt = r2(act.hitAt or 0), recall = act.recall or false,
             skill = act.skill and act.skill.id or act.id or false }
     end
+    -- (each with its picture, name and time left of its whole, for the row of them at the top left:
+    -- a skill's own picture; a shrine's blessing a thing of its kind)
     local buffs = {}
-    for id, bf in pairs(p.buffs or {}) do buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0 } end
+    for id, bf in pairs(p.buffs or {}) do
+        local sk, sh = ns.SKILLS[id], type(id) == "string" and id:sub(1, 7) == "shrine_" and ns.SHRINE_BY_ID[id:sub(8)]
+        local left = bf.untilT and max(0, bf.untilT - G.time) or 0
+        local whole = (sk and type(sk.dur) == "number" and sk.dur) or (sh and sh.dur) or max(left, 1)
+        buffs[#buffs + 1] = { id, bf.shield and r2(bf.shield) or 0, r2(left), r2(whole),
+            sk and ((sk.icon or id)) or (sh and SHRINE_ICON[sh.id]) or "tome_1",
+            sk and T(sk.name) or (sh and T(sh.name)) or id, sh and T(sh.text) or false }
+    end
+    table.sort(buffs, function(a, b) return a[1] < b[1] end)
     local st = p.st or {}
     local walking = (p.walking and not G.zone.isTown) or (G.char.walk and not Bot.enabled)
     local tgt = (act and act.target) or (p.intent and p.intent.target) or (Bot.enabled and Bot.target)

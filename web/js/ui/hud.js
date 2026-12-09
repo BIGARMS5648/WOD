@@ -249,6 +249,44 @@ export class Hud {
     if (this.mercLife._w !== w) { this.mercLife.style.width = w; this.mercLife._w = w; }
   }
 
+  // What the hero has on, in a row at the top left beside the hireling (as Diablo II's state icons):
+  // each its picture in a belt slot, darkened from the top as its time runs out.
+  buffRow(list) {
+    if (!this.buffEl) {
+      this.buffEl = el('div', '', document.getElementById('game'));
+      this.buffEl.id = 'buffs';
+      this.buffCells = [];
+    }
+    const box = this.buffEl;
+    box.classList.toggle('withmerc', !!this.mercNow);
+    while (this.buffCells.length < list.length) {
+      const c = el('div', 'cell', box);
+      const b = { c, ic: el('div', 'ic', c), sw: el('div', 'sw', c), icon: null, data: null };
+      withTip(c, () => {
+        const v = b.data;
+        if (!v) return null;
+        const lines = [[v[5], GOLD]];
+        if (v[6]) lines.push([v[6], '#80ccff']);
+        if (v[1] > 0) lines.push(L(`보호막 ${Math.round(v[1])}`, `Barrier ${Math.round(v[1])}`));
+        lines.push(L(`남은 시간 ${Math.ceil(v[2])}초`, `${Math.ceil(v[2])}s left`));
+        return lines;
+      });
+      this.buffCells.push(b);
+    }
+    this.buffCells.forEach((b, i) => {
+      const v = list[i];
+      b.data = v || null;
+      b.c.style.display = v ? '' : 'none';
+      if (!v) return;
+      if (b.icon !== v[4]) { Object.assign(b.ic.style, iconStyle(v[4], 26)); b.icon = v[4]; }
+      const gone = Math.max(0, Math.min(1, 1 - v[2] / Math.max(0.1, v[3])));
+      const cp = `inset(0 0 ${((1 - gone) * 100).toFixed(1)}% 0)`;
+      if (b.sw._cp !== cp) { b.sw.style.clipPath = cp; b.sw._cp = cp; }
+      // (the last few seconds, it flickers as Diablo II's do before they lapse)
+      b.c.classList.toggle('ending', v[2] < 4);
+    });
+  }
+
   update(snap, dt, hover) {
     const p = snap.p, h = snap.hud;
     this.deathScreen(p, h);
@@ -293,6 +331,7 @@ export class Hud {
       pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.3;
     });
     this.mercBox(h.merc);
+    this.buffRow(p.buffs || []);
     const info = this.game.zoneInfo;
     if (info) {
       // (a plate hung under the corner map, as the map's own caption: the area's name, its level and

@@ -103,12 +103,15 @@ export class Labels {
       const r = zl.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.lineRect = { l: r.left - o.left - 10, t: r.top - o.top - 4, r: r.right - o.left + 10, b: r.bottom - o.top + 4 };
     }
-    // (and the hireling's portrait in the other top corner)
-    const mc = document.getElementById('merc');
+    // (and the hireling's portrait and what the hero has on, in the other top corner)
     this.mercRect = null;
-    if (mc && !mc.classList.contains('hidden')) {
+    for (const id of ['merc', 'buffs']) {
+      const mc = document.getElementById(id);
+      if (!mc || mc.classList.contains('hidden')) continue;
       const r = mc.getBoundingClientRect(), o = this.root.getBoundingClientRect();
-      if (r.width > 0) this.mercRect = { l: r.left - o.left - 6, t: r.top - o.top - 4, r: r.right - o.left + 6, b: r.bottom - o.top + 4 };
+      if (r.width < 1 || r.height < 1) continue;
+      const q = { l: r.left - o.left - 6, t: r.top - o.top - 4, r: r.right - o.left + 6, b: r.bottom - o.top + 4 }, m = this.mercRect;
+      this.mercRect = m ? { l: Math.min(m.l, q.l), t: Math.min(m.t, q.t), r: Math.max(m.r, q.r), b: Math.max(m.b, q.b) } : q;
     }
     // (and the banner under it, while a boss's name and words stand there)
     const bn = document.getElementById('banner');
