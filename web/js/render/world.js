@@ -51,8 +51,9 @@ const GradeShader = {
     }`,
 };
 
-// Graphics quality: high (lantern shadows, full bloom), medium (moon shadows only), low (no shadows,
-// lower resolution). ?q=low|medium|high, else remembered, else high.
+// Graphics quality: high (the lantern's and the moon's shadows, full bloom), medium (the lantern's
+// shadows only: about the hero the moon gives a tenth of the lantern's light, and its shadows
+// there, under the hero and the monsters, did not show), low (no shadows, lower resolution). ?q=low|medium|high, else remembered, else high.
 
 export class World {
   constructor(container, data) {
@@ -80,7 +81,7 @@ export class World {
     this.scene.add(this.hemi);
     this.moon = new THREE.DirectionalLight(0x8aa0c0, 0.8);
     this.moon.position.set(-30, 40, 10);
-    this.moon.castShadow = true;
+    this.moon.castShadow = this.q === 'high';
     this.moon.shadow.mapSize.set(2048, 2048);
     const sc = this.moon.shadow.camera;
     sc.left = -28; sc.right = 28; sc.top = 28; sc.bottom = -28; sc.near = 1; sc.far = 120;
@@ -91,8 +92,8 @@ export class World {
     // walls around as the old point light did, but its shadow is one picture a frame, not six, and
     // that picture covers the ground about the hero, 13 m each way, at 1.3 cm a texel)
     this.lantern = new THREE.SpotLight(0xffb46a, 55, 19, 1.48, 0.2, 1.5);
-    this.lantern.castShadow = this.q === 'high';
-    this.lantern.shadow.mapSize.set(2048, 2048);
+    this.lantern.castShadow = this.q !== 'low';
+    this.lantern.shadow.mapSize.setScalar(this.q === 'high' ? 2048 : 1024);
     this.lantern.shadow.focus = 0.82;
     this.lantern.shadow.bias = -0.0004;
     this.lantern.shadow.normalBias = 0.02;
