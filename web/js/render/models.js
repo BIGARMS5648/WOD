@@ -142,6 +142,10 @@ const SCATTER = {
   bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1]],
   cave: [['rock_07', 0.2, 0.4], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1]],
   dungeon: [['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
+  // (the snowfields: the pebbles lie under the drifts, the dead and the fallen wood on them; a
+  // pebble's white top over its bare side read as a lump of sugar on the snow)
+  snow: [['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1], ['dry_branches_medium_01', 1.0, 1.3], ['conifer_log', 0.25, 0.35],
+    ['skeleton_remains', 0.85, 1.05]],
   // (the fungal wood: little toadstools in rings and clumps, glowing caps, ferns)
   fungal: [['amanita', 0.28, 0.5], ['boletus', 0.3, 0.5], ['boletus', 0.22, 0.36], ['amanita', 0.2, 0.32], ['fern_02', 0.4, 0.7],
     ['shrub_03', 0.3, 0.5], ['rock_09', 0.25, 0.45], ['root_cluster_01', 0.25, 0.35], ['boletus', 0.18, 0.3]],
@@ -157,6 +161,7 @@ function scatterFor(look) {
   if (FUNGAL.has(look.key)) return SCATTER.fungal;
   if (look.kind === 'cave') return SCATTER.cave;
   if (look.kind === 'dungeon') return SCATTER.dungeon;
+  if (look.mood === 'snow' || look.mood === 'peak') return SCATTER.snow;
   return (look.mood === 'coast' || look.mood === 'moss') ? SCATTER.green : SCATTER.bare;
 }
 
@@ -378,7 +383,7 @@ export const Models = {
   // Small things strewn over the open ground (not in town, not on the road, not by the ways out).
   scatter(terrain, look, keepClear) {
     const set = scatterFor(look);
-    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : set === SCATTER.shore || set === SCATTER.fungal ? 0.065 : 0.04);
+    const density = look.kind === 'dungeon' ? 0.018 : (look.kind === 'cave' ? 0.03 : set === SCATTER.shore || set === SCATTER.fungal ? 0.065 : set === SCATTER.snow ? 0.022 : 0.04);
     const byModel = new Map();
     const { w, h } = terrain;
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -540,7 +545,10 @@ export function desaturateMap(shader) {
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   #ifdef SNOW_CAP
     float skyward = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, SNOW_CAP, smoothstep( 0.3, 0.72, skyward ) * 0.9 );
+    // (the stone's grain shows through the snow, and a dusting lies on its sides: a flat white
+    // top over a bare side read as a lump of sugar)
+    float grain = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, SNOW_CAP * ( 0.8 + 0.6 * grain ), 0.1 + smoothstep( 0.25, 0.8, skyward ) * 0.78 );
   #endif`);
 }
 

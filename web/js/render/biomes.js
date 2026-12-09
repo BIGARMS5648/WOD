@@ -7,10 +7,11 @@ const T = (ground, wall, extra = {}) => ({ ground, wall, ...extra });
 export const MOODS = {
   coast:  { sky: 0x3a4a5a, earth: 0x15120e, amb: 0.55, fog: 0x0b0f13, fogD: 0.028, moon: 0x7f98b8, moonI: 0.9, lantern: 0xffb46a },
   // (on snow the lantern is near white: an orange torchlight turned the drifts to a sand beach)
-  snow:   { sky: 0x5a6a80, earth: 0x1a1c22, amb: 0.6, fog: 0x10141a, fogD: 0.03, moon: 0x9ab4d8, moonI: 1.1, lantern: 0xf2e0cc },
+  // (the white ground throws the moonlight back up: a stone's shaded side was black on the drifts)
+  snow:   { sky: 0x5a6a80, earth: 0x3a404c, amb: 0.6, fog: 0x10141a, fogD: 0.03, moon: 0x9ab4d8, moonI: 1.1, lantern: 0xf2e0cc },
   moss:   { sky: 0x3a5038, earth: 0x2a2c1e, amb: 0.5, fog: 0x0a0f08, fogD: 0.034, moon: 0x7fa070, moonI: 0.6, lantern: 0xffc07a },
   ash:    { sky: 0x5a3428, earth: 0x140c08, amb: 0.55, fog: 0x160a06, fogD: 0.032, moon: 0xc8906c, moonI: 0.7, lantern: 0xf6c08c },
-  peak:   { sky: 0x404870, earth: 0x12121c, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xeedcd0 },
+  peak:   { sky: 0x404870, earth: 0x2c2e3e, amb: 0.5, fog: 0x0c0d16, fogD: 0.03, moon: 0x8a90d0, moonI: 0.8, lantern: 0xeedcd0 },
   cave:   { sky: 0x34343c, earth: 0x0d0b0a, amb: 0.5, fog: 0x060505, fogD: 0.045, moon: 0, moonI: 0, lantern: 0xffb060 },
   crypt:  { sky: 0x363844, earth: 0x0d0b0a, amb: 0.48, fog: 0x050506, fogD: 0.05, moon: 0, moonI: 0, lantern: 0xffb060 },
   town:   { sky: 0x6a7488, earth: 0x2a2218, amb: 1.25, fog: 0x0c0d10, fogD: 0.014, moon: 0xa8b8d0, moonI: 1.6, lantern: 0xffc080 },
