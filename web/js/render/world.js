@@ -875,6 +875,16 @@ export class World {
         const leaf = Models.mesh('door_panel', 1);
         if (leaf) {
           const e = Models.size('door_panel');
+          // (a leaf swung open stands edge on to the hero's lantern shining through the doorway,
+          // and its dark oak went black: its own grain glows a little, as dark gear's does)
+          leaf.traverse((o) => {
+            const m = o.isMesh && o.material;
+            if (!m || m.userData.lift || !m.map || !m.emissive) return;
+            m.userData.lift = true;
+            m.emissiveMap = m.map;
+            m.emissive.setScalar(1.0);
+            m.needsUpdate = true;
+          });
           leaf.scale.set(half / Math.max(0.3, e.width) * 0.98, 1.2, 1.1);
           leaf.position.set(-side * half / 2, 0, 0);
           pivot.add(leaf);

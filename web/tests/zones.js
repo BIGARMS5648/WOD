@@ -152,14 +152,17 @@ server.listen(0, async () => {
           -- Before the way down (stairs, a crypt's door, a mine's mouth).
           for _, o in ipairs(m.objects) do if o.kind == "exit" and o.style == "down" then x, y = o.x + 3, o.y + 3 end end
         end
-        if "${which || ''}" == "door" or "${which || ''}" == "trap" then
-          -- In front of the first door (closed: it opens within 2.4 tiles) or trap.
+        local want = "${which || ''}"
+        if want == "door" or want == "trap" or want == "dooropen" then
+          -- In front of the first door (closed: it opens within 2.4 tiles; dooropen: close enough
+          -- that it has swung open) or trap.
+          local d = want == "dooropen" and 1.6 or 3.4
           for _, o in ipairs(m.objects) do
-            if o.kind == "${which || ''}" and not target then
+            if o.kind == (want == "dooropen" and "door" or want) and not target then
               target = o
               if o.kind == "door" then
-                x, y = o.x + ((o.axis == "x") and 0 or 3.4), o.y + ((o.axis == "x") and 3.4 or 0)
-                if not m:walkable(math.floor(x), math.floor(y)) then x, y = o.x - ((o.axis == "x") and 0 or 3.4), o.y - ((o.axis == "x") and 3.4 or 0) end
+                x, y = o.x + ((o.axis == "x") and 0 or d), o.y + ((o.axis == "x") and d or 0)
+                if not m:walkable(math.floor(x), math.floor(y)) then x, y = o.x - ((o.axis == "x") and 0 or d), o.y - ((o.axis == "x") and d or 0) end
               else
                 x, y = o.x + o.dx * 3, o.y + o.dy * 3 + 1.5
               end
