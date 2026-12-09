@@ -309,7 +309,7 @@ export class World {
     }
     this.flames = [];
     if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
-    for (const g of this.guards || []) this.scene.remove(g.root);
+    for (const g of this.guards || []) { this.scene.remove(g.root); g.dispose(); }
     this.guards = [];
     for (const m of [this.monsters, this.allies, this.objects, this.drops, this.projs, this.effects]) {
       for (const v of m.values()) this.removeVisual(v);
@@ -333,6 +333,9 @@ export class World {
     if (v.missile) v.missile.dispose();
     if (v.loot) v.loot.dispose();
     if (v.root) this.scene.remove(v.root);
+    // (a figure's own materials and bones: see Rig.dispose)
+    if (v.model) v.model.rig.dispose();
+    if (v.rig && v.rig.dispose) v.rig.dispose();
     if (v.card) v.card.dispose();
     if (v.mats) v.mats.forEach((m) => m.dispose());
     if (v.swirl) this.fx.drop(v.swirl);
@@ -950,6 +953,7 @@ export class World {
         loadHero(key).then((g) => {
           if (!g || this.objects.get(uid) !== v) return;
           const rig = new Rig(g);
+          v.rig = rig;
           rig.root.traverse((o) => { if (o.isMesh) o.material.color.multiplyScalar(0.7); });
           rig.play('die', 1);
           rig.update(0);
@@ -1185,6 +1189,8 @@ class StillFolk {
     this.t = Math.random() * 20;
     this.base = mesh.scale.clone();
   }
+  // (its own materials; the shapes and pictures are the shared model's)
+  dispose() { this.body.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
   update(dt) {
     this.t += dt;
     const t = this.t, b = this.base;

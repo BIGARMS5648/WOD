@@ -208,6 +208,18 @@ export class Rig {
   }
 
   update(dt) { this.mixer.update(dt); }
+
+  // Gives back what this figure alone holds once it leaves the scene: its own copies of the
+  // materials (the pictures are the model's, shared) and the little picture of its bones. Without
+  // this each monster slain left both behind, and the materials kept their shaders on the card.
+  dispose() {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    this.root.traverse((o) => {
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
+      if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
+    });
+  }
 }
 
 export class Heroes {
@@ -222,6 +234,7 @@ export class Heroes {
     if (this.key === sprite) return;
     this.key = sprite;
     if (this.avatar) this.scene.remove(this.avatar.pivot || this.avatar.root);
+    if (this.rig) this.rig.dispose();
     this.avatar = new StandIn();
     this.scene.add(this.avatar.pivot);
     this.rig = null;
