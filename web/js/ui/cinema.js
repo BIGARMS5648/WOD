@@ -1,6 +1,6 @@
 // Ashen Abyss (web): the story told as Diablo II opens its acts: the screen letterboxed and darkened
-// over the world, the act's name above, the narration fading in a page at a time. A click, a touch,
-// Space or Enter turns the page; Esc or a long touch lets the rest go.
+// over the world, the act's name above, the narration fading in a page at a time. The pages turn by
+// themselves; a click, a touch, Space or Enter turns one sooner; Esc or a long touch lets the rest go.
 import { rich, L } from './kit.js';
 
 export class Cinema {
@@ -55,6 +55,10 @@ export class Cinema {
       page.innerHTML = rich(pages[this.i]);
       page.classList.add('show');
       if (this.i > 0) this.game.audio.play('page');
+      // As Diablo II's narration, the pages also turn by themselves, after the time it takes to
+      // read one (a click or a key turns it sooner); after the last the story closes.
+      const len = page.textContent.length;
+      this.timer = setTimeout(() => this.next(), Math.min(12000, Math.max(4500, 2600 + len * 62)));
     }, this.i === 0 ? 0 : 450);
   }
 
