@@ -206,6 +206,8 @@ export class World {
       sp.scale.set(size, size * 1.4, 1);
       sp.center.set(0.5, 0.08);
       sp.position.set(l.x, l.h, l.y);
+      // (drawn after the see-through props: a fire pit sorted after its flame painted over it)
+      sp.renderOrder = 2;
       this.scene.add(sp);
       // A warm haze round it.
       const gm = new THREE.SpriteMaterial({ map: cloneSheet('p_glow'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
@@ -214,6 +216,7 @@ export class World {
       const glow = new THREE.Sprite(gm);
       glow.scale.set(size * 2.6, size * 2.6, 1);
       glow.position.set(l.x, l.h + size * 0.45, l.y);
+      glow.renderOrder = 2;
       this.scene.add(glow);
       this.flames.push({ sp, mat, glow, gm, def: flameDef, phase: Math.random() * 16 });
     }
