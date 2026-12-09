@@ -106,23 +106,28 @@ export class Terrain {
 
   // Where the pits are, smoothed: 1 deep in one, 0 on open ground, 0.5 on the bank, which a
   // noise pushes in and out so that shores wander in curves instead of following the tiles. It
-  // reaches no further than 1.7 tiles from a pit's middle, so ground two tiles off stays flat.
+  // reaches no further than 1.7 tiles from a pit's middle (bent aside by up to 0.65), so ground three tiles off stays flat.
   prepareShore() {
     const { w, h } = this;
     this.near = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (this.t(x, y) !== PIT) continue;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
         const X = x + dx, Y = y + dy;
         if (X >= 0 && Y >= 0 && X < w && Y < h) this.near[Y * w + X] = 1;
       }
     }
     // (the void's glow lies at the very bottom; the others fill to the bank's middle)
     this.waterLevel = this.look.liquid === 'void' ? -this.soft + 0.04 : this.shoreH(0.5);
-    this.bankDark = this.look.liquid === 'void' ? 0.94 : 0.42;
+    // (a frozen pool's banks are snow, not wet mud)
+    this.bankDark = { void: 0.94, ice: 0.12 }[this.look.liquid] ?? 0.42;
   }
 
-  shoreF(x, y) {
+  shoreF(x0, y0) {
+    // (the shore is looked up a little aside, by a slow noise, so that a pool laid out in tiles as
+    // a diamond or a box bends into curves instead of showing its long straight sides)
+    const x = x0 + (fbm(x0 * 0.21 + 7, y0 * 0.21 + 3, 57) - 0.5) * 1.3;
+    const y = y0 + (fbm(x0 * 0.21 + 2, y0 * 0.21 + 9, 59) - 0.5) * 1.3;
     const R = 1.7;
     let sw = 0, sp = 0, bump = 0;
     for (let ty = Math.floor(y - R - 0.5); ty <= Math.floor(y + R - 0.5) + 1; ty++) {
@@ -359,9 +364,12 @@ export class Terrain {
     const kind = this.look.liquid;
     if (!kind) return;
     const level = this.soft ? this.waterLevel : { lava: -0.8, void: -PIT_DEPTH + 0.03 }[kind];
-    const pos = [], idx = [], uv = [];
+    const pos = [], idx = [], uv = [], shore = [];
     const { w, h } = this;
     const blocks = new Set();
+    // How far each corner lies into the pool (0.5 on the shore line, 1 well out on it): snow
+    // lies along a frozen pool's shore.
+    const pits = (cx, cz) => [[-1, -1], [0, -1], [-1, 0], [0, 0]].reduce((n, [dx, dy]) => n + (this.t(cx + dx, cz + dy) === PIT ? 0.25 : 0), 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       // (over a soft hollow the surface spans its banks too: the ground above it hides the rest)
       if (this.soft ? !this.near[y * w + x] : this.t(x, y) !== PIT) continue;
@@ -370,6 +378,7 @@ export class Terrain {
         const [bx, bz] = this.bankShift(cx, cz);
         pos.push(cx + bx, level, cz + bz);
         uv.push((cx + bx) * 0.25, (cz + bz) * 0.25);
+        shore.push(kind === 'ice' ? (this.soft ? this.shoreF(cx, cz) : pits(cx, cz)) : 1);
       }
       idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
       // Lava and the void light the ground about them (one light to a stretch of six tiles).
@@ -387,6 +396,7 @@ export class Terrain {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('aShore', new THREE.Float32BufferAttribute(shore, 1));
     g.setIndex(idx);
     g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, liquidMaterial(kind));
@@ -903,7 +913,22 @@ function liquidMaterial(kind) {
     // (a faint cold light of its own: unlit ice read as a hole in the snow)
     m.emissive = new THREE.Color(0x0b121a);
     m.normalScale.set(0.55, 0.55);
-    hook = null;
+    // Snow: banked thick along the shore, blown across the ice in tongues and drifts, a dust of
+    // frost on the clear ice between (bare ice wall to wall read as a slab of asphalt).
+    hook = [['#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  float iceSnow;
+  {
+    vec2 p = vFowWorld.xz;
+    float n = lqNoise(p * 0.5 + 3.0) * 0.55 + lqNoise(p * 1.7 + 11.0) * 0.3 + lqNoise(p * 6.1) * 0.15;
+    float s = (0.74 - vShore) * 4.0 + (n - 0.5) * 2.4;
+    iceSnow = max(smoothstep(0.0, 0.6, s), smoothstep(0.52, 0.85, n) * 0.45);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.47, 0.52) * (0.9 + 0.2 * lqNoise(p * 9.0)), iceSnow);
+    diffuseColor.a = mix(diffuseColor.a, 1.0, iceSnow);
+    // (at the very shore the ice thins away over the snowy bank beneath: no cut edge)
+    diffuseColor.a *= smoothstep(0.5, 0.68, vShore + (n - 0.5) * 0.22);
+    roughnessFactor = mix(roughnessFactor, 0.95, iceSnow);
+  }`], ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  normal = normalize(mix(normal, nonPerturbedNormal, iceSnow * 0.8));`]];
   } else if (kind === 'lava') {
     m = new THREE.MeshStandardMaterial({ color: 0x1a0904, roughness: 0.92, emissive: 0xffffff });
     // Molten rock under a cooling crust that drifts and breaks.
@@ -938,7 +963,11 @@ function liquidMaterial(kind) {
   }
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = worldUniforms.uTime;
-    shader.fragmentShader = 'uniform float uTime;\n' + NOISE + (hook ? shader.fragmentShader.replace(hook[0], hook[1]) : shader.fragmentShader);
+    let frag = shader.fragmentShader;
+    for (const [from, to] of hook ? (Array.isArray(hook[0]) ? hook : [hook]) : []) frag = frag.replace(from, to);
+    shader.fragmentShader = 'uniform float uTime;\nvarying float vShore;\n' + NOISE + frag;
+    shader.vertexShader = 'attribute float aShore;\nvarying float vShore;\n'
+      + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShore = aShore;');
   };
   patchWorldMaterial(m);
   m.customProgramCacheKey = () => 'liquid-' + kind;

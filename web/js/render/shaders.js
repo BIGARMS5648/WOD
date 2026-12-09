@@ -207,6 +207,10 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
       frag = frag.replace('#include <dithering_fragment>', `#include <dithering_fragment>
   {
     float f = fowSample(vFowWorld.xz);
+    // Sight fades softly toward its reach, as a lantern's light does: the tiles' own edge of
+    // sight (a polygon a tile wide) read as straight cut lines across the open ground.
+    float far = smoothstep(7.5, 11.8, length(vFowWorld.xz - uHero.xz));
+    f = mix(f, min(f, 0.36), far);
     gl_FragColor.rgb *= f;
   }`);
     }
