@@ -60,6 +60,19 @@ export function showTip(x, y, lines, worn) {
     t.appendChild(block(worn, 'tipworn'));
   }
   t.classList.remove('hidden');
+  // (a long one, as a socketed weapon's beside the one worn, is drawn smaller on a low screen
+  // rather than run off its foot)
+  // (measured at the corner: left where the last one stood by the right edge, it was squeezed
+  // narrow and tall)
+  t.style.transform = '';
+  t.style.transformOrigin = '0 0';
+  t.style.width = '';
+  t.style.left = '0px'; t.style.top = '0px';
+  const r0 = t.getBoundingClientRect();
+  // (and kept at that width wherever it goes: by the right edge it would fold narrower again)
+  t.style.width = Math.ceil(r0.width) + 'px';
+  const fit = Math.min(1, (window.innerHeight - 16) / Math.max(1, r0.height), (window.innerWidth - 16) / Math.max(1, r0.width));
+  if (fit < 1) t.style.transform = `scale(${Math.max(0.55, fit).toFixed(3)})`;
   const r = t.getBoundingClientRect();
   let px = x + 18, py = y + 12;
   if (px + r.width > window.innerWidth - 8) px = x - r.width - 18;
