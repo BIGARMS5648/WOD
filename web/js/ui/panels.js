@@ -847,7 +847,7 @@ export class Panels {
 const HELP = `|cffffd060조작|r
 왼쪽 클릭: 이동·공격·줍기·말 걸기 (누르고 있으면 계속)  ·  오른쪽 클릭: 두 번째 기술
 Q W E R: 기술  ·  1 2 3: 생명·마나·활력 물약  ·  T: 마을로 귀환  ·  X: 무기 세트 바꾸기
-C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기 (열린 창이 없으면 게임 메뉴: 소리·화질·저장)
+C 캐릭터  ·  I 가방  ·  K 기술  ·  J 퀘스트  ·  O 용병  ·  U 도가니  ·  Tab 지도  ·  H 도움말  ·  F 자동사냥  ·  Esc 창 닫기 (열린 창이 없으면 게임 메뉴: 소리·화질·저장)
 Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 바닥의 모든 물건 이름 (평범한 장비는 평소 이름을 숨깁니다)
 터치 화면: 누르고 있으면 이동·공격  ·  기술 칸을 누르면 싸우는 적에게 시전, 길게 누르면 기술 창  ·  아이템을 길게 누르면 오른쪽 클릭
 
@@ -862,7 +862,7 @@ Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 
 const HELP_EN = `|cffffd060Controls|r
 Left click: move, attack, pick up, talk (hold to keep going)  ·  Right click: second skill
 Q W E R: skills  ·  1 2 3: life, mana and rejuvenation potions  ·  T: back to town  ·  X: swap weapon sets
-C character  ·  I bag  ·  K skills  ·  J quests  ·  O hireling  ·  H help  ·  F auto-hunt  ·  Esc close windows (with none open, the game menu: sound, quality, save)
+C character  ·  I bag  ·  K skills  ·  J quests  ·  O hireling  ·  U crucible  ·  Tab map  ·  H help  ·  F auto-hunt  ·  Esc close windows (with none open, the game menu: sound, quality, save)
 Shift+left click: attack in place  ·  Space: stop  ·  Alt: names of everything on the ground (plain gear hides its name otherwise)
 Touch screen: hold to move and attack  ·  tap a skill slot to cast at the foe you fight, hold it for the skills  ·  hold an item to right click it
 
