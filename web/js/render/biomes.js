@@ -26,7 +26,9 @@ export const LOOKS = {
   marsh:      T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'coast', kind: 'outdoor', tint: [0.85, 0.95, 0.85] }),
   cliffs:     T('aerial_grass_rock', 'cliff_side', { ground2: 'rocks_ground_02', mood: 'coast', kind: 'outdoor', tint: [0.95, 1, 0.95] }),
   // (sea caves of dark wet rock: the coast's orange sandstone boulders read as a desert canyon)
-  grotto:     T('coast_sand_rocks_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.8, 0.88, 0.92], rockTint: [0.56, 0.6, 0.64], rockSat: 0.3, lantern: 0xf2d6b8 }),
+  // (a sea cave: damp sand and stones, not the shore's grass and moss, which read as a lawn under
+  // the rock)
+  grotto:     T('aerial_beach_01', 'rock_face_03', { ground2: 'rocks_ground_02', mood: 'cave', kind: 'cave', tint: [0.72, 0.76, 0.78], rockTint: [0.56, 0.6, 0.64], rockSat: 0.3, lantern: 0xf2d6b8 }),
   tidepool:   T('rocks_ground_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.72, 0.9, 0.88], rockTint: [0.5, 0.58, 0.58], rockSat: 0.3, lantern: 0xe8dcc4 }),
   // (damp, sea-grey stone: by the orange torch the flooded cellars were a dry, golden vault)
   cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.6, 0.7, 0.7], lantern: 0xe8dcc6 }),
