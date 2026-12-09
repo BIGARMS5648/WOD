@@ -38,7 +38,7 @@ const SETS = {
   cave_glow: [['boletus', 1.1, 1.8], ['amanita', 0.9, 1.5], ['cave_pillar', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
   cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['rock_07', 0.9, 1.3], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
-    ['barrel_03', 0.9, 1.1], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
+    ['wooden_bucket_02', 0.8, 1.0], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],
 };
 // Scenery the maps place by name (the camp's furniture, the landmarks of Landmarks.lua): models to
 // choose from, how much of the footprint to fill (fit) or how tall to stand (h, in metres), fire
@@ -63,7 +63,7 @@ const TOWN = {
   wagon: { m: ['wagon'], fit: 1.0 },
   cart: { m: ['cart'], fit: 1.0 },
   crate: { m: ['wooden_crate_01', 'wooden_crate_02'], fit: 0.9 },
-  barrel: { m: ['wine_barrel_01', 'barrel_03'], fit: 0.8 },
+  barrel: { m: ['wine_barrel_01'], fit: 0.8 },
   hay: { m: ['hay_bales'], fit: 1.1 },
   anvil: { m: ['anvil'], fit: 1.0 },
   forge: { m: ['brazier_iron'], fit: 1.0, flame: [1.05, 0.7] },

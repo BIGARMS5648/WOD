@@ -71,7 +71,6 @@ SCENERY = {
     "lion_head": ("lion_head", 0.9, 3000, 512),
     "wooden_barrels_01": ("wooden_barrels_01", 1.1, 4000, 1024),
     "wine_barrel_01": ("wine_barrel_01", 1.0, 2000, 512),
-    "barrel_03": ("barrel_03", 1.0, 2000, 512),
     "wooden_crate_01": ("wooden_crate_01", 0.8, 1500, 512),
     "wooden_crate_02": ("wooden_crate_02", 0.8, 1500, 512),
     "GothicCabinet_01": ("GothicCabinet_01", 2.0, 3000, 512),

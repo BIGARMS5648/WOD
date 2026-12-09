@@ -28,8 +28,11 @@ export const LOOKS = {
   // (sea caves of dark wet rock: the coast's orange sandstone boulders read as a desert canyon)
   grotto:     T('coast_sand_rocks_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.8, 0.88, 0.92], rockTint: [0.56, 0.6, 0.64], rockSat: 0.3, lantern: 0xf2d6b8 }),
   tidepool:   T('rocks_ground_02', 'rock_face_03', { mood: 'cave', kind: 'cave', tint: [0.72, 0.9, 0.88], rockTint: [0.5, 0.58, 0.58], rockSat: 0.3, lantern: 0xe8dcc4 }),
-  cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 1, 0.95] }),
-  lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.85, 0.95, 1] }),
+  // (damp, sea-grey stone: by the orange torch the flooded cellars were a dry, golden vault)
+  cellar:     T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.6, 0.7, 0.7], lantern: 0xe8dcc6 }),
+  // (the sea's cold slate under a pale lamp: by an orange torch the lighthouse's floor read as
+  // terracotta tiles, a warm villa, not a drowned tower)
+  lighthouse: T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', tint: [0.68, 0.82, 0.9], lantern: 0xe0dccf }),
   // Act II: the Rime Highlands
   // (snow laid a little grey: under the lantern pure white burned out)
   town_snow:  T('snow_02', 'rock_face_04', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.82, 0.84, 0.9], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
