@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the black ground out from under the item pictures in an icon atlas.
 
-Usage: python3 tools/key_icon_black.py <atlas.webp> <cell px> <x,y,w,h> [...]
+Usage: python3 tools/key_icon_black.py <atlas.webp> <cell px> <x,y,w,h>[:holes] [...]
 
 Flare's item icons are painted on black. Drawn by lightening, the black gave way to the slot
 behind, but so did every part of the item darker than that slot: on the red ground of a thing
@@ -9,7 +9,14 @@ the hero cannot use, a brown quiver or a dark glove vanished into it. Here the b
 a cell's edge (only that: a dark buckle inside the picture keeps its colour) becomes see-through,
 the pixels at the picture's rim fading with their brightness, so the pictures can be laid over
 any ground as they are. Each x,y,w,h is a block of cells (in pixels) to treat; the rest of the
-atlas is left as it is.
+atlas is left as it is. A block marked :holes also has the black closed in by its pictures cut
+away (inside a ring, a necklace's loop): only rings and necklaces, since in other pictures that
+black is the painting's own (the gaps between a cuirass's plates).
+
+Applied to the atlases as they came (each once):
+  key_icon_black.py web/assets/img/ui_icons3.webp 64 0,0,1024,320 0,0,256,64:holes 832,0,192,64:holes \
+      448,128,576,64:holes 0,192,64,64:holes
+  key_icon_black.py web/assets/img/ui_icons5.webp 64 0,0,128,64 256,0,256,64 0,64,512,64 0,192,192,64
 """
 import sys
 from collections import deque
@@ -21,7 +28,7 @@ RIM = 48       # rim pixels darker than this fade with their brightness
 HOLE, HOLE_SIZE = 6, 12   # black closed in by the picture: this dark, this many pixels
 
 
-def key_cell(px, W, x0, y0, n):
+def key_cell(px, W, x0, y0, n, holes):
     dark = lambda x, y: max(px[x, y][:3]) <= DARK
     ground = set()
     q = deque()
@@ -37,7 +44,7 @@ def key_cell(px, W, x0, y0, n):
     # Black closed in by the picture (inside a ring, a necklace's loop) is ground too: a patch of it
     # of some size, quite black (the painting's own shadows are seldom that dark, or that large).
     seen = set(ground)
-    for y in range(y0, y0 + n):
+    for y in range(y0, y0 + n if holes else y0):
         for x in range(x0, x0 + n):
             if (x, y) in seen or max(px[x, y][:3]) > HOLE:
                 continue
@@ -69,11 +76,15 @@ def main():
     path, n = sys.argv[1], int(sys.argv[2])
     im = Image.open(path).convert("RGBA")
     px = im.load()
+    cells = {}
     for block in sys.argv[3:]:
-        bx, by, bw, bh = map(int, block.split(","))
+        box, _, flag = block.partition(":")
+        bx, by, bw, bh = map(int, box.split(","))
         for y0 in range(by, by + bh, n):
             for x0 in range(bx, bx + bw, n):
-                key_cell(px, im.width, x0, y0, n)
+                cells[(x0, y0)] = cells.get((x0, y0), False) or flag == "holes"
+    for (x0, y0), holes in sorted(cells.items()):
+        key_cell(px, im.width, x0, y0, n, holes)
     im.save(path, lossless=True, method=6)
     print("keyed", path)
 

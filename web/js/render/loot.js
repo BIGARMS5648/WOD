@@ -10,11 +10,28 @@ const plane = new THREE.PlaneGeometry(1, 1);
 const FLIGHT = 0.55;     // seconds a fresh drop is in the air
 const SIZE = 1.35;       // the atlas's sizes are in tiles; a little larger reads better in 3D
 const FWD = new THREE.Vector3(), UP = new THREE.Vector3();
+const YAXIS = new THREE.Vector3(0, 1, 0), FLATQ = new THREE.Quaternion();
+const LIE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+
+// Gear lies on the ground as its own picture from the bags (the ground-loot atlas has too few:
+// gloves were a green tunic, a helm or a quiver a sack, a charm a scroll). The card's size in
+// tiles, by how much room the thing takes in the bags.
+const GEAR_TILES = { chest: 1.1, axe2h: 1.1, bow: 1.1, quiver: 1.0, staff: 1.2, sword: 1.1, shield: 0.95, tome: 0.85,
+  helm: 0.9, gloves: 0.85, boots: 0.9, belt: 0.9, wand: 0.95, charm_l: 0.72, charm_g: 0.8 };
+
+function iconEntry(art, info) {
+  // (a wand's picture trails red smoke, which on the ground reads as blood: it keeps the atlas's rod)
+  const ic = info.kind === 'item' && info.base !== 'wand' && info.icon && art.icons && art.icons[info.icon];
+  if (!ic) return null;
+  const at = art.iconAtlas[ic[3] - 1] || art.iconAtlas[0];
+  const t = GEAR_TILES[info.base] || 0.62;
+  return Object.assign([ic[0], ic[1], ic[2], ic[2], 0.5, 0.7, t, t], { file: at[0], W: at[1], H: at[2], icon: true });
+}
 
 export class GroundLoot {
   constructor(art, info, scene) {
     const L = art.loot;
-    let it = L.items[info.loot] || L.items.scroll || Object.values(L.items)[0];
+    let it = iconEntry(art, info) || L.items[info.loot] || L.items.scroll || Object.values(L.items)[0];
     // (an entry with its own atlas comes as an object keyed "1".."8")
     if (!Array.isArray(it)) it = Object.assign([1, 2, 3, 4, 5, 6, 7, 8].map((i) => it[i] ?? it[String(i)]), { file: it.file, W: it.W, H: it.H });
     const W = it.W || L.W, H = it.H || L.H;
@@ -24,12 +41,17 @@ export class GroundLoot {
     const tint = info.tint ? new THREE.Color(info.tint[0], info.tint[1], info.tint[2]) : new THREE.Color(1, 1, 1);
     // Lit by the world's lights, with a little of its own so it never sinks into the dark.
     this.mat = new THREE.MeshLambertMaterial({ map, color: tint, emissive: tint.clone().multiplyScalar(0.15),
-      emissiveMap: map, transparent: false, alphaTest: 0.4, side: THREE.DoubleSide });
+      emissiveMap: map, transparent: !!it.icon, depthWrite: !it.icon, alphaTest: it.icon ? 0.04 : 0.4, side: THREE.DoubleSide });
+    // (a picture from the bags fades at its rim: blended, not cut, or its small mipmaps fray it)
     // Rings, amulets and stones are tiny in the atlas: never smaller than a third of a tile.
     const grow = Math.max(SIZE, 0.34 / Math.max(it[6], it[7]));
     this.w = it[6] * grow; this.h = it[7] * grow;
     this.ax = it[4]; this.ay = it[5];
+    // (a picture from the bags is painted face on: once down it lies flat, seen as the camera sees
+    // the ground; the ground-loot atlas's pictures are already drawn lying, so they stand)
+    this.flat = !!it.icon;
     this.mesh = new THREE.Mesh(plane, this.mat);
+    if (it.icon) this.mesh.renderOrder = 1;
     this.mesh.scale.set(this.w, this.h, 1);
     this.spin = new THREE.Group();           // turns the card in its own plane while it tumbles
     this.spin.add(this.mesh);
@@ -100,6 +122,18 @@ export class GroundLoot {
       if (b < 0.18) lift = 0.12 * Math.sin((b / 0.18) * Math.PI);
     }
     this.spin.rotation.z = turn;
+    if (this.flat) {
+      // Facing the camera in the air, it lies down as it lands, its top towards the far side.
+      FWD.set(0, 0, -1).applyQuaternion(camQ);
+      FLATQ.setFromAxisAngle(YAXIS, Math.atan2(-FWD.x, -FWD.z)).multiply(LIE);
+      const down = k < 1 ? 0 : Math.min(1, (this.age - FLIGHT) / 0.12);
+      this.pivot.quaternion.copy(camQ).slerp(FLATQ, down);
+      this.spin.rotation.z = turn + (this.seed - 0.5) * 0.9;   // (each lies a little askew)
+      this.mesh.position.set(0, 0, 0);
+      this.pivot.position.set(0, lift + 0.03 + (1 - down) * this.h * 0.5, 0);
+      this.tail(k, clock);
+      return;
+    }
     // In the air it turns about its middle; on the ground its anchor sits on the ground line.
     const land = Math.min(1, k * k);
     this.mesh.position.set((0.5 - this.ax) * this.w * land, (this.ay - 0.5) * this.h * land, 0);
@@ -111,6 +145,11 @@ export class GroundLoot {
     const below = Math.max((1 - this.ay) * this.h * land, Math.max(this.w, this.h) * 0.5 * (1 - land));
     const d = (below * UP.y + 0.03) / Math.max(0.2, -FWD.y);
     this.pivot.position.set(-FWD.x * d, lift + 0.02 + (1 - land) * this.h * 0.5 - FWD.y * d, -FWD.z * d);
+    this.tail(k, clock);
+  }
+
+  // The shaft, the glint and the pool, as it lies.
+  tail(k, clock) {
     if (this.beam) {
       const bob = 0.5 + 0.5 * Math.sin(clock * 3 + this.seed * 9);
       this.beam.material.opacity = k < 1 ? 0 : 0.28 + 0.2 * bob;
