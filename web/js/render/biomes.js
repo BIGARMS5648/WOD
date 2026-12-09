@@ -47,7 +47,9 @@ export const LOOKS = {
   fen:        T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'moss', kind: 'outdoor', tint: [0.8, 0.92, 0.7] }),
   glow:       T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd2dcd0, tint: [0.6, 0.76, 0.7], rockTint: [0.72, 0.8, 0.76], rockSat: 0.45 }),
   burrow:     T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6e2c0, tint: [0.82, 0.88, 0.7] }),
-  root:       T('medieval_blocks_05', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.6, 0.6, 0.47] }),
+  // (the Deep's halls under the pale moss-light of its caves: an orange torch on the old brick
+  // floor read as a bright clay oven, nothing of rot or root)
+  root:       T('cobblestone_floor_04', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.56, 0.6, 0.48], lantern: 0xdcd4b0 }),
   catacomb:   T('granite_tile', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.92, 0.75] }),
   heart:      T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xe2cce6, tint: [0.95, 0.75, 0.95] }),
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6eabc, tint: [0.85, 1, 0.65] }),
