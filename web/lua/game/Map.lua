@@ -1227,11 +1227,19 @@ local function genOverland(m, rng, entry, exit, opts)
     local w, h, t = m.w, m.h, m.tiles
     for i = 1, w * h do t[i] = WALL end
     local keep = {}           -- cells kept clear so the way through always stays open
+    -- The ground stops short of the map's edge by a margin that comes and goes along it (a fixed
+    -- one cut the clearings off in long straight lines, and the trees stood along them in a
+    -- hedge). (Its waves are set by the map's size, not drawn from rng: the rest of the area is
+    -- laid out as it was.)
+    local ph1, ph2, ph3 = (w * 0.37 + h * 0.71) % 6.283, (w * 0.53 + h * 0.29) % 6.283, (w * 0.17 + h * 0.43) % 6.283
+    local function margin(x, y)
+        return 2 + 1.6 * (1 + math.sin(x * 0.19 + ph1) * math.cos(y * 0.17 + ph2)) + 1.0 * (1 + math.sin((x - y) * 0.11 + ph3))
+    end
     local function disc(cx, cy, r, mark, edge)
-        local lo = edge and 0 or 2
         for y = floor(cy - r), floor(cy + r) do
             for x = floor(cx - r), floor(cx + r) do
-                if x >= lo and y >= lo and x <= w - 1 - lo and y <= h - 1 - lo then
+                if x >= 0 and y >= 0 and x <= w - 1 and y <= h - 1
+                    and (edge or min(x, y, w - 1 - x, h - 1 - y) >= margin(x, y)) then
                     local dx, dy = x + 0.5 - cx, y + 0.5 - cy
                     if dx * dx + dy * dy <= r * r then
                         local i = y * w + x + 1
