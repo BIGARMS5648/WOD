@@ -14,7 +14,7 @@
 
 - 바로 해보기: 저장소가 공개라서 설치 없이 https://raw.githack.com/bigarms5648/wod/HEAD/web/index.html 에서
   기본 브랜치의 최신 상태를 열 수 있습니다(raw.githack.com이 GitHub의 파일을 웹페이지로 전해 줍니다. 푸시 뒤 몇 분 걸려 바뀝니다).
-  첫 방문에는 마을까지 50MB 남짓을 받습니다.
+  첫 방문에는 마을까지 60MB 남짓을 받습니다(직업 고르는 화면의 영웅 일곱 명 22MB 포함).
 - 직접 띄우기: 저장소 맨 위에서 `python3 -m http.server 8000`을 켜고 `http://localhost:8000/web/index.html`을 엽니다
   (파일을 바로 열면 브라우저가 모듈을 막습니다). 주소 뒤에 `?q=low|medium|high`(그래픽 품질), `?lang=en`(영어)을 붙일 수 있습니다.
 - 다시 만들기: `web/lua/` 아래 Lua 파일을 고친 뒤 `python3 tools/build_web.py`로 규칙 묶음(`web/gen/lua_bundle.js`)을,
