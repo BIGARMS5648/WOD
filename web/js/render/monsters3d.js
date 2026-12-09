@@ -63,6 +63,9 @@ const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy:
   mon_scorpion2: 0.75, mon_spider: 0.9, mon_archer: 1.8, mon_caster: 1.85, mon_caster2: 1.8, mon_blob: 1.1, mon_troll: 2.3,
   mon_legion: 2.0, mon_captain: 1.9, mon_hound: 1.1, mon_minotaur: 2.5, mon_warlord: 2.5, mon_revenant: 2.5 };
 
+// Models whose death clip leaves them standing (the ooze sacs): flattened in code as they die.
+const SLUMPS = new Set(['mon_blob']);
+
 // Models that are not there are remembered as missing (the sprite card is drawn instead).
 const ready = new Map();          // model key -> { gltf, height } | false
 export function preloadMonsters(kinds) {
@@ -122,6 +125,8 @@ export class MonsterModel {
     this.root = this.rig.root;
     const size = def[1];
     this.root.scale.setScalar(size);
+    this.size = size;
+    this.slumps = SLUMPS.has(def[0]);
     this.height = entry.height * size;
     const tint = def[2] || GAIN[def[0]] ? new THREE.Color(...(def[2] || [1, 1, 1])).multiplyScalar(GAIN[def[0]] || 1) : null;
     this.mats = [];
@@ -179,6 +184,13 @@ export class MonsterModel {
     if (!frozen) r.update(dt);
     // The body sinks away once it has lain a while.
     this.root.position.y = e.dead ? -Math.max(0, e.deadT - 26) * 0.35 : 0;
+    // A sac that bursts (its own death clip hardly moves it) slumps flat and spreads, not standing
+    // whole where it blew apart.
+    if (this.slumps) {
+      const k = e.dead ? Math.min(1, e.deadT / 0.35) : 0, s = this.size;
+      const f = k * k * (3 - 2 * k);
+      this.root.scale.set(s * (1 + 0.35 * f), s * (1 - 0.74 * f), s * (1 + 0.35 * f));
+    }
     // Colour: frozen blue, chilled, flashing red when struck.
     const status = (frozen ? 'f' : (flags & 8) ? 'c' : '') + (flash ? 'h' : '');
     // Lift: within the hero's light, on the camera's side of him, a monster shows its own colours
