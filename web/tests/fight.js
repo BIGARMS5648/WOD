@@ -16,7 +16,7 @@ server.listen(0, async () => {
   const pg = await b.newPage({ viewport: { width: Number(process.env.W || 1280), height: Number(process.env.H || 720) } });
   pg.on('pageerror', (e) => console.log('pageerror', e.message));
   pg.on('response', (r) => { if (r.status() >= 400) console.log('HTTP', r.status(), r.url()); });
-  await pg.goto(`http://localhost:${server.address().port}/web/index.html?q=${process.env.Q || 'medium'}&cam=${process.env.CAM || 1}`);
+  await pg.goto(`http://localhost:${server.address().port}/web/index.html?q=${process.env.Q || 'medium'}&cam=${process.env.CAM || 1}${process.env.LANG_ ? "&lang=" + process.env.LANG_ : ""}`);
   await pg.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
   await pg.evaluate((c) => window.game.newHero(c, '', false), cls);
   await pg.evaluate(() => window.game.title.hide());

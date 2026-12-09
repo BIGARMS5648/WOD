@@ -61,6 +61,11 @@ server.listen(0, async () => {
       return found;
     });
     if (bad.length) console.log(name + ': ' + bad.slice(0, 12).join(' | '));
+    // (in another language, no Korean left on the screen)
+    if (process.env.LANG_ && process.env.LANG_ !== 'ko') {
+      const ko = await page.evaluate(() => [...new Set((document.body.innerText.match(/[^\n]*[\uac00-\ud7a3][^\n]*/g) || []).map((l) => l.trim()))]);
+      if (ko.length) console.log(name + ' korean: ' + ko.slice(0, 10).join(' | '));
+    }
   }
   console.log(errors.slice(0, 20).join('\n') || 'no errors');
   await browser.close(); server.close();
