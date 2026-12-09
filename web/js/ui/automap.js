@@ -79,6 +79,36 @@ export class Automap {
       }
     }
     this.pctx.putImageData(this.img, 0, 0);
+    // The edges of the rock as lines along the sides of its tiles, for the map laid over the view
+    // (its tiles scaled up five times and more drew the walls as steps of square blocks). Runs
+    // along a row or a column are joined into one line.
+    const edges = [];
+    const open = (x, y) => t(x, y) !== WALL;
+    const known = (x, y) => fog && fog[y * w + x];
+    for (let y = 0; y <= h; y++) {
+      let run = -1, side = 0;
+      for (let x = 0; x <= w; x++) {
+        // a horizontal edge at the top of (x, y): rock on one side, open ground on the other
+        let s = 0;
+        if (x < w) {
+          const up = y > 0 ? t(x, y - 1) : WALL, dn = y < h ? t(x, y) : WALL;
+          if ((up === WALL) !== (dn === WALL) && (up === WALL ? (y < h && known(x, y)) : known(x, y - 1))) s = up === WALL ? 1 : 2;
+        }
+        if (s !== side) { if (side) edges.push(run, y, x, y); run = x; side = s; }
+      }
+    }
+    for (let x = 0; x <= w; x++) {
+      let run = -1, side = 0;
+      for (let y = 0; y <= h; y++) {
+        let s = 0;
+        if (y < h) {
+          const lf = x > 0 ? t(x - 1, y) : WALL, rt = x < w ? t(x, y) : WALL;
+          if ((lf === WALL) !== (rt === WALL) && (lf === WALL ? (x < w && known(x, y)) : known(x - 1, y))) s = lf === WALL ? 1 : 2;
+        }
+        if (s !== side) { if (side) edges.push(x, run, x, y); run = y; side = s; }
+      }
+    }
+    this.edges = edges;
   }
 
   update(dt) {
@@ -101,12 +131,29 @@ export class Automap {
     const a = k * R2, b = k * R2 * SQUASH;
     const at = (x, y) => [cx + (x - hx - (y - hy)) * a, cy + (x - hx + (y - hy)) * b];
     // The ground: the picture turned and squashed as the view is.
-    ctx.imageSmoothingEnabled = !over;
-    ctx.globalAlpha = over ? 0.85 : 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = over ? 0.6 : 1;
     ctx.setTransform(a, b, -a, b, cx - (hx - hy) * a, cy - (hx + hy) * b);
     ctx.drawImage(this.paint, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
+    if (over && this.edges) {
+      // The rock's edges drawn over the wash, as the genre's maps draw them.
+      const e = this.edges;
+      ctx.beginPath();
+      for (let i = 0; i < e.length; i += 4) {
+        const [x1, y1] = at(e[i], e[i + 1]), [x2, y2] = at(e[i + 2], e[i + 3]);
+        if ((x1 < -10 && x2 < -10) || (x1 > W + 10 && x2 > W + 10) || (y1 < -10 && y2 < -10) || (y1 > H + 10 && y2 > H + 10)) continue;
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(222,198,146,0.92)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
     const fog = world.fogData;
     const seen = (x, y) => fog && fog[Math.floor(y) * this.w + Math.floor(x)] > 0;
     // Ways out, the waygate, the townsfolk.
