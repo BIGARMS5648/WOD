@@ -1226,7 +1226,9 @@ ns.ACTS = {
                 { item = { "빛나는 균핵", "Glowing Sclerotium" } }),
             Q("a3q3", "named", "a3z4", "굴의 어미", "Mother of the Burrow",
                 "포자 굴의 어미벌레 그룰라를 처치하세요.", "Slay Grulla the Broodmother in the Spore Burrows.", { stat = 5 },
-                { base = "behemoth", mods = { "vampiric", "swift" }, target = { "어미벌레 그룰라", "Grulla the Broodmother" } }),
+                -- (the mother of the grubs, a giant of their kind, her brood about her)
+                { base = "grub", size = 2.5, hpMul = 6, dmgMul = 2.6, brood = "grub", broodCount = 6,
+                  mods = { "vampiric", "thorned" }, target = { "어미벌레 그룰라", "Grulla the Broodmother" } }),
             Q("a3q4", "kill", "a3z5", "뿌리길 소탕", "Cutting the Roots",
                 "썩은 뿌리길에서 괴물 50마리를 처치하세요.", "Slay 50 monsters in the Rotroot Warrens.", { gold = 3000, item = 3 }, { count = 50 }),
             Q("a3q5", "named", "a3z7", "뿌리의 파수꾼", "Warden of Roots",

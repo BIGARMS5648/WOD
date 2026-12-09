@@ -123,7 +123,8 @@ export class MonsterModel {
     const def = MONSTER_MODEL[kind];
     this.rig = new Rig(entry.gltf);
     this.root = this.rig.root;
-    const size = def[1];
+    // (a named giant of its kind drawn larger)
+    const size = def[1] * (info.size || 1);
     this.root.scale.setScalar(size);
     this.size = size;
     this.slumps = SLUMPS.has(def[0]);

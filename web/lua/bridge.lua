@@ -457,7 +457,7 @@ function Web.Monster(uid)
         rarity = m.rarity or 0, name = T(m.name), level = m.level, maxLife = m.maxLife, atkTime = m.atkTime or 1.4,
         aura = m.aura or false, auraColor = m.auraColor or false, res = res, physRes = m.physRes or 0,
         kind = m.kind, type = m.def and m.def.id or false, boss = (m.rarity == 3), ai = m.def and m.def.ai or false,
-        element = m.element or false, named = m.named and true or false, speed = m.speed or 3.2,
+        element = m.element or false, named = m.named and true or false, speed = m.speed or 3.2, size = m.size or 1,
     })
 end
 

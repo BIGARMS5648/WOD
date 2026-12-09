@@ -32,8 +32,10 @@ function G:SpawnMonster(s, extra)
         kids = 0, cds = {}, sprite = def.sprite, tint = def.tint, scale = def.scale * SCALE_MUL[rarity],
         named = s.named, name = def.name,
     }
-    m.maxLife = floor(ns.MonsterLife(level) * def.hp * diff.hp * HP_MUL[rarity])
-    m.dmg = ns.MonsterDamage(level) * def.dmg * diff.dmg * DMG_MUL[rarity]
+    m.maxLife = floor(ns.MonsterLife(level) * def.hp * diff.hp * HP_MUL[rarity] * (s.hpMul or 1))
+    m.dmg = ns.MonsterDamage(level) * def.dmg * diff.dmg * DMG_MUL[rarity] * (s.dmgMul or 1)
+    -- (a named foe may be a giant of its kind: drawn that much larger, and as wide to strike)
+    if s.size then m.size, m.r, m.scale = s.size, m.r * s.size, m.scale * s.size end
     m.xp = ns.MonsterXp(level) * def.xp * XP_MUL[rarity] * ((rarity < 3) and ns.DENSITY_SHARE or 1)
     m.acc = 40 + 14 * level
     m.eva = 20 + 9 * level

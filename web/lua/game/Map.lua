@@ -1783,8 +1783,11 @@ function Map.Generate(opts, seed)
         local x, y = pickSpot(deep, 7)
         if not x then x, y = pickSpot(anywhere, 4) end
         if x then
-            addPack(x, y, opts.named.base, 4, { rarity = 2, mods = opts.named.mods, named = opts.named.id,
-                customName = opts.named.target })
+            local nd = opts.named
+            addPack(x, y, nd.base, 4, { rarity = 2, mods = nd.mods, named = nd.id, customName = nd.target,
+                size = nd.size, hpMul = nd.hpMul, dmgMul = nd.dmgMul })
+            -- (her brood about her: a pack of another kind beside the named one)
+            if nd.brood then addPack(x, y, nd.brood, nd.broodCount or 6) end
         end
     end
     -- Packs by the ground there is to cover (an area of the larger maps holds about two and a half
