@@ -560,12 +560,22 @@ export class Panels {
       stock.appendChild(cell);
     });
     el.appendChild(stock);
-    const buy = (label, fn, tip) => button(label, fn, { tipFn: tip ? () => [[tip, '#e6e6e6']] : null });
-    el.appendChild(h('div', { class: 'grid2b' },
-      buy(`${L('생명 물약', 'Life potion')} ${comma(d.potion)} G (${d.potions.life})`, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
-      buy(`${L('마나 물약', 'Mana potion')} ${comma(d.potion)} G (${d.potions.mana})`, (e) => { this.call('BuyPotion', 'mana', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
-      buy(`${L('차원문 두루마리', 'Portal scroll')} ${d.tp} G (${d.scrolls.tp || 0})`, (e) => { this.call('BuyScroll', 'tp', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, L('마을 귀환(T)에 하나씩 듭니다. Shift+클릭: 5개', 'Each trip to town (T) uses one. Shift+click: 5')),
-      buy(`${L('감정 두루마리', 'Identify')} ${d.id} G (${d.scrolls.id || 0})`, (e) => { this.call('BuyScroll', 'id', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, L('가방의 미확인 장비를 우클릭해 감정합니다. Shift+클릭: 5개', 'Right click unidentified gear in the bag to identify it. Shift+click: 5'))));
+    // The supplies, as wares on the counter: each its picture in a belt slot with how many are carried on
+    // it, its name and price beside it (they were four text buttons, "생명 물약 32 G (4)").
+    const ware = (icon, name, price, have, fn, tip) => {
+      const c = h('div', { class: 'cell' }, h('div', { class: 'ic', style: iconStyle(icon, 32) }), h('div', { class: 'n' }, String(have)));
+      const t = h('div', { class: 'ware' }, c, h('div', { class: 'wn' }, h('div', {}, name), h('div', { class: 'wp' }, `${comma(price)} G`)));
+      t.addEventListener('click', fn);
+      return withTip(t, () => [[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), '#ffd94d'],
+        ...(tip ? [[tip, '#80ccff']] : []), [L('클릭: 구매  ·  Shift+클릭: 5개', 'Click: buy  ·  Shift+click: 5'), '#b3b3b3']]);
+    };
+    el.appendChild(h('div', { class: 'wares' },
+      ware('potion_life', L('생명 물약', 'Life potion'), d.potion, d.potions.life, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }),
+      ware('potion_mana', L('마나 물약', 'Mana potion'), d.potion, d.potions.mana, (e) => { this.call('BuyPotion', 'mana', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }),
+      ware('recall', L('차원문 두루마리', 'Portal scroll'), d.tp, d.scrolls.tp || 0, (e) => { this.call('BuyScroll', 'tp', e.shiftKey ? 5 : 1); this.refresh(['vendor']); },
+        L('마을 귀환(T)에 하나씩 듭니다.', 'Each trip to town (T) uses one.')),
+      ware('tome_1', L('감정 두루마리', 'Identify scroll'), d.id, d.scrolls.id || 0, (e) => { this.call('BuyScroll', 'id', e.shiftKey ? 5 : 1); this.refresh(['vendor']); },
+        L('가방의 미확인 장비를 우클릭해 감정합니다.', 'Right click unidentified gear in the bag to identify it.'))));
     el.appendChild(h('div', { class: 'btnrow' }, button(L(`잡템 판매 (${d.sellMax} 이하)`, `Sell junk (${d.sellMax} or less)`), () => { this.web.Call('SellJunkNow'); this.refresh(['vendor', 'inv']); })));
     el.appendChild(h('div', { class: 'sub' }, L('도박  ', 'Gamble  '), h('span', { class: 'dim' }, L('종류를 골라 미확인 장비 구매', 'Pick a kind to buy unidentified gear'))));
     const gam = h('div', { class: 'gamble slab' });
