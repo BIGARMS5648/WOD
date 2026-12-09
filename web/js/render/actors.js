@@ -130,7 +130,8 @@ export class SheetCard {
     if (this.mat.transparent !== fade) { this.mat.transparent = fade; this.mat.needsUpdate = true; }
   }
 
-  dispose() { this.mat.dispose(); }
+  // (out of whatever holds it too: a townsman's card stands in the scene apart from his object)
+  dispose() { this.pivot.removeFromParent(); this.mat.dispose(); }
 }
 
 // The hero's place until the rigged model has loaded: an empty group (no shape stands in for it).
