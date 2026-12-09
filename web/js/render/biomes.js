@@ -63,10 +63,10 @@ export const LOOKS = {
   town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.8, 0.82, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.79, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.74, 0.81, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  windscar:   T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.78, 0.82, 1.05] }),
+  windscar:   T('rocks_ground_02', 'rock_face_04', { ground2: 'snow_02', mood: 'cave', kind: 'cave', tint: [0.74, 0.8, 1.0], rockTint: [0.74, 0.8, 0.94], rockSat: 0.22, lantern: 0xd4def4 }),
   observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.82, 0.82, 1.05] }),
   voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.7, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  hollows:    T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.7, 0.7, 1.05] }),
+  hollows:    T('rocks_ground_02', 'rock_06', { ground2: 'slate_floor_02', mood: 'cave', kind: 'cave', tint: [0.62, 0.62, 0.9], rockTint: [0.58, 0.58, 0.74], rockSat: 0.18, lantern: 0xc6c8ec }),
   lightless:  T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.62, 0.62, 0.88] }),
   summit:     T('slate_floor_02', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.95, 0.95, 1.05] }),
   // The hidden Field of Oblivion: pale, dead grass under a violet dark.

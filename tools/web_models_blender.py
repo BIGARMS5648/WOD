@@ -126,8 +126,10 @@ SCENERY = {
     "cave_pillar": (("sketchfab", "736323ad07334c49be26da6f44f0c609", None), 3.6, 2500, 1024),
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
-    "skull_pile": (("sketchfab", "0bc374e4c7de42a8b2a3cd801b2bcc8d", {"bake": True}), 0.55, 5000, 1024),
-    "bone_pile": (("sketchfab", "950d0a46531f492ab8715777e312a5bf", {"under": ("SM_HumanSkeleton",), "lay": -90, "colour": (0.36, 0.35, 0.32)}), 0.24, 5000, 512),
+    # (remains on the ground: a scanned cow skull rested on its palate, and a whole skeleton laid
+    # on its back, its clean ivory dulled to old bone)
+    "cow_skull": (("sketchfab", "f653d706fd184c329148f6b23b0183bc", {"turn": (("Y", 90),), "tone": (0.8, 0.75, 0.66)}), 0.22, 4000, 1024),
+    "skeleton_remains": (("sketchfab", "b8e05af2837d483190d196928b2bd9dc", {"lay": 90, "floor": 0.8, "tone": (0.84, 0.79, 0.7)}), 0.3, 12000, 1024),
     "amanita": (("sketchfab", "e5964d20519f41afba07e01cf1aa96a4", None), 1.4, 4000, 1024),
     "boletus": (("sketchfab", "d4ce6c6ce6e5449485936f9efb46a97c", None), 1.2, 3000, 1024),
     # (the waypoints' dais: a round platform of carved stone, its rings of runes; about 3.7 m across)
@@ -679,6 +681,12 @@ def scenery(name, spec):
         from mathutils import Matrix
         obj.data.transform(Matrix.Rotation(math.radians(sel["lay"]), 4, "X"))
         obj.data.update()
+    if sel and sel.get("turn"):
+        # (a scan saved standing on end: turned about the given axes, in order, to rest as it would)
+        from mathutils import Matrix
+        for ax, deg in sel["turn"]:
+            obj.data.transform(Matrix.Rotation(math.radians(deg), 4, ax))
+        obj.data.update()
     if sel and sel.get("upright"):
         # (a pole modelled leaning, as a thing held in the hand: stood on end along its longest
         # line, the end that spreads wider (a torch's cage) up)
@@ -714,6 +722,10 @@ def scenery(name, spec):
                         sock = lk.to_socket
                         m.node_tree.links.remove(lk)
                         sock.default_value = (0, 0, 0, 1)
+    if sel and sel.get("floor"):
+        # (a picture whose scraps lie in dark gaps: far off, its smaller copies blend the dark in and
+        # thin bones go speckled; nothing is let fall below the given share of its mean)
+        floor_base_colour([obj], sel["floor"])
     if sel and sel.get("tone"):
         # (a colour factor for a sculpt painted too pale or too clean: bones as white as plaster)
         tone_base_colour([obj], sel["tone"])
@@ -1035,6 +1047,51 @@ CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
 def mats_nodes_using(img):
     return [n for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes
             if n.type == "TEX_IMAGE" and n.image == img]
+
+
+def base_colour_images(meshes):
+    """The pictures that give the meshes their colour (not their normal or roughness maps)."""
+    out = []
+    for m in meshes:
+        for slot in m.material_slots:
+            mat = slot.material
+            if not (mat and mat.use_nodes):
+                continue
+            for n in mat.node_tree.nodes:
+                if n.type != "BSDF_PRINCIPLED":
+                    continue
+                stack = [l.from_node for l in n.inputs["Base Color"].links]
+                while stack:
+                    src = stack.pop()
+                    if src.type == "TEX_IMAGE" and src.image:
+                        if src.image not in out:
+                            out.append(src.image)
+                    else:
+                        stack.extend(l.from_node for inp in src.inputs for l in inp.links)
+    return out
+
+
+def floor_base_colour(meshes, f):
+    """Lifts every texel of the colour pictures darker than f times the picture's mean up to that
+    level, keeping its hue: the dark between a scan's scraps no longer bleeds in from afar."""
+    import numpy as np
+    for img in base_colour_images(meshes):
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(-1, 4)
+        lum = px[:, :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+        mean = px[:, :3].mean(axis=0)
+        least = f * float(mean @ np.array([0.299, 0.587, 0.114], dtype=np.float32))
+        low = lum < least
+        # (lifted toward the mean's colour as well, so a black gap comes up bone, not grey)
+        share = np.clip(lum[low] / max(least, 1e-4), 0, 1)[:, None]
+        px[low, :3] = px[low, :3] * share + (mean * f)[None, :] * (1 - share)
+        lifted = bpy.data.images.new(img.name + "_floored", w, h, alpha=True)
+        lifted.pixels.foreach_set(px.ravel())
+        for user in mats_nodes_using(img):
+            user.image = lifted
+        print("floored", img.name, "texels", int(low.sum()), "of", w * h, flush=True)
 
 
 def tone_base_colour(meshes, k):

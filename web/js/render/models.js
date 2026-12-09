@@ -87,7 +87,7 @@ const TOWN = {
   mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
   // (in the void the same crystals grow violet: the bare stalagmite cones read as witches' hats)
   crystal: { m: ['ice_cluster', 'ice_cluster_4', 'ice_cluster_4'], h: 1.5, glow: [0x6fc0ff, 0.42, 2.1], void: ['ice_cluster', 'ice_cluster_4', 'ice_cluster_4'], voidTint: '0.78,0.5,1' },
-  bones: { m: ['bone_pile', 'skull_pile'], fit: 0.8 },
+  bones: { m: ['skeleton_remains', 'cow_skull'], life: true },
   rubble: { m: ['stone_01', 'rock_09'], fit: 0.6 },
   coffin: { m: ['sarcophagus'], fit: 0.95, tint: '0.7,0.66,0.6' },
   altar: { m: ['stone_altar'], fit: 1.0 },
@@ -133,17 +133,17 @@ function caveSetFor(look) {
 }
 // Small things strewn over open ground, never in the way: pebbles, ferns, bones (model, scale range).
 const SCATTER = {
-  green: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['fern_02', 0.5, 0.8], ['shrub_03', 0.3, 0.5], ['bone_pile', 0.8, 1.1]],
-  bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
-  cave: [['rock_07', 0.2, 0.4], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['bone_pile', 0.8, 1.1], ['skull_pile', 0.6, 0.85]],
-  dungeon: [['bone_pile', 0.8, 1.1], ['skull_pile', 0.65, 0.85], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
+  green: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['fern_02', 0.5, 0.8], ['shrub_03', 0.3, 0.5], ['skeleton_remains', 0.85, 1.05]],
+  bare: [['rock_09', 0.25, 0.45], ['stone_01', 0.3, 0.55], ['rock_07', 0.2, 0.4], ['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1]],
+  cave: [['rock_07', 0.2, 0.4], ['rock_09', 0.3, 0.5], ['stone_01', 0.3, 0.6], ['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1]],
+  dungeon: [['skeleton_remains', 0.85, 1.05], ['cow_skull', 0.8, 1.1], ['stone_01', 0.25, 0.45], ['wooden_bucket_02', 0.7, 0.9]],
   // (the fungal wood: little toadstools in rings and clumps, glowing caps, ferns)
   fungal: [['amanita', 0.28, 0.5], ['boletus', 0.3, 0.5], ['boletus', 0.22, 0.36], ['amanita', 0.2, 0.32], ['fern_02', 0.4, 0.7],
     ['shrub_03', 0.3, 0.5], ['rock_09', 0.25, 0.45], ['root_cluster_01', 0.25, 0.35], ['boletus', 0.18, 0.3]],
   // (the wreck's beach: driftwood and roots the sea threw up, the bones of the drowned; no crates
   // or casks, which would read as things to break open)
   shore: [['rock_09', 0.2, 0.4], ['stone_01', 0.25, 0.5], ['dead_tree_trunk_02', 0.12, 0.18], ['root_cluster_01', 0.26, 0.38],
-    ['bone_pile', 0.8, 1.1], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35],
+    ['skeleton_remains', 0.85, 1.05], ['shrub_03', 0.3, 0.45], ['dead_tree_trunk_02', 0.08, 0.12], ['conifer_log', 0.25, 0.35],
     ['dry_branches_medium_01', 1.3, 1.9]],
 };
 const FUNGAL = new Set(['fungal', 'fen']);
@@ -431,7 +431,10 @@ export const Models = {
     }
     const cx = x + fw / 2, cz = y + fh / 2;
     let sc = 1;
-    if (e && def.h) {
+    if (e && def.life) {
+      // Built at their own size: remains (a skeleton squeezed into its tile was a child's).
+      sc = 0.92 + 0.16 * r;
+    } else if (e && def.h) {
       // Sized by height: columns, statues, stones, candles.
       sc = def.h * (0.9 + 0.2 * r) / Math.max(0.2, e.height);
     } else if (e) {
@@ -547,6 +550,7 @@ function instance(group, byModel, tint) {
           m4.compose(p, q, sc);
           mesh.setMatrixAt(i, m4);
         });
+        mesh.name = name;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
