@@ -78,21 +78,30 @@ export class Panels {
     // (not below what can still be read; past that its body scrolls).
     const hud = Number(document.documentElement.style.getPropertyValue('--hud-s')) || 1;
     const roomH = window.innerHeight - 40 - 128 * hud;
+    // (on a screen too low for that, as a phone held sideways, a window comes down over the bottom
+    // panel rather than leave half the bag to a scroll bar)
+    const fullH = window.innerHeight - 28;
     for (const p of [left, right]) {
       if (!p) continue;
+      p.classList.remove('tall');
       p.style.maxHeight = 'none';
       const need = p.offsetHeight;
       p.style.maxHeight = '';
-      if (need > roomH) s = Math.min(s, Math.max(0.62, roomH / need));
+      if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
+      const room = p.classList.contains('tall') ? fullH : roomH;
+      if (need > room) s = Math.min(s, Math.max(0.62, room / need));
     }
     // A middle window (the game menu, a talk) the same way, about its centre.
     for (const p of this.open.values()) {
       if (!p.classList.contains('center')) continue;
       p.style.transform = ''; p.style.removeProperty('--fit');
+      p.classList.remove('tall');
       p.style.maxHeight = 'none';
       const need = p.offsetHeight, wide = p.offsetWidth;
       p.style.maxHeight = '';
-      const c = Math.min(1, (window.innerWidth - 28) / Math.max(1, wide), need > roomH ? Math.max(0.62, roomH / need) : 1);
+      if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
+      const room = p.classList.contains('tall') ? fullH : roomH;
+      const c = Math.min(1, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(0.62, room / need) : 1);
       if (c < 1) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
     }
     if (s >= 1) return;

@@ -265,6 +265,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* Windows' inner pieces */
 /* As tall as the view above the bottom panel allows (more of it when a window is scaled to fit). */
 .panel { max-height: calc((100vh - 40px - 128px * var(--hud-s, 1)) / var(--fit, 1)); overflow: hidden; }
+.panel.tall { max-height: calc((100vh - 28px) / var(--fit, 1)); }
+.panel.center.tall { top: 50%; }
 .panel .scroll { overflow-y: auto; }
 
 .panel .dim, .dim { color: var(--ink-faint); }
