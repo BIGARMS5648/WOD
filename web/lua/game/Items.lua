@@ -929,7 +929,9 @@ function Items.Tooltip(item, classId, equip)
     add(Items.Name(item), cr, cg, cb)
     local slotName = T(ns.SLOT_NAMES[b.slot])
     local kind = item.set and ns.tr("세트", "Set") or ((item.rarity == 1 and item.sup) and ns.tr("고급", "Superior")) or T(rar.name)
-    local grade = isJewel(item) and "" or (T(ns.GRADE_NAMES[Items.Grade(item)]) .. " ")
+    -- (only the higher grades are named: "Normal  ·  Normal Sword" said the same thing twice)
+    local gi = Items.Grade(item)
+    local grade = (isJewel(item) or gi <= 1) and "" or (T(ns.GRADE_NAMES[gi]) .. " ")
     add(kind .. "  ·  " .. grade .. T(b.name) .. "  ·  " .. slotName .. "  ·  "
         .. ns.tr("아이템 레벨 ", "Item Level ") .. item.ilvl, 0.7, 0.7, 0.7)
     if item.eth then
