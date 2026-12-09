@@ -1426,6 +1426,8 @@ function ns.KillsForLevel(l)
     -- The first levels come quickly; from the teens on a level takes two fifths more than the bare
     -- curve, which is what sets the length of the campaign.
     local k = (14 + 5.4 * l + 0.6 * l * l) * min(1.4, 1 + l * 0.024)
+    -- The very first levels come within a minute or two of play, so the first skill choices come early.
+    if l < 5 then k = k * (0.3 + 0.14 * l) end
     if l > 90 then k = k + 900 * (l - 90) * (l - 90) end
     return k
 end
