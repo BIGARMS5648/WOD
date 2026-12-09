@@ -490,7 +490,9 @@ export const Models = {
       const py = y + 0.5 + jy - (len > 0.1 ? (oy / len) * ((jx * ox + jy * oy) / len - along) : 0) - oy * back;
       byModel.get(key).push([px, py, sc * (open >= 5 ? 0.78 : 1), hash(x, y, 35) * Math.PI * 2, -0.12]);
     }
-    instance(group, byModel, look.wallTint);
+    // (a ridge of boulders between the camera and the hero fades whole, foot and all, as a dungeon's
+    // walls do: cut only above the hero's knees, the hero stood on top of the stones)
+    instance(group, byModel, look.wallTint, true);
     return group;
   },
 };
@@ -523,7 +525,7 @@ export function desaturateMap(shader) {
   #endif`);
 }
 
-function instance(group, byModel, tint) {
+function instance(group, byModel, tint, whole = false) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
     for (const [key, list] of byModel) {
@@ -548,7 +550,10 @@ function instance(group, byModel, tint) {
           }
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
           if (own && mat.emissive) mat.emissive.multiply(tone).multiplyScalar(0.6);
-          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1 });
+          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1, whole });
+        } else if (whole) {
+          mat = mat.clone();
+          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1, whole });
         }
         const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
         list.forEach(([x, z, s, rot, sink], i) => {

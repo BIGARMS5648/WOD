@@ -160,7 +160,7 @@ export class Terrain {
 
   tintColor() { const c = this.look.tint || [1, 1, 1]; return new THREE.Color(c[0], c[1], c[2]); }
 
-  material(name, { repeat = 0.25, cut = false, color, glow = 0 } = {}) {
+  material(name, { repeat = 0.25, cut = false, color, glow = 0, whole = false } = {}) {
     const set = pbr(name, 1);
     const m = new THREE.MeshStandardMaterial({
       map: set.map, normalMap: set.normalMap, roughnessMap: set.roughnessMap, roughness: 1, metalness: 0,
@@ -173,7 +173,7 @@ export class Terrain {
       shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>',
         '#include <roughnessmap_fragment>\n  roughnessFactor = max(roughnessFactor, 0.62);');
     };
-    patchWorldMaterial(m, { cut, glow });
+    patchWorldMaterial(m, { cut, glow, whole });
     return m;
   }
 
@@ -741,9 +741,9 @@ export class Terrain {
       geos.set(hh, g);
       return g;
     };
-    const side = this.material(this.look.wall, { cut: true });
+    const side = this.material(this.look.wall, { cut: true, whole: true });
     // (the wall's crown in its own stone, darker: the low front walls show theirs whole)
-    const top = this.material(this.look.wall, { cut: true, color: this.tintColor().multiplyScalar(0.38) });
+    const top = this.material(this.look.wall, { cut: true, whole: true, color: this.tintColor().multiplyScalar(0.38) });
     // Pillars standing free in a room (a small knot of wall, clear of the map's edge) rise whole:
     // the cutaway thins them out when the hero passes behind.
     const pillar = new Set();

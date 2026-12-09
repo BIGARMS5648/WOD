@@ -118,7 +118,10 @@ float bayer4(vec2 p) {
 // cutFrom: the cutaway's hole about the hero takes only what stands higher than that above the
 // hero's feet (a model's: a barrel or a chest at the hero's feet hides nothing but the feet, and
 // whatever stands a stride or more in front rises over the hero higher than that).
-export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0 } = {}) {
+// whole: masonry (a wall's blocks, its courses, a pillar): it fades as a whole, from its foot up,
+// where it stands in front of the hero; cut only above the hero's knees, a pillar in front kept its
+// foot and its crown ran out at the hero's feet, as if the hero stood on top of it.
+export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0, whole = false } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
   // (a copy of a patched material keeps its flags but not its defines: it is marked again)
@@ -129,6 +132,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     mat.userData.cutBlend = true;
     mat.defines = Object.assign({}, mat.defines, mat.alphaTest > 0 ? { CUT_BLEND: '', CUT_LEAF: '' } : { CUT_BLEND: '' });
   }
+  if (cut && whole) mat.defines = Object.assign({}, mat.defines, { CUT_WHOLE: '' });
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prev) prev(shader, renderer);
@@ -181,9 +185,14 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     vec2 relO = vObjOrg.xz - uHero.xz;
     float aheadO = dot(relO, uCamDir);
     float sideO = length(relO - aheadO * uCamDir);
+    #ifdef CUT_WHOLE
+    float fade = smoothstep(2.6, 1.8, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(7.0, 5.0, aheadO)
+      * step(0.01, dot(vObjOrg, vObjOrg));
+    #else
     float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
       * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg))
       * smoothstep(1.0, 1.6, vFowWorld.y - uHero.y);
+    #endif
     // (foliage further: a grove's crowns stand two or three deep in front of the hero, and each
     // faded only so far, together they would still hide the fight)
     #ifdef CUT_LEAF
@@ -216,6 +225,6 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     }
     shader.fragmentShader = frag;
   };
-  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (cutFrom ? 'f' + cutFrom : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
+  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (whole ? 'w' : '') + (cutFrom ? 'f' + cutFrom : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
   return mat;
 }

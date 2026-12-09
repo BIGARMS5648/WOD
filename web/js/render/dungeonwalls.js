@@ -50,7 +50,7 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
       normalMap: src.normalMap || null,
     });
     if (glow) { m.emissive.copy(tint).multiplyScalar(0.42); m.emissiveMap = src.map; }
-    patchWorldMaterial(m, { cut, glow });
+    patchWorldMaterial(m, { cut, glow, whole: cut });
     return m;
   };
   const mats = new Map();
