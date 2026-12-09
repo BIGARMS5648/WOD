@@ -321,6 +321,14 @@ export class World {
   }
 
   removeVisual(v) {
+    // (a champion's ring and aura lie in the scene apart from its body: left behind on leaving an
+    // area, they glowed on as empty rings on the ground of the next one)
+    for (const g of [v.ring, v.aura]) {
+      if (!g) continue;
+      this.scene.remove(g);
+      if (g.material.map) g.material.map.dispose();
+      g.material.dispose(); g.geometry.dispose();
+    }
     if (v.missile) v.missile.dispose();
     if (v.loot) v.loot.dispose();
     if (v.root) this.scene.remove(v.root);
@@ -693,8 +701,6 @@ export class World {
     for (const [uid, v] of this.monsters) {
       if (!seen.has(uid)) {
         this.removeVisual(v);
-        if (v.ring) this.scene.remove(v.ring);
-        if (v.aura) this.scene.remove(v.aura);
         this.monsters.delete(uid);
       }
     }
