@@ -98,10 +98,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .cell { position: relative; width: 48px; height: 48px; cursor: pointer; background: none;
   border: 0 solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px; }
 .cell:hover { filter: brightness(1.35); }
-/* (Item pictures are drawn on black: blended by lightening, the black gives way to the slot behind,
-   so a picture never sits in a black square.) */
+/* (The item pictures' black ground is cut away in the atlases (tools/key_icon_black.py), so they
+   lie on the slot as they are: on the red of a thing that cannot be used, a dark item stays dark.) */
 .cell { isolation: isolate; }
-.cell > .ic { position: absolute; inset: 4px; background-repeat: no-repeat; mix-blend-mode: lighten; }
+.cell > .ic { position: absolute; inset: 4px; background-repeat: no-repeat; }
 .cell > .q { position: absolute; inset: 2px; border: 1px solid transparent; pointer-events: none; }
 .cell > .n { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: 700; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 
@@ -168,7 +168,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
 .con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: pointer; pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
-.con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; mix-blend-mode: lighten; }
+.con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
 .con .belt > .key { left: 5px; top: 2px; font-size: max(14px, calc(9px / var(--hud-s, 1))); }
 .con .belt > .n { position: absolute; right: 5px; bottom: 3px; font: 700 max(14px, calc(9px / var(--hud-s, 1))) "Barun", sans-serif; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 

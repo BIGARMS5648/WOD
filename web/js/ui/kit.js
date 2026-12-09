@@ -107,6 +107,9 @@ export function withTip(el, fn) {
 const PIP = { ember: '#ff7a30', frost: '#7ac8ff', storm: '#c0c8ff', venom: '#80ff60', dawn: '#ffe080', dusk: '#b080ff',
   stone: '#c8b090', blood: '#ff4040', jewel: '#ff60c0' };
 
+// How far to turn each long weapon's picture to stand it up (its hilt or head lies to that corner).
+const LONG_TURN = { sword: -45, offblade: -45, dagger: -45, staff: 45, wand: 45 };
+
 export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, mark, placeholder, ghost } = {}) {
   const W = w || size, H = hgt || size;
   const c = h('div', { class: 'cell', style: { width: W + 'px', height: H + 'px' } });
@@ -115,10 +118,19 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
   const q = h('div', { class: 'q' });
   c.appendChild(q);
   if (view) {
-    // A thing taking more than one cell of the bags: its picture centred in its room.
-    const isz = Math.min(W, H) - 8;
+    // A thing taking more than one cell of the bags: its picture centred in its room. The long
+    // weapons are painted lying corner to corner, so in a tall room the picture is turned upright
+    // (a sword hilt up, a staff head up) and drawn large enough to fill it, as Diablo II's stand;
+    // a belt fills its wide room by its width.
+    const base = String(view.icon || '').replace(/_\d+$/, '');
+    const turn = H >= 2 * W ? (LONG_TURN[base] || 0) : 0;
+    const isz = turn ? Math.round((H - 6) / Math.SQRT2) : W > H && base === 'belt' ? W - 6 : Math.min(W, H) - 8;
     Object.assign(ic.style, iconStyle(view.icon, isz));
-    if (W !== H) Object.assign(ic.style, { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
+    if (W !== H) {
+      Object.assign(ic.style, { inset: 'auto', left: ((W - isz) / 2) + 'px', top: ((H - isz) / 2) + 'px', width: isz + 'px', height: isz + 'px' });
+      if (turn) ic.style.transform = `rotate(${turn}deg)`;
+      c.style.overflow = 'hidden';
+    }
     // As Diablo II: what the hero cannot use (or has broken) lies on a red ground.
     if (view.broken || view.unusable) c.classList.add('bad');
     if (view.rarity !== 1) q.style.borderColor = view.color;
