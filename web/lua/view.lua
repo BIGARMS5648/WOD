@@ -120,7 +120,7 @@ function Web.Char()
         dmg = floor(st.dmgMin * (1 + st.dmgPct / 100)) .. " - " .. floor(st.dmgMax * (1 + st.dmgPct / 100)),
         speed = string.format("%.2f", st.weaponSpeed / (1 + st.haste / 100)) .. tr("초", "s"),
         acc = ns.comma(floor(st.acc)), eva = ns.comma(floor(st.eva)),
-        life = floor(max(0, pl.life)) .. " / " .. st.maxLife, lifeRegen = string.format("%.1f", st.lifeRegen),
+        life = (pl.dead and 0 or math.ceil(max(0, pl.life))) .. " / " .. st.maxLife, lifeRegen = string.format("%.1f", st.lifeRegen),
         mana = floor(pl.mana) .. " / " .. st.maxMana, manaRegen = string.format("%.1f", st.manaRegen),
         crit = string.format("%.1f%%", st.crit),
         armor = ns.comma(st.armor) .. "  (-" .. floor(G:ArmorReduction(st.armor, char.level) * 100 + 0.5) .. "%)",

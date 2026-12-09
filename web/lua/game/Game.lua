@@ -1903,7 +1903,7 @@ function G:GainXp(n, raw)
             char.statPts = char.statPts + ns.RANK_POINTS
             self:Log(ns.tr("초월 등급 ", "Ascension rank ") .. char.rank .. ns.tr(" 달성! 능력치 점수 +", " reached! Attribute points +")
                 .. ns.RANK_POINTS, 0.75, 0.6, 1)
-            self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5 })
+            self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5, color = { 1, 0.8, 0.45 } })
             self:Fx({ type = "banner", text = ns.tr("초월 ", "Ascension ") .. char.rank })
             need = self:RankNeed()
             self.dirty.stats = true
@@ -1913,16 +1913,22 @@ function G:GainXp(n, raw)
     end
     char.xp = char.xp + floor(n)
     if not raw then self:MercXp(n) end
+    local rose = false
     while char.level < ns.MAX_LEVEL and char.xp >= ns.XpForLevel(char.level) do
         char.xp = char.xp - ns.XpForLevel(char.level)
         char.level = char.level + 1
-        self:Sound("level")
         char.statPts = char.statPts + 5
         char.skillPts = char.skillPts + 1
         self:Recalc()
         p.life, p.mana = p.st.maxLife, p.st.maxMana
         self:Log(ns.tr("레벨 ", "Level ") .. char.level .. ns.tr(" 달성!", " reached!"), 1, 0.85, 0.2)
-        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5 })
+        rose = true
+    end
+    -- One golden burst however many levels one kill gives: two or three at once, laid one over
+    -- another, burned into a white glare that hid the hero.
+    if rose then
+        self:Sound("level")
+        self:Fx({ type = "burst", key = "gold_burst", x = p.x, y = p.y, lift = 0.5, size = 5, color = { 1, 0.8, 0.45 } })
         self:Fx({ type = "banner", text = ns.tr("레벨 ", "Level ") .. char.level })
     end
     self.dirty.hud = true
