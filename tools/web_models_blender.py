@@ -787,7 +787,9 @@ def scenery(name, spec):
                     gone.append(f)
         bmesh.ops.delete(bm, geom=gone, context="FACES")
         # Pieces of a few faces (specks the scan caught about the stone) go; the stone's own
-        # pieces, however many, stay.
+        # pieces, however many, stay. (Welded first: the scan comes cut along its picture's seams
+        # into scraps, which counted as specks left the standing stone full of holes.)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0002 * max(obj.dimensions))
         bm.faces.ensure_lookup_table()
         seen, drop = set(), []
         for f in bm.faces:
