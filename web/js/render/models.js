@@ -25,9 +25,11 @@ const SETS = {
   // under their caps (GLOWS), ferns and roots in their shade)
   trees_fungal: [['amanita', 2.6, 3.6], ['boletus', 2.4, 3.4], ['amanita', 1.7, 2.5], ['boletus', 1.5, 2.2],
     ['boletus', 2.8, 3.6], ['fern_02', 1.0, 1.5], ['root_cluster_01', 0.9, 1.2], ['conifer_shrub', 0.8, 1.0]],
-  // (mostly standing snags: two kinds of fallen log in five heaped the belt into pick-up sticks)
+  // (standing snags and burnt stumps: two kinds of fallen log in five heaped the belt into
+  // pick-up sticks, and the one fallen trunk left, fourteen metres long, still lay across a dozen
+  // others wherever the belt was deep)
   trees_ash: [['dead_quiver_trunk', 0.9, 1.1], ['dead_fir_2', 0.8, 1.0], ['dead_conifer_2', 0.8, 1.0], ['dead_fir_2', 0.85, 1.05],
-    ['dead_quiver_trunk', 0.8, 1.0], ['dead_conifer_2', 0.85, 1.05], ['dead_tree_trunk_02', 0.9, 1.2]],
+    ['dead_conifer', 0.8, 1.0], ['dead_conifer_2', 0.85, 1.05], ['tree_stump_01', 0.9, 1.2], ['root_cluster_01', 0.9, 1.2]],
   trees_peak: [['noble_fir', 0.75, 1.0], ['dead_fir', 0.8, 1.1], ['dead_conifer', 0.8, 1.0], ['conifer_sapling', 0.9, 1.2]],
   rocks: [['namaqualand_boulder_02', 0.7, 1.0], ['namaqualand_boulder_04', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['mossy_boulder', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
