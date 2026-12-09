@@ -276,7 +276,16 @@ export class Terrain {
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const t = this.t(x, y);
-        if (t === WALL) continue;
+        // (under the walls along open ground too: a wall in front of the hero fades whole, and
+        // through it the black under the dungeon showed as a dark glass box)
+        if (t === WALL) {
+          let open = false;
+          for (let dy = -3; dy <= 3 && !open; dy++) for (let dx = -3; dx <= 3; dx++) if (this.open(x + dx, y + dy)) { open = true; break; }
+          if (!open) continue;
+          const a = vert(x, y), b = vert(x + 1, y), c = vert(x, y + 1), d = vert(x + 1, y + 1);
+          idx.push(a, c, b, b, c, d);
+          continue;
+        }
         if (this.soft && this.near[y * w + x]) {
           for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
             const X = x * S + i, Y = y * S + j;
