@@ -39,12 +39,16 @@ float untileNoise( vec2 p ) {
               mix( untileHash( i + vec2( 0.0, 1.0 ) ), untileHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
 }
 vec4 untiled( sampler2D s, vec2 uv ) {
+#if __VERSION__ < 300
+  return texture2D( s, uv );  // (a WebGL 1 browser: the picture as it is)
+#else
   float l = untileNoise( uv * 1.3 ) * 8.0;
   float i = floor( l ), f = fract( l );
   vec2 dx = dFdx( uv ), dy = dFdy( uv );
   vec4 a = textureGrad( s, uv + sin( vec2( 3.0, 7.0 ) * i ), dx, dy );
   vec4 b = textureGrad( s, uv + sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ), dx, dy );
   return mix( a, b, smoothstep( 0.2, 0.8, f - 0.1 * dot( a.rgb - b.rgb, vec3( 1.0 ) ) ) );
+#endif
 }
 `;
 

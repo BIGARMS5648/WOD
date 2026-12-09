@@ -23,7 +23,7 @@ export class GroundLoot {
     map.offset.set(it[0] / W, 1 - (it[1] + it[3]) / H);
     const tint = info.tint ? new THREE.Color(info.tint[0], info.tint[1], info.tint[2]) : new THREE.Color(1, 1, 1);
     // Lit by the world's lights, with a little of its own so it never sinks into the dark.
-    this.mat = new THREE.MeshLambertMaterial({ map, color: tint, emissive: tint.clone().multiplyScalar(0.28),
+    this.mat = new THREE.MeshLambertMaterial({ map, color: tint, emissive: tint.clone().multiplyScalar(0.15),
       emissiveMap: map, transparent: false, alphaTest: 0.4, side: THREE.DoubleSide });
     // Rings, amulets and stones are tiny in the atlas: never smaller than a third of a tile.
     const grow = Math.max(SIZE, 0.34 / Math.max(it[6], it[7]));
