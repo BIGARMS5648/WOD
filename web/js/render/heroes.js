@@ -43,7 +43,9 @@ export function loadHero(key) {
 // greys alone are dimmed, skin and dyed cloth left as they are)
 // (dim: a part drawn darker all over, the Vanguard's shield of pale leather and wood, which under the
 // lantern was a blank peach board)
-const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ }, hero_vanguard: { dim: [/^(Leather|Wood)$/, 0.62, 0.45] } };
+const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ }, hero_vanguard: { dim: [/^(Leather|Wood)$/, 0.62, 0.45] },
+  // (the Templar's white plate under the lantern and the room's light was a glowing white figure)
+  hero_oath: { dim: [/^(Body|Legs|Arms|Head)$/, 0.74, 0.4] } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
   const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
