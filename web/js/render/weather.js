@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { worldUniforms } from './shaders.js';
 import { sheetTexture } from './actors.js';
 
-// kind: count, box size (x, y, z), fall velocity (x, y, z), size in pixels at 20 m, colour, alpha,
+// kind: count, box size (x, y, z), fall velocity (x, y, z), size in pixels at 20 m (in a picture 720
+// lines high), colour, alpha,
 // streak (rain), glow (additive), sway.
 const KINDS = {
   rain: { n: 4200, box: [44, 22, 44], vel: [1.6, -17, 0.8], size: 26, color: 0x9fb4c8, alpha: 0.34, streak: 1 },
@@ -15,9 +16,9 @@ const KINDS = {
   // Rings where drops strike the ground: rate is how many times a second each one lands.
   splash: { n: 700, box: [34, 0, 34], vel: [0, 0, 0], size: 24, color: 0xa8b8c8, alpha: 0.42, splash: 2.2 },
   sprinkle: { n: 260, box: [34, 0, 34], vel: [0, 0, 0], size: 20, color: 0xa8b8c8, alpha: 0.34, splash: 1.6 },
-  snow: { n: 3200, box: [44, 22, 44], vel: [0.6, -1.6, 0.3], size: 9, color: 0xeef3ff, alpha: 0.85, sway: 0.8 },
-  blizzard: { n: 5200, box: [44, 22, 44], vel: [6.5, -3.2, 1.5], size: 8, color: 0xe4ecff, alpha: 0.75, sway: 1.2 },
-  voidsnow: { n: 3000, box: [44, 22, 44], vel: [0.4, -1.3, 0.2], size: 9, color: 0xd8c8ff, alpha: 0.8, sway: 0.9 },
+  snow: { n: 3200, box: [44, 22, 44], vel: [0.6, -1.6, 0.3], size: 7, color: 0xeef3ff, alpha: 0.85, sway: 0.8 },
+  blizzard: { n: 5200, box: [44, 22, 44], vel: [6.5, -3.2, 1.5], size: 6.5, color: 0xe4ecff, alpha: 0.75, sway: 1.2 },
+  voidsnow: { n: 3000, box: [44, 22, 44], vel: [0.4, -1.3, 0.2], size: 7, color: 0xd8c8ff, alpha: 0.8, sway: 0.9 },
   spores: { n: 900, box: [40, 12, 40], vel: [0.15, 0.25, 0.1], size: 10, color: 0x9cff9a, alpha: 0.7, glow: 1, sway: 1.4 },
   ash: { n: 2600, box: [44, 22, 44], vel: [0.9, -1.1, 0.4], size: 8, color: 0x8a8480, alpha: 0.8, sway: 0.7 },
   embers: { n: 500, box: [40, 14, 40], vel: [0.5, 1.4, 0.2], size: 7, color: 0xff7a2a, alpha: 0.95, glow: 1, sway: 1.1 },
