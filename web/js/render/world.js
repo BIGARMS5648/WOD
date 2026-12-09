@@ -345,6 +345,19 @@ export class World {
     this.fx.clear();
   }
 
+  // How fast a thing goes over the ground, from where it is drawn frame to frame (smoothed; a jump
+  // across the map is not counted).
+  groundSpeed(v, x, y, start) {
+    const dt = this.lastDt || 0.016;
+    if (v.spd === undefined) v.spd = start;
+    if (v.gx !== undefined) {
+      const inst = Math.hypot(x - v.gx, y - v.gy) / Math.max(dt, 1e-3);
+      if (inst < 25) v.spd += (inst - v.spd) * Math.min(1, dt * 8);
+    }
+    v.gx = x; v.gy = y;
+    return v.spd;
+  }
+
   removeVisual(v) {
     // (a champion's ring and aura lie in the scene apart from its body: left behind on leaving an
     // area, they glowed on as empty rings on the ground of the next one)
@@ -750,7 +763,11 @@ export class World {
         const toward = THREE.MathUtils.clamp((hx + hy) / 6, 0, 1);
         const near = 1 - THREE.MathUtils.smoothstep(Math.hypot(hx, hy), 9, 15);
         const lift = dead ? 0 : toward * near;
-        v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate: Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)) }, this.lastDt || 0.016);
+        // (its run played at the speed it really goes over the ground, slowed or hastened, so its
+        // feet do not slide)
+        const spd = this.groundSpeed(v, ix, iy, info.speed || 3.2);
+        const rate = v.model.rig.runRate(spd, Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)));
+        v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate }, this.lastDt || 0.016);
       } else {
         const row = faceRow(fx, fy);
         const frame = animFrame(v.card.A, this.data.art.creatureSeq, e, k);
@@ -836,7 +853,7 @@ export class World {
         while (d < -Math.PI) d += Math.PI * 2;
         v.root.rotation.y += d * Math.min(1, this.lastDt * 12);
         if (anim === 'attack') v.rig.play('attack', Math.min(0.999, animT / 0.6));
-        else if (anim === 'run') v.rig.play('run');
+        else if (anim === 'run') v.rig.play('run', undefined, v.rig.runRate ? v.rig.runRate(this.groundSpeed(v, ix, iy, 4.5), 1) : 1);
         else if (anim === 'die' || r[14]) v.rig.play('die', Math.min(1, animT));
         else v.rig.play('stance');
         v.rig.update(this.lastDt);

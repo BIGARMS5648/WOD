@@ -144,6 +144,7 @@ export function mirrorEnv(root, env, k = 0.7) {
   });
 }
 
+const strides = new WeakMap();
 // One animated model: a mixer and its clips by the game's animation names.
 export class Rig {
   constructor(gltf) {
@@ -209,6 +210,65 @@ export class Rig {
 
   update(dt) { this.mixer.update(dt); }
 
+  // The speed its run plays at for one moving over the ground at that speed (world units a
+  // second), so its planted feet hold still; the fallback where its stride cannot be told, or is
+  // too short to go by (a bird's, a scuttler's).
+  runRate(speed, fallback) {
+    const s = this.stride();
+    const world = s ? s * this.root.scale.x : 0;
+    if (world < 0.35) return fallback;
+    return Math.max(0.5, Math.min(2.2, speed / world));
+  }
+
+  // How fast the ground goes by under its feet when its run plays at speed 1, in its own units a
+  // second (times its scale for the world's): the speed of a foot while it is planted, from bones
+  // that touch the ground. A run played at the speed the figure really moves over this keeps its
+  // feet where they land instead of sliding. Null where it cannot be told.
+  stride() {
+    const clip = this.clips.run;
+    if (!clip) return null;
+    if (strides.has(clip)) return strides.get(clip);
+    let out = null;
+    try {
+      const bones = [];
+      this.root.traverse((o) => { if (o.isBone) bones.push(o); });
+      const mixer = new THREE.AnimationMixer(this.root);
+      const a = mixer.clipAction(clip);
+      a.play();
+      const N = 48, dt = clip.duration / N, p = new THREE.Vector3();
+      const tracks = bones.map(() => []);
+      this.root.updateMatrixWorld(true);
+      const inv = this.root.matrixWorld.clone().invert();
+      for (let i = 0; i <= N; i++) {
+        mixer.setTime(i * dt);
+        this.root.updateMatrixWorld(true);
+        bones.forEach((b, j) => { p.setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv); tracks[j].push(p.clone()); });
+      }
+      a.stop();
+      mixer.uncacheRoot(this.root);
+      let lo = Infinity, hi = -Infinity;
+      for (const t of tracks) for (const q of t) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+      const H = hi - lo;
+      const v = [];
+      if (H > 0) {
+        for (const t of tracks) {
+          const m = Math.min(...t.map((q) => q.y));
+          if (m > lo + 0.06 * H) continue;
+          // (only a foot that lifts and swings: a still root or a helper bone on the ground at its
+          // origin stands at no speed at all and drew the measure toward nothing)
+          if (Math.max(...t.map((q) => q.y)) - m < 0.03 * H) continue;
+          for (let i = 1; i < t.length; i++) {
+            if (t[i].y > m + 0.025 * H || t[i - 1].y > m + 0.025 * H) continue;
+            v.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt);
+          }
+        }
+      }
+      if (v.length >= 4) { v.sort((x, y) => x - y); out = v[v.length >> 1] || null; }
+    } catch (e) { out = null; }
+    strides.set(clip, out);
+    return out;
+  }
+
   // Gives back what this figure alone holds once it leaves the scene: its own copies of the
   // materials (the pictures are the model's, shared) and the little picture of its bones. Without
   // this each monster slain left both behind, and the materials kept their shaders on the card.
@@ -262,7 +322,8 @@ export class Heroes {
       const act = p.act;
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
       else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', act.t / act.dur);
-      else if (p.anim === 'run') this.rig.play('run', undefined, p.speed / 5.6);
+      // (at the speed its feet go over the ground: played slower, the hero slid along on them)
+      else if (p.anim === 'run') this.rig.play('run', undefined, this.rig.runRate(p.speed || 5, (p.speed || 5) / 5.6));
       else this.rig.play('stance');
       this.rig.update(dt);
     }
