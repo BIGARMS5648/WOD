@@ -43,7 +43,8 @@ export const LOOKS = {
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.85, 0.83, 0.82], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.66, 0.74, 0.9], rockSat: 0.25, lantern: 0xd0dcf4 }),
   // (a cold light in the ice caves: a warm lantern turns rime to sand)
-  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.58, 0.66, 0.82], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee }),
+  // (snow underground: a little darker than its white, as bright under the lantern as the other caves)
+  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.5, 0.57, 0.72], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee, lanternK: 0.8 }),
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.8, 0.9, 1.05] }),
   // (the slate is a rust-brown stone: tinted against its brown, or under the torches the frozen
   // keep's floor read as terracotta between blue walls)
@@ -86,7 +87,8 @@ export const LOOKS = {
   town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.8, 0.82, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.79, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   falls:      T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'peak', kind: 'outdoor', tint: [0.74, 0.81, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  windscar:   T('rocks_ground_02', 'rock_face_04', { ground2: 'snow_02', mood: 'cave', kind: 'cave', tint: [0.74, 0.8, 1.0], rockTint: [0.74, 0.8, 0.94], rockSat: 0.22, lantern: 0xd4def4 }),
+  // (its drifts of snow burned white under the lantern, the brightest of the caves: toned as the rime cave)
+  windscar:   T('rocks_ground_02', 'rock_face_04', { ground2: 'snow_02', mood: 'cave', kind: 'cave', tint: [0.52, 0.57, 0.74], rockTint: [0.74, 0.8, 0.94], rockSat: 0.22, lantern: 0xd4def4, lanternK: 0.8 }),
   observatory: T('slate_floor_02', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd8d2f2, tint: [0.62, 0.68, 1.0] }),
   voidsnow:   T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.7, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   hollows:    T('rocks_ground_02', 'rock_06', { ground2: 'slate_floor_02', mood: 'cave', kind: 'cave', tint: [0.62, 0.62, 0.9], rockTint: [0.58, 0.58, 0.74], rockSat: 0.18, lantern: 0xc6c8ec }),

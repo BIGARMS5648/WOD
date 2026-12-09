@@ -442,7 +442,8 @@ export class World {
     // (at 5 m with a steeper falloff the floor is lit as before, but a pillar's top beside the hero
     // gets four times the floor's light, not nine)
     this.lantern.position.set(this.heroPos.x + 0.5, 5.0, this.heroPos.y + 0.5);
-    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 99 : 116) * (0.96 + 0.04 * Math.sin(this.clock * 9));
+    // (lanternK: an area's own share of it, where the ground under it is white)
+    this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 99 : 116) * ((this.look && this.look.lanternK) || 1) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);
     this.fill.intensity = this.look && this.look.kind === 'outdoor' ? 6 : 12;
     this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
