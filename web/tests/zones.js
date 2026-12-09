@@ -57,6 +57,7 @@ server.listen(0, async () => {
           -- (the hero kept standing for the picture: an act's monsters would kill a new hero)
           if not G.__keepAlive then
             G.__keepAlive = true
+            G.__realDie = G.PlayerDie
             G.PlayerDie = function(self) self.player.life = (self.player.st and self.player.st.maxLife) or 100 end
           end
           -- Beside a pack (of the kind named after "m=", or the first one).
