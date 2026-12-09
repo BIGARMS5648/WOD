@@ -167,6 +167,12 @@ export class Terrain {
       color: color || this.tintColor(), vertexColors: false,
     });
     m.normalScale.set(1, 1);
+    // (no stone of these halls polished: some sets' roughness, the slate's above all, gave the
+    // lantern a mirror's white glare on the floor between the hero and the eye)
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\n  roughnessFactor = max(roughnessFactor, 0.62);');
+    };
     patchWorldMaterial(m, { cut, glow });
     return m;
   }
