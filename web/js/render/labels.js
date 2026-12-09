@@ -48,6 +48,22 @@ export class Labels {
     return w;
   }
 
+  // A rising number's or word's width on the screen, in its own font (a small screen sets it smaller).
+  floatWidth(text, big) {
+    const key = (big ? '!' : '') + text;
+    let w = this.widths.get(key);
+    if (w) return w;
+    const probe = this.floatProbe || (this.floatProbe = document.createElement('div'));
+    if (!probe.parentNode) { probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;transform:none'; this.root.appendChild(probe); }
+    probe.className = big ? 'lbl dmg crit' : 'lbl dmg';
+    const cs = getComputedStyle(probe);
+    const m = this.floatMeasure || (this.floatMeasure = document.createElement('canvas').getContext('2d'));
+    m.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    w = Math.ceil(m.measureText(text).width);
+    this.widths.set(key, w);
+    return w;
+  }
+
   setView(camera, w, h) { this.camera = camera; this.w = w; this.h = h; }
 
   // World point (game x, y and height) to screen pixels, or null behind the camera / off screen.
@@ -274,11 +290,34 @@ export class Labels {
     // (by the label's own width: a word - a miss, an immunity - is three digits wide, and words
     // set apart as digits are ran together into one smear)
     const str = String(text);
-    let w = 0;
-    for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8.5 : 15;
-    if (big) w *= 1.45;
-    this.floats.push({ x, y, z, text: str, color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0,
-      dx: (Math.random() - 0.5) * 10 + (n ? side * Math.max(22, w * 0.5 + 12) * Math.min(2, step) : 0), lift: Math.min(3, Math.floor(n / 2)) * 0.32 });
+    const w = this.floatWidth(str, big);
+    let dx = (Math.random() - 0.5) * 10 + (n ? side * Math.max(22, w * 0.5 + 12) * Math.min(2, step) : 0);
+    let lift = Math.min(3, Math.floor(n / 2)) * 0.32;
+    // (and clear, on the screen, of those still rising there: misses at a pack from several sides,
+    // a tile or two apart, ran together into one word. The nearest free place along the row of those
+    // at its height, not far off; else a row higher.)
+    for (let row = 0; row < 3; row++) {
+      const s = this.project(x, y, z + lift);
+      if (!s) break;
+      const taken = [];
+      for (const o of this.floats) {
+        if (o.t > 0.6) continue;
+        const q = this.project(o.x, o.y, o.z + o.lift + (o.t / 0.9) * 1.4);
+        if (q && Math.abs(q[1] - s[1]) < (big || o.big ? 21 : 16)) taken.push([q[0] + o.dx - o.w / 2 - 5, q[0] + o.dx + o.w / 2 + 5]);
+      }
+      const half = w / 2, want = s[0] + dx;
+      const free = (c) => taken.every(([a, b]) => c + half <= a || c - half >= b);
+      if (free(want)) break;
+      let best = null;
+      for (const [a, b] of taken) {
+        for (const c of [a - half, b + half]) {
+          if (Math.abs(c - want) < 90 && free(c) && (best === null || Math.abs(c - want) < Math.abs(best - want))) best = c;
+        }
+      }
+      if (best !== null) { dx = best - s[0]; break; }
+      lift += 0.42;
+    }
+    this.floats.push({ x, y, z, text: str, color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0, w, dx, lift });
   }
 
   drawFloats(dt) {
