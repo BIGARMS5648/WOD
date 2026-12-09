@@ -44,8 +44,9 @@ export const LOOKS = {
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.85, 0.83, 0.82], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.66, 0.74, 0.9], rockSat: 0.25, lantern: 0xd0dcf4 }),
   // (a cold light in the ice caves: a warm lantern turns rime to sand)
-  // (snow underground: a little darker than its white, as bright under the lantern as the other caves)
-  rimecave:   T('snow_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.5, 0.57, 0.72], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee, lanternK: 0.8 }),
+  // (snow underground: a little darker than its white, as bright under the lantern as the other caves;
+  // stones show through it here and there, or under the lantern the floor was one flat pale sheet)
+  rimecave:   T('snow_02', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'cave', kind: 'cave', tint: [0.5, 0.57, 0.72], rockTint: [0.66, 0.74, 0.88], rockSat: 0.2, lantern: 0xc4d2ee, lanternK: 0.8 }),
   ossuary:    T('granite_tile', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', lantern: 0xd9e2ff, tint: [0.8, 0.9, 1.05] }),
   // (the slate is a rust-brown stone: tinted against its brown, or under the torches the frozen
   // keep's floor read as terracotta between blue walls)
