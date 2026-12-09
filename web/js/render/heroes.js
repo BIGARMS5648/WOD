@@ -14,10 +14,30 @@ const cache = new Map();
 export function loadHero(key) {
   if (cache.has(key)) return cache.get(key);
   const pr = new Promise((resolve) => {
-    loader.load(`assets/models/${key}.glb`, (gltf) => { capTextures(gltf.scene); resolve(gltf); }, undefined, () => resolve(null));
+    loader.load(`assets/models/${key}.glb`, (gltf) => {
+      capTextures(gltf.scene);
+      const tame = TAME_BLUE[key];
+      if (tame) gltf.scene.traverse((o) => { if (o.isMesh && tame.test(o.material.name)) o.material.userData.tameBlue = true; });
+      resolve(gltf);
+    }, undefined, () => resolve(null));
   });
   cache.set(key, pr);
   return pr;
+}
+
+// Parts whose picture is dyed a bright modern blue (the Hunter's trousers, which read as jeans):
+// that blue alone is drawn to a dull, dark brown, the rest of the picture left as it is.
+const TAME_BLUE = { hero_stalker: /^Tunic/ };
+function tameBlue(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+    // (how far blue stands above the other two, of the blue: a muted teal reads as blue, a grey
+    // with a cold cast does not)
+    float blueness = smoothstep( 0.05, 0.14, ( sampledDiffuseColor.b - max( sampledDiffuseColor.r, sampledDiffuseColor.g ) ) / max( sampledDiffuseColor.b, 0.05 ) );
+    float lum = dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, vec3( 1.0, 0.78, 0.56 ) * lum * 0.55, blueness );
+    diffuseColor *= sampledDiffuseColor;
+  #endif`);
 }
 
 // Stands a model's bones in its stance's first frame. A mixer, when it first takes a bone, keeps the
@@ -89,6 +109,7 @@ export class Rig {
         // exports that lost their metalness) mirrored the room evenly and stood as a flat white figure
         // under the hero's light: part metal and a shade darker, it shows its form.
         if (o.material.metalness >= 0.99 && !o.material.metalnessMap) { o.material.metalness = 0.55; o.material.color.multiplyScalar(0.72); }
+        if (o.material.userData.tameBlue) o.material.onBeforeCompile = tameBlue;
         patchWorldMaterial(o.material);
       }
     });

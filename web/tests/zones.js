@@ -28,7 +28,8 @@ server.listen(0, async () => {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}${process.env.TEX ? '&tex=' + process.env.TEX : ''}${process.env.LANG_ ? '&lang=' + process.env.LANG_ : ''}`);
   await page.waitForSelector('#title .menu .btn', { timeout: 60000 }).catch(() => {});
-  await page.evaluate(() => window.game.newHero('vanguard', '', false));
+  // (CLS=<class>: another hero than the Vanguard)
+  await page.evaluate((c) => window.game.newHero(c, '', false), process.env.CLS || 'vanguard');
   await page.evaluate(() => window.game.title.hide());
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.game.panels.closeTop());
