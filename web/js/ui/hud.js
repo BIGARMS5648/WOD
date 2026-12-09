@@ -57,9 +57,12 @@ export class Hud {
       () => this.game.web.ToggleWalk());
     this.stamPips = pips(414, 120, 'stam');
     withTip(at(el('div', 'hot', con), 414, 120, 158, 38), () => [[L('기력', 'Stamina'), GOLD], `${this.stamNow} / ${this.stamMax}`, L('야외에서 달리면 줄고, 다 쓰면 잠시 걷습니다', 'Running outdoors drains it; when it runs out you walk for a while')]);
-    button('b0', 381, 159, 'char', L('캐릭터 (C)', 'Character (C)'), () => P().toggle('char'));
+    // (each glows while it has points to give, as Diablo II's "new stats" and "new skill" buttons)
+    this.charBtn = button('b0', 381, 159, 'char', () => [[L('캐릭터 (C)', 'Character (C)'), GOLD],
+      ...(this.statPts ? [[L(`나눠 줄 능력치 점수 ${this.statPts}`, `${this.statPts} stat points to spend`), '#60e060']] : [])], () => P().toggle('char'));
     button('b0', 445, 159, 'quests', L('퀘스트 (J)', 'Quests (J)'), () => P().toggle('quests'));
-    button('b0', 509, 159, 'skills', L('기술 (K)', 'Skills (K)'), () => P().toggle('skills'));
+    this.skillBtn = button('b0', 509, 159, 'skills', () => [[L('기술 (K)', 'Skills (K)'), GOLD],
+      ...(this.skillPts ? [[L(`나눠 줄 기술 점수 ${this.skillPts}`, `${this.skillPts} skill points to spend`), '#60e060']] : [])], () => P().toggle('skills'));
     // The six skills.
     this.slots = [];
     const keys = [L('좌', 'LMB'), L('우', 'RMB'), 'Q', 'W', 'E', 'R'];
@@ -331,6 +334,8 @@ export class Hud {
       pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.3;
     });
     this.mercBox(h.merc);
+    if (this.statPts !== h.statPts) { this.statPts = h.statPts; this.charBtn.classList.toggle('pts', h.statPts > 0); }
+    if (this.skillPts !== h.skillPts) { this.skillPts = h.skillPts; this.skillBtn.classList.toggle('pts', h.skillPts > 0); }
     this.buffRow(p.buffs || []);
     const info = this.game.zoneInfo;
     if (info) {

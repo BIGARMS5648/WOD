@@ -163,6 +163,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .cb > i { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; pointer-events: none; }
 .con .cb.on > i, .con .cb:active > i { transform: translate(1px, 1px); }
 .con .cb.b2:not(.on) > i { filter: brightness(.62) saturate(.7); }
+/* (points to give: the button's glyph burns gold and slowly breathes, as Diablo II's "new stats" button) */
+.con .cb.b0.pts > i { animation: ptsglow 1.6s ease-in-out infinite alternate; }
+@keyframes ptsglow { from { filter: brightness(1.05) drop-shadow(0 0 2px rgba(255, 200, 90, .5)); }
+  to { filter: brightness(1.5) drop-shadow(0 0 7px rgba(255, 196, 80, .95)); } }
+@media (prefers-reduced-motion: reduce) { .con .cb.b0.pts > i { animation: none; filter: brightness(1.4) drop-shadow(0 0 5px rgba(255, 196, 80, .85)); } }
 .con .g-run { width: 23px; height: 30px; background-image: url("../assets/img/con_g_run.webp"); }
 .con .g-auto { width: 27px; height: 26px; background-image: url("../assets/img/con_g_auto.webp"); }
 .con .cb.b1.on > .g-auto { filter: brightness(1.25) drop-shadow(0 0 3px rgba(255, 220, 150, .55)); }
