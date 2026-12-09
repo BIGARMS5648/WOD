@@ -45,7 +45,9 @@ export function loadHero(key) {
 // lantern was a blank peach board)
 const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ }, hero_vanguard: { dim: [/^(Leather|Wood)$/, 0.62, 0.45] },
   // (the Templar's white plate under the lantern and the room's light was a glowing white figure)
-  hero_oath: { dim: [/^(Body|Legs|Arms|Head)$/, 0.74, 0.4] } };
+  hero_oath: { dim: [/^(Body|Legs|Arms|Head)$/, 0.74, 0.4] },
+  // (the hired templar's white surcoat and shield, one picture with his red cross and skin)
+  merc_guard: { pale: /^templar$/, dim: [/^templar$/, 0.78, 0.5] } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
   const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
@@ -246,7 +248,7 @@ export class Heroes {
 // sprite the game names. Returns null when there is no model for it.
 const allyCache = new Map();
 export function allyModel(key) {
-  if (!/^(pet_|hero_|npc_|mon_)/.test(key)) return null;
+  if (!/^(pet_|hero_|npc_|mon_|merc_)/.test(key)) return null;
   if (!allyCache.has(key)) {
     allyCache.set(key, null);
     loadHero(key).then((g) => allyCache.set(key, g || false));

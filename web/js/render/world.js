@@ -683,7 +683,7 @@ export class World {
         } else {
           // (one with a model of its own appears once the model has loaded: the web has no sheets
           // for those)
-          const sheet = !/^(pet_|hero_|npc_|mon_)/.test(sprite) && this.data.art.sprites[sprite];
+          const sheet = !/^(pet_|hero_|npc_|mon_|merc_)/.test(sprite) && this.data.art.sprites[sprite];
           if (!sheet) continue;
           const card = new SheetCard(sheet, this.data.art.creatureSeq);
           this.scene.add(card.pivot);

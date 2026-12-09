@@ -417,7 +417,16 @@ MONSTER_JOBS = {
                        hold=dict(model="0a795ae613f2496e955974ca37bf1e94", object="Object_7", length=1.6)),
     "mon_revenant": dict(model="a781a2803d8e4da9af2a1a1c95077399", height=2.5, clips=_CAST2),
 }
-ACTORS = list(MONSTER_JOBS) + list(NPC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
+# The hirelings: men and women of the camps (the gate guards, the captains' soldiers, a hedge
+# wizard), each with a fighter's clips; a hireling drawn as one of the heroes stood beside a hero of
+# that class as a twin.
+MERC_JOBS = {
+    "merc_archer": dict(model="9b48ece66abf43219f23065e1636f18e", height=1.72, clips=_BOW),
+    "merc_guard": dict(model="e57edad1bb8e4dbd8573f85695ceecde", height=1.85, clips=_MELEE, drop=("Cylinder",)),
+    "merc_mystic": dict(model="0561d94ddd46405aaea85043dbebbdaa", height=1.8,
+                        clips=_own("idle", "run", "attack", "death", ("idle", 0.0, 0.12))),
+}
+ACTORS = list(MONSTER_JOBS) + list(NPC_JOBS) + list(MERC_JOBS) + ["hero_vanguard", "hero_oath", "hero_ember", "hero_grave", "hero_stalker", "hero_wild", "hero_night",
           "pet_wolf", "pet_bear", "pet_boar", "pet_tiger", "pet_eagle", "pet_gorilla"]
 
 
@@ -1444,7 +1453,7 @@ def arm_actor(arm, job):
 
 def actor(key):
     import render_actors as RA
-    job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MONSTER_JOBS[key]
+    job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MERC_JOBS.get(key) or MONSTER_JOBS[key]
     ctx = RA.prepare_job(key, job)
     sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
     if job.get("normalize") or any(s.material and s.material.use_nodes and not any(

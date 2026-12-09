@@ -252,6 +252,9 @@ author chose):
 | `npc_villager` | [Fantasy Villager](https://sketchfab.com/3d-models/fantasy-villager-1154cacb04ef4057ba379138532bcb51) | Galaxy Abundant | CC-BY 4.0 |
 | `npc_witch` | [Witch](https://sketchfab.com/3d-models/witch-2a7672475d514543b618b5a82fd5582b) | MAXDESIGN-3D | CC-BY 4.0 |
 | `npc_crossbow` | [Crossbow Lady](https://sketchfab.com/3d-models/crossbow-lady-9b48ece66abf43219f23065e1636f18e) | MoonCat | CC-BY 4.0 |
+| `merc_archer` (hired crossbowman; bow clips as for `mon_archer`) | [Crossbow Lady](https://sketchfab.com/3d-models/crossbow-lady-9b48ece66abf43219f23065e1636f18e) | MoonCat | CC-BY 4.0 |
+| `merc_guard` (hired sword; clips from Solus and Lucille) | [Templar Knight (rigged, game-ready)](https://sketchfab.com/3d-models/templar-knight-rigged-game-ready-e57edad1bb8e4dbd8573f85695ceecde) | everlasting17th | CC-BY 4.0 |
+| `merc_mystic` (hired mage; its own clips) | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba | CC-BY 4.0 |
 | idle clips (lucille) | [Lucille / VGDC](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea | CC-BY 4.0 |
 | idle clips (solus) | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira | CC-BY 4.0 |
 
