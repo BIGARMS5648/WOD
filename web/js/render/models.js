@@ -166,6 +166,8 @@ function scatterFor(look) {
 const GLOWS = { amanita: [0x7fe0c0, 0.34, 0.8], boletus: [0x7fe0c0, 0.3, 0.8], ice_cluster: [0x6fc0ff, 0.36, 1.9],
   ice_cluster_4: [0x6fc0ff, 0.4, 2.1], stalagmite: [0xa060ff, 0.45, 1.4] };
 
+// The living conifers, whose needles take an area's treeTint.
+const EVERGREEN = new Set(['noble_fir', 'conifer_sapling', 'conifer_shrub']);
 function treesFor(look) {
   if (FUNGAL.has(look.key)) return SETS.trees_fungal;
   switch (look.mood) {
@@ -363,7 +365,8 @@ export const Models = {
         const hgt = tall(name, sc / capScale(name));
         if (hgt > top) sc *= Math.max(0.35, top / hgt);
       }
-      put(name, s.x + 0.5 + ox, s.y + 0.5 + oz, sc, hash(s.x, s.y, 25) * Math.PI * 2);
+      put(look && look.treeTint && EVERGREEN.has(name) ? name + '~' + look.treeTint : name,
+        s.x + 0.5 + ox, s.y + 0.5 + oz, sc, hash(s.x, s.y, 25) * Math.PI * 2);
       if (FLAMES[name] !== undefined) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: FLAMES[name] * sc, color: 0xffa050, power: 0.6, flame: 0.3 });
       const gl = GLOWS[name];
       if (gl && hash(s.x, s.y, 26) < 0.35) terrain.lights.push({ x: s.x + 0.5 + ox, y: s.y + 0.5 + oz, h: gl[2] * sc, color: gl[0], power: gl[1], flame: 0 });

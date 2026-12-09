@@ -125,6 +125,9 @@ for (const k in LOOKS) {
   L.wallTint = { r: t[0], g: t[1], b: t[2], isColor: true, sat: L.rockSat };
   // (outdoors the scattered rocks take it too, where the area's rocks are toned)
   L.rockOnlyTint = L.rockSat !== undefined ? { ...L.wallTint, rocksOnly: true } : null;
+  // (on the snowfields the firs' needles, lit from above by the lantern on white ground, glowed
+  // lime: darker and colder there, as evergreens read at night in the snow)
+  if (L.mood === 'snow' || L.mood === 'peak') L.treeTint = '0.5,0.62,0.66';
 }
 
 export function lookFor(key, gen) {
