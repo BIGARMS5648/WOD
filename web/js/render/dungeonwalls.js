@@ -73,6 +73,7 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
     let b = batches.get(key);
     if (!b) { b = { piece, role, list: [] }; batches.set(key, b); }
     b.list.push(m4.clone());
+    return [b, b.list.length - 1];
   };
   const m4 = new THREE.Matrix4(), r4 = new THREE.Matrix4(), s4 = new THREE.Matrix4(), t4 = new THREE.Matrix4();
   const c4 = new THREE.Matrix4();
@@ -80,7 +81,7 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
   const stand = (piece, role, x, y0, z, rot, sx, sy, sz) => {
     m4.makeRotationY(rot).multiply(s4.makeScale(sx, sy, sz));
     m4.setPosition(x, y0, z);
-    put(piece, role, m4, x, z);
+    return put(piece, role, m4, x, z);
   };
   // A piece laid on its back (its face up), centred at (x, y, z): w across, l along, its face
   // standing up to y.
@@ -125,6 +126,7 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
   // three tiles open on the room's side and beyond, a wall on either hand, one of them standing
   // high. (The other is mostly cut down, to show the passage beyond: the arch's jamb stands on it.)
   const arches = [];
+  const archInst = [];
   const nearArch = (px, pz) => arches.some((a) => Math.abs(px - a.x) < a.halfX && Math.abs(pz - a.z) < a.halfZ);
   if (kit.arch) {
     for (const [x, y] of list) {
@@ -154,7 +156,8 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
     for (const a of arches) {
       const sx = 3.02 / open, sy = (H + 0.1) / b.max.y;
       const out = PIER + 0.04 - b.max.z;
-      stand('arch', 'far', a.x + (a.rot ? out : 0), 0, a.z + (a.rot ? 0 : out), a.rot, sx, sy, 1);
+      const [bt, i] = stand('arch', 'far', a.x + (a.rot ? out : 0), 0, a.z + (a.rot ? 0 : out), a.rot, sx, sy, 1);
+      archInst.push({ bt, i, x: a.x, z: a.z, rot: a.rot, h: H + 0.1, k: 1 });
     }
   }
 
@@ -249,11 +252,35 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
   for (const b of batches.values()) {
     const mesh = new THREE.InstancedMesh(kit[b.piece].geometry, matFor(b.piece, b.role), b.list.length);
     b.list.forEach((m, i) => mesh.setMatrixAt(i, m));
+    b.mesh = mesh;
     // (the blocks under the courses cast the walls' shadows; what stands out of them casts its own)
     mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece);
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
+  group.userData.arches = archInst.map((a) => ({ ...a, mesh: a.bt.mesh, m: a.bt.list[a.i], bt: undefined }));
   return group;
+}
+
+// An arch over a passage, seen from behind (the hero in the passage beyond it): the cutaway took
+// its lintel and left one jamb standing alone on the low wall, a stray post. The whole arch sinks
+// out of the way instead, and rises again as the hero comes out. (hx, hz: the hero; the camera
+// looks down the diagonal from +x, +z)
+const sunk = new THREE.Matrix4();
+export function updateArches(group, hx, hz, dt) {
+  const list = group && group.userData.arches;
+  if (!list) return;
+  for (const a of list) {
+    const t = a.rot ? a.x - hx : a.z - hz;
+    const across = a.rot ? hz + t - a.z : hx + t - a.x;
+    const behind = t > 0 && t < 7 && Math.abs(across) < 2.6;
+    const k = Math.max(0, Math.min(1, a.k + (behind ? -dt : dt) * 3));
+    if (k === a.k) continue;
+    a.k = k;
+    sunk.copy(a.m);
+    sunk.elements[13] -= (1 - k) * a.h;
+    a.mesh.setMatrixAt(a.i, sunk);
+    a.mesh.instanceMatrix.needsUpdate = true;
+  }
 }

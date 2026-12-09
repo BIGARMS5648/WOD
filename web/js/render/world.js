@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Terrain } from './terrain.js';
+import { updateArches } from './dungeonwalls.js';
 import { Models } from './models.js';
 import { lookFor, MOODS } from './biomes.js';
 import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.js';
@@ -469,6 +470,7 @@ export class World {
     this.fx.camForward.copy(this.camForward);
     this.fx.update(dt, this.heroPos);
     worldUniforms.uHero.value.set(this.heroPos.x, 0, this.heroPos.y);
+    if (this.terrain && this.terrain.masonry) updateArches(this.terrain.masonry, this.heroPos.x, this.heroPos.y, dt);
     // (the cutaway is off while the story is filmed from afar, and comes back as the camera settles)
     worldUniforms.uCut.value = !this.cine ? 1 : this.cine.closing ? this.cine.back * this.cine.back : 0;
     worldUniforms.uTime.value = this.clock;

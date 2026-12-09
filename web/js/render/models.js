@@ -68,7 +68,9 @@ const TOWN = {
   anvil: { m: ['anvil'], fit: 1.0 },
   forge: { m: ['brazier_iron'], fit: 1.0, flame: [1.05, 0.7] },
   trough: { m: ['smith_set'], fit: 1.0 },
-  banner: { m: ['banner_standard'], h: 3.0, tint: '0.74,0.64,0.6' },
+  // (face: turned to the camera, the map's turn kept only within 35 degrees of it; a standard seen
+  // edge-on is a black stick)
+  banner: { m: ['banner_standard'], h: 3.0, tint: '0.74,0.64,0.6', face: true },
   // (sink: the part of its height driven into the ground, a spike's)
   torch: { m: ['torch_post'], h: 2.4, sink: 0.14, flame: [1.88, 0.35] },
   brazier: { m: ['brazier'], fit: 1.0, flame: [1.0, 0.8] },
@@ -447,7 +449,9 @@ export const Models = {
       if (fw === 1 && fh === 1) sc = Math.min(sc, def.fit * 1.0 / Math.max(0.3, Math.min(e.width, 1.4)));
     }
     // (A tint rides on the name: "model~r,g,b"; its instances are drawn with a darkened copy.)
-    put(tint ? name + '~' + tint : name, cx, cz, sc, (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0),
+    const turn = def.face ? Math.PI / 4 + (Math.max(-35, Math.min(35, ((rot % 360) + 540) % 360 - 180)) * Math.PI) / 180
+      : (rot * Math.PI) / 180 + (fw === 1 && fh === 1 ? (r - 0.5) * 0.6 : 0);
+    put(tint ? name + '~' + tint : name, cx, cz, sc, turn,
       lift - (def.sink && e ? def.sink * e.height * sc : 0));
     if (def.flame) {
       const [hgt, size] = def.flame;

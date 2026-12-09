@@ -201,7 +201,7 @@ KITS = {
         "low_c": ("wall_large001_wall_large_0", (29.7, 32.7, -6.1, -5.0, -0.1, 3.0), 500, {"plumb": True}),
         "pilaster": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -17.95, -15.9, -0.1, 8.7), 1200),
         "pilaster_low": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -17.95, -15.9, -0.1, 3.0), 500),
-        "arch": ("small_gate001_gate_0", (-31.1, -25.8, -6.9, -5.8, -0.1, 5.6), 3000, {"plumb": True}),
+        "arch": ("small_gate001_gate_0", (-31.0, -25.6, -6.9, -4.4, -0.1, 6.0), 3000),
         "cap": ("wall_buttress003_wall_buttress_0", (8.5, 10.7, -16.9, -16.0, 7.7, 8.7), 200),
         "crown": ("wall_large001_wall_large_0", (26.7, 29.7, -6.1, -5.0, 3.0, 6.0), 300),
         # (the towns' walls: a tile's length of the curtain wall's parapet, its merlons standing

@@ -827,7 +827,7 @@ export class Terrain {
     }
     // Over the blocks, the masonry of a dungeon's kit: stone courses, pilasters, crowns, arches.
     const masonry = dressWalls(this, list, (x, y) => heights.get(y * w + x) || 0, H);
-    if (masonry) this.group.add(masonry);
+    if (masonry) { this.group.add(masonry); this.masonry = masonry; }
   }
 
   // Scenery tiles (trees, rocks, ruins) and the town's furniture, as 3D models where the area has
