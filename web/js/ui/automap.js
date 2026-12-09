@@ -159,7 +159,9 @@ export class Automap {
     // Ways out, the waygate, the townsfolk.
     ctx.font = `${over ? 13 : 10}px Kodia, Barun, sans-serif`;
     ctx.textAlign = 'center';
-    this.placed = [];
+    // (the hero's cross in the middle counts as a name already laid there: a way out's name, the hero
+    // standing at it, was written through the cross - "얼+붙은 호수")
+    this.placed = [{ x: cx, y: cy + 5, half: 6 }];
     for (const o of this.objects) {
       if (!seen(o.x, o.y) && !this.town) continue;
       const [sx, sy] = at(o.x, o.y);
