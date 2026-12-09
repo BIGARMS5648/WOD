@@ -551,7 +551,9 @@ export function desaturateMap(shader) {
     // The snow lies by the stone's grain too: thick on its lighter, smoother faces, thin in its dark
     // cracks, so a capped boulder keeps its shape and not a smooth white lid like clay.
     float grain = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
-    float cover = smoothstep( 0.3, 0.85, skyward + ( grain - 0.22 ) * 1.6 );
+    // (only on what faces up: on a light boulder's sides the grain alone whitened it all over, a
+    // snowball by the hero's lantern)
+    float cover = smoothstep( 0.3, 0.85, skyward + ( grain - 0.22 ) * 1.6 * smoothstep( -0.1, 0.5, skyward ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, SNOW_CAP * clamp( 0.7 + 1.4 * grain, 0.6, 1.15 ), 0.08 + cover * 0.8 );
   #endif`);
 }
