@@ -94,7 +94,8 @@ export class Title {
     };
     const cur = roll.current && roll.heroes.find((h) => h.index === roll.current && !h.fallen);
     if (cur) btn(L('이어하기', 'Continue'), () => this.start(cur.index));
-    btn(L('영웅 선택', 'Heroes'), () => this.showRoll(roll));
+    // (with no hero yet, a list of none is a step for nothing: the new hero is the first choice)
+    if (roll.heroes.length) btn(L('영웅 선택', 'Heroes'), () => this.showRoll(roll));
     btn(L('새 영웅', 'New Hero'), () => this.showNew());
     this.game.audio.music('title');
   }

@@ -4,7 +4,7 @@
 // swings its weapon.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { loadHero, standInStance, characterEnv, mirrorEnv } from '../render/heroes.js';
+import { loadHero, standInStance, characterEnv, mirrorEnv, tameMaterial } from '../render/heroes.js';
 
 export class Lineup {
   // host: the element the cards sit in (positioned); cards: the card elements, in order;
@@ -44,6 +44,7 @@ export class Lineup {
             o.frustumCulled = false;
             o.material = o.material.clone();
             if (o.material.roughness !== undefined) o.material.roughness = Math.max(o.material.roughness, 0.5);
+            tameMaterial(o.material);
           }
         });
         group.add(root);

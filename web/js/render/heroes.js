@@ -28,6 +28,10 @@ export function loadHero(key) {
 // Parts whose picture is dyed a bright modern blue (the Hunter's trousers, which read as jeans):
 // that blue alone is drawn to a dull, dark brown, the rest of the picture left as it is.
 const TAME_BLUE = { hero_stalker: /^Tunic/ };
+// (for a copy of such a part's material: the world's shader additions chain after it)
+export function tameMaterial(mat) {
+  if (mat.userData.tameBlue) mat.onBeforeCompile = tameBlue;
+}
 function tameBlue(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D( map, vMapUv );
@@ -109,7 +113,7 @@ export class Rig {
         // exports that lost their metalness) mirrored the room evenly and stood as a flat white figure
         // under the hero's light: part metal and a shade darker, it shows its form.
         if (o.material.metalness >= 0.99 && !o.material.metalnessMap) { o.material.metalness = 0.55; o.material.color.multiplyScalar(0.72); }
-        if (o.material.userData.tameBlue) o.material.onBeforeCompile = tameBlue;
+        tameMaterial(o.material);
         patchWorldMaterial(o.material);
       }
     });
