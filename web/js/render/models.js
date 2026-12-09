@@ -108,10 +108,10 @@ const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01
 // The widest a model may be, in tiles (models normalised by height can sprawl: a fallen trunk,
 // a spreading shrub, a stack of barrels).
 const CAP = {
-  dead_tree_trunk: 4, dead_tree_trunk_02: 4, shrub_01: 1.8, shrub_02: 1.5, shrub_03: 1.4, fern_02: 1.4,
-  wooden_barrels_01: 1.8, rock_moss_set_01: 1.8, root_cluster_01: 2.2, conifer_log: 2.6, wicker_basket_01: 0.6,
+  dead_tree_trunk_02: 4, shrub_01: 1.8, shrub_02: 1.5, shrub_03: 1.4, fern_02: 1.4,
+  wooden_barrels_01: 1.8, root_cluster_01: 2.2, conifer_log: 2.6, wicker_basket_01: 0.6,
   wooden_crate_01: 1.0, wooden_crate_02: 1.0, rock_09: 1.2, rock_07: 1.1, namaqualand_boulder_02: 1.9, namaqualand_boulder_04: 1.8,
-  namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, plain_boulder: 1.8, wooden_picnic_table: 1.8,
+  namaqualand_boulder_05: 1.9, mossy_boulder: 1.9, mossy_boulder_m: 1.6, wooden_picnic_table: 1.8,
   GothicCabinet_01: 1.4, stone_fire_pit: 1.4, tree_stump_01: 1.0, tree_stump_02: 1.0, noble_fir: 3.6, conifer_shrub: 2.6,
   dead_fir: 3.2, dead_fir_2: 3.2, dead_conifer: 2.4, dead_conifer_2: 2.2, stone_01: 0.9,
   amanita: 2.7, boletus: 2.4,

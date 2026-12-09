@@ -39,7 +39,6 @@ SCENERY = {
     # (scanned mossy boulders: the forest pack's own were heaps of round lumps, like a cauliflower)
     "mossy_boulder": (("polyhaven", "rock_moss_set_01", {"objects": ("rock_moss_set_01_rock04",)}), 1.8, 4000, 512),
     "mossy_boulder_m": (("polyhaven", "rock_moss_set_02", {"objects": ("rock_moss_set_02_rock11",)}), 1.4, 3000, 512),
-    "plain_boulder": (("sketchfab", CONIFER, {"parent": "BoulderOutcropPlainLarge_11"}), 1.8, 4000, 1024),
     # (the two dead firs as shipped were cut down again, from these builds to 3600 triangles, by
     # decimating the built files: built afresh today they come out at 27000, their twigs loose)
     "dead_fir": (("sketchfab", FIRS, {"objects": ["Object_2"]}), 4.8, 6000, 1024),
@@ -47,10 +46,8 @@ SCENERY = {
     "angel_statue": (("sketchfab", ANGELS, {"objects": ["Object_3"]}), 2.1, 3000, 1024),
     "angel_statue_2": (("sketchfab", ANGELS, {"objects": ["Object_6"]}), 1.7, 3000, 1024),
     "tombstone": (("sketchfab", "805187f02f8e424cb11b4f7c3a63a1c3", None), 1.3, 3000, 1024),
-    "dead_tree_trunk": ("dead_tree_trunk", 3.4, 4000, 1024),
     "dead_tree_trunk_02": ("dead_tree_trunk_02", 3.6, 4000, 1024),
     "dead_quiver_trunk": ("dead_quiver_trunk", 3.0, 4000, 1024),
-    "quiver_tree_01": ("quiver_tree_01", 3.2, 6000, 1024),
     "shrub_01": ("shrub_01", 1.0, 3000, 512),
     "shrub_02": ("shrub_02", 0.9, 3000, 512),
     "shrub_03": ("shrub_03", 0.9, 3000, 512),
@@ -64,7 +61,6 @@ SCENERY = {
     "rock_07": ("rock_07", 0.8, 1500, 512),
     "rock_09": ("rock_09", 0.7, 1500, 512),
     "stone_01": ("stone_01", 0.6, 1500, 512),
-    "rock_moss_set_01": ("rock_moss_set_01", 0.9, 2500, 1024),
     "gothic_statue": ("gothic_statue", 2.3, 5000, 1024),
     "horse_statue_01": ("horse_statue_01", 1.8, 4000, 1024),
     "marble_bust_01": ("marble_bust_01", 0.7, 3000, 512),
@@ -79,9 +75,7 @@ SCENERY = {
     "stone_fire_pit": ("stone_fire_pit", 0.45, 3000, 1024),
     "tree_stump_01": ("tree_stump_01", 0.6, 2000, 512),
     "tree_stump_02": ("tree_stump_02", 0.6, 2000, 512),
-    "wooden_picnic_table": ("wooden_picnic_table", 0.9, 2500, 512),
     "wooden_lantern_01": ("wooden_lantern_01", 0.7, 1500, 512),
-    "Lantern_01": ("Lantern_01", 0.5, 1500, 512),
     "treasure_chest": ("treasure_chest", 0.8, 3000, 1024),
     "ceramic_pot": ("ceramic_pot", 0.7, 1500, 512),
     "antique_ceramic_vase_01": ("antique_ceramic_vase_01", 0.8, 1500, 512),
@@ -105,7 +99,6 @@ SCENERY = {
     # (the towns' torches: an iron torch on a pole, driven into the ground; the torch stand before
     # it was a wall torch on its plate, and out in the open the plate stood beside it like a board)
     "torch_post": (("sketchfab", "4b7940a19c0f48858d2bc088392f28aa", {"upright": True}), 2.4, 2000, 512),
-    "weapon_rack": (("sketchfab", "391b1373d3bd4480810cc311ad1d870c", None), 1.7, 3500, 1024),
     "well": (("sketchfab", "d8442bc92f224f0ebfa8446a1bca836d", None), 2.6, 6000, 1024),
     "banner": (("sketchfab", "0a87672db9ef4059ae559d25f199baf2", None), 3.4, 2500, 1024),
     "hay_bales": (("sketchfab", "6b775049e57e4d9da87977905493ebfb", None), 1.1, 3300, 1024),
@@ -151,9 +144,6 @@ SCENERY = {
     "npc_innkeeper": (("sketchfab", "a8398472667f4b1a816ef2f402915bd7", {"bake": True}), 1.8, 10000, 1024),
     "npc_smith": (("sketchfab", "312d59262c3b4477abf4ef046f7b5706", {"noweld": True}), 1.82, 9000, 1024),
     "npc_villager": (("sketchfab", "1154cacb04ef4057ba379138532bcb51", None), 1.78, 9000, 1024),
-    "column": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar low"}), 4.0, 1500, 1024),
-    "column_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 2 low"}), 4.0, 1500, 1024),
-    "column_broken": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "rpund pillar3 low"}), 2.4, 1000, 1024),
     "column_broken_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 4 low", "tone": (0.7, 0.68, 0.64)}), 3.2, 1000, 1024),
     "old_boat": (("sketchfab", "a9ce4ca0cac14f448c72bb94ad193437", None), 1.0, 4000, 1024),
     "shipwreck": (("sketchfab", "dc14bf79a89042b097f04ab83102e856", {"objects": ["Cube.002_0", "Cube.006_0"], "drop_sand": True}), 3.6, 4500, 1024),

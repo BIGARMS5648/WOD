@@ -180,14 +180,14 @@ The light reflected in the heroes' steel and leather (`assets/tex/castle_zavelst
 
 The frozen lakes' ice (`lake_ice_*`): the surface from "Surface pack" by prolific (https://opengameart.org/content/surface-pack, `ice2.jpg`) and the normal map from "Calinou's high-resolution texture pack (with normal maps)" by Calinou (https://opengameart.org/content/calinous-high-resolution-texture-pack-with-normal-maps, `ice1_n.jpg`), both CC0; the roughness map is levelled from the surface.
 
-Models from [Poly Haven](https://polyhaven.com) (CC0): GothicCabinet_01, Lantern_01, antique_ceramic_vase_01, brass_candleholders, ceramic_pot, dead_quiver_trunk, dead_tree_trunk, dead_tree_trunk_02, dry_branches_medium_01, fern_02, gothic_statue, horse_statue_01, large_iron_gate, lion_head, marble_bust_01, namaqualand_boulder_02, namaqualand_boulder_04, namaqualand_boulder_05, quiver_tree_01, rock_07, rock_09, rock_moss_set_01, rock_moss_set_02 (the mossy boulders `mossy_boulder`, `mossy_boulder_m`), root_cluster_01, shrub_01, shrub_02, shrub_03, stone_01, stone_fire_pit, treasure_chest, tree_stump_01, tree_stump_02, wicker_basket_01, wine_barrel_01, wooden_barrels_01, wooden_bucket_02, wooden_candlestick, wooden_crate_01, wooden_crate_02, wooden_lantern_01, wooden_picnic_table.
+Models from [Poly Haven](https://polyhaven.com) (CC0): GothicCabinet_01, antique_ceramic_vase_01, brass_candleholders, ceramic_pot, dead_quiver_trunk, dead_tree_trunk_02, dry_branches_medium_01, fern_02, gothic_statue, horse_statue_01, large_iron_gate, lion_head, marble_bust_01, namaqualand_boulder_02, namaqualand_boulder_04, namaqualand_boulder_05, rock_07, rock_09, rock_moss_set_01, rock_moss_set_02 (the mossy boulders `mossy_boulder`, `mossy_boulder_m`), root_cluster_01, shrub_01, shrub_02, shrub_03, stone_01, stone_fire_pit, treasure_chest, tree_stump_01, tree_stump_02, wicker_basket_01, wine_barrel_01, wooden_barrels_01, wooden_bucket_02, wooden_candlestick, wooden_crate_01, wooden_crate_02, wooden_lantern_01.
 
 Models from Sketchfab, each under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (the licence its
 author chose):
 
 | Used for | Model | Author | License |
 | --- | --- | --- | --- |
-| `conifer_log`, `conifer_sapling`, `conifer_shrub`, `dead_conifer`, `dead_conifer_2`, `noble_fir`, `plain_boulder` | [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) | Dari | CC-BY 4.0 |
+| `conifer_log`, `conifer_sapling`, `conifer_shrub`, `dead_conifer`, `dead_conifer_2`, `noble_fir` | [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) | Dari | CC-BY 4.0 |
 | `dead_fir`, `dead_fir_2` | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib | CC-BY 4.0 |
 | `angel_statue`, `angel_statue_2` | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack | CC-BY 4.0 |
 | `tombstone` | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan | CC-BY 4.0 |
@@ -201,7 +201,6 @@ author chose):
 | `brazier` | [Medieval Brazier](https://sketchfab.com/3d-models/medieval-brazier-cff29e533e3a4298a5d112cf7bb2558c) | Sky_Hunter | CC-BY 4.0 |
 | `brazier_iron` | [Fantasy Fire Pit Brazier ( Medieval Iron Stand )](https://sketchfab.com/3d-models/fantasy-fire-pit-brazier-medieval-iron-stand-2666e5fcd7a34fc78fa5faea0e0ba78c) | ThE-BeAsT45459 | CC-BY 4.0 |
 | `torch_post` | [Black Iron Torch](https://sketchfab.com/3d-models/black-iron-torch-4b7940a19c0f48858d2bc088392f28aa) | Dr_Kryzel | CC-BY 4.0 |
-| `weapon_rack` | [Weapon rack](https://sketchfab.com/3d-models/weapon-rack-391b1373d3bd4480810cc311ad1d870c) | Marc Ed | CC-BY 4.0 |
 | `well` | [Well](https://sketchfab.com/3d-models/well-d8442bc92f224f0ebfa8446a1bca836d) | FlukierJupiter | CC-BY 4.0 |
 | `banner` | [Medieval banner](https://sketchfab.com/3d-models/medieval-banner-0a87672db9ef4059ae559d25f199baf2) | ejtamovic | CC-BY 4.0 |
 | `hay_bales` | [Hay Bales](https://sketchfab.com/3d-models/hay-bales-6b775049e57e4d9da87977905493ebfb) | FrodoUndead | CC-BY 4.0 |
@@ -240,7 +239,7 @@ author chose):
 | `missile_kit`: `bone` (bone spears) | [Old Human Femur](https://sketchfab.com/3d-models/old-human-femur-a09c27fc914c4cd8baa338e0e7f33a54) | ProfMusanches | CC-BY 4.0 |
 | `missile_kit`: `shard` (ice bolts: the largest crystal of `ice_cluster_4`) | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |
 | `door_panel` | [Medieval Arched Wooden Door](https://sketchfab.com/3d-models/medieval-arched-wooden-door-c31f74412c884fe0b3d92faadaec3356) | Kigha | CC-BY 4.0 |
-| `column`, `column_2`, `column_broken`, `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
+| `column_broken_2` | [Broken Medieval column set](https://sketchfab.com/3d-models/broken-medieval-column-set-962ed874cf9a4db5bc5405584c29b664) | Sousinho | CC-BY 4.0 |
 | `old_boat` | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC-BY 4.0 |
 | `shipwreck` | [shipwreck low poly](https://sketchfab.com/3d-models/shipwreck-low-poly-dc14bf79a89042b097f04ab83102e856) | compost the second | CC-BY 4.0 |
 | `npc_priestess` | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 | CC-BY 4.0 |
