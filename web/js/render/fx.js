@@ -210,6 +210,7 @@ class Beam {
 
 // ---------------------------------------------------------------- lights that come and go
 const POOL = 8;
+const LIGHT_MIN_H = 1.9;
 class LightPool {
   constructor(scene) {
     this.lights = [];
@@ -229,10 +230,15 @@ class LightPool {
     for (let i = 0; i < POOL; i++) {
       const l = this.lights[i], q = r[i];
       if (q) {
-        l.position.set(q.x, q.z, q.y);
+        // (never lower than over a head: a blow's flash at a shield's height, a hand from its face,
+        // burned the Templar's shield to a white board, the light falling off with the square of
+        // that hand's breadth; from higher, a little stronger and reaching as far, the ground round
+        // it is lit much as before)
+        const h = Math.max(q.z, LIGHT_MIN_H);
+        l.position.set(q.x, h, q.y);
         l.color.setHex(q.color);
-        l.intensity = q.power * 18;
-        l.distance = q.radius;
+        l.intensity = q.power * 18 * (h / Math.max(q.z, 0.3));
+        l.distance = q.radius + (h - q.z);
       } else {
         l.intensity = 0;
       }
