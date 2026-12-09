@@ -359,7 +359,10 @@ export class Panels {
       const r = d.res[k];
       return h('div', {}, h('div', { class: 'cap', style: { color: c } }, n), h('div', { class: 'fld', style: { color: r < 0 ? '#ff5040' : (r >= d.maxRes ? '#ffd060' : '') } }, r + '%'));
     })));
-    el.appendChild(h('div', { class: 'foot dim' }, [d.diff, ...d.sets].join('\n')));
+    // (the difficulty and the sets worn, each on a captioned plate like every other value here)
+    const foot = h('div', { class: 'pair foot' }, h('span', { class: 'cap' }, L('난이도', 'Difficulty')), h('span', { class: 'fld' }, d.diff));
+    for (const st of d.sets) foot.append(h('span', { class: 'cap' }, L('세트', 'Set')), h('span', { class: 'fld', style: { color: '#4ddf4d' } }, st));
+    el.appendChild(foot);
     el.appendChild(h('div', { class: 'btnrow' },
       button(L('능력치 되돌리기', 'Reset stats'), (e) => { if (e.shiftKey) { this.call('Respec', 'stats'); this.refresh(['char']); } }, {
         tipFn: () => [[L('능력치 되돌리기', 'Reset stats'), '#ffd966'], [L('나눠 준 능력치 점수를 모두 돌려받습니다.', 'Gives back every stat point spent.'), '#e6e6e6'],
