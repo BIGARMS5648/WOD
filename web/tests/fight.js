@@ -14,6 +14,8 @@ server.listen(0, async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await b.newPage({ viewport: { width: Number(process.env.W || 1280), height: Number(process.env.H || 720) } });
+  // (INIT='js': run in the page before the game's own scripts, to try a setting)
+  if (process.env.INIT) await pg.addInitScript(process.env.INIT);
   pg.on('pageerror', (e) => console.log('pageerror', e.message));
   pg.on('response', (r) => { if (r.status() >= 400) console.log('HTTP', r.status(), r.url()); });
   await pg.goto(`http://localhost:${server.address().port}/web/index.html?q=${process.env.Q || 'medium'}&cam=${process.env.CAM || 1}${process.env.LANG_ ? "&lang=" + process.env.LANG_ : ""}`);

@@ -85,6 +85,10 @@ export class Rig {
         o.material = o.material.clone();
         // No mirror-smooth armour: under a fireball's light a glossy helm burns to a white square.
         if (o.material.roughness !== undefined) o.material.roughness = Math.max(o.material.roughness, 0.48);
+        // A part left wholly metal with no map of where (the oath's plate and the spider's shell:
+        // exports that lost their metalness) mirrored the room evenly and stood as a flat white figure
+        // under the hero's light: part metal and a shade darker, it shows its form.
+        if (o.material.metalness >= 0.99 && !o.material.metalnessMap) { o.material.metalness = 0.55; o.material.color.multiplyScalar(0.72); }
         patchWorldMaterial(o.material);
       }
     });
