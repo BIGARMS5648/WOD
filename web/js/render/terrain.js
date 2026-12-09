@@ -7,6 +7,7 @@ import { Models } from './models.js';
 import { dressWalls } from './dungeonwalls.js';
 import { ROADS, ROAD_SCALE, ROAD_TONE } from './biomes.js';
 import { track, touch, weigh, pictureBytes } from './residency.js';
+import { inBlocks } from './blocks.js';
 
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
 const PIT_DEPTH = 3.2;
@@ -619,15 +620,18 @@ export class Terrain {
     this.group.add(masonry);
     // The blocks under the courses (dark: only their edges show between the pieces).
     const texName = { town_snow: 'rock_face_04', town_ash: 'rock_face_03', town_peak: 'rock_face_04' }[this.look.key] || 'rock_06';
-    const core = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, 1).translate(0, H / 2, 0),
-      this.material(texName, { cut: true, color: this.tintColor().multiplyScalar(0.45) }), list.length);
+    const coreGeo = new THREE.BoxGeometry(1, H, 1).translate(0, H / 2, 0);
+    const coreMat = this.material(texName, { cut: true, color: this.tintColor().multiplyScalar(0.45) });
     const m4 = new THREE.Matrix4();
-    list.forEach(([x, y], i) => core.setMatrixAt(i, m4.makeTranslation(x + 0.5, 0, y + 0.5)));
-    core.castShadow = true;
-    core.receiveShadow = true;
-    core.computeBoundingSphere();
-    core.name = 'townwall';
-    this.group.add(core);
+    for (const ix of inBlocks(list, ([x, y]) => [x, y])) {
+      const core = new THREE.InstancedMesh(coreGeo, coreMat, ix.length);
+      ix.forEach((j, i) => core.setMatrixAt(i, m4.makeTranslation(list[j][0] + 0.5, 0, list[j][1] + 0.5)));
+      core.castShadow = true;
+      core.receiveShadow = true;
+      core.computeBoundingSphere();
+      core.name = 'townwall';
+      this.group.add(core);
+    }
     return true;
   }
 
@@ -708,6 +712,7 @@ export class Terrain {
       if (!mats.has(part.name)) {
         // (darker than its picture: the sculpt's stone is pale and warm, and by torchlight read as sacking)
         const m = part.material.clone();
+        m.userData.kept = false;
         m.color.multiply(tint).multiplyScalar(0.72);
         m.userData.patched = false;
         patchWorldMaterial(m, { cut: true, cutFrom: 1 });
@@ -717,18 +722,21 @@ export class Terrain {
     };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
-    for (const [key, list] of lists) {
+    for (const [key, all] of lists) {
       const part = P[key.split('|')[0]];
-      const mesh = new THREE.InstancedMesh(part.geometry, matFor(part), list.length);
-      list.forEach(([x, z, sl, sh, sd, rot], i) => {
-        m4.compose(pv.set(x, 0, z), q.setFromAxisAngle(up, rot), sv.set(sl, sh, sd));
-        mesh.setMatrixAt(i, m4);
-      });
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      mesh.name = 'ruins';
-      this.group.add(mesh);
+      for (const ix of inBlocks(all, (it) => [it[0], it[1]])) {
+        const mesh = new THREE.InstancedMesh(part.geometry, matFor(part), ix.length);
+        ix.forEach((j, i) => {
+          const [x, z, sl, sh, sd, rot] = all[j];
+          m4.compose(pv.set(x, 0, z), q.setFromAxisAngle(up, rot), sv.set(sl, sh, sd));
+          mesh.setMatrixAt(i, m4);
+        });
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.computeBoundingSphere();
+        mesh.name = 'ruins';
+        this.group.add(mesh);
+      }
     }
   }
 
@@ -758,20 +766,24 @@ export class Terrain {
       // black slabs under every boulder of a white field)
       const drift = this.look.mood === 'snow' || this.look.mood === 'peak';
       const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(drift ? 0.62 : 0.24) });
-      const core = new THREE.InstancedMesh(coreGeo, coreMat, list.length);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
       const yAxis = new THREE.Vector3(0, 1, 0);
-      // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
-      list.forEach(([x, y], i) => {
-        const r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
-        const k = 1.05 + r * 0.3;
-        q.setFromAxisAngle(yAxis, r * 37.7);
-        m4.compose(pv.set(x + 0.5, 0, y + 0.5), q, sv.set(k, 0.26 + 0.12 * r, k));
-        core.setMatrixAt(i, m4);
-      });
-      core.receiveShadow = true;
-      this.group.add(core);
-      this.walls = core;
+      for (const ix of inBlocks(list, ([x, y]) => [x, y])) {
+        const core = new THREE.InstancedMesh(coreGeo, coreMat, ix.length);
+        // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
+        ix.forEach((j, i) => {
+          const [x, y] = list[j];
+          const r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+          const k = 1.05 + r * 0.3;
+          q.setFromAxisAngle(yAxis, r * 37.7);
+          m4.compose(pv.set(x + 0.5, 0, y + 0.5), q, sv.set(k, 0.26 + 0.12 * r, k));
+          core.setMatrixAt(i, m4);
+        });
+        core.receiveShadow = true;
+        core.computeBoundingSphere();
+        core.name = 'mounds';
+        this.group.add(core);
+      }
       return;
     }
     const outdoor = kind === 'outdoor';
@@ -847,29 +859,31 @@ export class Terrain {
     for (const [hh0, tiles] of groups) {
       const front = hh0 < H;
       const mats = front ? [face, lowSide, lowTop, lowSide, face, lowSide] : [side, side, top, side, side, side];
-      const mesh = new THREE.InstancedMesh(boxOf(hh0), mats, tiles.length);
-      tiles.forEach(([x, y], i) => {
-        const r = hash(x, y, 5);
-        let hh = hh0, sx = 1, sz = 1, rot = 0, ox = 0, oz = 0;
-        if (kind !== 'dungeon') {
-          hh = H * (0.75 + 0.6 * fbm(x * 0.3, y * 0.3, 9));
-          sx = 1.05 + r * 0.35; sz = 1.05 + hash(x, y, 6) * 0.35;
-          rot = (r - 0.5) * 0.5;
-          ox = (hash(x, y, 7) - 0.5) * 0.25; oz = (hash(x, y, 8) - 0.5) * 0.25;
-        }
-        p.set(x + 0.5 + ox, 0, y + 0.5 + oz);
-        q.setFromAxisAngle(up, rot);
-        s.set(sx, hh / hh0, sz);
-        m4.compose(p, q, s);
-        mesh.setMatrixAt(i, m4);
-      });
+      for (const ix of inBlocks(tiles, ([x, y]) => [x, y])) {
+        const mesh = new THREE.InstancedMesh(boxOf(hh0), mats, ix.length);
+        ix.forEach((j, i) => {
+          const [x, y] = tiles[j];
+          const r = hash(x, y, 5);
+          let hh = hh0, sx = 1, sz = 1, rot = 0, ox = 0, oz = 0;
+          if (kind !== 'dungeon') {
+            hh = H * (0.75 + 0.6 * fbm(x * 0.3, y * 0.3, 9));
+            sx = 1.05 + r * 0.35; sz = 1.05 + hash(x, y, 6) * 0.35;
+            rot = (r - 0.5) * 0.5;
+            ox = (hash(x, y, 7) - 0.5) * 0.25; oz = (hash(x, y, 8) - 0.5) * 0.25;
+          }
+          p.set(x + 0.5 + ox, 0, y + 0.5 + oz);
+          q.setFromAxisAngle(up, rot);
+          s.set(sx, hh / hh0, sz);
+          m4.compose(p, q, s);
+          mesh.setMatrixAt(i, m4);
+        });
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.name = 'walls';
+        this.group.add(mesh);
+      }
       // (the box is built at its height, so the instances keep a unit scale up)
       boxOf(hh0).scale(1, hh0, 1);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.name = 'walls';
-      this.group.add(mesh);
-      if (!front) this.walls = mesh;
     }
     // Over the blocks, the masonry of a dungeon's kit: stone courses, pilasters, crowns, arches.
     const masonry = dressWalls(this, list, (x, y) => heights.get(y * w + x) || 0, H);
@@ -900,9 +914,14 @@ export class Terrain {
   }
 
   dispose() {
+    const mats = new Set();
     this.group.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
+      for (const m of o.material ? [].concat(o.material) : []) if (!m.userData.kept) mats.add(m);
     });
+    // (the materials made for this area alone: left undisposed, every area's shaders stayed on
+    // the card for the rest of the session)
+    for (const m of mats) m.dispose();
   }
 }
 
@@ -1064,6 +1083,7 @@ function liquidMaterial(kind) {
   };
   patchWorldMaterial(m);
   m.customProgramCacheKey = () => 'liquid-' + kind;
+  m.userData.kept = true;
   liquidCache.set(kind, m);
   return m;
 }

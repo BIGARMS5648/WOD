@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patchWorldMaterial, capTextures } from './shaders.js';
 import { track, touch, sceneBytes, freeScene } from './residency.js';
+import { inBlocks } from './blocks.js';
 
 function hash(x, y, s = 0) {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
@@ -215,6 +216,8 @@ function loadModel(name) {
             mat.side = THREE.DoubleSide;
           }
           patchWorldMaterial(mat, { cut: true, cutFrom: 1 });
+          // (the model's own, kept while it is loaded; an area's copies of it go with the area)
+          mat.userData.kept = true;
           parts.push({ geometry: g, material: mat, name: o.name });
         }
       });
@@ -227,6 +230,7 @@ function loadModel(name) {
       track('m:' + name, sceneBytes(holder), () => {
         if (ready.get(name) === entry) { ready.delete(name); cache.delete(name); }
         freeScene(holder);
+        for (const p of parts) for (const k of Object.keys(p)) if (k.startsWith('whole')) p[k].dispose();
       });
       resolve(entry);
     }, undefined, () => { ready.set(name, null); resolve(null); });
@@ -587,14 +591,17 @@ function instance(group, byModel, tint, whole = false) {
       // all: cut only above the hero's knees, a column's stump stood under the fight as a plinth.
       // (anything a little over knee high: a heap of rocks the hero stood just behind read as a
       // plinth under the hero's feet; how far in front it still hides the hero goes by its height)
-      const topH = list.reduce((m, it) => Math.max(m, entry.height * (Array.isArray(it[2]) ? it[2][1] : it[2])), 0);
+      const heightOf = (l) => l.reduce((m, it) => Math.max(m, entry.height * (Array.isArray(it[2]) ? it[2][1] : it[2])), 0);
+      const topH = heightOf(list);
+      // (in blocks of the area, so that what is off screen is left out: blocks.js)
+      const blocks = inBlocks(list, (it) => [it[0], it[1]]).map((ix) => ix.map((i) => list[i]));
       const tallM = whole || topH > 1.1;
       const wholeH = whole ? 0 : Math.round(topH * 4) / 4;
       for (const part of parts) {
         let mat = part.material;
         // (A clone keeps the mark of the shader additions but not the additions themselves.)
         if (tone) {
-          mat = mat.clone(); mat.color.multiply(tone);
+          mat = mat.clone(); mat.color.multiply(tone); mat.userData.kept = false;
           // (an area may also take the colour out of the picture first, so that any tint takes:
           // red sandstone stays warm under a cold tint)
           if ((tone.sat !== undefined && tone.sat < 1) || tone.snow) {
@@ -612,25 +619,29 @@ function instance(group, byModel, tint, whole = false) {
           if (!part[k]) {
             part[k] = mat.clone();
             part[k].userData.patched = false; patchWorldMaterial(part[k], { cut: true, cutFrom: 1, whole: true, wholeH });
+            part[k].userData.kept = true;
           }
           mat = part[k];
         }
-        const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
-        list.forEach(([x, z, s, rot, sink], i) => {
-          p.set(x, sink || 0, z);
-          q.setFromAxisAngle(up, rot);
-          if (Array.isArray(s)) sc.set(s[0], s[1], s[2]); else sc.set(s, s, s);
-          m4.compose(p, q, sc);
-          mesh.setMatrixAt(i, m4);
-        });
-        mesh.name = name;
-        // (only what stands higher than a knee casts a shadow: the ground's litter of ferns, roots,
-        // toadstools and fallen logs was drawn again for the lantern's and the moon's shadow views,
-        // and its shadows lay hidden under itself)
-        mesh.castShadow = topH > 0.9;
-        mesh.receiveShadow = true;
-        mesh.computeBoundingSphere();
-        group.add(mesh);
+        for (const block of blocks) {
+          const mesh = new THREE.InstancedMesh(part.geometry, mat, block.length);
+          block.forEach(([x, z, s, rot, sink], i) => {
+            p.set(x, sink || 0, z);
+            q.setFromAxisAngle(up, rot);
+            if (Array.isArray(s)) sc.set(s[0], s[1], s[2]); else sc.set(s, s, s);
+            m4.compose(p, q, sc);
+            mesh.setMatrixAt(i, m4);
+          });
+          mesh.name = name;
+          // (only what stands higher than a knee casts a shadow: the ground's litter of ferns, roots,
+          // toadstools and fallen logs was drawn again for the lantern's and the moon's shadow views,
+          // and its shadows lay hidden under itself; so by the block, a block of low roots casts none
+          // for one tall root elsewhere in the area)
+          mesh.castShadow = heightOf(block) > 0.9;
+          mesh.receiveShadow = true;
+          mesh.computeBoundingSphere();
+          group.add(mesh);
+        }
       }
     }
 }

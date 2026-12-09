@@ -24,6 +24,8 @@ import { GroundLoot } from './loot.js';
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
 const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
+// Where the moon stands from what it lights.
+const MOON_FROM = new THREE.Vector3(-25, 40, 8);
 const RARITY_COLOR = ['#ffffff', '#6f9cff', '#e8c070', '#ff8a30'];
 const RARITY_RGB = [[1, 1, 1], [0.44, 0.61, 1], [0.91, 0.75, 0.44], [1, 0.54, 0.19]];
 // (the pictures a material may hold: see World.releaseTextures)
@@ -80,7 +82,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight(0x3a4a5a, 0x15120e, 0.5);
     this.scene.add(this.hemi);
     this.moon = new THREE.DirectionalLight(0x8aa0c0, 0.8);
-    this.moon.position.set(-30, 40, 10);
+    this.moon.position.copy(MOON_FROM);
     this.moon.castShadow = this.q === 'high';
     this.moon.shadow.mapSize.set(2048, 2048);
     const sc = this.moon.shadow.camera;
@@ -493,8 +495,7 @@ export class World {
     this.lantern.intensity = (this.look && this.look.kind === 'outdoor' ? 99 : 116) * ((this.look && this.look.lanternK) || 1) * (0.96 + 0.04 * Math.sin(this.clock * 9));
     this.fill.position.set(this.heroPos.x + 0.5 + 4.2, 3.2, this.heroPos.y + 0.5 + 4.2);
     this.fill.intensity = this.look && this.look.kind === 'outdoor' ? 6 : 12;
-    this.moon.position.set(this.heroPos.x - 25, 40, this.heroPos.y + 8);
-    this.moon.target.position.set(this.heroPos.x, 0, this.heroPos.y);
+    this.placeMoon();
     if (this.terrain) for (const l of this.terrain.lights) {
       if (Math.abs(l.x - this.heroPos.x) < 24 && Math.abs(l.y - this.heroPos.y) < 24 && this.fogAt(l.x, l.y) > 0) {
         const flick = 0.85 + 0.1 * Math.sin(this.clock * 11 + l.x) + 0.05 * Math.sin(this.clock * 23 + l.y);
@@ -572,9 +573,55 @@ export class World {
     return { zoom, ox, oy };
   }
 
+  // The moon's shadow picture covers what the camera sees and no more. (It was a square 56 m each
+  // way about the hero, most of it off screen: every boulder, shrub and root there was drawn into
+  // it each frame, a frame's worst cost outdoors, and the window's far corner was still left out
+  // in a squarer window.) A shadow falls where the moon's ray through its caster meets the ground,
+  // so the ground in view, and what stands up to 8 m over it, seen from the moon, is all it needs.
+  // Its size changes only with the window or the camera's zoom, and it moves in steps of its own
+  // texels, so that its edges do not crawl as the hero walks.
+  placeMoon() {
+    const sc = this.moon.shadow.camera, cam = this.camera;
+    const key = `${cam.fov}|${cam.aspect}|${this.camZoom}`;
+    if (key !== this.moonKey) {
+      this.moonKey = key;
+      const axes = new THREE.Matrix4().lookAt(MOON_FROM, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
+      this.moonX = new THREE.Vector3().setFromMatrixColumn(axes, 0);
+      this.moonY = new THREE.Vector3().setFromMatrixColumn(axes, 1);
+      // (the camera as it stands over a target at the origin, unshaken)
+      const fit = new THREE.PerspectiveCamera(cam.fov, cam.aspect, cam.near, cam.far);
+      const h = Math.sin(CAM_PITCH) * CAM_DIST * this.camZoom, d = Math.cos(CAM_PITCH) * CAM_DIST * this.camZoom / Math.SQRT2;
+      fit.position.set(d, 0.8 + h, d);
+      fit.lookAt(0, 0.8, 0);
+      fit.updateMatrixWorld();
+      const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+      const v = new THREE.Vector3(), dir = new THREE.Vector3();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        dir.set(sx, sy, 0.5).unproject(fit).sub(fit.position).normalize();
+        for (const y of [0, 8]) {
+          v.copy(fit.position).addScaledVector(dir, (y - fit.position.y) / dir.y);
+          const a = v.dot(this.moonX), b = v.dot(this.moonY);
+          lo[0] = Math.min(lo[0], a); hi[0] = Math.max(hi[0], a);
+          lo[1] = Math.min(lo[1], b); hi[1] = Math.max(hi[1], b);
+        }
+      }
+      // (a metre over, for the soft edge's samples)
+      sc.left = Math.floor(lo[0] - 1); sc.right = Math.ceil(hi[0] + 1);
+      sc.bottom = Math.floor(lo[1] - 1); sc.top = Math.ceil(hi[1] + 1);
+      sc.updateProjectionMatrix();
+    }
+    const c = new THREE.Vector3(this.camTarget.x, 0, this.camTarget.z);
+    const tx = (sc.right - sc.left) / this.moon.shadow.mapSize.x, ty = (sc.top - sc.bottom) / this.moon.shadow.mapSize.y;
+    const a = c.dot(this.moonX), b = c.dot(this.moonY);
+    c.addScaledVector(this.moonX, Math.round(a / tx) * tx - a).addScaledVector(this.moonY, Math.round(b / ty) * ty - b);
+    this.moon.target.position.copy(c);
+    this.moon.position.copy(c).add(MOON_FROM);
+  }
+
   updateCamera(dt) {
     const shot = this.cine ? this.cineShot(dt) : null;
     const zoom = shot ? shot.zoom : 1;
+    this.camZoom = zoom;
     // (towards the camera by the console's lift: the hero shows that much higher)
     const lift = (this.heroLift || 0) * zoom / Math.SQRT2;
     const target = new THREE.Vector3(this.heroPos.x + lift + (shot ? shot.ox : 0), 0.8, this.heroPos.y + lift + (shot ? shot.oy : 0));

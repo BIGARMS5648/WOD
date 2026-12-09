@@ -6,6 +6,7 @@
 // an arch over each door and each mouth of a passage three tiles wide in a wall standing high.
 // The camera looks from +x, +z: only faces towards +x and +z are ever seen.
 import * as THREE from 'three';
+import { inBlocks } from './blocks.js';
 import { patchWorldMaterial } from './shaders.js';
 import { Models } from './models.js';
 
@@ -250,18 +251,22 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
   const group = new THREE.Group();
   group.name = 'masonry';
   for (const b of batches.values()) {
-    const mesh = new THREE.InstancedMesh(kit[b.piece].geometry, matFor(b.piece, b.role), b.list.length);
-    b.list.forEach((m, i) => mesh.setMatrixAt(i, m));
-    b.mesh = mesh;
-    // (the blocks under the courses cast the walls' shadows; what stands out of them casts its own)
-    // (but not the piers of the walls kept low before a room: the hero's lantern threw them out
-    // over the floor beyond as loose dark blocks, apart from the low wall's own short shadow)
-    mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece) && b.role !== 'face';
-    mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
+    // (in blocks of the area, so that what is off screen is left out: blocks.js; where each piece
+    // went is kept for the arches that sink out of the way)
+    b.at = [];
+    for (const ix of inBlocks(b.list, (m) => [m.elements[12], m.elements[14]])) {
+      const mesh = new THREE.InstancedMesh(kit[b.piece].geometry, matFor(b.piece, b.role), ix.length);
+      ix.forEach((j, i) => { mesh.setMatrixAt(i, b.list[j]); b.at[j] = [mesh, i]; });
+      // (the blocks under the courses cast the walls' shadows; what stands out of them casts its own)
+      // (but not the piers of the walls kept low before a room: the hero's lantern threw them out
+      // over the floor beyond as loose dark blocks, apart from the low wall's own short shadow)
+      mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece) && b.role !== 'face';
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
   }
-  group.userData.arches = archInst.map((a) => ({ ...a, mesh: a.bt.mesh, m: a.bt.list[a.i], bt: undefined }));
+  group.userData.arches = archInst.map((a) => ({ ...a, mesh: a.bt.at[a.i][0], i: a.bt.at[a.i][1], m: a.bt.list[a.i], bt: undefined }));
   return group;
 }
 
