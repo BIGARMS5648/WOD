@@ -121,7 +121,9 @@ float bayer4(vec2 p) {
 // whole: masonry (a wall's blocks, its courses, a pillar): it fades as a whole, from its foot up,
 // where it stands in front of the hero; cut only above the hero's knees, a pillar in front kept its
 // foot and its crown ran out at the hero's feet, as if the hero stood on top of it.
-export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0, whole = false } = {}) {
+// wholeH: the thing's height, for a prop: it fades whole only where its top reaches the hero's feet
+// on the screen (a rock four strides nearer the camera hides nothing of the hero).
+export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0, whole = false, wholeH = 0 } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
   // (a copy of a patched material keeps its flags but not its defines: it is marked again)
@@ -133,6 +135,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     mat.defines = Object.assign({}, mat.defines, mat.alphaTest > 0 ? { CUT_BLEND: '', CUT_LEAF: '' } : { CUT_BLEND: '' });
   }
   if (cut && whole) mat.defines = Object.assign({}, mat.defines, { CUT_WHOLE: '' });
+  if (cut && whole && wholeH) mat.defines = Object.assign({}, mat.defines, { CUT_H: wholeH.toFixed(2) });
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
     if (prev) prev(shader, renderer);
@@ -188,6 +191,9 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     #ifdef CUT_WHOLE
     float fade = smoothstep(2.6, 1.8, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(7.0, 5.0, aheadO)
       * step(0.01, dot(vObjOrg, vObjOrg));
+    #ifdef CUT_H
+    fade *= smoothstep(-0.55, -0.15, CUT_H * 0.743 - aheadO * 0.669);
+    #endif
     #else
     float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
       * smoothstep(-0.4, 0.5, up) * step(0.01, dot(vObjOrg, vObjOrg))
@@ -195,8 +201,10 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     #endif
     // (foliage further: a grove's crowns stand two or three deep in front of the hero, and each
     // faded only so far, together they would still hide the fight)
-    #ifdef CUT_LEAF
-    near = max(near, fade * 0.82);
+    // (and a whole thing as far: a heap of boulders three deep, or a wall's block behind its
+    // masonry, each faded only so far, stood together nearly solid again)
+    #if defined( CUT_LEAF ) || defined( CUT_WHOLE )
+    near = max(near, fade * 0.8);
     #else
     near = max(near, fade * 0.62);
     #endif
@@ -225,6 +233,6 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     }
     shader.fragmentShader = frag;
   };
-  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (whole ? 'w' : '') + (cutFrom ? 'f' + cutFrom : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
+  mat.customProgramCacheKey = () => (cut ? 'cut' : '') + (whole ? 'w' + wholeH : '') + (cutFrom ? 'f' + cutFrom : '') + (fow ? 'fow' : '') + (glow ? 'g' + glow : '') + (prev ? prev.toString() : '');
   return mat;
 }

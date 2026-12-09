@@ -537,6 +537,13 @@ function instance(group, byModel, tint, whole = false) {
       // (a model that failed to load is left out: no shapes stand in for it)
       if (!entry || !entry.parts.length) continue;
       const parts = entry.parts;
+      // Tall things (a column, a statue, a tree, a house) fade whole in front of the hero, foot and
+      // all: cut only above the hero's knees, a column's stump stood under the fight as a plinth.
+      // (anything a little over knee high: a heap of rocks the hero stood just behind read as a
+      // plinth under the hero's feet; how far in front it still hides the hero goes by its height)
+      const topH = list.reduce((m, it) => Math.max(m, entry.height * (Array.isArray(it[2]) ? it[2][1] : it[2])), 0);
+      const tallM = whole || topH > 1.1;
+      const wholeH = whole ? 0 : Math.round(topH * 4) / 4;
       for (const part of parts) {
         let mat = part.material;
         // (A clone keeps the mark of the shader additions but not the additions themselves.)
@@ -550,10 +557,14 @@ function instance(group, byModel, tint, whole = false) {
           }
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
           if (own && mat.emissive) mat.emissive.multiply(tone).multiplyScalar(0.6);
-          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1, whole });
-        } else if (whole) {
-          mat = mat.clone();
-          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1, whole });
+          mat.userData.patched = false; patchWorldMaterial(mat, { cut: true, cutFrom: 1, whole: tallM, wholeH });
+        } else if (tallM) {
+          const k = 'whole' + wholeH;
+          if (!part[k]) {
+            part[k] = mat.clone();
+            part[k].userData.patched = false; patchWorldMaterial(part[k], { cut: true, cutFrom: 1, whole: true, wholeH });
+          }
+          mat = part[k];
         }
         const mesh = new THREE.InstancedMesh(part.geometry, mat, list.length);
         list.forEach(([x, z, s, rot, sink], i) => {
