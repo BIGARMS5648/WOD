@@ -310,6 +310,15 @@ export class Fx {
   }
   drop(f) { if (f) f.dur = 0; }
 
+  // Everything still burning, drifting or lit is let go when the hero leaves an area: a poison cloud
+  // or a dying blast must not hang for a breath at the old area's coordinates in the new one.
+  clear() {
+    for (const f of this.list) f.dispose(this);
+    this.list = [];
+    for (const p of [this.add, this.smoke]) { p.n = 0; p.points.geometry.setDrawRange(0, 0); }
+    this.flashes = [];
+  }
+
   // A queued game event.
   event(e) {
     const ty = e.type;

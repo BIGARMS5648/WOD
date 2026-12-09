@@ -318,6 +318,7 @@ export class World {
     this.monInfo.clear();
     this.dropInfo.clear();
     this.objectInfo = new Map();
+    this.fx.clear();
   }
 
   removeVisual(v) {
