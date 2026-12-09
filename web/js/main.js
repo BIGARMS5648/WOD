@@ -16,6 +16,24 @@ const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
 const KEY_SLOT = { q: 3, w: 4, e: 5, r: 6 };
 
+// Kodia's zero is a slashed ring that reads as "⊘" ("생명: ⊘ / 158"). When Kodia is present, its
+// zero comes from the Myeongjo face instead, scaled to Kodia's figures; without Kodia nothing changes.
+async function mendKodiaZero() {
+  if (!document.fonts || typeof FontFace === 'undefined') return;
+  try {
+    await document.fonts.load('16px Kodia', '가0');
+  } catch (e) { /* a missing file is told by the face's status below */ }
+  let have = false;
+  document.fonts.forEach((f) => { if (f.family.replace(/["']/g, '') === 'Kodia' && f.status === 'loaded') have = true; });
+  if (!have) return;
+  const zero = new FontFace('Kodia', 'url("assets/fonts/NanumMyeongjoBold.woff2") format("woff2")',
+    { unicodeRange: 'U+0030', weight: '400 700', sizeAdjust: '72%', display: 'swap' });
+  try {
+    await zero.load();
+    document.fonts.add(zero);
+  } catch (e) { /* Kodia's own zero stays */ }
+}
+
 class Game {
   constructor() {
     this.lang = 0;
@@ -40,6 +58,7 @@ class Game {
     const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
     this.lang = lang === 'ko' ? 0 : 1;
     setLang(this.lang);
+    mendKodiaZero();
     if (this.lang) {
       document.documentElement.lang = 'en';
       document.title = 'Ashen Abyss';
