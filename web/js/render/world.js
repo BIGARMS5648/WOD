@@ -76,6 +76,8 @@ export class World {
     setWorldEnv(r);
 
     this.scene = new THREE.Scene();
+    // (it never moves: left to remake its matrix each frame, it made every piece under it remake its own)
+    this.scene.matrixAutoUpdate = false;
     this.scene.background = new THREE.Color(0x000000);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 160 * (Number(new URLSearchParams(location.search).get('cam')) || 1));
     this.camTarget = new THREE.Vector3();
@@ -219,6 +221,10 @@ export class World {
         : loadHero(k).then((g) => { allyModel(k); return g; }))));
     }
     this.terrain = new Terrain(map, look, this.renderer);
+    // (the area's ground, walls and scenery never move: their matrices are made once here, not
+    // again every frame for the thousands of pieces a dungeon is laid in)
+    this.terrain.group.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+    this.terrain.group.updateMatrixWorld(true);
     this.scene.add(this.terrain.group);
     // Real flames on everything that burns: a looping flame picture over a hot glow.
     this.flames = [];
