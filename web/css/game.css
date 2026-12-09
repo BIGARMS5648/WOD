@@ -2,7 +2,12 @@
    accents. The console and window pieces are the Dark ARPG UI's (see CREDITS.md). */
 /* Kodia (Emigre Inc. & YoonDesign Inc.): the game's lettering when its file is present (it is a
    commercial font and is not in the public repository); the Nanum faces stand in otherwise. */
-@font-face { font-family: "Kodia"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+/* (its Latin letters are display capitals, J a bare stroke and O a crossed ring: they are left to
+   the Nanum faces, so key names and the English text read plainly; Kodia keeps Hangul, the
+   figures and the punctuation) */
+@font-face { font-family: "Kodia"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+0020-0040, U+005B-0060, U+007B-007E, U+00A0-00BF, U+00D7, U+00F7, U+2000-206F, U+2190-21FF, U+2200-22FF,
+    U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF, U+FF01-FF60; }
 @font-face { font-family: "Myeongjo"; src: url("../assets/fonts/NanumMyeongjoBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothicBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
