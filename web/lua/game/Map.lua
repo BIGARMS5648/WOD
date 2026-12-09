@@ -139,6 +139,59 @@ function Map:walkLine(x0, y0, x1, y1, m)
     return true
 end
 
+-- The walls that stop the eye. A small knot of wall standing free on the floor (a heap of rock in
+-- a cave, a pillar in a hall: clear of the map's edge, a few tiles across) is looked over from
+-- the camera's height, and the floor beyond it shows: a heap at the hero's side otherwise left
+-- a black wedge of never-seen ground across a quarter of the view. Longer runs of wall between
+-- rooms still close them off; in the built halls only a pillar's knot, as the masonry stands
+-- taller than a heap. (Sight only: missiles and bodies are stopped as before.)
+local KNOT_TILES, KNOT_SPAN = 40, 7
+local PILLAR_TILES, PILLAR_SPAN = 16, 4
+function Map:sightWalls()
+    if self.eyeWall then return self.eyeWall end
+    local w, h, tiles = self.w, self.h, self.tiles
+    local most, span = KNOT_TILES, KNOT_SPAN
+    if self.gen == "rooms" then most, span = PILLAR_TILES, PILLAR_SPAN end
+    local block, seen = {}, {}
+    for i = 1, w * h do
+        if tiles[i] == WALL and not seen[i] then
+            local knot, todo, edge = {}, { i }, false
+            local x0, y0, x1, y1 = w, h, -1, -1
+            seen[i] = true
+            while #todo > 0 do
+                local j = todo[#todo]
+                todo[#todo] = nil
+                knot[#knot + 1] = j
+                local x, y = (j - 1) % w, floor((j - 1) / w)
+                if x < x0 then x0 = x end
+                if x > x1 then x1 = x end
+                if y < y0 then y0 = y end
+                if y > y1 then y1 = y end
+                if x == 0 or y == 0 or x == w - 1 or y == h - 1 then edge = true end
+                for dy = -1, 1 do
+                    local yy = y + dy
+                    if yy >= 0 and yy < h then
+                        for dx = -1, 1 do
+                            local xx = x + dx
+                            local k = yy * w + xx + 1
+                            if xx >= 0 and xx < w and tiles[k] == WALL and not seen[k] then
+                                seen[k] = true
+                                todo[#todo + 1] = k
+                            end
+                        end
+                    end
+                end
+            end
+            local free = not edge and #knot <= most and x1 - x0 < span and y1 - y0 < span
+            if not free then
+                for _, j in ipairs(knot) do block[j] = true end
+            end
+        end
+    end
+    self.eyeWall = block
+    return block
+end
+
 -- Tile-to-tile sight used by the field of view (Bresenham, end tile excluded).
 local function tileLine(self, x0, y0, x1, y1)
     local dx, dy = abs(x1 - x0), abs(y1 - y0)
@@ -146,10 +199,10 @@ local function tileLine(self, x0, y0, x1, y1)
     local sy = (y0 < y1) and 1 or -1
     local err = dx - dy
     local x, y = x0, y0
-    local w, tiles = self.w, self.tiles
+    local w, block = self.w, self.eyeWall or self:sightWalls()
     while true do
         if x == x1 and y == y1 then return true end
-        if (x ~= x0 or y ~= y0) and tiles[y * w + x + 1] == WALL then return false end
+        if (x ~= x0 or y ~= y0) and block[y * w + x + 1] then return false end
         local e2 = 2 * err
         if e2 > -dy then err = err - dy; x = x + sx end
         if e2 < dx then err = err + dx; y = y + sy end
@@ -1509,6 +1562,7 @@ function Map.Generate(opts, seed)
     local m, floors, ends
     for attempt = 1, 8 do
         m = Map.New(w, h)
+        m.gen = zone.gen
         if outdoor then
             ends = genOverland(m, rng, entry, exit, { pits = zone.pits, edgeExit = edgeExit })
             openThinWalls(m)
