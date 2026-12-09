@@ -976,7 +976,12 @@ def anatomy(arm, j, front, posed=False, palms=(), level_head=False):
     for i, b in enumerate(chain):
         here = mw @ head_of(arm, b, posed)
         if i + 1 < len(chain):
-            up_of[b] = (mw @ head_of(arm, chain[i + 1], posed)) - here
+            # (the next joint up that stands apart from this one: a rig whose first spine bone
+            # starts where the pelvis does left the pelvis no up, and it was turned at random)
+            k = i + 1
+            while k + 1 < len(chain) and ((mw @ head_of(arm, chain[k], posed)) - here).length < 1e-3:
+                k += 1
+            up_of[b] = (mw @ head_of(arm, chain[k], posed)) - here
         else:
             up_of[b] = up_of.get(chain[i - 1], Vector((0, 0, 1))) if i else Vector((0, 0, 1))
     out = {}
