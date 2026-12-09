@@ -41,7 +41,10 @@ const GradeShader = {
       float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
       c.rgb = mix(vec3(l), c.rgb, 0.9);
       c.rgb = mix(c.rgb, c.rgb * vec3(1.06, 0.98, 0.92), 0.6);
-      c.rgb += vec3(0.5, 0.0, 0.0) * uHurt * (1.0 - v);
+      // A blow taken stains the edges with blood: the light there turns red and darkens, rather than
+      // a flat red laid over the dark.
+      float h = uHurt * (1.0 - v);
+      c.rgb = mix(c.rgb, c.rgb * vec3(1.25, 0.32, 0.28) + vec3(0.07, 0.0, 0.0), min(1.0, h * 1.4));
       gl_FragColor = c;
     }`,
 };
