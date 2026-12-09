@@ -16,8 +16,13 @@ export function loadHero(key) {
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${key}.glb`, (gltf) => {
       capTextures(gltf.scene);
-      const tame = TAME_BLUE[key];
-      if (tame) gltf.scene.traverse((o) => { if (o.isMesh && tame.test(o.material.name)) o.material.userData.tameBlue = true; });
+      const tame = TAME[key];
+      if (tame) gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const n = o.material.name;
+        if (tame.blue && tame.blue.test(n)) o.material.userData.tameBlue = true;
+        if (tame.pale && tame.pale.test(n)) o.material.userData.tamePale = true;
+      });
       resolve(gltf);
     }, undefined, () => resolve(null));
   });
@@ -27,19 +32,37 @@ export function loadHero(key) {
 
 // Parts whose picture is dyed a bright modern blue (the Hunter's trousers, which read as jeans):
 // that blue alone is drawn to a dull, dark brown, the rest of the picture left as it is.
-const TAME_BLUE = { hero_stalker: /^Tunic/ };
+// (pale: parts in near-white cloth or hair, the Hunter's silver hair and grey sleeves, which under
+// the lantern held over the hero's head burned to a white cap and white shoulders: their pale
+// greys alone are dimmed, skin and dyed cloth left as they are)
+const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/ } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
-  if (mat.userData.tameBlue) mat.onBeforeCompile = tameBlue;
+  const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
+  if (!blue && !pale) return;
+  mat.onBeforeCompile = TAMERS[(blue ? 'B' : '') + (pale ? 'P' : '')];
 }
-function tameBlue(shader) {
+// (one function to each kind, each of its own text: the world's materials tell their programs apart
+// by the text of what they chain after)
+const TAMERS = {
+  B: function tameB(shader) { tame(shader, true, false); },
+  P: function tameP(shader) { tame(shader, false, true); },
+  BP: function tameBP(shader) { tame(shader, true, true); },
+};
+function tame(shader, blue, pale) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
     vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-    // (how far blue stands above the other two, of the blue: a muted teal reads as blue, a grey
+    float lum = dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+    ${blue ? `// (how far blue stands above the other two, of the blue: a muted teal reads as blue, a grey
     // with a cold cast does not)
     float blueness = smoothstep( 0.05, 0.14, ( sampledDiffuseColor.b - max( sampledDiffuseColor.r, sampledDiffuseColor.g ) ) / max( sampledDiffuseColor.b, 0.05 ) );
-    float lum = dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
-    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, vec3( 1.0, 0.78, 0.56 ) * lum * 0.55, blueness );
+    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, vec3( 1.0, 0.78, 0.56 ) * lum * 0.55, blueness );` : ''}
+    ${pale ? `{
+      float hi = max( max( sampledDiffuseColor.r, sampledDiffuseColor.g ), sampledDiffuseColor.b );
+      float sat = ( hi - min( min( sampledDiffuseColor.r, sampledDiffuseColor.g ), sampledDiffuseColor.b ) ) / max( hi, 0.02 );
+      float paleness = smoothstep( 0.22, 0.5, lum ) * ( 1.0 - smoothstep( 0.14, 0.32, sat ) );
+      sampledDiffuseColor.rgb *= mix( 1.0, 0.5, paleness );
+    }` : ''}
     diffuseColor *= sampledDiffuseColor;
   #endif`);
 }
