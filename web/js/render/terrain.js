@@ -126,8 +126,10 @@ export class Terrain {
   shoreF(x0, y0) {
     // (the shore is looked up a little aside, by a slow noise, so that a pool laid out in tiles as
     // a diamond or a box bends into curves instead of showing its long straight sides)
-    const x = x0 + (fbm(x0 * 0.21 + 7, y0 * 0.21 + 3, 57) - 0.5) * 1.3;
-    const y = y0 + (fbm(x0 * 0.21 + 2, y0 * 0.21 + 9, 59) - 0.5) * 1.3;
+    // (and a quicker, smaller one on top: a trench laid as a straight run of tiles kept edges as
+    // if cut with a rule)
+    const x = x0 + (fbm(x0 * 0.21 + 7, y0 * 0.21 + 3, 57) - 0.5) * 1.1 + (fbm(x0 * 0.62 + 1, y0 * 0.62 + 5, 61) - 0.5) * 0.55;
+    const y = y0 + (fbm(x0 * 0.21 + 2, y0 * 0.21 + 9, 59) - 0.5) * 1.1 + (fbm(x0 * 0.62 + 8, y0 * 0.62 + 4, 63) - 0.5) * 0.55;
     const R = 1.7;
     let sw = 0, sp = 0, bump = 0;
     for (let ty = Math.floor(y - R - 0.5); ty <= Math.floor(y + R - 0.5) + 1; ty++) {
@@ -930,22 +932,44 @@ function liquidMaterial(kind) {
   }`], ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   normal = normalize(mix(normal, nonPerturbedNormal, iceSnow * 0.8));`]];
   } else if (kind === 'lava') {
-    m = new THREE.MeshStandardMaterial({ color: 0x1a0904, roughness: 0.92, emissive: 0xffffff });
-    // Molten rock under a cooling crust that drifts and breaks.
-    hook = ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    // Molten rock under a crust of black basalt (photo texture) that drifts and breaks: the fire
+    // shows in the cracks between its plates, hottest at their cores, and in a few small open
+    // pools. (Wide pools of bright orange washed out to a flat salmon, a painted pond.)
+    const set = pbr('rock_06', 1);
+    m = new THREE.MeshStandardMaterial({ map: set.map, normalMap: set.normalMap, color: 0x2c2624,
+      roughness: 0.88, metalness: 0, emissive: 0xffffff });
+    hook = [['#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  float lavaHeat; vec3 lavaGlow;
   {
     vec2 p = vFowWorld.xz; float t = uTime;
-    float n = lqNoise(p * 0.7 + vec2(t * 0.05, -t * 0.04)) * 0.6 + lqNoise(p * 1.9 - vec2(t * 0.11, t * 0.07)) * 0.4;
-    // Black crust in plates; the fire shows in the cracks between them and in a few open pools.
-    float n2 = lqNoise(p * 4.3 + vec2(-t * 0.06, t * 0.05));
-    float crack = max(1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)), (1.0 - smoothstep(0.0, 0.05, abs(n2 - 0.5))) * 0.6);
-    float pool = 1.0 - smoothstep(0.3, 0.38, n);
-    float glow = max(crack * 0.9, pool);
-    vec3 hot = mix(vec3(0.8, 0.12, 0.02), vec3(1.25, 0.4, 0.05), lqNoise(p * 3.1 + t * 0.2) * pool);
-    totalEmissiveRadiance = hot * glow * (0.85 + 0.15 * sin(t * 1.7 + p.x * 0.5)) + vec3(0.05, 0.008, 0.0) * (1.0 - glow);
-    // The crust itself rough and uneven.
-    diffuseColor.rgb *= 0.45 + 0.7 * n2;
-  }`];
+    float n = lqNoise(p * 0.55 + vec2(t * 0.02, -t * 0.015)) * 0.6 + lqNoise(p * 1.7 - vec2(t * 0.035, t * 0.025)) * 0.4;
+    float n2 = lqNoise(p * 2.3 + vec2(-t * 0.03, t * 0.02));
+    // How open a crack runs here: along its length it widens, narrows and crusts over (one even
+    // glowing line read as a neon tube).
+    float open = smoothstep(0.28, 0.72, lqNoise(p * 0.9 + vec2(5.0, -t * 0.01)) * 0.7 + lqNoise(p * 3.3 + 2.0) * 0.3);
+    float d = abs(n - 0.5) / (0.35 + 0.9 * open), d2 = abs(n2 - 0.5);
+    // A crack: a thin white-hot core in a wider halo of dull red (black body: red, orange, yellow).
+    float core = (1.0 - smoothstep(0.0, 0.02, d)) * smoothstep(0.35, 0.8, open);
+    float halo = (1.0 - smoothstep(0.0, 0.07, d)) * (0.35 + 0.65 * open);
+    // (lesser cracks, wide and dull: thin ones broke into dots at a distance)
+    float fine = (1.0 - smoothstep(0.0, 0.06, d2)) * smoothstep(0.45, 0.62, n) * 0.38;
+    // (an open pool runs from dull red at its rim to its hottest at the middle: flat bright
+    // blobs read as paint)
+    float pool = 1.0 - smoothstep(0.1, 0.27, n);
+    // (a pool's own skin of cooler crust, floating in rafts on it)
+    float skin = smoothstep(0.55, 0.7, lqNoise(p * 2.6 + vec2(t * 0.05, t * 0.03)));
+    pool *= 1.0 - skin * 0.75;
+    lavaHeat = clamp(max(max(halo * 0.42 + core * 0.62, fine), pool * (0.78 + 0.22 * lqNoise(p * 2.1 - t * 0.12))), 0.0, 1.0);
+    vec3 c = mix(vec3(0.22, 0.015, 0.0), vec3(0.92, 0.2, 0.015), smoothstep(0.05, 0.55, lavaHeat));
+    c = mix(c, vec3(1.18, 0.52, 0.08), smoothstep(0.66, 1.0, lavaHeat));
+    float flick = 0.88 + 0.12 * sin(t * 1.4 + p.x * 0.6 + p.y * 0.4);
+    // (and under the crust a dull glow, the rock still hot through)
+    lavaGlow = c * smoothstep(0.03, 0.3, lavaHeat) * flick + vec3(0.035, 0.004, 0.0) * (1.0 - lavaHeat);
+    diffuseColor.rgb *= 1.0 - smoothstep(0.25, 0.6, lavaHeat);
+  }`], ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(0.25, 0.6, lavaHeat)));`],
+    ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance = lavaGlow;`]];
   } else {
     m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, emissive: 0xffffff });
     // The void: slow violet swirls and far stars.
