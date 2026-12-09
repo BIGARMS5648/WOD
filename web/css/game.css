@@ -445,7 +445,10 @@ input[type=checkbox]:checked { background-image: url("../assets/img/con_btn1_dow
 input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5px; background: url("../assets/img/con_gold.webp") center/88px; }
 
 /* Fallen: a red dark over the view, the words in the middle, the way back under them. */
-#death { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+/* (the words above the hero and the button below, as Diablo II's: laid together in the middle of
+   the view they stood over the fallen body) */
+#death { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px;
+  padding-top: 13vh;
   background: rgba(24,0,0,calc(.55 * var(--k, 1)));
   pointer-events: none; opacity: var(--k, 1); }
 #death .t { font-family: "Kodia", "Myeongjo", serif; font-size: clamp(30px, 5vw, 56px); color: #c81e14; letter-spacing: .12em;
@@ -455,7 +458,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 /* (on a low screen the log of the death stood up against the button, saying again what the screen says) */
 @media (max-height: 520px) { #game.dead #log { opacity: 0; } }
 #death .s { color: #d4c4aa; text-shadow: 0 0 6px #000, 0 0 3px #000, 0 1px 2px #000; min-height: 1em; }
-#death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: 6px; }
+#death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: auto; margin-bottom: 24vh; }
 
 /* The game menu (Esc). */
 .gamemenu .btnrow.col { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 4px 0 8px; }
