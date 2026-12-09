@@ -79,6 +79,14 @@ export class Labels {
       const r = tg.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.barRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
     }
+    // The area's name and the hunt's line in the top corner: a name laid beside them read as a
+    // third line of theirs.
+    const zl = document.getElementById('zoneline');
+    this.lineRect = null;
+    if (zl && zl.offsetParent && zl.textContent.trim()) {
+      const r = zl.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0) this.lineRect = { l: r.left - o.left - 10, t: r.top - o.top - 4, r: r.right - o.left + 10, b: r.bottom - o.top + 4 };
+    }
     // (and the banner under it, while a boss's name and words stand there)
     const bn = document.getElementById('banner');
     if (bn && !bn.classList.contains('hidden') && Number(bn.style.opacity || 0) > 0.05) {
@@ -102,6 +110,8 @@ export class Labels {
     // (and below the target's bar at the top)
     const t = this.barRect;
     if (t && !(cx + w / 2 < t.l || cx - w / 2 > t.r || bottom < t.t || bottom - h > t.b)) bottom = t.b + h + 1;
+    const z = this.lineRect;
+    if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
     return [cx, bottom];
   }
 
@@ -193,7 +203,12 @@ export class Labels {
     const list = this.tags.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
     const placed = (this.placed || []).slice();
     const H = 18;
+    // (no row over the area's line in the corner, above the screen's top or down on the console)
+    const z = this.lineRect;
+    if (z) placed.push({ cx: (z.l + z.r) / 2, w: z.r - z.l, top: z.t, bottom: z.b });
+    const lowest = this.h - 128 * (this.hud || 1) - H - 2;
     const free = (cx, w, top) => {
+      if (top < 2 || top > lowest) return false;
       for (const q of placed) if (Math.abs(q.cx - cx) * 2 < q.w + w && top < q.bottom && top + H > q.top) return false;
       return true;
     };
