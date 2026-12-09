@@ -254,7 +254,9 @@ export function dressWalls(terrain, list, heightOf, H, opts = {}) {
     b.list.forEach((m, i) => mesh.setMatrixAt(i, m));
     b.mesh = mesh;
     // (the blocks under the courses cast the walls' shadows; what stands out of them casts its own)
-    mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece);
+    // (but not the piers of the walls kept low before a room: the hero's lantern threw them out
+    // over the floor beyond as loose dark blocks, apart from the low wall's own short shadow)
+    mesh.castShadow = /^(pilaster|arch|merlon)/.test(b.piece) && b.role !== 'face';
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);
