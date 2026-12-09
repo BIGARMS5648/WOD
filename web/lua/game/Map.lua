@@ -1147,8 +1147,9 @@ local function buildTown(act, rng)
         track(w - 1, 29.5, 36, 29.5, 2.1)
         track(36, 29.5, 29, 25, 1.5); track(29, 25, 23, 23.5, 1.5)
         track(23, 23.5, 21, 12, 1.3); track(25, 22, 30, 19, 1.3); track(20, 22, 15, 20, 1.3)
+        -- (the stash on the plaza's edge, clear of the ring: it stood against a standing stone)
         people({ spawn = { 24.5, 24.5 }, portal = { 26.5, 27.5 }, quest = { 16.5, 20.5 }, vendor = { 21.5, 12.5 },
-            smith = { 34.5, 29.5 }, captain = { 29.5, 31.5 }, waygate = { cx, cy }, stash = { 27.5, 21.5 } })
+            smith = { 34.5, 29.5 }, captain = { 29.5, 31.5 }, waygate = { cx, cy }, stash = { 25.5, 20.0 } })
     end
     m:revealAll()
     return m
