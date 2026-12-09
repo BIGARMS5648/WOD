@@ -478,13 +478,23 @@ function groundStand(clip, scene, stance) {
     const D = clip.duration, n = 13;
     // (a standing body's lowest few points: a sole has but a few dozen of them, too few to rest as
     // a lying body does; a blade dipping through the floor at a moment only keeps it from moving)
-    const st = stance ? pose(stance, 0).foot : 0;
-    const rs = [];
-    for (let i = 0; i < n; i++) rs.push(pose(clip, Math.min(D - 1e-3, (i / (n - 1)) * D)).foot - st);
+    const s0 = stance ? pose(stance, 0) : null;
+    const st = s0 ? s0.foot : 0, H = s0 ? Math.max(0.2, s0.top - st) : 1;
+    const ps = [];
+    for (let i = 0; i < n; i++) ps.push(pose(clip, Math.min(D - 1e-3, (i / (n - 1)) * D)));
     P0.done();
+    const rs = ps.map((p) => p.foot - st);
     const lo = Math.min(...rs), hi = Math.max(...rs);
     const dy = lo > 0.04 ? -lo : hi < -0.04 ? -hi : 0;
-    if (dy) liftClip(clip, root, 31, () => dy, true);
+    // (and a body sinking at some moment, a good part of it under the ground and not a tip - a
+    // spider rearing on its hind legs drove its abdomen into the floor - raised then by as much)
+    const sink = ps.map((p) => Math.max(0, st - (p.low + dy) - 0.03 * H));
+    if (Math.max(...sink) > 0.01 * H) {
+      liftClip(clip, root, 31, (t) => {
+        const f = Math.min(n - 1, Math.max(0, (t / D) * (n - 1))), i = Math.min(n - 2, Math.floor(f)), k = f - i;
+        return dy + sink[i] * (1 - k) + sink[i + 1] * k;
+      });
+    } else if (dy) liftClip(clip, root, 31, () => dy, true);
   } catch (e) { /* left as it came */ }
 }
 
