@@ -125,10 +125,15 @@ export class Hud {
       at(el('div', 'angel' + (flip ? ' flip' : ''), con), flip ? CON_W - 1 - 254 : 1, 9);
       const num = el('div', 'stat' + (flip ? ' r' : ''), con);
       if (flip) { num.style.right = '347px'; num.style.top = '70px'; } else at(num, 347, 70);
+      // (the numbers show while the pointer rests on the orb, as in Diablo II, unless the menu
+      // asks for them always)
+      o.addEventListener('pointerenter', () => num.classList.add('on'));
+      o.addEventListener('pointerleave', () => num.classList.remove('on'));
       return { o, fill, num };
     };
     this.life = orb('life', false);
     this.mana = orb('mana', true);
+    this.orbNumbers = Hud.orbNumbers;
     const g = document.getElementById('game');
     this.log = document.getElementById('log') || el('div', '', g); this.log.id = 'log';
     this.zone = document.getElementById('zoneline') || el('div', '', g); this.zone.id = 'zoneline';
@@ -153,6 +158,14 @@ export class Hud {
     };
     window.addEventListener('resize', fit);
     fit();
+  }
+
+  // Whether the orbs' numbers stand always (the menu's choice, kept in this browser).
+  static get orbNumbers() { try { return localStorage.getItem('ashen-abyss-orbnums') === '1'; } catch (e) { return false; } }
+  get orbNumbers() { return this.root.classList.contains('nums'); }
+  set orbNumbers(on) {
+    this.root.classList.toggle('nums', !!on);
+    try { localStorage.setItem('ashen-abyss-orbnums', on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
   }
 
   show(on) { this.root.classList.toggle('hidden', !on); for (const e of [this.log, this.zone, this.banner, this.target]) e.classList.toggle('hidden', !on); }

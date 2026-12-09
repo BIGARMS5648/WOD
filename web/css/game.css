@@ -143,7 +143,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .orb.mana .fill { background-image: url("../assets/img/con_orb_mana.webp"); }
 .con .orb .glass { background: url("../assets/img/con_glass.webp"); }
 .con .stat { font-family: "Kodia", "Myeongjo", serif; font-size: max(24px, calc(12px / var(--hud-s, 1))); color: #e2d8c4; white-space: nowrap;
-  text-shadow: 0 0 4px #000, 0 2px 3px #000, 0 0 8px #000; pointer-events: none; }
+  text-shadow: 0 0 4px #000, 0 2px 3px #000, 0 0 8px #000; pointer-events: none; opacity: 0; transition: opacity .12s; }
+/* (as in Diablo II: the orb's numbers while the pointer rests on it, or always if the menu asks;
+   a touch screen has no pointer to rest, so there they stand) */
+.con .stat.on, #hud.nums .con .stat { opacity: 1; }
+@media (hover: none) { .con .stat { opacity: 1; } }
 .con .cb { border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background: center / 100% 100% no-repeat; }
 .con .cb:hover { filter: brightness(1.18); }

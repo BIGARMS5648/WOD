@@ -837,6 +837,10 @@ export class Panels {
     nums.checked = Labels.numbers;
     nums.addEventListener('change', () => { Labels.numbers = nums.checked; });
     el.appendChild(h('label', { class: 'opt' }, nums, L(' 피해 숫자 표시', ' Show damage numbers')));
+    const orbs = h('input', { type: 'checkbox' });
+    orbs.checked = this.game.hud.orbNumbers;
+    orbs.addEventListener('change', () => { this.game.hud.orbNumbers = orbs.checked; });
+    el.appendChild(h('label', { class: 'opt' }, orbs, L(' 생명·마나 수치 항상 표시', ' Always show life and mana')));
     el.appendChild(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
     const q = this.game.world.q;
     el.appendChild(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) => button(n, () => {
