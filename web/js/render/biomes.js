@@ -38,7 +38,7 @@ export const LOOKS = {
   // Act II: the Rime Highlands
   // (snow laid a little grey: under the lantern pure white burned out)
   town_snow:  T('snow_02', 'rock_face_04', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.82, 0.84, 0.9], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
-  snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [0.84, 0.86, 0.93], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
+  snow:       T('snow_02', 'rock_face_04', { ground2: 'snow_field_aerial', mood: 'snow', kind: 'outdoor', tint: [0.74, 0.77, 0.86], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   ice:        T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'snow', kind: 'outdoor', tint: [0.78, 0.85, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   ridge:      T('snow_field_aerial', 'rock_face_04', { ground2: 'rocks_ground_02', mood: 'snow', kind: 'outdoor', tint: [0.85, 0.83, 0.82], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   crystal:    T('rocks_ground_02', 'rock_face_04', { mood: 'cave', kind: 'cave', tint: [0.7, 0.88, 1.1], rockTint: [0.66, 0.74, 0.9], rockSat: 0.25, lantern: 0xd0dcf4 }),
@@ -130,6 +130,8 @@ for (const k in LOOKS) {
   // (on the snowfields the firs' needles, lit from above by the lantern on white ground, glowed
   // lime: darker and colder there, as evergreens read at night in the snow)
   if (L.mood === 'snow' || L.mood === 'peak') L.treeTint = '0.5,0.62,0.66';
+  // (and the snowfields under the lantern stood a third brighter than every other area at night)
+  if ((L.mood === 'snow' || L.mood === 'peak') && L.kind === 'outdoor' && L.lanternK === undefined) L.lanternK = 0.62;
 }
 
 export function lookFor(key, gen) {
