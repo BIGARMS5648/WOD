@@ -174,7 +174,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #log div { transition: opacity 1s; }
-#zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none; }
+#zoneline { position: absolute; left: 16px; top: 12px; z-index: 9; font-size: 13px; color: #f2d99a; text-shadow: 0 0 3px #000; line-height: 1.5; pointer-events: none;
+  /* (stops short of the foe's bar in the middle, half of #target's width: on a narrow screen a long
+     foe's name in the auto-hunt line ran under it; a line too long there wraps, by words) */
+  max-width: calc(50vw - clamp(110px, 50vw - 240px, 170px) - 26px); white-space: pre-wrap; word-break: keep-all; }
 #banner { position: absolute; left: 50%; top: max(calc(10.5% - 14px), 50px); transform: translateX(-50%); padding: 14px 90px 16px; white-space: nowrap;
   text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
 #banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }

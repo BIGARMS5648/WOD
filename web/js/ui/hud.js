@@ -257,7 +257,7 @@ export class Hud {
       let line = `${info.name}${info.town ? '' : `  (${L('레벨', 'level')} ${info.level})`}  ·  ${h.diff}`;
       if (info.blight) line += L('  ·  재앙', '  ·  Blight');
       if (h.bot) line += `\n${L('자동사냥', 'Auto-hunt')}: ${h.botStatus}`;
-      if (this.zone._t !== line) { this.zone.textContent = line; this.zone.style.whiteSpace = 'pre'; this.zone._t = line; }
+      if (this.zone._t !== line) { this.zone.textContent = line; this.zone._t = line; }
     }
     // Fade old log lines.
     const now = performance.now();
