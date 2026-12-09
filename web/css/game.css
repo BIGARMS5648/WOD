@@ -187,8 +187,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #target .tb > i { background: url("../assets/img/con_red.webp") center/176px; }
 #target .nm { position: relative; z-index: 1; font-family: "Kodia", "Myeongjo", serif; font-size: 14px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px;
   text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 5px #000; }
-#target .info { margin-top: 5px; font-size: 12px; color: var(--ink-dim);
+/* (reaching past the bar's ends where the screen has room, so that a creature resisting everything fits
+   on one line; where it has none, broken only between its parts: "독" was left with its "25%" below) */
+#target .info { margin: 5px calc(-1 * clamp(0px, (100vw - 900px) / 2, 70px)) 0; font-size: 12px; color: var(--ink-dim);
   text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000, 0 0 9px rgba(0, 0, 0, .95); }
+#target .info span { white-space: nowrap; }
 #target .info .fire { color: #e8826a; } #target .info .cold { color: #8fb4f0; } #target .info .light { color: #ead27a; }
 #target .info .poison { color: #8fd07a; } #target .info .phys { color: #d8cdb8; } #target .info .imm { font-weight: bold; filter: brightness(1.2); }
 /* The map (M, Tab): in the corner, over the whole view, or off. Under the names over the world. */
