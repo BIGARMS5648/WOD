@@ -56,14 +56,16 @@ export const LOOKS = {
   // (ash and grey stone under a red sky: the red laterite soil under it turned the plain to Mars)
   cinder:     T('burned_ground_01', 'rock_06', { ground2: 'rocks_ground_02', mood: 'ash', kind: 'outdoor', tint: [0.84, 0.72, 0.66] }),
   charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
-  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.7, 0.66, 0.85] }),
+  // (the Dead Sun's halls each in a stone of their own: lit alike by the torches, four of them in
+  // one sandy beige read as one place)
+  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.44, 0.42, 0.56], lantern: 0xd4ccf2 }),
   // (an ash mine: soot-black rock and ash underfoot, the light the lava's; under a warm lantern
   // the sandstone boulders read as a desert canyon)
   ashpit:     T('burned_ground_01', 'rock_06', { ground2: 'rocky_trail', mood: 'cave', kind: 'cave', tint: [0.58, 0.54, 0.54], rockTint: [0.42, 0.37, 0.35], rockSat: 0.3, lantern: 0xe8ccb6 }),
   rift:       T('rocks_ground_02', 'rock_06', { mood: 'cave', kind: 'cave', tint: [0.62, 0.54, 0.86], rockTint: [0.56, 0.5, 0.72], rockSat: 0.2, lantern: 0xcab8ee }),
   sanctum:    T('granite_tile', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [1, 0.82, 0.7] }),
-  stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.9, 0.72, 0.8] }),
-  altar:      T('volcanic_rock_tiles', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [1, 0.72, 0.62] }),
+  stair:      T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.64, 0.46, 0.44], lantern: 0xf0b896 }),
+  altar:      T('volcanic_rock_tiles', 'castle_wall_slates', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.78, 0.4, 0.36], lantern: 0xf2ae90 }),
   // Act V: the Starless Peak
   town_peak:  T('snow_02', 'granite_wall', { ground2: 'rocks_ground_02', mood: 'town', kind: 'outdoor', tint: [0.8, 0.82, 0.95], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
   slope:      T('snow_field_aerial', 'rock_face_04', { ground2: 'snow_02', mood: 'peak', kind: 'outdoor', tint: [0.76, 0.79, 0.94], rockTint: [0.8, 0.84, 0.94], rockSat: 0.3 }),
