@@ -6,7 +6,11 @@ Usage: python3 tools/build_web.py
 
 Also writes web/gen/credits.js, CREDITS.md as the title's credits window shows it.
 
-Run it after any change to a file under web/lua or to CREDITS.md.
+Also writes the version of web/sw.js (the service worker's cache): a digest of web/assets and
+web/vendor, so that a returning player's browser drops the pictures and models it kept once they
+have changed.
+
+Run it after any change to a file under web/lua, web/assets or web/vendor, or to CREDITS.md.
 """
 import json
 import os
@@ -107,6 +111,36 @@ def build_credits():
     print("credits:", path, os.path.getsize(path) // 1024, "KB")
 
 
+# Files under web/assets that are not in the public repository (the commercial typeface): left out
+# of the digest, so that it is the same with them or without.
+NOT_SHIPPED = {os.path.join("assets", "fonts", "kodia.woff2")}
+
+
+def build_sw_version():
+    import hashlib
+    import re
+    digest = hashlib.sha1()
+    for top in ("assets", "vendor"):
+        for base, dirs, files in os.walk(os.path.join(WEB, top)):
+            dirs.sort()
+            for name in sorted(files):
+                path = os.path.join(base, name)
+                rel = os.path.relpath(path, WEB)
+                if rel in NOT_SHIPPED:
+                    continue
+                with open(path, "rb") as f:
+                    digest.update(rel.replace(os.sep, "/").encode() + b"\0" + hashlib.sha1(f.read()).digest())
+    version = digest.hexdigest()[:12]
+    path = os.path.join(WEB, "sw.js")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"const VERSION = '[0-9a-f]*';", "const VERSION = '%s';" % version, text, count=1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print("service worker version:", version)
+
+
 if __name__ == "__main__":
     build_lua()
     build_credits()
+    build_sw_version()

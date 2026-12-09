@@ -163,6 +163,8 @@ flipbook `fx_flame` over the braziers.
   dead trees, rocks, a grave angel and a tombstone from the Sketchfab packs listed under *3D models, textures and
   the world* (Dari, Sereib, That's Cool Jack, 3dhdscan; CC-BY 4.0).
 - The title letters: Nanum Myeongjo Bold (SIL OFL 1.1) cut from Poly Haven's rusty_metal_04 (CC0).
+- The page's icons (`web/assets/img/icon_*.png`, for the browser tab and the home screen): the gate and its braziers cut
+  square from `title_bg.webp` by `tools/build_icons.py`.
 
 ## 3D models, textures and the world (`web/assets/models`, `web/assets/tex`)
 

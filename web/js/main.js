@@ -36,6 +36,15 @@ async function mendKodiaFigures() {
   } catch (e) { /* Kodia's own figures stay */ }
 }
 
+// The service worker (sw.js) keeps the models, pictures and sounds once fetched: a second visit
+// starts at once, and the game plays with no connection. (Not for a browser driven by the tests,
+// which load the page afresh each time, unless the address asks for it with ?sw=1.)
+function keepOffline() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  if (navigator.webdriver && new URLSearchParams(location.search).get('sw') !== '1') return;
+  navigator.serviceWorker.register('sw.js').catch(() => { /* played from the network as before */ });
+}
+
 class Game {
   constructor() {
     this.lang = 0;
@@ -61,6 +70,7 @@ class Game {
     this.lang = lang === 'ko' ? 0 : 1;
     setLang(this.lang);
     mendKodiaFigures();
+    keepOffline();
     if (this.lang) {
       document.documentElement.lang = 'en';
       document.title = 'Ashen Abyss';

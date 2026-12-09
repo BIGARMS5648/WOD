@@ -15,9 +15,12 @@
 - 바로 해보기: 저장소가 공개라서 설치 없이 https://raw.githack.com/bigarms5648/wod/HEAD/web/index.html 에서
   기본 브랜치의 최신 상태를 열 수 있습니다(raw.githack.com이 GitHub의 파일을 웹페이지로 전해 줍니다. 푸시 뒤 몇 분 걸려 바뀝니다).
   첫 방문에는 마을까지 60MB 남짓을 받습니다(직업 고르는 화면의 영웅 일곱 명 22MB 포함).
+  한 번 받은 모델·그림·소리는 서비스 워커(`web/sw.js`)가 간직해서, 다시 올 때는 바로 시작하고 인터넷이 끊겨도 받아 둔 곳까지는
+  그대로 놀 수 있습니다. 휴대폰에서는 '홈 화면에 추가'로 앱처럼 설치하면 주소창 없이 가로 전체 화면으로 뜹니다.
 - 직접 띄우기: 저장소 맨 위에서 `python3 -m http.server 8000`을 켜고 `http://localhost:8000/web/index.html`을 엽니다
   (파일을 바로 열면 브라우저가 모듈을 막습니다). 주소 뒤에 `?q=low|medium|high`(그래픽 품질), `?lang=en`(영어)을 붙일 수 있습니다.
-- 다시 만들기: `web/lua/` 아래 Lua 파일을 고친 뒤 `python3 tools/build_web.py`로 규칙 묶음(`web/gen/lua_bundle.js`)을,
+- 다시 만들기: `web/lua/`·`web/assets/`·`web/vendor/` 아래 파일이나 CREDITS.md를 고친 뒤 `python3 tools/build_web.py`로 규칙 묶음(`web/gen/lua_bundle.js`)과
+  서비스 워커의 판(바뀐 그림·모델을 다시 받게 하는 값)을,
   3D 모델과 질감은 `python3 tools/build_web_assets.py <팩 폴더>`(Blender 필요)로 만듭니다.
 - 저장: 브라우저의 로컬 저장소(`ashen-abyss-save`)에 30초마다, 그리고 창을 닫을 때 저장합니다. 영웅은 8명까지, 보관함은 모든 영웅이 함께 씁니다.
 - 휴대폰·태블릿: 화면을 누르고 있으면 그쪽으로 걷거나 그 괴물을 공격합니다(손끝이라 집는 범위가 넓습니다). 기술 칸을 누르면
@@ -291,6 +294,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `web/index.html` | 게임 페이지 |
+| `web/sw.js`, `web/manifest.webmanifest` | 받은 파일을 간직하는 서비스 워커(다시 올 때 바로 시작, 끊겨도 플레이)와 홈 화면 설치 정보 |
 | `web/lua/game/` | 게임 규칙(Lua): 직업·기술·아이템·괴물·지역 생성·장소·이야기·자동사냥, 그리고 2D 그림의 위치표 |
 | `web/lua/bridge.lua`, `data.lua`, `view.lua`, `json.lua` | 페이지와 규칙 사이의 다리: 입력을 규칙에 넘기고, 매 프레임 화면에 그릴 상태와 그림표를 내보냄 |
 | `web/gen/lua_bundle.js` | 위 Lua를 하나로 묶은 파일(`tools/build_web.py`가 만들며 직접 고치지 않습니다) |
@@ -302,7 +306,8 @@
 | `web/vendor/` | Three.js r160, wasmoon 1.16.0 (`doString` 반환값이 Lua 스택에 남던 버그 한 곳 고침) |
 | `web/dev/` | 모델과 괴물을 한 화면에 늘어놓고 보는 개발용 페이지 |
 | `web/tests/` | 브라우저 테스트(Playwright)와 `lua/` 아래 규칙 테스트 |
-| `tools/build_web.py` | `web/lua/` 아래 Lua를 `web/gen/lua_bundle.js`로 묶는 스크립트 |
+| `tools/build_web.py` | `web/lua/` 아래 Lua를 `web/gen/lua_bundle.js`로 묶고, 제작진 창(`web/gen/credits.js`)과 서비스 워커의 판을 쓰는 스크립트 |
+| `tools/build_icons.py` | 탭·홈 화면 아이콘(`web/assets/img/icon_*.png`)을 시작 화면 그림의 성문에서 잘라 만드는 스크립트 |
 | `tools/build_web_assets.py` | 내려받은 팩에서 3D 모델·질감을 만드는 스크립트(Blender로 `web_models_blender.py`를 돌린 뒤 `slim_glb.py`, `webp_glb.py`, `prop_textures_glb.py`로 줄임) |
 | `tools/web_models_blender.py` | 영웅·소환수·괴물·소품·건물·벽 키트 모델을 glb로 만드는 Blender 스크립트 |
 | `tools/render_actors.py` | 영웅·소환수가 어느 Sketchfab 모델이고 어떤 동작 클립을 어떻게 옮겨(리타겟) 붙이는지 정한 표. `web_models_blender.py`가 불러 씁니다 |
@@ -358,6 +363,7 @@ node web/tests/smoke.js /tmp/abyss-smoke
 - `missiles.js <출력 폴더> <지역>`: 모든 종류의 투사체가 날아가는 모습
 - `zones.js <출력 폴더> <지역>[:<장소 번호>] ...`: 지역의 장소나 입구에 선 영웅
 - `shot.js <페이지> <출력 PNG>`: `web/` 아래 아무 페이지
+- `offline.js <출력 폴더>`: 한 번 마을까지 들어간 뒤 인터넷을 끊고 다시 열어, 서버에 아무것도 묻지 않고 마을까지 들어가는지(서비스 워커)
 
 ## 장르 대조표
 
