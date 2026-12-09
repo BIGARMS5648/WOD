@@ -81,11 +81,12 @@ const TOWN = {
   sign: { m: ['wooden_lantern_01'], fit: 1.0 },
   tentA: { m: ['tent_closed'], fit: 1.6 }, tentB: { m: ['tent_arched'], fit: 1.6 },
   // Landmarks and the dressing of caves and dungeons.
-  column: { m: ['pillar_broken'], h: 2.8 },
-  column_broken: { m: ['pillar_broken', 'column_broken_2'], h: 2.2 },
+  // (stone: dressed stone, toned by the area's own stone where it has one)
+  column: { m: ['pillar_broken'], h: 2.8, stone: true },
+  column_broken: { m: ['pillar_broken', 'column_broken_2'], h: 2.2, stone: true },
   menhir: { m: ['menhir_marz'], h: 2.6 },
   grave: { m: ['tombstone'], h: 1.15 },
-  statue: { m: ['angel_statue', 'angel_statue_2', 'gothic_statue'], h: 2.3 },
+  statue: { m: ['angel_statue', 'angel_statue_2', 'gothic_statue'], h: 2.3, stone: true },
   candles: { m: ['brass_candleholders', 'wooden_candlestick'], h: 1.15, flame: [1.2, 0.22] },
   mushroom: { m: ['amanita', 'boletus'], h: 1.3, glow: [0x6fb0ff, 0.35, 1.2] },
   mushroom_big: { m: ['amanita', 'boletus', 'amanita'], h: 4.6, glow: [0x6fb0ff, 0.6, 3.4] },
@@ -422,7 +423,12 @@ export const Models = {
     const def = TOWN[kind] || TOWN.crate;
     const inVoid = !!(def.void && look && look.liquid === 'void');
     const list = inVoid ? def.void : def.m;
-    const tint = inVoid && def.voidTint ? def.voidTint : def.tint;
+    let tint = inVoid && def.voidTint ? def.voidTint : def.tint;
+    // (pale sandstone columns in the black glass halls stood as bleached bones in the dark)
+    if (def.stone && look && look.stoneTint) {
+      const a = tint ? tint.split(',').map(Number) : [1, 1, 1];
+      tint = a.map((v, i) => (v * look.stoneTint[i]).toFixed(2)).join(',');
+    }
     const name = list[Math.floor(r * list.length) % list.length];
     const e = ready.get(name);
     if (kind === 'sconce') {

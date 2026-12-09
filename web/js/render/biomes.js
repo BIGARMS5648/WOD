@@ -70,7 +70,7 @@ export const LOOKS = {
   // one sandy beige read as one place)
   // (black glassy stone with a cold sheen, not pale lilac: a light stone kit under a violet lantern
   // read as a wedding cake)
-  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.22, 0.21, 0.26], lantern: 0xcac6d6 }),
+  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.22, 0.21, 0.26], lantern: 0xcac6d6, stoneTint: [0.42, 0.4, 0.46] }),
   // (an ash mine: soot-black rock and ash underfoot, the light the lava's; under a warm lantern
   // the sandstone boulders read as a desert canyon)
   ashpit:     T('burned_ground_01', 'rock_06', { ground2: 'rocky_trail', mood: 'cave', kind: 'cave', tint: [0.58, 0.54, 0.54], rockTint: [0.42, 0.37, 0.35], rockSat: 0.3, lantern: 0xe8ccb6 }),
