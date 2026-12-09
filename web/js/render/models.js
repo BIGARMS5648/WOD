@@ -493,6 +493,8 @@ const WALL_ROCKS = {
   peak: [['namaqualand_boulder_02', 1.5, 2.1], ['namaqualand_boulder_04', 1.5, 2.1]],
   town: [['namaqualand_boulder_04', 1.5, 2.0], ['mossy_boulder_m', 1.4, 1.9]],
   cave: [['namaqualand_boulder_02', 1.7, 2.3], ['namaqualand_boulder_04', 1.7, 2.3], ['namaqualand_boulder_05', 1.7, 2.2]],
+  // (the fungal deeps under Act 3: moss-grown rock, not the coast's sandstone)
+  cave_moss: [['mossy_boulder', 1.7, 2.3], ['mossy_boulder_m', 1.6, 2.1], ['mossy_boulder', 1.6, 2.2]],
 };
 function wallRocksFor(look) {
   if (look.rockSet && WALL_ROCKS[look.rockSet]) return WALL_ROCKS[look.rockSet];
