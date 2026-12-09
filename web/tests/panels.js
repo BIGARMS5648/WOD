@@ -39,7 +39,7 @@ server.listen(0, async () => {
     G.char.merc.life = G:MercStats().maxLife
     G:EnsureHire()`);
   const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
-    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']], ['merc', ['merc', 'inv']]];
+    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']], ['merc', ['merc', 'inv']], ['menu', ['menu']], ['forge', ['forge', 'inv']]];
   for (const [name, list] of shots) {
     await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) P.show(n); P.tickT = 1; }, list);
     await page.waitForTimeout(400);
