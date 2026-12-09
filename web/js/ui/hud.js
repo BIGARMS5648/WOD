@@ -2,7 +2,7 @@
 // stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
-import { withTip, hideTip } from './kit.js';
+import { withTip, hideTip, L } from './kit.js';
 
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -53,21 +53,22 @@ export class Hud {
     };
     const P = () => this.game.panels;
     // First group: walk or run, stamina; the hero, the quests, the skills.
-    this.run = button('b1', 381, 123, 'run', () => [[this.walk ? '걷기' : '달리기', GOLD], '누르면 걷기와 달리기를 바꿉니다', '(자동사냥은 언제나 달립니다)'],
+    this.run = button('b1', 381, 123, 'run', () => [[this.walk ? L('걷기', 'Walk') : L('달리기', 'Run'), GOLD], L('누르면 걷기와 달리기를 바꿉니다', 'Click to switch between walking and running'), L('(자동사냥은 언제나 달립니다)', '(auto-hunt always runs)')],
       () => this.game.web.ToggleWalk());
     this.stamPips = pips(414, 120, 'stam');
-    withTip(at(el('div', 'hot', con), 414, 120, 158, 38), () => [['기력', GOLD], `${this.stamNow} / ${this.stamMax}`, '야외에서 달리면 줄고, 다 쓰면 잠시 걷습니다']);
-    button('b0', 381, 159, 'char', '캐릭터 (C)', () => P().toggle('char'));
-    button('b0', 445, 159, 'quests', '퀘스트 (J)', () => P().toggle('quests'));
-    button('b0', 509, 159, 'skills', '기술 (K)', () => P().toggle('skills'));
+    withTip(at(el('div', 'hot', con), 414, 120, 158, 38), () => [[L('기력', 'Stamina'), GOLD], `${this.stamNow} / ${this.stamMax}`, L('야외에서 달리면 줄고, 다 쓰면 잠시 걷습니다', 'Running outdoors drains it; when it runs out you walk for a while')]);
+    button('b0', 381, 159, 'char', L('캐릭터 (C)', 'Character (C)'), () => P().toggle('char'));
+    button('b0', 445, 159, 'quests', L('퀘스트 (J)', 'Quests (J)'), () => P().toggle('quests'));
+    button('b0', 509, 159, 'skills', L('기술 (K)', 'Skills (K)'), () => P().toggle('skills'));
     // The six skills.
     this.slots = [];
-    const keys = ['좌', '우', 'Q', 'W', 'E', 'R'];
+    const keys = [L('좌', 'LMB'), L('우', 'RMB'), 'Q', 'W', 'E', 'R'];
     for (let i = 0; i < 6; i++) {
       const c = at(el('div', 'sk', con), 593 + 96 * i, 125);
       const ic = el('div', 'ic', c);
       const cd = el('div', 'ic cd', c);
-      el('div', 'key', c, keys[i]);
+      const kl = el('div', 'key', c, keys[i]);
+      if (keys[i].length > 1) kl.style.fontSize = 'max(16px, calc(8px / var(--hud-s, 1)))';
       // (a mouse opens the skills; a finger casts, and a long press opens them)
       c.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
@@ -84,19 +85,19 @@ export class Hud {
       const slot = { c, ic, cd, id: null };
       withTip(c, () => {
         const sk = slot.id && this.game.data.skills[slot.id];
-        return sk ? [[Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name, GOLD], `${i < 2 ? (i ? '오른쪽 클릭' : '왼쪽 클릭') : keys[i] + ' 키'}`, '누르면 기술 창이 열립니다']
-          : [['빈 칸', GOLD], '기술 창(K)에서 기술을 놓습니다'];
+        return sk ? [[Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(keys[i] + ' 키', keys[i] + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
+          : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창(K)에서 기술을 놓습니다', 'Place a skill here from the skills window (K)')];
       });
       this.slots.push(slot);
     }
     // The weapon sets (the marker over the one in hand) and the belt.
     this.sets = [1189, 1285].map((x, i) => button('b2', x, 123, i ? 'bow' : 'sword',
-      () => [[`무기 세트 ${i ? 'II' : 'I'}`, GOLD], this.weapons && this.weapons[i] ? this.weapons[i] : '(비어 있음)', '누르면 바꿉니다 (X)'],
+      () => [[L('무기 세트 ', 'Weapon set ') + (i ? 'II' : 'I'), GOLD], this.weapons && this.weapons[i] ? this.weapons[i] : L('(비어 있음)', '(empty)'), L('누르면 바꿉니다 (X)', 'Click to swap (X)')],
       () => this.game.web.Swap()));
     this.marker = at(el('div', 'marker', con), 1189, 112);
     this.pots = [];
-    const potKeys = [['1', 'potion_life', 'life', '생명 물약'], ['2', 'potion_mana', 'mana', '마나 물약'],
-      ['3', 'potion_rejuv', 'rejuv', '활력 물약'], ['T', 'recall', 'recall', '귀환 두루마리']];
+    const potKeys = [['1', 'potion_life', 'life', L('생명 물약', 'Life potion')], ['2', 'potion_mana', 'mana', L('마나 물약', 'Mana potion')],
+      ['3', 'potion_rejuv', 'rejuv', L('활력 물약', 'Rejuvenation potion')], ['T', 'recall', 'recall', L('귀환 두루마리', 'Town portal scroll')]];
     potKeys.forEach(([k, icon, kind, name], i) => {
       const c = at(el('div', 'belt', con), 1189 + 48 * i, 173);
       const ic = el('div', 'ic', c);
@@ -104,17 +105,17 @@ export class Hud {
       el('div', 'key', c, k);
       const n = el('div', 'n', c);
       c.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); this.game.usePotion(kind); });
-      withTip(c, () => [[name, GOLD], `${n.textContent}개  ·  ${k} 키`]);
+      withTip(c, () => [[name, GOLD], L(`${n.textContent}개  ·  ${k} 키`, `${n.textContent} left  ·  key ${k}`)]);
       this.pots.push({ c, ic, n, kind });
     });
     // Last group (the first mirrored): experience, the auto-hunt; the bag, the map, the game menu.
     this.xpPips = pips(1402, 120, 'xp');
-    withTip(at(el('div', 'hot', con), 1402, 120, 158, 38), () => [['경험치', GOLD], this.xpLine || '']);
-    this.auto = button('b1', 1561, 123, 'auto', () => [[this.botOn ? '자동사냥: 켜짐' : '자동사냥: 꺼짐', GOLD], '누르면 켜고 끕니다 (F)'],
+    withTip(at(el('div', 'hot', con), 1402, 120, 158, 38), () => [[L('경험치', 'Experience'), GOLD], this.xpLine || '']);
+    this.auto = button('b1', 1561, 123, 'auto', () => [[this.botOn ? L('자동사냥: 켜짐', 'Auto-hunt: on') : L('자동사냥: 꺼짐', 'Auto-hunt: off'), GOLD], L('누르면 켜고 끕니다 (F)', 'Click to turn it on or off (F)')],
       () => this.game.web.Bot());
-    button('b0', 1401, 159, 'inv', '가방과 장비 (I)', () => P().toggle('inv'));
-    button('b0', 1465, 159, 'map', '지도: 구석 / 전체 화면 / 끄기 (Tab)', () => this.game.automap.cycle());
-    button('b0', 1529, 159, 'menu', '게임 메뉴 (Esc)', () => P().toggle('menu'));
+    button('b0', 1401, 159, 'inv', L('가방과 장비 (I)', 'Inventory (I)'), () => P().toggle('inv'));
+    button('b0', 1465, 159, 'map', L('지도: 구석 / 전체 화면 / 끄기 (Tab)', 'Map: corner / full screen / off (Tab)'), () => this.game.automap.cycle());
+    button('b0', 1529, 159, 'menu', L('게임 메뉴 (Esc)', 'Game menu (Esc)'), () => P().toggle('menu'));
     // The orbs at the ends, each in its carved joint and an angel's arms.
     const orb = (cls, flip) => {
       at(el('div', 'joint' + (flip ? ' flip' : ''), con), flip ? CON_W - 131 - 246 : 131, 21);
@@ -182,7 +183,7 @@ export class Hud {
       const d = this.dead = document.createElement('div');
       d.id = 'death';
       d.className = 'hidden';
-      d.innerHTML = '<div class="t">쓰러졌습니다</div><div class="s"></div><button class="btn"></button>';
+      d.innerHTML = `<div class="t">${L('쓰러졌습니다', 'You have fallen')}</div><div class="s"></div><button class="btn"></button>`;
       document.getElementById('game').appendChild(d);
       d.querySelector('.btn').onclick = () => {
         if (this.deadFallen) this.game.toTitle();
@@ -199,9 +200,9 @@ export class Hud {
       d.classList.remove('hidden');
       game.classList.add('dead');
       this.deadFallen = p.fallen;
-      d.querySelector('.s').textContent = p.fallen ? '단 하나의 목숨을 건 영웅은 되살아나지 않습니다.'
-        : (this.game.zoneInfo && this.game.zoneInfo.town ? '' : '시체와 장비는 쓰러진 자리에 남습니다.');
-      d.querySelector('.btn').textContent = p.fallen ? '영웅 선택으로' : '마을에서 부활';
+      d.querySelector('.s').textContent = p.fallen ? L('단 하나의 목숨을 건 영웅은 되살아나지 않습니다.', 'A hero with only one life does not rise again.')
+        : (this.game.zoneInfo && this.game.zoneInfo.town ? '' : L('시체와 장비는 쓰러진 자리에 남습니다.', 'Your corpse and gear stay where you fell.'));
+      d.querySelector('.btn').textContent = p.fallen ? L('영웅 선택으로', 'To the heroes') : L('마을에서 부활', 'Rise in town');
     }
     d.style.setProperty('--k', Math.min(1, p.deadT / 1.2).toFixed(2));
   }
@@ -212,7 +213,7 @@ export class Hud {
     const lf = p.life / Math.max(1, p.maxLife), mf = p.mana / Math.max(1, p.maxMana);
     this.life.fill.style.setProperty('--empty', ((1 - lf) * 100).toFixed(1) + '%');
     this.mana.fill.style.setProperty('--empty', ((1 - mf) * 100).toFixed(1) + '%');
-    const lt = `생명: ${p.life} / ${p.maxLife}`, mt = `마나: ${p.mana} / ${p.maxMana}`;
+    const lt = `${L('생명', 'Life')}: ${p.life} / ${p.maxLife}`, mt = `${L('마나', 'Mana')}: ${p.mana} / ${p.maxMana}`;
     if (this.life.num.textContent !== lt) this.life.num.textContent = lt;
     if (this.mana.num.textContent !== mt) this.mana.num.textContent = mt;
     // Ten pips each: the last one lit only as far as it goes.
@@ -222,7 +223,7 @@ export class Hud {
     this.con.classList.toggle('tired', !!p.exhausted);
     const xf = Math.min(1, h.xp / Math.max(1, h.xpNeed));
     fillPips(this.xpPips, xf);
-    this.xpLine = `레벨 ${h.level}  ·  ${h.xp.toLocaleString()} / ${h.xpNeed.toLocaleString()} (${Math.floor(xf * 100)}%)`;
+    this.xpLine = `${L('레벨', 'Level')} ${h.level}  ·  ${h.xp.toLocaleString()} / ${h.xpNeed.toLocaleString()} (${Math.floor(xf * 100)}%)`;
     this.walk = h.walk; this.botOn = h.bot; this.weapons = h.weapons;
     this.run.classList.toggle('on', !!h.walk);
     this.auto.classList.toggle('on', !!h.bot);
@@ -251,9 +252,9 @@ export class Hud {
     });
     const info = this.game.zoneInfo;
     if (info) {
-      let line = `${info.name}${info.town ? '' : `  (레벨 ${info.level})`}  ·  ${h.diff}`;
-      if (info.blight) line += '  ·  재앙';
-      if (h.bot) line += `\n자동사냥: ${h.botStatus}`;
+      let line = `${info.name}${info.town ? '' : `  (${L('레벨', 'level')} ${info.level})`}  ·  ${h.diff}`;
+      if (info.blight) line += L('  ·  재앙', '  ·  Blight');
+      if (h.bot) line += `\n${L('자동사냥', 'Auto-hunt')}: ${h.botStatus}`;
       if (this.zone._t !== line) { this.zone.textContent = line; this.zone.style.whiteSpace = 'pre'; this.zone._t = line; }
     }
     // Fade old log lines.
@@ -277,14 +278,14 @@ export class Hud {
       tb.children[0].style.width = (this.trail * 100).toFixed(1) + '%';
       // (each resistance in its element's colour, an immunity brighter, as Diablo II names them)
       const res = [];
-      if (i.physRes >= 1) res.push(['phys imm', '물리 면역']); else if (i.physRes > 0) res.push(['phys', `물리 ${Math.round(i.physRes * 100)}%`]);
-      const names = { fire: '화염', cold: '냉기', light: '번개', poison: '독' };
+      if (i.physRes >= 1) res.push(['phys imm', L('물리 면역', 'Physical immune')]); else if (i.physRes > 0) res.push(['phys', `${L('물리', 'Physical')} ${Math.round(i.physRes * 100)}%`]);
+      const names = L({ fire: '화염', cold: '냉기', light: '번개', poison: '독' }, { fire: 'Fire', cold: 'Cold', light: 'Lightning', poison: 'Poison' });
       for (const k of ['fire', 'cold', 'light', 'poison']) {
         const r = i.res && i.res[k];
-        if (r) res.push([r >= 100 ? k + ' imm' : k, `${names[k]} ${r >= 100 ? '면역' : r + '%'}`]);
+        if (r) res.push([r >= 100 ? k + ' imm' : k, `${names[k]} ${r >= 100 ? L('면역', 'immune') : r + '%'}`]);
       }
-      const KIND = { dead: '망자', fiend: '악마', beast: '짐승', folk: '약탈자' };
-      const parts = [['', KIND[i.kind]], ['', `레벨 ${i.level}`], ...res].filter((p) => p[1]);
+      const KIND = L({ dead: '망자', fiend: '악마', beast: '짐승', folk: '약탈자' }, { dead: 'Undead', fiend: 'Demon', beast: 'Beast', folk: 'Raider' });
+      const parts = [['', KIND[i.kind]], ['', `${L('레벨', 'Level')} ${i.level}`], ...res].filter((p) => p[1]);
       const key = parts.map((p) => p.join(':')).join('|');
       const box = this.target.lastChild;
       if (box._key !== key) {

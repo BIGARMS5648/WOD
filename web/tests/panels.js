@@ -44,6 +44,23 @@ server.listen(0, async () => {
     await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) P.show(n); P.tickT = 1; }, list);
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(out, 'panel_' + name + '.png') });
+    // Words broken across lines or run out of their boxes.
+    const bad = await page.evaluate(() => {
+      const found = [];
+      for (const e of document.querySelectorAll('#panels *')) {
+        if (e.children.length || !e.textContent.trim() || !e.offsetParent) continue;
+        const cs = getComputedStyle(e);
+        const t = e.textContent.trim();
+        if (e.scrollWidth > e.clientWidth + 1 && cs.display !== 'inline') found.push('over: ' + t);
+        else if (!/\s/.test(t)) {
+          const r = document.createRange(); r.selectNodeContents(e);
+          const tops = new Set([...r.getClientRects()].map((q) => Math.round(q.top)));
+          if (tops.size > 1) found.push('broken: ' + t);
+        }
+      }
+      return found;
+    });
+    if (bad.length) console.log(name + ': ' + bad.slice(0, 12).join(' | '));
   }
   console.log(errors.slice(0, 20).join('\n') || 'no errors');
   await browser.close(); server.close();

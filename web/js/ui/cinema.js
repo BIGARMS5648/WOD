@@ -1,7 +1,7 @@
 // Ashen Abyss (web): the story told as Diablo II opens its acts: the screen letterboxed and darkened
 // over the world, the act's name above, the narration fading in a page at a time. A click, a touch,
 // Space or Enter turns the page; Esc or a long touch lets the rest go.
-import { rich } from './kit.js';
+import { rich, L } from './kit.js';
 
 export class Cinema {
   constructor(game) {
@@ -15,7 +15,7 @@ export class Cinema {
     document.getElementById('game').appendChild(el);
     // (a finger: a touch turns the page, a long one lets the rest go)
     const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-    el.querySelector('.hint').textContent = touchOnly ? '누르기: 계속   ·   길게 누르기: 건너뛰기' : '클릭 · 스페이스: 계속   ·   Esc: 건너뛰기';
+    el.querySelector('.hint').textContent = touchOnly ? L('누르기: 계속   ·   길게 누르기: 건너뛰기', 'Tap: continue   ·   Hold: skip') : L('클릭 · 스페이스: 계속   ·   Esc: 건너뛰기', 'Click · Space: continue   ·   Esc: skip');
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (e.pointerType === 'mouse') { this.next(); return; }

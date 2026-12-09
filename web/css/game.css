@@ -394,6 +394,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
 .charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
 .charsheet .grid2 .cap { font-size: 11px; white-space: nowrap; padding: 3px 2px; }
+/* (English words run wider than Korean ones in the sheet's narrow captions: set closer and a little smaller) */
+html[lang="en"] .charsheet .cap { font-size: 10.5px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
+html[lang="en"] .charsheet .grid2 .cap { font-size: 9.5px; }
 .btn { min-width: 64px; }
 
 .gem { position: relative; display: inline-flex; align-items: center; justify-content: center; isolation: isolate;

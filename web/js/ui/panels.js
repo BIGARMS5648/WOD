@@ -1,7 +1,7 @@
 // Ashen Abyss (web): the windows. Left side: character, skills, quests, townsfolk, stash, waygate,
 // crucible, hireling; right side: bags, auto-play. Each reads its data from the game (view.lua)
 // when opened or when the game says it changed, and acts through the game's own functions.
-import { h, rich, itemCell, button, withTip, showTip, hideTip, comma } from './kit.js';
+import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L } from './kit.js';
 import { iconStyle } from './icons.js';
 import { Labels } from '../render/labels.js';
 
@@ -236,7 +236,8 @@ export class Panels {
       helm: [158, 4, 2, 2], amulet: [230, 20, 1, 1], chest: [158, 4 + 2 * U + 6, 2, 3],
       ring1: [120, 4 + 5 * U + 12, 1, 1], belt: [158, 4 + 5 * U + 12, 2, 1], ring2: [230, 4 + 5 * U + 12, 1, 1],
       offhand: [310, TOP, 2, 4], boots: [310, TOP + 4 * U + 8, 2, 2] };
-    const NAMES = { weapon: '무기', offhand: '보조', helm: '머리', chest: '몸통', gloves: '손', boots: '발', belt: '허리', amulet: '목', ring1: '반지', ring2: '반지' };
+    const NAMES = L({ weapon: '무기', offhand: '보조', helm: '머리', chest: '몸통', gloves: '손', boots: '발', belt: '허리', amulet: '목', ring1: '반지', ring2: '반지' },
+      { weapon: 'Weapon', offhand: 'Off hand', helm: 'Head', chest: 'Body', gloves: 'Hands', boots: 'Feet', belt: 'Waist', amulet: 'Neck', ring1: 'Ring', ring2: 'Ring' });
     const GHOST = { weapon: 'sword_2', offhand: 'shield_2', helm: 'helm_2', chest: 'chest_2', gloves: 'gloves_2', boots: 'boots_2',
       belt: 'belt_1', amulet: 'amulet_1', ring1: 'ring_1', ring2: 'ring_1' };
     for (const slot in AT) {
@@ -245,17 +246,17 @@ export class Panels {
       const c = itemCell(v, {
         w: cw * U, h: ch * U, ghost: v ? null : GHOST[slot],
         onClick: () => { if (v) { this.call('Unequip', slot); this.refresh(['inv', 'char']); } },
-        tipFn: () => (v ? this.J(this.web.ItemTip('equip', slot, false)) : [[NAMES[slot] + ' (비어 있음)', '#a89880']]),
+        tipFn: () => (v ? this.J(this.web.ItemTip('equip', slot, false)) : [[NAMES[slot] + L(' (비어 있음)', ' (empty)'), '#a89880']]),
       });
       Object.assign(c.style, { position: 'absolute', left: x + 'px', top: y + 'px' });
       doll.appendChild(c);
     }
     for (const x of [6, 310]) {
       doll.appendChild(h('div', { class: 'wset', style: { left: x + 'px' } },
-        button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1, tipFn: () => [['무기 1조 (X로 바꾸기)', '#e6e6e6']] }),
-        button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2, tipFn: () => [['무기 2조 (X로 바꾸기)', '#e6e6e6']] })));
+        button('I', () => { if (d.weaponSet !== 1) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 1, tipFn: () => [[L('무기 1조 (X로 바꾸기)', 'Weapon set I (X swaps)'), '#e6e6e6']] }),
+        button('II', () => { if (d.weaponSet !== 2) this.call('SwapWeapons'); this.refresh(['inv']); }, { sel: d.weaponSet === 2, tipFn: () => [[L('무기 2조 (X로 바꾸기)', 'Weapon set II (X swaps)'), '#e6e6e6']] })));
     }
-    doll.appendChild(h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class), h('div', { class: 'dim' }, '레벨 ' + d.level), h('div', { class: 'dim' }, '전투력 ' + comma(d.power))));
+    doll.appendChild(h('div', { class: 'who' }, h('div', { class: 'nm' }, d.class), h('div', { class: 'dim' }, L('레벨 ', 'Level ') + d.level), h('div', { class: 'dim' }, L('전투력 ', 'Power ') + comma(d.power))));
     el.appendChild(doll);
     // The bags: a grid of ten by four, each thing taking its own room in it.
     const CELL = 38;
@@ -291,7 +292,9 @@ export class Panels {
         tipFn: () => {
           if (!v) return null;
           const t = this.J(this.web.ItemTip('inv', idx, true));
-          const hints = vendorOpen ? '우클릭: 판매' : vaultOpen ? '우클릭: 보관함에 넣기' : (v.unid ? '우클릭: 감정 두루마리로 감정' : v.unusable || v.charm ? 'Shift+클릭: 버리기' : '클릭: 착용 · Shift+클릭: 버리기');
+          const hints = vendorOpen ? L('우클릭: 판매', 'Right click: sell') : vaultOpen ? L('우클릭: 보관함에 넣기', 'Right click: put in the stash')
+            : (v.unid ? L('우클릭: 감정 두루마리로 감정', 'Right click: identify with a scroll') : v.unusable || v.charm ? L('Shift+클릭: 버리기', 'Shift+click: drop')
+              : L('클릭: 착용 · Shift+클릭: 버리기', 'Click: wear · Shift+click: drop'));
           t.lines.push(['', null], [hints, '#80ccff']);
           return t;
         },
@@ -306,10 +309,10 @@ export class Panels {
     el.appendChild(grid);
     if (over.children.length) el.appendChild(over);
     el.appendChild(h('div', { class: 'invfoot' },
-      h('span', { class: 'gold' }, comma(d.gold) + ' 금화'),
-      button('정리', () => { this.call('SortInventory'); this.refresh(['inv']); }),
-      button('더 좋은 장비 착용', () => { this.web.Call('BotEquip'); this.refresh(['inv', 'char']); })));
-    return { title: '가방과 장비', el };
+      h('span', { class: 'gold' }, comma(d.gold) + L(' 금화', ' gold')),
+      button(L('정리', 'Sort'), () => { this.call('SortInventory'); this.refresh(['inv']); }),
+      button(L('더 좋은 장비 착용', 'Wear better gear'), () => { this.web.Call('BotEquip'); this.refresh(['inv', 'char']); })));
+    return { title: L('가방과 장비', 'Inventory'), el };
   }
 
   // ------------------------------------------------------------ character
@@ -321,11 +324,12 @@ export class Panels {
       ? h('div', { class: 'row2' }, h('div', { class: 'fld big' }, d.name), h('div', { class: 'fld' }, d.class))
       : h('div', { class: 'fld big', style: { marginBottom: '6px' } }, d.class));
     el.appendChild(h('div', { class: 'row3' },
-      h('div', { class: 'cap' }, d.maxLevel ? '초월 등급' : '레벨'), h('div', { class: 'cap' }, d.maxLevel ? '초월 경험치' : '경험치'), h('div', { class: 'cap' }, d.maxLevel ? '다음 등급' : '다음 레벨'),
+      h('div', { class: 'cap' }, d.maxLevel ? L('초월 등급', 'Paragon') : L('레벨', 'Level')), h('div', { class: 'cap' }, d.maxLevel ? L('초월 경험치', 'Paragon XP') : L('경험치', 'Experience')),
+      h('div', { class: 'cap' }, d.maxLevel ? L('다음 등급', 'Next rank') : L('다음 레벨', 'Next level')),
       h('div', { class: 'fld' }, String(d.maxLevel ? d.rank : d.level)), h('div', { class: 'fld' }, comma(d.maxLevel ? d.rankXp : d.xp)),
       h('div', { class: 'fld' }, comma(d.maxLevel ? d.rankNeed : d.xpNeed))));
-    const DER = { might: [['공격 피해', 'dmg'], ['공격 주기', 'speed']], agility: [['명중', 'acc'], ['회피', 'eva']],
-      vigor: [['생명력', 'life'], ['생명력 재생', 'lifeRegen']], spirit: [['마나', 'mana'], ['마나 재생', 'manaRegen']] };
+    const DER = { might: [[L('공격 피해', 'Damage'), 'dmg'], [L('공격 주기', 'Attack time'), 'speed']], agility: [[L('명중', 'Accuracy'), 'acc'], [L('회피', 'Evasion'), 'eva']],
+      vigor: [[L('생명력', 'Life'), 'life'], [L('생명력 재생', 'Life regen'), 'lifeRegen']], spirit: [[L('마나', 'Mana'), 'mana'], [L('마나 재생', 'Mana regen'), 'manaRegen']] };
     for (const a of d.attrs) {
       const plus = d.statPts > 0 ? button('+', (e) => { this.call('AddStat', a.key, e.shiftKey ? 5 : 1); this.refresh(['char', 'inv']); }) : h('span');
       plus.classList.add('plus');
@@ -334,26 +338,28 @@ export class Panels {
         h('div', { class: 'fld big', style: { color: a.total > a.base ? '#60b0ff' : '' } }, String(a.total)), plus,
         h('div', { class: 'der' }, ...DER[a.key].map(([n, k]) => h('div', { class: 'pair' }, h('span', { class: 'cap' }, n), h('span', { class: 'fld' }, d.vals[k]))))));
     }
-    el.appendChild(h('div', { class: 'pair wide' }, h('span', { class: 'cap' }, '남은 능력치 점수'), h('span', { class: 'fld', style: { color: d.statPts ? '#40ff40' : '' } }, String(d.statPts)),
-      h('span', { class: 'cap' }, '치명타'), h('span', { class: 'fld' }, d.vals.crit)));
-    const GRID = [['방어도', 'armor', '방어 확률', 'block'], ['이동 속도', 'move', '모든 기술', 'skills'], ['마법 발견', 'mf', '금화 획득', 'gf'],
-      ['생명력 흡수', 'leech', '피해 감소', 'dr'], ['저항 관통', 'pen', '분쇄 확률', 'sunder'], ['경직 회복', 'recovery', '처치 / 사망', 'kills']];
+    el.appendChild(h('div', { class: 'pair wide' }, h('span', { class: 'cap' }, L('남은 능력치 점수', 'Stat points left')), h('span', { class: 'fld', style: { color: d.statPts ? '#40ff40' : '' } }, String(d.statPts)),
+      h('span', { class: 'cap' }, L('치명타', 'Critical')), h('span', { class: 'fld' }, d.vals.crit)));
+    const GRID = L([['방어도', 'armor', '방어 확률', 'block'], ['이동 속도', 'move', '모든 기술', 'skills'], ['마법 발견', 'mf', '금화 획득', 'gf'],
+      ['생명력 흡수', 'leech', '피해 감소', 'dr'], ['저항 관통', 'pen', '분쇄 확률', 'sunder'], ['경직 회복', 'recovery', '처치 / 사망', 'kills']],
+    [['Armor', 'armor', 'Block', 'block'], ['Move speed', 'move', 'All skills', 'skills'], ['Magic find', 'mf', 'Gold find', 'gf'],
+      ['Life leech', 'leech', 'Damage cut', 'dr'], ['Resist pierce', 'pen', 'Sunder', 'sunder'], ['Hit recovery', 'recovery', 'Kills/deaths', 'kills']]);
     const g = h('div', { class: 'grid2' });
     for (const [a, ak, b, bk] of GRID) g.append(h('span', { class: 'cap' }, a), h('span', { class: 'fld' }, d.vals[ak]), h('span', { class: 'cap' }, b), h('span', { class: 'fld' }, d.vals[bk]));
     el.appendChild(g);
-    const RES = [['fire', '화염 저항', '#ff8040'], ['cold', '냉기 저항', '#80c8ff'], ['light', '번개 저항', '#c8d0ff'], ['poison', '독 저항', '#80ff60']];
+    const RES = [['fire', L('화염 저항', 'Fire resist'), '#ff8040'], ['cold', L('냉기 저항', 'Cold resist'), '#80c8ff'], ['light', L('번개 저항', 'Lightning resist'), '#c8d0ff'], ['poison', L('독 저항', 'Poison resist'), '#80ff60']];
     el.appendChild(h('div', { class: 'res' }, ...RES.map(([k, n, c]) => {
       const r = d.res[k];
       return h('div', {}, h('div', { class: 'cap', style: { color: c } }, n), h('div', { class: 'fld', style: { color: r < 0 ? '#ff5040' : (r >= d.maxRes ? '#ffd060' : '') } }, r + '%'));
     })));
     el.appendChild(h('div', { class: 'foot dim' }, [d.diff, ...d.sets].join('\n')));
     el.appendChild(h('div', { class: 'btnrow' },
-      button('능력치 되돌리기', (e) => { if (e.shiftKey) { this.call('Respec', 'stats'); this.refresh(['char']); } }, {
-        tipFn: () => [['능력치 되돌리기', '#ffd966'], ['나눠 준 능력치 점수를 모두 돌려받습니다.', '#e6e6e6'],
-          [d.respecCost === 0 ? `무료 (남은 횟수 ${d.respec})` : `비용: ${comma(d.respecCost)} 금화`, d.respecCost === 0 ? '#66ff66' : '#ffd94d'],
-          ['마을에서 Shift+클릭', '#80ccff']] }),
-      button('영웅 선택', () => { this.game.toTitle(); })));
-    return { title: '캐릭터', el };
+      button(L('능력치 되돌리기', 'Reset stats'), (e) => { if (e.shiftKey) { this.call('Respec', 'stats'); this.refresh(['char']); } }, {
+        tipFn: () => [[L('능력치 되돌리기', 'Reset stats'), '#ffd966'], [L('나눠 준 능력치 점수를 모두 돌려받습니다.', 'Gives back every stat point spent.'), '#e6e6e6'],
+          [d.respecCost === 0 ? L(`무료 (남은 횟수 ${d.respec})`, `Free (${d.respec} left)`) : L(`비용: ${comma(d.respecCost)} 금화`, `Cost: ${comma(d.respecCost)} gold`), d.respecCost === 0 ? '#66ff66' : '#ffd94d'],
+          [L('마을에서 Shift+클릭', 'Shift+click in town'), '#80ccff']] }),
+      button(L('영웅 선택', 'Heroes'), () => { this.game.toTitle(); })));
+    return { title: L('캐릭터', 'Character'), el };
   }
 
   // ------------------------------------------------------------ skills
@@ -362,7 +368,7 @@ export class Panels {
     const el = h('div', { style: { width: '460px' } });
     const tabs = h('div', { class: 'tabs' });
     this.skillTab = this.skillTab || 0;
-    d.trees.forEach((t, i) => tabs.appendChild(button(t.name || ('갈래 ' + (i + 1)), () => { this.skillTab = i; this.render('skills'); }, { sel: this.skillTab === i })));
+    d.trees.forEach((t, i) => tabs.appendChild(button(t.name || (L('갈래 ', 'Tree ') + (i + 1)), () => { this.skillTab = i; this.render('skills'); }, { sel: this.skillTab === i })));
     el.appendChild(tabs);
     const tree = d.trees[this.skillTab];
     // (on a short window, a sideways phone, the rows close up so all six and the points left
@@ -423,24 +429,24 @@ export class Panels {
       });
       withTip(c, () => {
         const lines = this.J(this.web.SkillTip(s.id));
-        if (s.rank && !s.passive) lines.push(['우클릭: 기술 칸에 놓기', '#80ccff']);
+        if (s.rank && !s.passive) lines.push([L('우클릭: 기술 칸에 놓기', 'Right click: put on a skill slot'), '#80ccff']);
         return lines;
       });
       board.appendChild(c);
     }
     el.appendChild(board);
-    el.appendChild(h('div', { class: 'btnrow' }, h('span', { class: 'pts' }, '남은 기술 점수 ', h('b', { style: { color: d.points ? '#40ff40' : '' } }, String(d.points))),
-      button('기술 되돌리기', (e) => { if (e.shiftKey) { this.call('Respec', 'skills'); this.refresh(['skills']); } }, {
-        tipFn: () => [['기술 되돌리기', '#ffd966'], ['배운 기술 점수를 모두 돌려받습니다.', '#e6e6e6'],
-          [d.respecCost === 0 ? `무료 (남은 횟수 ${d.respec})` : `비용: ${comma(d.respecCost)} 금화`, '#ffd94d'], ['마을에서 Shift+클릭', '#80ccff']] })));
-    return { title: '기술', el };
+    el.appendChild(h('div', { class: 'btnrow' }, h('span', { class: 'pts' }, L('남은 기술 점수 ', 'Skill points left '), h('b', { style: { color: d.points ? '#40ff40' : '' } }, String(d.points))),
+      button(L('기술 되돌리기', 'Reset skills'), (e) => { if (e.shiftKey) { this.call('Respec', 'skills'); this.refresh(['skills']); } }, {
+        tipFn: () => [[L('기술 되돌리기', 'Reset skills'), '#ffd966'], [L('배운 기술 점수를 모두 돌려받습니다.', 'Gives back every skill point learned.'), '#e6e6e6'],
+          [d.respecCost === 0 ? L(`무료 (남은 횟수 ${d.respec})`, `Free (${d.respec} left)`) : L(`비용: ${comma(d.respecCost)} 금화`, `Cost: ${comma(d.respecCost)} gold`), '#ffd94d'], [L('마을에서 Shift+클릭', 'Shift+click in town'), '#80ccff']] })));
+    return { title: L('기술', 'Skills'), el };
   }
 
   slotPicker(e, id, slots) {
     const old = document.getElementById('picker');
     if (old) old.remove();
     const box = h('div', { id: 'picker', class: 'picker', style: { left: e.clientX + 'px', top: e.clientY + 'px' } });
-    const names = ['좌클릭', '우클릭', 'Q', 'W', 'E', 'R'];
+    const names = [L('좌클릭', 'Left'), L('우클릭', 'Right'), 'Q', 'W', 'E', 'R'];
     names.forEach((n, i) => box.appendChild(button(n, () => { this.web.Call('SetSlot', i + 1, id); box.remove(); })));
     document.body.appendChild(box);
     setTimeout(() => window.addEventListener('mousedown', function off(ev) { if (!box.contains(ev.target)) { box.remove(); window.removeEventListener('mousedown', off); } }), 0);
@@ -454,7 +460,7 @@ export class Panels {
     const el = h('div', { class: 'questlog', style: { width: '420px' } });
     this.questAct = this.questAct || d.act;
     const tabs = h('div', { class: 'tabs' });
-    d.acts.forEach((a, i) => tabs.appendChild(button(String(i + 1) + '막', () => { this.questAct = i + 1; this.questPick = null; this.render('quests'); }, { sel: this.questAct === i + 1, off: !a.open })));
+    d.acts.forEach((a, i) => tabs.appendChild(button(L(String(i + 1) + '막', 'Act ' + (i + 1)), () => { this.questAct = i + 1; this.questPick = null; this.render('quests'); }, { sel: this.questAct === i + 1, off: !a.open })));
     el.appendChild(tabs);
     const act = d.acts[this.questAct - 1];
     el.appendChild(h('h3', { class: 'acttitle' }, act.name));
@@ -477,19 +483,20 @@ export class Panels {
     el.appendChild(grid);
     if (pick) {
       const st = stateOf(pick);
-      const label = { done: '완료', report: '완료 — 마을에 보고하세요', active: '진행 중', open: '받을 수 있음 — 마을에서 이야기하세요', locked: '아직 열리지 않음' }[st];
+      const label = L({ done: '완료', report: '완료 — 마을에 보고하세요', active: '진행 중', open: '받을 수 있음 — 마을에서 이야기하세요', locked: '아직 열리지 않음' },
+        { done: 'Done', report: 'Done — report in town', active: 'In progress', open: 'Available — speak to someone in town', locked: 'Not open yet' })[st];
       const box = h('div', { class: 'slab qtell ' + st },
         h('div', { class: 'qn' }, pick.name),
         h('div', { class: 'qs' }, label + (pick.zone ? '  ·  ' + pick.zone : '')),
-        h('div', { class: 'qd' }, st === 'locked' ? '앞선 퀘스트를 마치면 열립니다.' : pick.desc));
+        h('div', { class: 'qd' }, st === 'locked' ? L('앞선 퀘스트를 마치면 열립니다.', 'Opens when the quest before it is done.') : pick.desc));
       if (pick.count && pick.state === 1) {
         const f = Math.max(0, Math.min(1, pick.prog / pick.count));
         box.appendChild(h('div', { class: 'qbar' }, h('i', { style: { width: (f * 100).toFixed(1) + '%' } }), h('span', {}, `${pick.prog} / ${pick.count}`)));
       }
-      box.appendChild(h('div', { class: 'qr' }, '보상: ' + pick.reward));
+      box.appendChild(h('div', { class: 'qr' }, L('보상: ', 'Reward: ') + pick.reward));
       el.appendChild(box);
     }
-    return { title: '퀘스트', el };
+    return { title: L('퀘스트', 'Quests'), el };
   }
 
   talk() {
@@ -500,19 +507,19 @@ export class Panels {
     Object.assign(face.style, iconStyle(d.face, 112));
     el.appendChild(h('div', { class: 'talktop' }, face, h('div', {},
       h('div', { class: 'who' }, d.who),
-      d.quest ? h('div', { class: 'topic', style: { color: d.quest.state === 2 ? '#66ff66' : '#ffd060' } }, d.quest.name + (d.quest.state === 1 ? '  (진행 중)' : '')) : null,
-      d.quest && d.quest.state !== 1 ? h('div', { class: 'reward' }, '보상: ' + d.quest.reward) : null)));
+      d.quest ? h('div', { class: 'topic', style: { color: d.quest.state === 2 ? '#66ff66' : '#ffd060' } }, d.quest.name + (d.quest.state === 1 ? L('  (진행 중)', '  (in progress)') : '')) : null,
+      d.quest && d.quest.state !== 1 ? h('div', { class: 'reward' }, L('보상: ', 'Reward: ') + d.quest.reward) : null)));
     const text = this.spoken ? this.spoken : d.text;
-    el.appendChild(h('div', { class: 'slab words', html: rich(text) }, !this.spoken && d.goal ? h('div', { class: 'goal' }, '목표: ' + d.goal) : null));
+    el.appendChild(h('div', { class: 'slab words', html: rich(text) }, !this.spoken && d.goal ? h('div', { class: 'goal' }, L('목표: ', 'Goal: ') + d.goal) : null));
     const row = h('div', { class: 'btnrow' });
     if (this.spoken) {
-      row.appendChild(button('계속', () => { this.spoken = null; this.render('talk'); }));
+      row.appendChild(button(L('계속', 'Continue'), () => { this.spoken = null; this.render('talk'); }));
     } else if (d.quest && d.quest.state === 0) {
-      row.appendChild(button('수락', () => { this.call('QuestAccept', d.quest.id); this.close('talk'); }));
+      row.appendChild(button(L('수락', 'Accept'), () => { this.call('QuestAccept', d.quest.id); this.close('talk'); }));
     } else if (d.quest && d.quest.state === 2) {
-      row.appendChild(button('보고하기', () => { this.spoken = d.done; this.call('QuestTurnIn', d.quest.id); this.render('talk'); }));
+      row.appendChild(button(L('보고하기', 'Report'), () => { this.spoken = d.done; this.call('QuestTurnIn', d.quest.id); this.render('talk'); }));
     }
-    row.appendChild(button('퀘스트 목록', () => this.show('quests')));
+    row.appendChild(button(L('퀘스트 목록', 'Quest log'), () => this.show('quests')));
     el.appendChild(row);
     return { title: d.town, el };
   }
@@ -532,19 +539,19 @@ export class Panels {
       const [ax, ay, aw, ah] = v.at;
       const cell = itemCell(v, { w: aw * CELL, h: ah * CELL, mark: v.better ? '+' : null,
         onClick: () => { this.call('BuyItem', i + 1); this.refresh(['vendor', 'inv']); },
-        tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [`클릭: 구매 - ${comma(t.price)} 금화`, '#80ccff']); return t; } });
+        tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [L(`클릭: 구매 - ${comma(t.price)} 금화`, `Click: buy - ${comma(t.price)} gold`), '#80ccff']); return t; } });
       Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
       stock.appendChild(cell);
     });
     el.appendChild(stock);
     const buy = (label, fn, tip) => button(label, fn, { tipFn: tip ? () => [[tip, '#e6e6e6']] : null });
     el.appendChild(h('div', { class: 'grid2b' },
-      buy(`생명 물약 ${comma(d.potion)} G (${d.potions.life})`, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
-      buy(`마나 물약 ${comma(d.potion)} G (${d.potions.mana})`, (e) => { this.call('BuyPotion', 'mana', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
-      buy(`차원문 두루마리 ${d.tp} G (${d.scrolls.tp || 0})`, (e) => { this.call('BuyScroll', 'tp', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, '마을 귀환(T)에 하나씩 듭니다. Shift+클릭: 5개'),
-      buy(`감정 두루마리 ${d.id} G (${d.scrolls.id || 0})`, (e) => { this.call('BuyScroll', 'id', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, '가방의 미확인 장비를 우클릭해 감정합니다. Shift+클릭: 5개')));
-    el.appendChild(h('div', { class: 'btnrow' }, button(`잡템 판매 (${d.sellMax} 이하)`, () => { this.web.Call('SellJunkNow'); this.refresh(['vendor', 'inv']); })));
-    el.appendChild(h('div', { class: 'sub' }, '도박  ', h('span', { class: 'dim' }, '종류를 골라 미확인 장비 구매')));
+      buy(`${L('생명 물약', 'Life potion')} ${comma(d.potion)} G (${d.potions.life})`, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
+      buy(`${L('마나 물약', 'Mana potion')} ${comma(d.potion)} G (${d.potions.mana})`, (e) => { this.call('BuyPotion', 'mana', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }, 'Shift+클릭: 5개'),
+      buy(`${L('차원문 두루마리', 'Portal scroll')} ${d.tp} G (${d.scrolls.tp || 0})`, (e) => { this.call('BuyScroll', 'tp', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, L('마을 귀환(T)에 하나씩 듭니다. Shift+클릭: 5개', 'Each trip to town (T) uses one. Shift+click: 5')),
+      buy(`${L('감정 두루마리', 'Identify scroll')} ${d.id} G (${d.scrolls.id || 0})`, (e) => { this.call('BuyScroll', 'id', e.shiftKey ? 5 : 1); this.refresh(['vendor']); }, L('가방의 미확인 장비를 우클릭해 감정합니다. Shift+클릭: 5개', 'Right click unidentified gear in the bag to identify it. Shift+click: 5'))));
+    el.appendChild(h('div', { class: 'btnrow' }, button(L(`잡템 판매 (${d.sellMax} 이하)`, `Sell junk (${d.sellMax} or less)`), () => { this.web.Call('SellJunkNow'); this.refresh(['vendor', 'inv']); })));
+    el.appendChild(h('div', { class: 'sub' }, L('도박  ', 'Gamble  '), h('span', { class: 'dim' }, L('종류를 골라 미확인 장비 구매', 'Pick a kind to buy unidentified gear'))));
     const gam = h('div', { class: 'gamble slab' });
     for (const g of d.gamble) {
       const c = h('div', { class: 'cell', style: { width: '36px', height: '36px' } });
@@ -553,25 +560,25 @@ export class Panels {
       ic.style.filter = 'brightness(0.85)';
       c.appendChild(ic);
       c.addEventListener('click', () => { this.call('Gamble', g.base); this.refresh(['vendor', 'inv']); });
-      withTip(c, () => [[g.name, '#ffd966'], [`아이템 레벨 ${d.shopLevel}`, '#b3b3b3'], [`가격: ${comma(g.price)} 금화`, '#ffd94d'],
-        ['마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.', '#80ccff']]);
+      withTip(c, () => [[g.name, '#ffd966'], [L(`아이템 레벨 ${d.shopLevel}`, `Item level ${d.shopLevel}`), '#b3b3b3'], [L(`가격: ${comma(g.price)} 금화`, `Price: ${comma(g.price)} gold`), '#ffd94d'],
+        [L('마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.', 'Always magic or better: rare one time in ten, set and unique very seldom.'), '#80ccff']]);
       gam.appendChild(c);
     }
     el.appendChild(gam);
-    return { title: `상인  |cffb0a080${d.who}|r`, el };
+    return { title: `${L('상인', 'Merchant')}  |cffb0a080${d.who}|r`, el };
   }
 
   smith() {
     const d = this.J(this.web.Smith());
     const el = h('div', { style: { width: '380px' } });
-    el.appendChild(h('div', { class: 'btnrow' }, button(d.repair > 0 ? `모두 수리  ${comma(d.repair)} 금화` : '고칠 것이 없습니다', () => { this.call('RepairAll'); this.refresh(['smith', 'inv']); }, { off: d.repair <= 0 })));
-    el.appendChild(h('div', { class: 'sub' }, '장비 강화  ', h('span', { class: 'dim' }, '착용한 장비를 클릭 (+1마다 능력치 4%)')));
+    el.appendChild(h('div', { class: 'btnrow' }, button(d.repair > 0 ? L(`모두 수리  ${comma(d.repair)} 금화`, `Repair all  ${comma(d.repair)} gold`) : L('고칠 것이 없습니다', 'Nothing to repair'), () => { this.call('RepairAll'); this.refresh(['smith', 'inv']); }, { off: d.repair <= 0 })));
+    el.appendChild(h('div', { class: 'sub' }, L('장비 강화  ', 'Enhance  '), h('span', { class: 'dim' }, L('착용한 장비를 클릭 (+1마다 능력치 4%)', 'Click worn gear (+4% stats a step)'))));
     const row = h('div', { class: 'enh slab' });
     for (const s of d.slots) {
       const v = s.item;
       const box = h('div', { class: 'enhcell' });
       box.appendChild(itemCell(v, { size: 32, onClick: () => { if (v) { this.call('Enhance', 'equip', s.slot); this.refresh(['smith', 'inv', 'char']); } },
-        tipFn: () => { if (!v) return [[s.name, '#cccccc']]; const t = this.J(this.web.ItemTip('equip', s.slot, false)); t.lines.push(['', null], [`클릭: +${v.plus + 1} 강화 - ${comma(v.cost)} 금화`, '#80ccff']); return t; } }));
+        tipFn: () => { if (!v) return [[s.name, '#cccccc']]; const t = this.J(this.web.ItemTip('equip', s.slot, false)); t.lines.push(['', null], [L(`클릭: +${v.plus + 1} 강화 - ${comma(v.cost)} 금화`, `Click: enhance to +${v.plus + 1} - ${comma(v.cost)} gold`), '#80ccff']); return t; } }));
       if (v && v.dur !== false) {
         const pct = Math.round(v.dur * 100);
         box.appendChild(h('div', { class: 'dur', style: { color: v.dur <= 0 ? '#ff4030' : (v.dur < 0.25 ? '#ffbf30' : '#b3b3a6') } }, pct + '%'));
@@ -579,27 +586,29 @@ export class Panels {
       row.appendChild(box);
     }
     el.appendChild(row);
-    el.appendChild(h('div', { class: 'dim note' }, '숫자는 남은 내구도입니다. 다 닳은 장비는 효과가 없으니 빨갛게 되기 전에 고치세요. 활·화살통·장신구는 닳지 않습니다.'));
-    return { title: `대장장이  |cffb0a080${d.who}|r`, el };
+    el.appendChild(h('div', { class: 'dim note' }, L('숫자는 남은 내구도입니다. 다 닳은 장비는 효과가 없으니 빨갛게 되기 전에 고치세요. 활·화살통·장신구는 닳지 않습니다.',
+      'The numbers are durability left. Worn-out gear does nothing, so mend it before it turns red. Bows, quivers and jewellery never wear.')));
+    return { title: `${L('대장장이', 'Smith')}  |cffb0a080${d.who}|r`, el };
   }
 
   captain() {
     const d = this.J(this.web.Captain());
     const el = h('div', { style: { width: '380px' } });
-    el.appendChild(h('div', { class: 'dim note' }, '용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 O 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.'));
+    el.appendChild(h('div', { class: 'dim note' }, L('용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 O 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.',
+      'A hireling fights at your side, gains levels and wears its own weapon, helm and armor. O opens its window. Hiring another sends the current one away and its gear back to your bag.')));
     for (const m of d.list) {
       const face = h('div', { class: 'cell', style: { width: '48px', height: '48px' } }, h('div', { class: 'ic' }));
       Object.assign(face.firstChild.style, iconStyle(m.icon, 40));
       let label, off = false, state = '', color = '';
-      if (m.dead) { label = `되살리기 ${comma(d.revive)} G`; state = '쓰러짐'; color = '#ff7359'; }
-      else if (m.on) { label = '고용 중'; off = true; state = '레벨 ' + m.level; color = '#66ff66'; }
-      else label = `고용 ${comma(d.hire)} G`;
+      if (m.dead) { label = L(`되살리기 ${comma(d.revive)} G`, `Revive ${comma(d.revive)} G`); state = L('쓰러짐', 'Fallen'); color = '#ff7359'; }
+      else if (m.on) { label = L('고용 중', 'Hired'); off = true; state = L('레벨 ', 'Level ') + m.level; color = '#66ff66'; }
+      else label = L(`고용 ${comma(d.hire)} G`, `Hire ${comma(d.hire)} G`);
       el.appendChild(h('div', { class: 'merc slab' }, face,
-        h('div', { class: 'md' }, h('div', { class: 'nm' }, m.name), h('div', {}, m.desc), h('div', { class: 'dim' }, '무기: ' + m.arms)),
+        h('div', { class: 'md' }, h('div', { class: 'nm' }, m.name), h('div', {}, m.desc), h('div', { class: 'dim' }, L('무기: ', 'Arms: ') + m.arms)),
         h('div', { class: 'mb' }, button(label, () => { if (m.dead) this.call('ReviveMerc'); else this.call('Hire', m.id); this.refresh(['captain', 'inv', 'merc']); }, { off }),
           h('div', { style: { color, fontSize: '12px', textAlign: 'center' } }, state))));
     }
-    return { title: `용병 대장  |cffb0a080${d.who}|r`, el };
+    return { title: `${L('용병 대장', 'Captain')}  |cffb0a080${d.who}|r`, el };
   }
 
   vault() {
@@ -622,12 +631,12 @@ export class Panels {
       const [ax, ay, aw, ah] = v.at;
       const cell = itemCell(v, { w: aw * CELL, h: ah * CELL,
         onClick: () => { this.call('VaultTake', idx); this.refresh(['vault', 'inv']); },
-        tipFn: () => { const t = this.J(this.web.ItemTip('vault', idx, true)); t.lines.push(['', null], ['클릭: 가방으로 꺼내기', '#80ccff']); return t; } });
+        tipFn: () => { const t = this.J(this.web.ItemTip('vault', idx, true)); t.lines.push(['', null], [L('클릭: 가방으로 꺼내기', 'Click: take out to the bag'), '#80ccff']); return t; } });
       Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
       grid.appendChild(cell);
     });
-    el.append(tabs, grid, h('div', { class: 'dim note' }, `모든 영웅이 함께 쓰는 보관함입니다 (${d.count} / ${d.max}). 가방에서 우클릭하면 넣습니다.`));
-    return { title: '보관함', el };
+    el.append(tabs, grid, h('div', { class: 'dim note' }, L(`모든 영웅이 함께 쓰는 보관함입니다 (${d.count} / ${d.max}). 가방에서 우클릭하면 넣습니다.`, `A stash all your heroes share (${d.count} / ${d.max}). Right click in the bag to put things in.`)));
+    return { title: L('보관함', 'Stash'), el };
   }
 
   waygate() {
@@ -640,7 +649,7 @@ export class Panels {
     const open = d.acts.map((a, i) => (a.open ? i : -1)).filter((i) => i >= 0);
     if (this.wayAct === undefined || !open.includes(this.wayAct)) this.wayAct = open.includes(d.act - 1) ? d.act - 1 : open[open.length - 1];
     if (open.length > 1) {
-      el.appendChild(h('div', { class: 'tabs acts' }, ...open.map((i) => button('제' + (i + 1) + '막', () => { this.wayAct = i; this.render('waygate'); }, { sel: i === this.wayAct }))));
+      el.appendChild(h('div', { class: 'tabs acts' }, ...open.map((i) => button(L('제' + (i + 1) + '막', 'Act ' + (i + 1)), () => { this.wayAct = i; this.render('waygate'); }, { sel: i === this.wayAct }))));
     }
     d.acts.forEach((a, ai) => {
       if (!a.open || ai !== this.wayAct) return;
@@ -652,30 +661,30 @@ export class Panels {
       }
       el.appendChild(list);
     });
-    if (d.seal) el.appendChild(h('div', { class: 'btnrow' }, button('봉인의 방 열기', () => { this.call('OpenSeal'); this.close('waygate'); })));
-    return { title: '차원문', el };
+    if (d.seal) el.appendChild(h('div', { class: 'btnrow' }, button(L('봉인의 방 열기', 'Open the Sealed Chamber'), () => { this.call('OpenSeal'); this.close('waygate'); })));
+    return { title: L('차원문', 'Waygate'), el };
   }
 
   merc() {
     const d = this.J(this.web.Merc());
     const el = h('div', { style: { width: '340px' } });
-    if (!d) { el.appendChild(h('div', { class: 'dim note' }, '마을의 용병 대장에게서 용병을 고용할 수 있습니다.')); return { title: '용병', el }; }
-    el.appendChild(h('div', { class: 'nm big' }, `${d.name}  레벨 ${d.level}` + (d.dead ? '  (쓰러짐)' : '')));
-    el.appendChild(h('div', { class: 'dim' }, `생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}  ·  경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`));
+    if (!d) { el.appendChild(h('div', { class: 'dim note' }, L('마을의 용병 대장에게서 용병을 고용할 수 있습니다.', 'Hire one from the captain in town.'))); return { title: L('용병', 'Hireling'), el }; }
+    el.appendChild(h('div', { class: 'nm big' }, `${d.name}  ${L('레벨', 'Level')} ${d.level}` + (d.dead ? L('  (쓰러짐)', '  (fallen)') : '')));
+    el.appendChild(h('div', { class: 'dim' }, L(`생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}  ·  경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`, `Life ${d.life} / ${d.maxLife}  ·  Armor ${d.armor}  ·  XP ${comma(d.xp)} / ${comma(d.xpNeed)}`)));
     // Shaped as on the hero's doll (a weapon long, a helm square), empty ones outlined.
     const row = h('div', { class: 'enh slab merc-doll' });
     const U = 32, SHAPE = { weapon: [2, 4], helm: [2, 2], chest: [2, 3] };
     const GHOST = { weapon: (d.arm || 'sword') + '_2', helm: 'helm_2', chest: 'chest_2' };
-    const NAMES = { weapon: '무기', helm: '머리', chest: '몸통' };
+    const NAMES = L({ weapon: '무기', helm: '머리', chest: '몸통' }, { weapon: 'Weapon', helm: 'Head', chest: 'Body' });
     for (const slot of ['weapon', 'helm', 'chest']) {
       const v = d.equip[slot];
       row.appendChild(itemCell(v, { w: SHAPE[slot][0] * U, h: SHAPE[slot][1] * U, ghost: v ? null : GHOST[slot],
         onClick: () => { if (v) { this.call('MercUnequip', slot); this.refresh(['merc', 'inv']); } },
-        tipFn: () => (v ? this.J(this.web.ItemTip('merc', slot, false)) : [[NAMES[slot] + ' (비어 있음)', '#a89880']]) }));
+        tipFn: () => (v ? this.J(this.web.ItemTip('merc', slot, false)) : [[NAMES[slot] + L(' (비어 있음)', ' (empty)'), '#a89880']]) }));
     }
     el.appendChild(row);
-    el.appendChild(h('div', { class: 'dim note' }, '이 창이 열려 있는 동안 가방의 장비를 클릭하면 용병에게 입힙니다.'));
-    return { title: '용병', el };
+    el.appendChild(h('div', { class: 'dim note' }, L('이 창이 열려 있는 동안 가방의 장비를 클릭하면 용병에게 입힙니다.', 'While this is open, click gear in the bag to dress the hireling.')));
+    return { title: L('용병', 'Hireling'), el };
   }
 
   // ------------------------------------------------------------ the crucible
@@ -685,25 +694,25 @@ export class Panels {
     const pot = this.pot;
     const el = h('div', { style: { width: '420px' } });
     this.forgeTab = this.forgeTab || 0;
-    el.appendChild(h('div', { class: 'tabs' }, ...['도가니', '조합법', '각인 도감'].map((n, i) => button(n, () => { this.forgeTab = i; this.render('forge'); }, { sel: this.forgeTab === i }))));
+    el.appendChild(h('div', { class: 'tabs' }, ...L(['도가니', '조합법', '각인 도감'], ['Crucible', 'Recipes', 'Inscriptions']).map((n, i) => button(n, () => { this.forgeTab = i; this.render('forge'); }, { sel: this.forgeTab === i }))));
     if (this.forgeTab === 1) {
       const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
       for (const r of d.recipes) list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, r.name), h('div', { class: 'qd', html: rich(r.desc) })));
       el.appendChild(list);
-      return { title: '도가니', el };
+      return { title: L('도가니', 'Crucible'), el };
     }
     if (this.forgeTab === 2) {
       const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
       for (const i of d.inscriptions) {
         const gems = h('span', { class: 'gems' }, ...i.seq.map(([, c, ic]) => gem(ic, c, 16)));
-        list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st' }, `${i.where} · 소켓 ${i.seq.length} · 레벨 ${i.level}`)),
+        list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st' }, `${i.where} · ${L('소켓', 'sockets')} ${i.seq.length} · ${L('레벨', 'level')} ${i.level}`)),
           h('div', { class: 'qd' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
       }
       el.appendChild(list);
-      return { title: '도가니', el };
+      return { title: L('도가니', 'Crucible'), el };
     }
     // The pot: what is in it, what it will make.
-    el.appendChild(h('div', { class: 'sub' }, '재료  ', h('span', { class: 'dim' }, '가방의 장비와 아래 각인석을 클릭해 넣습니다')));
+    el.appendChild(h('div', { class: 'sub' }, L('재료  ', 'Ingredients  '), h('span', { class: 'dim' }, L('가방의 장비와 아래 각인석을 클릭해 넣습니다', 'Click gear in the bag and stones below to put them in'))));
     const inv = this.J(this.web.Inv());
     const row = h('div', { class: 'enh slab' });
     for (let i = 0; i < d.maxItems; i++) {
@@ -725,14 +734,14 @@ export class Panels {
     const itemsArg = pot.items.join(','), stonesArg = pot.stones.map((s) => s[0] + ':' + s[1]).join(',');
     const prev = this.J(this.web.ForgePreview(itemsArg, stonesArg));
     el.appendChild(h('div', { class: 'recipe' }, prev ? h('div', {}, h('b', { style: { color: '#ffd060' } }, prev.name), h('div', { class: 'dim', html: rich(prev.desc) }))
-      : h('div', { class: 'dim' }, this.forgeResult ? '' : '맞는 조합이 없습니다.'), this.forgeResult ? h('div', { html: rich(this.forgeResult), style: { color: '#66ff66' } }) : null));
-    el.appendChild(h('div', { class: 'btnrow' }, button('조합하기', () => {
+      : h('div', { class: 'dim' }, this.forgeResult ? '' : L('맞는 조합이 없습니다.', 'No recipe matches.')), this.forgeResult ? h('div', { html: rich(this.forgeResult), style: { color: '#66ff66' } }) : null));
+    el.appendChild(h('div', { class: 'btnrow' }, button(L('조합하기', 'Transmute'), () => {
       const r = this.J(this.web.ForgeWork(itemsArg, stonesArg));
       if (r) { this.forgeResult = r.text; this.pot = { items: [], stones: [] }; } else this.game.audio.play('deny');
       this.refresh(['forge', 'inv']);
-    }, { off: !prev }), button('비우기', () => { this.pot = { items: [], stones: [] }; this.forgeResult = null; this.render('forge'); })));
+    }, { off: !prev }), button(L('비우기', 'Empty'), () => { this.pot = { items: [], stones: [] }; this.forgeResult = null; this.render('forge'); })));
     // The pouch.
-    el.appendChild(h('div', { class: 'sub' }, '각인석 주머니  ', h('span', { class: 'dim' }, this.pick ? '장착한 장비를 클릭하면 소켓에 끼웁니다' : '우클릭: 소켓에 끼울 돌로 고르기')));
+    el.appendChild(h('div', { class: 'sub' }, L('각인석 주머니  ', 'Stone pouch  '), h('span', { class: 'dim' }, this.pick ? L('장착한 장비를 클릭하면 소켓에 끼웁니다', 'Click worn gear to socket it') : L('우클릭: 소켓에 끼울 돌로 고르기', 'Right click: pick a stone to socket'))));
     const pouch = h('div', { class: 'pouch slab' });
     for (const st of d.stones) {
       const c = h('div', { class: 'cell stone' + (this.pick && this.pick[0] === st.fam && this.pick[1] === st.rank ? ' on' : ''), style: { width: '34px', height: '34px', opacity: st.n ? 1 : 0.3 } });
@@ -744,11 +753,11 @@ export class Panels {
         else this.game.audio.play('deny');
       });
       c.addEventListener('contextmenu', (e) => { e.preventDefault(); if (st.n) { this.pick = [st.fam, st.rank]; this.render('forge'); } });
-      withTip(c, () => st.tip.concat([['클릭: 도가니에 넣기', '#66ff66'], ['우클릭: 소켓에 끼울 돌로 고르기', '#66ff66']]));
+      withTip(c, () => st.tip.concat([[L('클릭: 도가니에 넣기', 'Click: put in the crucible'), '#66ff66'], [L('우클릭: 소켓에 끼울 돌로 고르기', 'Right click: pick to socket'), '#66ff66']]));
       pouch.appendChild(c);
     }
     el.appendChild(pouch);
-    el.appendChild(h('div', { class: 'sub' }, '착용 장비  ', h('span', { class: 'dim' }, '고른 돌을 빈 소켓에 끼웁니다')));
+    el.appendChild(h('div', { class: 'sub' }, L('착용 장비  ', 'Worn gear  '), h('span', { class: 'dim' }, L('고른 돌을 빈 소켓에 끼웁니다', 'The picked stone goes in an empty socket'))));
     const worn = h('div', { class: 'enh slab' });
     for (const w of d.worn) {
       worn.appendChild(itemCell(w.item, { size: 34, onClick: () => {
@@ -759,7 +768,7 @@ export class Panels {
       }, tipFn: () => w.item && this.J(this.web.ItemTip('equip', w.slot, false)) }));
     }
     el.appendChild(worn);
-    return { title: '도가니', el };
+    return { title: L('도가니', 'Crucible'), el };
   }
 
   // Bag clicks while the crucible is open put items into the pot.
@@ -772,8 +781,10 @@ export class Panels {
   auto() {
     const d = this.J(this.web.Options());
     const el = h('div', { style: { width: '320px' } });
-    const opts = [['fight', '전투'], ['loot', '줍기'], ['equip', '장비 교체·수리'], ['sell', '잡템 자동 판매 (가방이 차면 귀환)'], ['potion', '물약·두루마리 구매'],
-      ['quest', '퀘스트'], ['progress', '막과 난이도 진행'], ['enhance', '강화·용병'], ['gamble', '도박']];
+    const opts = L([['fight', '전투'], ['loot', '줍기'], ['equip', '장비 교체·수리'], ['sell', '잡템 자동 판매 (가방이 차면 귀환)'], ['potion', '물약·두루마리 구매'],
+      ['quest', '퀘스트'], ['progress', '막과 난이도 진행'], ['enhance', '강화·용병'], ['gamble', '도박']],
+    [['fight', 'Fight'], ['loot', 'Pick up loot'], ['equip', 'Change and repair gear'], ['sell', 'Sell junk (go to town when the bag is full)'], ['potion', 'Buy potions and scrolls'],
+      ['quest', 'Quests'], ['progress', 'Advance acts and difficulty'], ['enhance', 'Enhance, hireling'], ['gamble', 'Gamble']]);
     for (const [k, n] of opts) {
       if (d.bot[k] === undefined) continue;
       const cb = h('input', { type: 'checkbox' });
@@ -781,20 +792,20 @@ export class Panels {
       cb.addEventListener('change', () => this.web.SetOption(k, cb.checked));
       el.appendChild(h('label', { class: 'opt' }, cb, ' ' + n));
     }
-    el.appendChild(h('div', { class: 'btnrow' }, button(d.enabled ? '자동사냥 끄기 (F)' : '자동사냥 켜기 (F)', () => { this.web.Bot(); this.render('auto'); })));
-    return { title: '자동사냥', el };
+    el.appendChild(h('div', { class: 'btnrow' }, button(d.enabled ? L('자동사냥 끄기 (F)', 'Stop auto-hunt (F)') : L('자동사냥 켜기 (F)', 'Start auto-hunt (F)'), () => { this.web.Bot(); this.render('auto'); })));
+    return { title: L('자동사냥', 'Auto-hunt'), el };
   }
 
   // The game menu (Esc): back to the game, sound and picture, save and leave.
   menu() {
     const a = this.game.audio;
     const el = h('div', { class: 'gamemenu', style: { width: '340px' } });
-    el.appendChild(h('div', { class: 'btnrow col' }, button('게임으로 돌아가기', () => this.close('menu'))));
+    el.appendChild(h('div', { class: 'btnrow col' }, button(L('게임으로 돌아가기', 'Return to game'), () => this.close('menu'))));
     // (what has no button on the bottom panel)
     const go = (name) => () => { this.close('menu'); this.show(name); };
-    el.appendChild(h('div', { class: 'grid2b' }, button('자동사냥 설정', go('auto')), button('도가니 (U)', go('forge')),
-      button('도움말 (H)', go('help')), button('용병 (O)', go('merc'))));
-    el.appendChild(h('div', { class: 'sub' }, '소리'));
+    el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(L('도가니 (U)', 'Crucible (U)'), go('forge')),
+      button(L('도움말 (H)', 'Help (H)'), go('help')), button(L('용병 (O)', 'Hireling (O)'), go('merc'))));
+    el.appendChild(h('div', { class: 'sub' }, L('소리', 'Sound')));
     const slider = (label, key, val) => {
       const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
       r.value = String(Math.round(val * 100));
@@ -803,33 +814,33 @@ export class Panels {
       r.addEventListener('input', () => { num.textContent = r.value; r.style.setProperty('--p', r.value + '%'); a.set(key, Number(r.value) / 100); });
       return h('label', { class: 'slider' }, h('span', { class: 'cap' }, label), r, num);
     };
-    el.append(slider('효과음', 'fx', a.volume), slider('환경음', 'amb', a.ambienceVolume), slider('음악', 'music', a.musicVolume));
+    el.append(slider(L('효과음', 'Effects'), 'fx', a.volume), slider(L('환경음', 'Ambience'), 'amb', a.ambienceVolume), slider(L('음악', 'Music'), 'music', a.musicVolume));
     const mute = h('input', { type: 'checkbox' });
     mute.checked = a.muted;
     mute.addEventListener('change', () => a.set('muted', mute.checked));
-    el.appendChild(h('label', { class: 'opt' }, mute, ' 모든 소리 끄기'));
-    el.appendChild(h('div', { class: 'sub' }, '화면'));
+    el.appendChild(h('label', { class: 'opt' }, mute, L(' 모든 소리 끄기', ' Mute all sound')));
+    el.appendChild(h('div', { class: 'sub' }, L('화면', 'Display')));
     const nums = h('input', { type: 'checkbox' });
     nums.checked = Labels.numbers;
     nums.addEventListener('change', () => { Labels.numbers = nums.checked; });
-    el.appendChild(h('label', { class: 'opt' }, nums, ' 피해 숫자 표시'));
-    el.appendChild(h('div', { class: 'sub' }, '화질  ', h('span', { class: 'dim' }, '바꾸면 다시 불러옵니다')));
+    el.appendChild(h('label', { class: 'opt' }, nums, L(' 피해 숫자 표시', ' Show damage numbers')));
+    el.appendChild(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
     const q = this.game.world.q;
-    el.appendChild(h('div', { class: 'tabs' }, ...[['low', '낮음'], ['medium', '보통'], ['high', '높음']].map(([k, n]) => button(n, () => {
+    el.appendChild(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) => button(n, () => {
       try { localStorage.setItem('ashen-abyss-quality', k); } catch (e) { /* storage unavailable */ }
       this.game.save();
       const u = new URL(location.href);
       u.searchParams.delete('q');
       location.href = u.toString();
     }, { sel: q === k }))));
-    el.appendChild(h('div', { class: 'btnrow col' }, button('저장하고 영웅 선택으로', () => { this.close('menu'); this.game.toTitle(); })));
-    return { title: '게임 메뉴', el };
+    el.appendChild(h('div', { class: 'btnrow col' }, button(L('저장하고 영웅 선택으로', 'Save and return to heroes'), () => { this.close('menu'); this.game.toTitle(); })));
+    return { title: L('게임 메뉴', 'Game Menu'), el };
   }
 
   help() {
     const el = h('div', { class: 'scroll help', style: { width: '520px' } });
-    el.innerHTML = rich(HELP);
-    return { title: '도움말', el };
+    el.innerHTML = rich(L(HELP, HELP_EN));
+    return { title: L('도움말', 'Help'), el };
   }
 }
 
@@ -847,5 +858,20 @@ Shift+왼쪽 클릭: 제자리에서 공격  ·  스페이스: 멈춤  ·  Alt: 
 |cffffd060죽음|r
 죽으면 입고 있던 장비와 잃은 금화·경험치가 시체에 남고, 마을에서 맨몸으로 일어납니다. 그 지역으로 돌아가 시체를 클릭하면 모두 되찾습니다.
 맨몸으로 돌아가기 어려우면 게임 메뉴에서 저장하고 나갔다 들어오세요. 시체가 그 막의 마을 모닥불 옆으로 옮겨집니다.`;
+
+const HELP_EN = `|cffffd060Controls|r
+Left click: move, attack, pick up, talk (hold to keep going)  ·  Right click: second skill
+Q W E R: skills  ·  1 2 3: life, mana and rejuvenation potions  ·  T: back to town  ·  X: swap weapon sets
+C character  ·  I bag  ·  K skills  ·  J quests  ·  O hireling  ·  H help  ·  F auto-hunt  ·  Esc close windows (with none open, the game menu: sound, quality, save)
+Shift+left click: attack in place  ·  Space: stop  ·  Alt: names of everything on the ground (plain gear hides its name otherwise)
+Touch screen: hold to move and attack  ·  tap a skill slot to cast at the foe you fight, hold it for the skills  ·  hold an item to right click it
+
+|cffffd060Town|r
+The quest giver, the merchant (trade, potions, scrolls, gambling), the smith (repair, enhance), the captain (hire, revive), the stash and the waygate.
+Walk up and click to open their window.
+
+|cffffd060Death|r
+When you die, the gear you wore and the gold and experience you lost stay on your corpse, and you rise bare in town. Go back and click the corpse to take it all back.
+If going back bare is too hard, save and leave from the game menu, then come back: the corpse is moved beside the campfire of that act's town.`;
 
 export { KEYS };

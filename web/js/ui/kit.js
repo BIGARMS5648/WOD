@@ -1,6 +1,11 @@
 // Ashen Abyss (web): building blocks of the windows: elements, item cells, tooltips, colour codes.
 import { iconStyle } from './icons.js';
 
+// The page's language: 0 Korean, 1 English. L('한국어', 'English') picks the words for it.
+let LANG = 0;
+export function setLang(l) { LANG = l ? 1 : 0; }
+export const L = (ko, en) => (LANG ? en : ko);
+
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   if (attrs) {
@@ -56,7 +61,7 @@ export function showTip(x, y, lines, worn) {
   };
   t.appendChild(block(lines, 'tipmain'));
   if (worn && worn.length) {
-    t.appendChild(h('div', { class: 'dim', style: { marginTop: '8px', borderTop: '1px solid #3a2c1c', paddingTop: '6px' } }, '현재 착용'));
+    t.appendChild(h('div', { class: 'dim', style: { marginTop: '8px', borderTop: '1px solid #3a2c1c', paddingTop: '6px' } }, L('현재 착용', 'Currently worn')));
     t.appendChild(block(worn, 'tipworn'));
   }
   t.classList.remove('hidden');

@@ -10,7 +10,7 @@ import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
 import { Cinema } from './ui/cinema.js';
-import { hideTip } from './ui/kit.js';
+import { hideTip, setLang, L } from './ui/kit.js';
 
 const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
@@ -39,14 +39,21 @@ class Game {
     // Korean unless asked otherwise (?lang=en).
     const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
     this.lang = lang === 'ko' ? 0 : 1;
-    this.progress(0.1, '규칙을 불러오는 중…');
+    setLang(this.lang);
+    if (this.lang) {
+      document.documentElement.lang = 'en';
+      document.title = 'Ashen Abyss';
+      document.querySelectorAll('#rotate .logo, #loading .logo').forEach((e) => { e.textContent = 'Ashen Abyss'; });
+      document.querySelector('#rotate .msg').textContent = 'Please turn the screen sideways';
+    }
+    this.progress(0.1, L('규칙을 불러오는 중…', 'Loading the rules…'));
     const { lua, Web } = await startLua(lang);
     this.lua = lua;
     this.web = Web;
     let saved = '';
     try { saved = localStorage.getItem(SAVE_KEY) || ''; } catch (e) { saved = ''; }
     Web.Boot(saved, lang);
-    this.progress(0.4, '세계를 짓는 중…');
+    this.progress(0.4, L('세계를 짓는 중…', 'Building the world…'));
     this.data = JSON.parse(Web.Static());
     initIcons(this.data.art);
     this.audio = new Audio(this.data.sounds, this.data.music);
@@ -349,5 +356,5 @@ window.game = game;
 game.boot().catch((err) => {
   console.error(err);
   const l = document.getElementById('loading');
-  if (l) l.querySelector('.msg').textContent = '오류: ' + (err && err.message || err);
+  if (l) l.querySelector('.msg').textContent = L('오류: ', 'Error: ') + (err && err.message || err);
 });
