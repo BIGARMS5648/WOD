@@ -25,7 +25,9 @@ function G:SkillPacket(s, rank, mult)
     local el = s.element or "phys"
     if el == "phys" then
         pkt.phys = base
-        pkt.attack = true
+        -- (bone and rot conjured by the grave-warden are spells: they do not miss, as Diablo II's bone
+        -- spells do not; a blade or an arrow is an attack, rolled against the foe's defense)
+        pkt.attack = not s.spell
     else
         pkt[el] = base * (1 + (st.elemPct + st[el .. "Pct"]) / 100)
     end

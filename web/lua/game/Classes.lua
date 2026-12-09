@@ -194,7 +194,7 @@ add({
 add({
     -- Judgment
     o_smite = { class = "oath", tree = 1, row = 1, col = 1, name = { "심판의 일격", "Verdict" }, ai = "single",
-        kind = "melee", mana = lin(2, 0), mult = lin(1.2, 0.10), element = "phys", reach = 1.9, arc = 0.5,
+        kind = "melee", mana = lin(2, 0), mult = lin(1.45, 0.10), element = "phys", reach = 1.9, arc = 0.5,
         syn = { o_zeal = 3, o_hammer = 2 },
         desc = { "대상을 내리치고 곁의 적에게도 절반의 피해를 줍니다.", "Strike the target, dealing half damage to foes beside it." } },
     o_devotion = { class = "oath", tree = 1, row = 1, col = 3, name = { "헌신", "Devotion" },
@@ -318,14 +318,14 @@ add({
 ---------------------------------------------------------------------------
 add({
     -- Bone
-    g_shard = { class = "grave", tree = 1, row = 1, col = 1, name = { "뼈 파편", "Bone Shard" }, ai = "single",
-        kind = "proj", mana = lin(3, 0.2), mult = lin(1.15, 0.10), element = "phys", speed = 16, range = 10, fx = "bone",
+    g_shard = { class = "grave", spell = true, tree = 1, row = 1, col = 1, name = { "뼈 파편", "Bone Shard" }, ai = "single",
+        kind = "proj", mana = lin(3, 0.2), mult = lin(1.45, 0.11), element = "phys", speed = 16, range = 10, fx = "bone",
         syn = { g_spear = 3, g_teeth = 2 },
         desc = { "날카로운 뼛조각을 쏩니다.", "Fire a sliver of sharpened bone." } },
     g_marrow = { class = "grave", tree = 1, row = 1, col = 3, name = { "골수의 지식", "Marrow Lore" },
         kind = "passive", passive = function(r) return { dmgPct = 3 * r, manaPct = 2 * r, manaRegenPct = 5 * r } end,
         desc = { "피해, 최대 마나, 마나 재생이 영구히 증가합니다.", "Permanently raises damage, maximum mana and mana regeneration." } },
-    g_teeth = { class = "grave", tree = 1, row = 2, col = 1, name = { "이빨 세례", "Fangspray" }, ai = "multi",
+    g_teeth = { class = "grave", spell = true, tree = 1, row = 2, col = 1, name = { "이빨 세례", "Fangspray" }, ai = "multi",
         kind = "proj", mana = lin(6, 0.25), mult = lin(0.7, 0.055), element = "phys", speed = 15, range = 8.5, spread = 0.2,
         count = function(r) return min(8, 3 + floor(r / 4)) end, fx = "bone", pre = { "g_shard" }, syn = { g_shard = 3 },
         desc = { "뼈 이빨을 부채꼴로 흩뿌립니다.", "Scatter a spread of bone teeth." } },
@@ -333,7 +333,7 @@ add({
         kind = "buff", mana = lin(12, 0), cd = 20, dur = 40, shield = lin(15, 2.5), buff = function(r) return { armorPct = 20 + 3 * r } end,
         desc = { "40초 동안 피해를 받아 내는 뼈 보호막을 두르고 방어도가 오릅니다.",
                  "For 40 seconds a shell of bone soaks damage and your armor is raised." } },
-    g_spear = { class = "grave", tree = 1, row = 3, col = 2, name = { "뼈 창", "Bone Spear" }, ai = "line",
+    g_spear = { class = "grave", spell = true, tree = 1, row = 3, col = 2, name = { "뼈 창", "Bone Spear" }, ai = "line",
         kind = "proj", mana = lin(8, 0.3), cd = 1.5, mult = lin(1.5, 0.13), element = "phys", speed = 19, range = 11, pierceAll = true,
         fx = "bone", pre = { "g_shard" }, syn = { g_shard = 3 },
         desc = { "모든 적을 꿰뚫는 긴 뼈 창을 쏩니다.", "A long spear of bone that passes through every enemy." } },
@@ -348,7 +348,7 @@ add({
         kind = "proj", mana = lin(13, 0.35), cd = 3, mult = lin(2.4, 0.2), element = "cold", chill = 2, speed = 12, range = 11, splash = 1.5,
         fx = "ice", pre = { "g_spear" }, syn = { g_spear = 3, g_shard = 2 },
         desc = { "울부짖는 원혼을 날려 대상과 주변을 얼립니다.", "Loose a wailing spirit that freezes the target and those beside it." } },
-    g_storm = { class = "grave", tree = 1, row = 6, col = 1, name = { "뼈 폭풍", "Bone Storm" }, ai = "aoeSelf",
+    g_storm = { class = "grave", spell = true, tree = 1, row = 6, col = 1, name = { "뼈 폭풍", "Bone Storm" }, ai = "aoeSelf",
         kind = "nova", mana = lin(22, 0.5), cd = 8, radius = 4.2, mult = lin(1.8, 0.16), element = "phys",
         pre = { "g_cage" }, syn = { g_teeth = 3, g_cage = 2 },
         desc = { "뼛조각의 폭풍을 일으켜 주위의 모든 적을 찢습니다.", "A storm of bone fragments tears through everything around you." } },
@@ -364,7 +364,7 @@ add({
     g_dim = { class = "grave", tree = 2, row = 2, col = 1, name = { "눈먼 저주", "Hex of Blindness" }, ai = "weaken",
         kind = "curse", mana = lin(8, 0), cd = 10, self = true, radius = 5.5, dur = 8, weak = lin(20, 1.5), pre = { "g_frail" },
         desc = { "주위의 적이 8초 동안 헛손질을 하며 주는 피해가 줄어듭니다.", "Enemies around you flail blindly, dealing less damage for 8 seconds." } },
-    g_rot = { class = "grave", tree = 2, row = 2, col = 3, name = { "부패", "Rot" }, ai = "dot",
+    g_rot = { class = "grave", spell = true, tree = 2, row = 2, col = 3, name = { "부패", "Rot" }, ai = "dot",
         kind = "proj", mana = lin(5, 0.2), mult = lin(0.5, 0.03), element = "phys", speed = 15, range = 10, poison = lin(2.4, 0.24),
         fx = "venom", syn = { g_pest = 3, g_wither = 2 },
         desc = { "맞은 적을 4초 동안 썩어 들어가게 합니다.", "A bolt that leaves its target rotting for 4 seconds." } },
@@ -816,7 +816,7 @@ add({
                  "For two minutes you take less damage, and a barrier worth part of your life soaks harm." } },
 
     -- Gravecaller
-    g_burst = { class = "grave", tree = 1, row = 6, col = 2, name = { "뼈 폭발", "Bone Burst" }, ai = "aoeTarget",
+    g_burst = { class = "grave", spell = true, tree = 1, row = 6, col = 2, name = { "뼈 폭발", "Bone Burst" }, ai = "aoeTarget",
         kind = "barrage", mana = lin(16, 0.4), cd = 3, range = 10, area = 1.8, radius = 1.7, over = 0.5, mult = lin(0.9, 0.075),
         count = function(r) return 3 + floor(r / 6) end, element = "phys", pre = { "g_spirit" }, syn = { g_shard = 2, g_teeth = 2 },
         desc = { "대상 자리에서 뼈가 연달아 터져 나와 주변의 적을 찢습니다.", "Bone erupts again and again at the target, shredding all around it." } },
