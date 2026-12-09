@@ -60,7 +60,12 @@ export class Lineup {
         // widest are drawn a little smaller, to stand within their cards.
         group.updateMatrixWorld(true);
         const b = new THREE.Box3().setFromObject(root, true), gx = group.position.x, sc = group.scale.x || 1;
-        if (!b.isEmpty()) h.half = Math.max(b.max.x - gx, gx - b.min.x) / sc;
+        // (and one who reaches out to one side only stands a little off the middle, his reach
+        // centred on the card: the vanguard's shield was cut at its edge)
+        if (!b.isEmpty()) {
+          h.cx = Math.max(-0.22, Math.min(0.22, ((b.max.x + b.min.x) / 2 - gx) / sc));
+          h.half = Math.max(b.max.x - gx, gx - b.min.x) / sc - Math.abs(h.cx);
+        }
       });
       return h;
     });
@@ -117,8 +122,8 @@ export class Lineup {
       const r = c.getBoundingClientRect();
       const h = this.heroes[i];
       if (!h) return;
-      h.group.position.set((r.left + r.width / 2 - box.left - W / 2) * k, (box.bottom - r.bottom + FOOT) * k, 0);
-      h.fit = h.half ? Math.min(1, Math.max(0.88, r.width * k * 0.47 / h.half)) : 1;
+      h.fit = h.half ? Math.min(1, Math.max(0.86, r.width * k * 0.44 / h.half)) : 1;
+      h.group.position.set((r.left + r.width / 2 - box.left - W / 2) * k - (h.cx || 0) * h.fit, (box.bottom - r.bottom + FOOT) * k, 0);
     });
   }
 
