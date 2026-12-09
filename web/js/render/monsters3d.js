@@ -52,12 +52,11 @@ export const MONSTER_MODEL = {
 };
 
 // Models whose pictures are near black (the undead archer's leathers): lifted so that they read
-// as dark gear in the lantern's light, not as a cut-out silhouette. And the drowned captain's pale
-// skin, lowered: by torches and the lantern it burned white.
-const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4, mon_captain: 0.55 };
+// as dark gear in the lantern's light, not as a cut-out silhouette.
+const GAIN = { mon_archer: 3.2, mon_scorpion: 2.4 };
 // Models whose pictures are too loud for the dark (the archer's raw flesh read as pink once lifted):
 // their colours drawn toward grey, kept to this much of their own.
-const SAT = { mon_archer: 0.3, mon_zombie: 0.45, mon_captain: 0.5 };
+const SAT = { mon_archer: 0.3, mon_zombie: 0.45, mon_captain: 0.6 };
 
 // Each model's standing height in metres, as tools/web_models_blender.py made it.
 const HEIGHT = { mon_zombie: 1.8, mon_ghoul: 1.75, mon_skeleton: 1.8, mon_mummy: 1.85, mon_crab: 0.9, mon_scorpion: 0.9,

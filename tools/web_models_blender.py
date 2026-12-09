@@ -370,16 +370,26 @@ MONSTER_JOBS = {
                                    ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
                                    ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
                        src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS}),
-    # (the drowned captain: a waterlogged cultist of the deep, tentacles out of his belly, his hook in
-    # his hand; he stands and shambles as the drowned do and strikes as a swordsman)
-    "mon_captain": dict(model="b883b0b1190f4c5f9617ae20d3d3fad9", height=1.9, drop=("Icosphere", "Object_39"),
+    # (the drowned captain: a sea captain in his long coat and tricorn, the drowned's shamble and a
+    # swordsman's blow, his hook in his hand; a 3ds Max CAT skeleton, its joints named here: two of
+    # its bones share a name once Sketchfab's numbers are cut, so the full names are given; its one
+    # material came blended, which in the browser drew the shirt over the coat: made solid. Its first
+    # spine bone starts where the pelvis does, which left the pelvis no up to be turned by, and the
+    # coat's skirt, hung on it, swung out like a wing: that bone is left to follow the pelvis)
+    "mon_captain": dict(model="bae2223031094f629ad86242e26a37e6", height=1.9, drop=("Icosphere",), normalize=True,
                         clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Walk_InPlace"), attack=(LUCILLE, "SwordHeavy_1_g"),
                                    die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
-                        joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
-                                "spine": ["spine_01.x", "spine_02.x", "spine_03.x", "spine_04.x", "spine_05.x", "c_subneck_1.x"],
-                                **{k + "." + s.upper(): v + "." + s for s in ("l", "r") for k, v in (
-                                    ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
-                                    ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
+                        joints={"hips": "CATRigHub001_00", "neck": "CATRigSpine1_056", "head": "CATRigHub003_058",
+                                "spine": ["CATRigSpine2_016", "CATRigHub002_017"],
+                                **{k + "." + s: v for s, d in (("L", dict(shoulder="CATRigLArmCollarbone_018", arm="CATRigLArm1_019",
+                                                                         forearm="CATRigLArm2_020", hand="CATRigLArmPalm_021",
+                                                                         thigh="CATRigLLeg1_01", shin="CATRigLLeg2_02",
+                                                                         foot="CATRigLLegAnkle_03", toe="CATRigLLegDigit11_07")),
+                                                               ("R", dict(shoulder="CATRigRArmCollarbone_037", arm="CATRigRArm1_038",
+                                                                         forearm="CATRigRArm2_039", hand="CATRigRArmPalm_040",
+                                                                         thigh="CATRigRLeg1_08", shin="CATRigRLeg2_09",
+                                                                         foot="CATRigRLegAnkle_010", toe="CATRigRLegDigit11_011")))
+                                   for k, v in d.items()}},
                         src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS},
                         hold=dict(model="b883b0b1190f4c5f9617ae20d3d3fad9", object="Object_39", length=0.75, flip=True)),
     "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
