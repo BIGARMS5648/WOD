@@ -23,7 +23,7 @@ export function loadHero(key) {
       for (const c of gltf.animations) if (c.name === 'run' || c.name === 'stance') mendLoop(c, gltf.scene);
       const die = gltf.animations.find((c) => c.name === 'die');
       const stance = gltf.animations.find((c) => c.name === 'stance');
-      if (die) groundFall(die, gltf.scene, stance);
+      if (die) groundFall(die, gltf.scene, stance, topple(key, die, gltf.scene, stance, gltf.animations.find((c) => c.name === 'attack')) === 'air');
       for (const c of gltf.animations) if (c !== die && c !== stance) groundStand(c, gltf.scene, stance);
       const tame = TAME[key];
       if (tame) gltf.scene.traverse((o) => {
@@ -211,28 +211,35 @@ function poser(scene) {
   const mixer = new THREE.AnimationMixer(root);
   // (how low the body lies: the lowest few in a hundred of its points, so that a blade or a
   // horn through the floor does not count for the body; and how high its top stands)
-  const pose = (c, t) => {
+  // (its points at that moment, a few thousand of them, as x, y, z in the model's space)
+  const cloud = (c, t) => {
     mixer.stopAllAction();
     const a = mixer.clipAction(c);
     a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
     mixer.setTime(t);
     root.updateMatrixWorld(true);
-    const ys = [];
+    const out = [];
     const v = new THREE.Vector3();
     for (const m of skinned) {
       const pos = m.geometry.attributes.position;
       const k = Math.max(1, Math.floor(pos.count / 3000));
-      for (let i = 0; i < pos.count; i += k) { v.fromBufferAttribute(pos, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); ys.push(v.y); }
+      for (let i = 0; i < pos.count; i += k) { v.fromBufferAttribute(pos, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); out.push(v.x, v.y, v.z); }
     }
+    return out;
+  };
+  const pose = (c, t) => {
+    const p = cloud(c, t);
+    const ys = [];
+    for (let i = 1; i < p.length; i += 3) ys.push(p[i]);
     ys.sort((x, y) => x - y);
     // (what rests on the ground: the lowest height with a dozen of its points within a few
     // centimetres above it, a sole, a knee, a back; a blade's or a horn's tip has but a few)
     let rest = ys[0];
     for (let i = 0; i + 12 < ys.length; i++) if (ys[i + 11] - ys[i] <= 0.03) { rest = ys[i]; break; }
-    return { rest, min: ys[0], foot: ys[Math.min(3, ys.length - 1)], low: ys[Math.floor(0.03 * (ys.length - 1))] };
+    return { rest, min: ys[0], foot: ys[Math.min(3, ys.length - 1)], low: ys[Math.floor(0.03 * (ys.length - 1))], top: ys[ys.length - 1] };
   };
   const done = () => { mixer.stopAllAction(); mixer.uncacheRoot(root); };
-  return { root, pose, done };
+  return { root, pose, cloud, done };
 }
 
 // Lays the clip's topmost moved bone (else the topmost bone) down again as a smooth track, raised
@@ -264,7 +271,170 @@ function liftClip(clip, root, n, lift, still = false) {
   if (old) clip.tracks[clip.tracks.indexOf(old)] = track; else clip.tracks.push(track);
 }
 
-function groundFall(clip, scene, stance) {
+// Applies a turn of the whole figure in the model's space, T(k) at each moment k (0..1) of the
+// clip, to every topmost bone of its skeleton, laid out anew over the clip.
+function turnClip(clip, root, T) {
+  const bones = new Set();
+  root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b) => bones.add(b)); });
+  const tops = [...bones].filter((b) => !(b.parent && b.parent.isBone));
+  if (!tops.length) return;
+  root.updateMatrixWorld(true);
+  const D = clip.duration, n = 41;
+  const times = Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) * D);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  for (const b of tops) {
+    const P = b.parent.matrixWorld.clone(), Pi = P.clone().invert();
+    const find = (k) => clip.tracks.find((t) => t.name === b.name + '.' + k);
+    const pt = find('position'), qt = find('quaternion'), stt = find('scale');
+    const pi = pt && pt.createInterpolant(), qi = qt && qt.createInterpolant(), si = stt && stt.createInterpolant();
+    const pv = new Float32Array(n * 3), qv = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const t = times[i];
+      p.fromArray(pi ? pi.evaluate(t) : b.position.toArray());
+      q.fromArray(qi ? qi.evaluate(t) : b.quaternion.toArray()).normalize();
+      sc.fromArray(si ? si.evaluate(t) : b.scale.toArray());
+      m.compose(p, q, sc).premultiply(P).premultiply(T(t / D)).premultiply(Pi);
+      m.decompose(p, q, sc);
+      p.toArray(pv, i * 3); q.toArray(qv, i * 4);
+    }
+    const put = (old, track) => { if (old) clip.tracks[clip.tracks.indexOf(old)] = track; else clip.tracks.push(track); };
+    put(pt, new THREE.VectorKeyframeTrack(b.name + '.position', times, pv));
+    put(qt, new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, qv));
+  }
+}
+
+// Lays the clip anew as the way from its own moving pose into the pose another clip of the same
+// figure holds at its middle, over the first part of it, held after: every bone either moves.
+function foldInto(clip, other, root) {
+  const D = clip.duration, at = other.duration * 0.5, n = 41;
+  const times = Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) * D);
+  const mine = new Map(clip.tracks.map((t) => [t.name, t]));
+  const theirs = new Map(other.tracks.map((t) => [t.name, t]));
+  const names = new Set([...mine.keys(), ...theirs.keys()]);
+  const out = [];
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  for (const name of names) {
+    const i = name.lastIndexOf('.');
+    const node = root.getObjectByName(name.slice(0, i)), prop = name.slice(i + 1);
+    if (!node || !['position', 'quaternion', 'scale'].includes(prop)) { if (mine.has(name)) out.push(mine.get(name)); continue; }
+    const rest = node[prop].toArray();
+    const a = mine.get(name), b = theirs.get(name);
+    const ia = a && a.createInterpolant(), target = b ? Array.from(b.createInterpolant().evaluate(at)) : rest;
+    const size = rest.length, values = new Float32Array(n * size);
+    for (let j = 0; j < n; j++) {
+      const k = j / (n - 1), w = Math.min(1, k / 0.4), f = w * w * (3 - 2 * w);
+      const from = ia ? Array.from(ia.evaluate(times[j])) : rest;
+      if (prop === 'quaternion') {
+        qa.fromArray(from).normalize(); qb.fromArray(target).normalize();
+        qa.slerp(qb, f).toArray(values, j * 4);
+      } else for (let c = 0; c < size; c++) values[j * size + c] = from[c] + (target[c] - from[c]) * f;
+    }
+    out.push(prop === 'quaternion' ? new THREE.QuaternionKeyframeTrack(name, times, values) : new THREE.VectorKeyframeTrack(name, times, values));
+  }
+  clip.tracks = out;
+  return true;
+}
+
+// (a turn about a point, by an angle about an axis, then a drop)
+function turnAbout(pivot, axis, angle, drop = 0) {
+  return new THREE.Matrix4().makeTranslation(pivot.x, pivot.y - drop, pivot.z)
+    .multiply(new THREE.Matrix4().makeRotationAxis(axis, angle))
+    .multiply(new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z));
+}
+
+// Deaths that end with the figure standing as it stood: the beasts' deaths are a held pose, the
+// mystic's ends upright with its arms out, the eagle's is a glide held in the air. A standing
+// body is tipped over about the edge of what it stands on, faster as it goes, as a felled body
+// does, over the middle of the death: onto its side for a long body (a beast rolls onto its
+// flank), else the way it leans, as far as lays it flattest. A flier drops out of the air,
+// rolling onto a wing. groundFall then lays either on the ground. Says which ground that is.
+const KEEP_DEATH = new Set(['mon_blob']);   // (the ooze sac's death is flattened where it is drawn)
+function topple(key, clip, scene, stance, attack) {
+  try {
+    if (KEEP_DEATH.has(key)) return null;
+    const P0 = poser(scene);
+    if (!P0) return null;
+    const { root, pose, cloud } = P0;
+    const D = clip.duration;
+    const st = stance ? pose(stance, 0) : null;
+    const end = cloud(clip, Math.max(0, D - 1e-3));
+    P0.done();
+    if (!st) return null;
+    const H = st.top - st.foot;
+    const N = end.length / 3;
+    let top = -Infinity, lo = Infinity, gx = 0, gy = 0, gz = 0;
+    for (let i = 0; i < N; i++) {
+      const y = end[i * 3 + 1];
+      top = Math.max(top, y); lo = Math.min(lo, y);
+      gx += end[i * 3]; gy += y; gz += end[i * 3 + 2];
+    }
+    gx /= N; gy /= N; gz /= N;
+    const flier = st.foot > 0.25 * H;
+    // (a flier that ends near the ground fell already; a body that ends a good deal lower than it
+    // stood, or taller (a spider on its back holds its legs up), lies as it is)
+    if (flier ? lo < 0.25 * H : !((top - lo) / H > 0.75 && (top - lo) / H < 1.06)) return flier ? 'air' : null;
+    const sample = (T) => {
+      const w = new THREE.Vector3();
+      let a = Infinity, b = -Infinity;
+      for (let i = 0; i < N; i++) { w.set(end[i * 3], end[i * 3 + 1], end[i * 3 + 2]).applyMatrix4(T); a = Math.min(a, w.y); b = Math.max(b, w.y); }
+      return [a, b];
+    };
+    // (gathering speed as it goes, with a small rebound as it lands)
+    const s0 = 0.12, s1 = 0.62, s2 = 0.78;
+    const ease = (k) => (k <= s0 ? 0 : k < s1 ? ((k - s0) / (s1 - s0)) ** 2 : 1);
+    const rebound = (k) => (k > s1 && k < s2 ? Math.sin(Math.PI * (k - s1) / (s2 - s1)) : 0);
+    if (flier) {
+      // Folds its wings as they are folded in its stoop (the middle of its attack) on the way down,
+      // and drops onto its breast, nose down and tipped a little onto a wing (the ground is 0 here).
+      const stoop = attack && foldInto(clip, attack, root);
+      const P1 = poser(scene);
+      const now = P1 ? P1.cloud(clip, Math.max(0, D - 1e-3)) : end;
+      if (P1) P1.done();
+      let hx = 0, hy = 0, hz = 0;
+      const M = now.length / 3;
+      for (let i = 0; i < M; i++) { hx += now[i * 3]; hy += now[i * 3 + 1]; hz += now[i * 3 + 2]; }
+      const c = new THREE.Vector3(hx / M, hy / M, hz / M);
+      const tip = (a) => turnAbout(c, new THREE.Vector3(0, 0, 1), 0.22 * a).multiply(turnAbout(c, new THREE.Vector3(1, 0, 0), 0.16 * a));
+      let low = Infinity;
+      const w = new THREE.Vector3(), T1 = tip(1);
+      for (let i = 0; i < M; i++) { w.set(now[i * 3], now[i * 3 + 1], now[i * 3 + 2]).applyMatrix4(T1); low = Math.min(low, w.y); }
+      const fall = (k) => Math.min(1, Math.max(0, (k - 0.05) / (stoop ? 0.55 : 0.6)) ** 2);
+      turnClip(clip, root, (k) => new THREE.Matrix4().makeTranslation(0, -low * fall(k), 0).multiply(tip(fall(k))));
+      return 'air';
+    }
+    let cx = 0, cz = 0, cn = 0;
+    for (let i = 0; i < N; i++) if (end[i * 3 + 1] < lo + 0.05 * H) { cx += end[i * 3]; cz += end[i * 3 + 2]; cn++; }
+    cx /= cn; cz /= cn;
+    let sxx = 0, szz = 0, sxz = 0;
+    for (let i = 0; i < N; i++) { const x = end[i * 3] - gx, z = end[i * 3 + 2] - gz; sxx += x * x; szz += z * z; sxz += x * z; }
+    const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+    const lx = Math.cos(ang), lz = Math.sin(ang);
+    const along = (sxx * lx * lx + 2 * sxz * lx * lz + szz * lz * lz) / N;
+    const across = (sxx * lz * lz - 2 * sxz * lx * lz + szz * lx * lx) / N;
+    let ux, uz;
+    const ox = gx - cx, oz = gz - cz;
+    if (along > 2.5 * across) {
+      ux = -lz; uz = lx;
+      if (ox * ux + oz * uz < 0) { ux = -ux; uz = -uz; }
+    } else if (Math.hypot(ox, oz) > 0.03 * H) {
+      const l = Math.hypot(ox, oz); ux = ox / l; uz = oz / l;
+    } else { ux = 0; uz = -1; }
+    // (the edge it turns about: the farthest of its footing that way)
+    let e = 0;
+    for (let i = 0; i < N; i++) if (end[i * 3 + 1] < lo + 0.05 * H) e = Math.max(e, (end[i * 3] - cx) * ux + (end[i * 3 + 2] - cz) * uz);
+    const pivot = new THREE.Vector3(cx + ux * e, lo, cz + uz * e);
+    const axis = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(ux, 0, uz)).normalize();
+    let full = Math.PI * 0.45, flat = Infinity;
+    for (let deg = 30; deg <= 100; deg += 5) {
+      const [a, b] = sample(turnAbout(pivot, axis, (deg * Math.PI) / 180));
+      if (b - a < flat - 0.01 * H) { flat = b - a; full = (deg * Math.PI) / 180; }
+    }
+    turnClip(clip, root, (k) => turnAbout(pivot, axis, full * ease(k) - 0.06 * rebound(k)));
+    return 'tip';
+  } catch (e) { return null; }
+}
+
+function groundFall(clip, scene, stance, air = false) {
   if (mended.has(clip)) return;
   mended.add(clip);
   try {
@@ -272,7 +442,8 @@ function groundFall(clip, scene, stance) {
     if (!P0) return;
     const { root, pose } = P0;
     const D = clip.duration, n = 31;
-    const st = stance ? pose(stance, 0) : { rest: 0, min: 0 };
+    // (a flier's ground is the model's own floor, not the air its stance hangs in)
+    const st = stance && !air ? pose(stance, 0) : { rest: 0, min: 0 };
     const P = [];
     for (let i = 0; i < n; i++) P.push(pose(clip, Math.min(D - 1e-3, (i / (n - 1)) * D)));
     P0.done();
