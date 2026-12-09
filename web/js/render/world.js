@@ -1121,7 +1121,7 @@ const NPC_MODEL = {
 // Townsfolk without a skeleton: they stand as models, breathing and shifting their weight.
 // The camp's gate guards: the hired swords' templar, standing with his shield up.
 const GATE_GUARD = 'merc_guard';
-const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager']);
+const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager', 'npc_crossbow']);
 class StillFolk {
   constructor(mesh, tint) {
     this.root = new THREE.Group();
