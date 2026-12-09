@@ -6,6 +6,7 @@ import { patchWorldMaterial, worldUniforms, capTexture } from './shaders.js';
 import { Models } from './models.js';
 import { dressWalls } from './dungeonwalls.js';
 import { ROADS, ROAD_SCALE, ROAD_TONE } from './biomes.js';
+import { track, touch, weigh, pictureBytes } from './residency.js';
 
 const WALL = 0, FLOOR = 1, PIT = 2, PROP = 3;
 const PIT_DEPTH = 3.2;
@@ -54,12 +55,14 @@ vec4 untiled( sampler2D s, vec2 uv ) {
 
 export function pbr(name, repeat = 1) {
   const key = name + '|' + repeat;
-  if (texCache.has(key)) return texCache.get(key);
+  if (texCache.has(key)) { touch('t:' + key); return texCache.get(key); }
   const loader = new THREE.TextureLoader();
   const base = `assets/tex/${name}`;
   const set = {};
+  // (let go when no recent area has used it: residency.js; weighed as its pictures arrive)
+  const weighSet = () => weigh('t:' + key, Object.values(set).reduce((n, t) => n + pictureBytes(t), 0));
   for (const [k, file, srgb] of [['map', '_diff.jpg', true], ['normalMap', '_nor.jpg', false], ['roughnessMap', '_rough.jpg', false]]) {
-    const t = loader.load(base + file, (tx) => capTexture(tx));
+    const t = loader.load(base + file, (tx) => { capTexture(tx); weighSet(); });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat, repeat);
     t.anisotropy = 8;
@@ -67,6 +70,10 @@ export function pbr(name, repeat = 1) {
     set[k] = t;
   }
   texCache.set(key, set);
+  track('t:' + key, 0, () => {
+    if (texCache.get(key) === set) texCache.delete(key);
+    for (const t of Object.values(set)) t.dispose();
+  });
   return set;
 }
 

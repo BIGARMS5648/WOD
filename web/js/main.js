@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { startLua } from './engine/lua.js';
 import { World } from './render/world.js';
 import { allyModel } from './render/heroes.js';
+import { nextArea, trim, residents } from './render/residency.js';
 import { Hud } from './ui/hud.js';
 import { Title } from './ui/title.js';
 import { Panels } from './ui/panels.js';
@@ -214,6 +215,8 @@ class Game {
     if (this.zoneSerial >= 0) await new Promise((r) => setTimeout(r, 220));
     const map = JSON.parse(this.web.Map());
     this.zoneInfo = map.info;
+    // (what this area asks for from here on is marked as its own; the rest may be let go: residency.js)
+    nextArea();
     // What is still on its way shows after a moment: the area's name over a bar of the files it waits for.
     const load = document.getElementById('areaload');
     const bar = load.querySelector('.bar > i');
@@ -239,7 +242,8 @@ class Game {
     load.classList.remove('on');
     requestAnimationFrame(() => veil.classList.remove('on'));
     // (once the area's own creatures and things have come into the scene)
-    setTimeout(() => { if (this.zoneSerial === serial) this.world.releaseTextures(); }, 4000);
+    // (and what no recent area has used is let go from memory altogether)
+    setTimeout(() => { if (this.zoneSerial === serial) { this.world.releaseTextures(); trim(); } }, 4000);
     const info = map.info;
     this.audio.music(info.town ? 'town' : (info.boss ? 'boss' : (info.gen === 'cave' ? 'cave' : (info.gen === 'rooms' ? 'dungeon' : 'wild'))));
   }
@@ -376,6 +380,7 @@ class Game {
 window.addEventListener('keyup', (e) => { if (window.game) { window.game.shiftDown = e.shiftKey; window.game.altDown = e.altKey; } });
 window.addEventListener('blur', () => { if (window.game) window.game.altDown = false; });
 const game = new Game();
+game.residents = residents;     // (what is kept in memory, for the tests)
 window.game = game;
 game.boot().catch((err) => {
   console.error(err);

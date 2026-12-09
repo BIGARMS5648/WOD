@@ -1227,8 +1227,12 @@
                 loader(thread);
                 const result = await thread.run(0);
                 if (result.length > 0) {
+                    // Ashen Abyss patch: the results used to stay on the main stack, one more per call and
+                    // with no lua_checkstack, so a few dozen calls wrote past the stack and broke the registry.
                     this.cmodule.lua_xmove(thread.address, this.global.address, result.length);
-                    return this.global.getValue(this.global.getTop() - result.length + 1);
+                    const value = this.global.getValue(this.global.getTop() - result.length + 1);
+                    this.global.pop(result.length);
+                    return value;
                 }
                 return undefined;
             }

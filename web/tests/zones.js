@@ -21,11 +21,14 @@ const server = http.createServer((req, res) => {
 server.listen(0, async () => {
   const port = server.address().port;
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // (CARGS='--flag ...': more switches for the browser, e.g. --enable-precise-memory-info)
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.CARGS || '').split(' ').filter(Boolean)] });
   const page = await browser.newPage({ viewport: { width: Number(process.env.W || 1280), height: Number(process.env.H || 720) } });
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.type() + ': ' + m.text()); });
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  // (each error with the area it came in, and a page error with where in the code)
+  let cur = 'start';
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.type()} [${cur}]: ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`pageerror [${cur}]: ${e.message}\n${(e.stack || '').split('\n').slice(1, 5).join('\n')}`));
   // (INIT='<js>': run in the page before its own scripts, e.g. to set a test switch)
   if (process.env.INIT) await page.addInitScript(process.env.INIT);
   await page.goto(`http://localhost:${port}/web/index.html?q=${process.env.Q || 'low'}&cam=${process.env.CAM || 1}${process.env.TEX ? '&tex=' + process.env.TEX : ''}${process.env.LANG_ ? '&lang=' + process.env.LANG_ : ''}`);
@@ -39,6 +42,7 @@ server.listen(0, async () => {
   if (process.env.MAP) await page.evaluate((m) => { const a = window.game.automap; while (a.mode !== m) a.cycle(); }, Number(process.env.MAP));
   for (const spec of zones) {
     const [zid, which] = spec.split(':');
+    cur = spec;
     const t0 = Date.now();
     // Into the area, everything seen, the monsters asleep; the hero stood at a place of it.
     const placed = await page.evaluate(async ([zid, which, mons, seed]) => {
@@ -219,7 +223,7 @@ server.listen(0, async () => {
       }));
     }
   }
-  console.log(errors.slice(0, 20).join('\n'));
+  console.log(errors.slice(0, 20).join('\n') + (errors.length > 20 ? `\n... ${errors.length} errors in all` : ''));
   await browser.close();
   server.close();
 });

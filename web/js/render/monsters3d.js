@@ -2,7 +2,8 @@
 // tools/web_models_blender.py from Sketchfab models). As in the old games, several kinds of monster
 // share a body and are told apart by colour and size: kind -> [model, size, colour or null].
 import * as THREE from 'three';
-import { loadHero, Rig } from './heroes.js';
+import { loadHero, Rig, onFigureFreed } from './heroes.js';
+import { touch } from './residency.js';
 import { desaturateMap } from './models.js';
 
 export const MONSTER_MODEL = {
@@ -68,6 +69,8 @@ const SLUMPS = new Set(['mon_blob']);
 
 // Models that are not there are remembered as missing (the sprite card is drawn instead).
 const ready = new Map();          // model key -> { gltf, height } | false
+// (a figure let go from memory is loaded again the next time a monster of it is wanted)
+onFigureFreed((key) => ready.delete(key));
 export function preloadMonsters(kinds) {
   const keys = new Set();
   for (const k of kinds || []) if (MONSTER_MODEL[k]) keys.add(MONSTER_MODEL[k][0]);
@@ -80,6 +83,7 @@ export function monsterModelState(kind) {
   if (!d) return false;
   const r = ready.get(d[0]);
   if (r === undefined) { preloadMonsters([kind]); return null; }
+  touch('h:' + d[0]);
   return r;
 }
 

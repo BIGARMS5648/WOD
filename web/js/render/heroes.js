@@ -6,13 +6,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { patchWorldMaterial, capTextures } from './shaders.js';
+import { track, touch, sceneBytes, freeScene } from './residency.js';
 import { StandIn } from './actors.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();
+// (told when a figure is let go, so that what holds it beside this cache lets go too)
+const freedHooks = [];
+export function onFigureFreed(fn) { freedHooks.push(fn); }
 
 export function loadHero(key) {
-  if (cache.has(key)) return cache.get(key);
+  if (cache.has(key)) { touch('h:' + key); return cache.get(key); }
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${key}.glb`, (gltf) => {
       capTextures(gltf.scene);
@@ -28,6 +32,14 @@ export function loadHero(key) {
           // (most of its glare was the room's light given back, not the lantern's)
           o.material.userData.envK = tame.dim[2] ?? 1;
         }
+      });
+      // (let go when no recent area has used it: residency.js; the figures already standing keep
+      // their own copies of its bones, and its pictures are sent to the card again if one still shows)
+      track('h:' + key, sceneBytes(gltf.scene), () => {
+        if (cache.get(key) === pr) cache.delete(key);
+        allyCache.delete(key);
+        for (const fn of freedHooks) fn(key, gltf);
+        freeScene(gltf.scene);
       });
       resolve(gltf);
     }, undefined, () => resolve(null));
@@ -252,6 +264,6 @@ export function allyModel(key) {
   if (!allyCache.has(key)) {
     allyCache.set(key, null);
     loadHero(key).then((g) => allyCache.set(key, g || false));
-  }
+  } else touch('h:' + key);
   return allyCache.get(key) || null;
 }

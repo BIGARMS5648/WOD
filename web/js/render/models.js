@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { patchWorldMaterial, capTextures } from './shaders.js';
+import { track, touch, sceneBytes, freeScene } from './residency.js';
 
 function hash(x, y, s = 0) {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
@@ -190,7 +191,7 @@ const cache = new Map();      // name -> Promise<{parts:[{geometry, material}], 
 const ready = new Map();      // name -> loaded entry (or null when missing)
 
 function loadModel(name) {
-  if (cache.has(name)) return cache.get(name);
+  if (cache.has(name)) { touch('m:' + name); return cache.get(name); }
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${name}.glb`, (gltf) => {
       capTextures(gltf.scene);
@@ -220,6 +221,13 @@ function loadModel(name) {
       const entry = { parts, height: box.max.y - box.min.y, minY: box.min.y,
         width: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
       ready.set(name, entry);
+      // (let go when no recent area has used it: residency.js)
+      const holder = new THREE.Group();
+      for (const p of parts) holder.add(new THREE.Mesh(p.geometry, p.material));
+      track('m:' + name, sceneBytes(holder), () => {
+        if (ready.get(name) === entry) { ready.delete(name); cache.delete(name); }
+        freeScene(holder);
+      });
       resolve(entry);
     }, undefined, () => { ready.set(name, null); resolve(null); });
   });
@@ -259,6 +267,7 @@ export const Models = {
   mesh(name, scale = 1) {
     const e = ready.get(name);
     if (!e) return null;
+    touch('m:' + name);
     const g = new THREE.Group();
     for (const part of e.parts) {
       const m = new THREE.Mesh(part.geometry, part.material);
@@ -273,6 +282,7 @@ export const Models = {
   // A loaded model's meshes, each named as its node ({ geometry, material, name }), or null.
   parts(name) {
     const e = ready.get(name);
+    if (e) touch('m:' + name);
     return e ? e.parts : null;
   },
 
