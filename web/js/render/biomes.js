@@ -68,7 +68,9 @@ export const LOOKS = {
   charred:    T('burned_ground_01', 'rock_06', { ground2: 'forrest_ground_01', mood: 'ash', kind: 'outdoor', tint: [0.7, 0.62, 0.6] }),
   // (the Dead Sun's halls each in a stone of their own: lit alike by the torches, four of them in
   // one sandy beige read as one place)
-  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.44, 0.42, 0.56], lantern: 0xd4ccf2 }),
+  // (black glassy stone with a cold sheen, not pale lilac: a light stone kit under a violet lantern
+  // read as a wedding cake)
+  obsidian:   T('volcanic_rock_tiles', 'granite_wall', { mood: 'crypt', kind: 'dungeon', kit: 'dungeon_kit_keep', tint: [0.22, 0.21, 0.26], lantern: 0xcac6d6 }),
   // (an ash mine: soot-black rock and ash underfoot, the light the lava's; under a warm lantern
   // the sandstone boulders read as a desert canyon)
   ashpit:     T('burned_ground_01', 'rock_06', { ground2: 'rocky_trail', mood: 'cave', kind: 'cave', tint: [0.58, 0.54, 0.54], rockTint: [0.42, 0.37, 0.35], rockSat: 0.3, lantern: 0xe8ccb6 }),
