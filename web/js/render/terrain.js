@@ -902,10 +902,10 @@ function liquidMaterial(kind) {
   if (kind === 'water' || kind === 'swamp') {
     const swamp = kind === 'swamp';
     // (a swamp's murk is duller than open water: glossy, the lights near it turned its ripples to foil)
-    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.52 : 0.12, metalness: swamp ? 0.08 : 0,
+    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.52 : 0.27, metalness: swamp ? 0.08 : 0,
       emissive: swamp ? 0x0a1306 : 0x040b12, transparent: true, opacity: swamp ? 0.93 : 0.84, depthWrite: false });
     // Ripples: the surface's normal moves with two drifting noises; scum floats on the swamp.
-    hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    hook = [['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     vec2 p = vFowWorld.xz; float t = uTime;
     const float E = 0.04;
@@ -923,14 +923,17 @@ function liquidMaterial(kind) {
     roughnessFactor = mix(roughnessFactor, 0.9, scum);` : ''}
     // (low ripples: steep ones each caught a lamp's glint and the pool glittered with sparks, a
     // field of stars, never water)
-    float rip = ${swamp ? '0.18' : '0.09'} * (1.0 - scum * 0.85);
+    float rip = ${swamp ? '0.18' : '0.07'} * (1.0 - scum * 0.85);
     vec3 nW = normalize(vec3(-dx * rip, 1.0, -dz * rip));
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
 
     float a = w * 0.7 + 0.5, b = a;
     // The night sky caught on the crests of the ripples.
     totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35) * (1.0 - scum);
-  }`];
+  }`], ['#include <lights_fragment_end>', `#include <lights_fragment_end>
+  // (the hero's lantern held right over a pool: its glint, full strength, lay on the water as a
+  // white sheet; a dark pool at night gives back a dim, broken gleam)
+  reflectedLight.directSpecular *= ${swamp ? '0.6' : '0.3'};`]];
   } else if (kind === 'ice') {
     // A frozen lake: scratched, frosted ice (photo texture), dark and cold under the snow, glossy
     // where it is clear.
