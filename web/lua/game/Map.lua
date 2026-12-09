@@ -1101,7 +1101,9 @@ local function buildTown(act, rng)
         ring(inside, "stonewall", 39)
         place("fire", 23, 19, 2, 2); plaza(24, 21, 5.2)
         place("brazier", 21, 17); place("brazier", 26, 17); place("brazier", 21, 22); place("brazier", 26, 22)
-        for _, pt in ipairs({ { 36, 26 }, { 36, 33 }, { 32, 24 }, { 32, 31 }, { 28, 22 }, { 28, 28 } }) do place("column", pt[1], pt[2]) end
+        -- (the colonnade lines the road and stops short of the plaza: its last pair stood over the
+        -- square beside the hero as two great stumps)
+        for _, pt in ipairs({ { 36, 26 }, { 36, 33 }, { 32, 24 }, { 32, 31 } }) do place("column", pt[1], pt[2]) end
         place("statue", 12, 11); place("statue", 37, 11); place("statue", 12, 33)
         place("tower", 11, 24, 3, 3)
         place("house_balcony", 10, 13, 6, 6, 0); place("banner", 17, 14, 1, 1, 45)
