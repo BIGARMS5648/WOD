@@ -362,6 +362,7 @@ export class World {
     if (v.rig && v.rig.dispose) v.rig.dispose();
     if (v.card) v.card.dispose();
     if (v.mats) v.mats.forEach((m) => m.dispose());
+    if (v.geos) v.geos.forEach((g) => g.dispose());
     if (v.swirl) this.fx.drop(v.swirl);
   }
 
@@ -861,7 +862,10 @@ export class World {
     const info = this.objectInfo.get(uid) || { kind, x, y, name: '' };
     const root = new THREE.Group();
     root.position.set(x, 0, y);
-    v = { root, info, kind, mats: [] };
+    v = { root, info, kind, mats: [], geos: [] };
+    // (a plane or a material made for this one thing goes with it when it goes: left behind, every
+    // visit to an area added a few more to the card's memory)
+    const own = (mesh) => { v.geos.push(mesh.geometry); v.mats.push(mesh.material); return mesh; };
     const std = (color, opts = {}) => {
       const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...opts });
       patchWorldMaterial(m);
@@ -888,16 +892,16 @@ export class World {
         root.add(st);
       }
       // A soft well of light (a hard disc of it burned white on snow).
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({
-        map: cloneSheet('p_glow'), color: 0x3f78e0, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const glow = own(new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0x3f78e0, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.19;
       root.add(glow);
       v.glow = glow;
       v.motes = { color: [0.45, 0.7, 1], rate: 0.6, r: 1.0 };
       v.light = { color: 0x5a8aff, power: 1.1, radius: 9, h: 2.2 };
     } else if (kind === 'portal') {
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({
-        map: cloneSheet('p_glow'), color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const glow = own(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.07;
       root.add(glow);
       v.glow = glow;
@@ -943,11 +947,12 @@ export class World {
             m.userData = Object.assign({}, m.userData, { patched: false });
             patchWorldMaterial(m, { cut: true, cutFrom: 1 });
             o.material = m;
+            v.mats.push(m);
           });
         }
-        const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.7).translate(0, 0.85, 0), new THREE.MeshBasicMaterial({
+        const door = own(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.7).translate(0, 0.85, 0), new THREE.MeshBasicMaterial({
           map: doorwayTexture(down), transparent: true, depthWrite: false, fog: false,
-          blending: down ? THREE.NormalBlending : THREE.AdditiveBlending }));
+          blending: down ? THREE.NormalBlending : THREE.AdditiveBlending })));
         patchWorldMaterial(door.material);
         door.rotation.y = Math.PI / 4;
         door.position.set(-0.5, 0, -0.5);
@@ -960,8 +965,8 @@ export class World {
       // the glow lay on the ground as a flat white oval.
       const road = !(info.style === 'up' || info.style === 'down');
       if (road) v.light = { color: 0xa8bce0, power: 0.55, radius: 4.5, h: 1.6 };
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(road ? 3.2 : 2.4, road ? 3.2 : 2.4), new THREE.MeshBasicMaterial({
-        map: cloneSheet('p_glow'), color: 0x7f93b4, transparent: true, opacity: road ? 0.12 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const glow = own(new THREE.Mesh(new THREE.PlaneGeometry(road ? 3.2 : 2.4, road ? 3.2 : 2.4), new THREE.MeshBasicMaterial({
+        map: cloneSheet('p_glow'), color: 0x7f93b4, transparent: true, opacity: road ? 0.12 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false })));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05;
       root.add(glow);
     } else if (this.data.townsfolk[kind]) {
