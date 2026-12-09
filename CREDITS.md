@@ -202,7 +202,7 @@ author chose):
 | `brazier_iron` | [Fantasy Fire Pit Brazier ( Medieval Iron Stand )](https://sketchfab.com/3d-models/fantasy-fire-pit-brazier-medieval-iron-stand-2666e5fcd7a34fc78fa5faea0e0ba78c) | ThE-BeAsT45459 | CC-BY 4.0 |
 | `torch_post` | [Black Iron Torch](https://sketchfab.com/3d-models/black-iron-torch-4b7940a19c0f48858d2bc088392f28aa) | Dr_Kryzel | CC-BY 4.0 |
 | `well` | [Well](https://sketchfab.com/3d-models/well-d8442bc92f224f0ebfa8446a1bca836d) | FlukierJupiter | CC-BY 4.0 |
-| `banner` | [Medieval banner](https://sketchfab.com/3d-models/medieval-banner-0a87672db9ef4059ae559d25f199baf2) | ejtamovic | CC-BY 4.0 |
+| `banner_standard` | [Medieval standard](https://sketchfab.com/3d-models/medieval-standard-7f742a2262414dfe9b72cac6a804eaf1) | Lessien | CC-BY 4.0 |
 | `hay_bales` | [Hay Bales](https://sketchfab.com/3d-models/hay-bales-6b775049e57e4d9da87977905493ebfb) | FrodoUndead | CC-BY 4.0 |
 | `anvil` | [Blacksmith Anvil (game ready asset)](https://sketchfab.com/3d-models/blacksmith-anvil-game-ready-asset-e63f1154ee0b41f8a797db683526142a) | Aparicio Silva 3D | CC-BY 4.0 |
 | `smith_set` | [Anvil, Water Bucket And Water Trough](https://sketchfab.com/3d-models/anvil-water-bucket-and-water-trough-fddb4946ae574427a2d4ccc1fb17e33a) | RBG_illustrations | CC-BY 4.0 |

@@ -100,7 +100,9 @@ SCENERY = {
     # it was a wall torch on its plate, and out in the open the plate stood beside it like a board)
     "torch_post": (("sketchfab", "4b7940a19c0f48858d2bc088392f28aa", {"upright": True}), 2.4, 2000, 512),
     "well": (("sketchfab", "d8442bc92f224f0ebfa8446a1bca836d", None), 2.6, 6000, 1024),
-    "banner": (("sketchfab", "0a87672db9ef4059ae559d25f199baf2", None), 3.4, 2500, 1024),
+    # (a standard on its own pole and feet: the hanging banner before it, out in a room or a camp
+    # with no wall behind it, hung from nothing)
+    "banner_standard": (("sketchfab", "7f742a2262414dfe9b72cac6a804eaf1", None), 3.2, 4000, 1024),
     "hay_bales": (("sketchfab", "6b775049e57e4d9da87977905493ebfb", None), 1.1, 3300, 1024),
     "anvil": (("sketchfab", "e63f1154ee0b41f8a797db683526142a", None), 0.8, 4500, 1024),
     "smith_set": (("sketchfab", "fddb4946ae574427a2d4ccc1fb17e33a", None), 1.0, 2100, 1024),

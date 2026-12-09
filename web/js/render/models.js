@@ -68,7 +68,7 @@ const TOWN = {
   anvil: { m: ['anvil'], fit: 1.0 },
   forge: { m: ['brazier_iron'], fit: 1.0, flame: [1.05, 0.7] },
   trough: { m: ['smith_set'], fit: 1.0 },
-  banner: { m: ['banner'], fit: 1.2 },
+  banner: { m: ['banner_standard'], h: 3.0, tint: '0.74,0.64,0.6' },
   // (sink: the part of its height driven into the ground, a spike's)
   torch: { m: ['torch_post'], h: 2.4, sink: 0.14, flame: [1.88, 0.35] },
   brazier: { m: ['brazier'], fit: 1.0, flame: [1.0, 0.8] },

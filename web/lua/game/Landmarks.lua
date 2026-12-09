@@ -384,6 +384,9 @@ local function stampPlan(tx, plan, x0, y0, rng, look)
             local kind = CHAR[ch]
             if kind == "ruinwall" and plan.ruin and rng:chance(plan.ruin) then
                 piece(tx, "rubble", x, y, 1, 1, 0, false)
+            elseif kind == "banner" then
+                -- (a standard turned at random showed the camera its edge: a black slat)
+                piece(tx, kind, x, y, 1, 1, rng:int(-35, 35), true)
             elseif kind then
                 piece(tx, kind, x, y, 1, 1, rng:int(0, 359), not ns.WALK_PROPS[kind])
             elseif ch == "~" then

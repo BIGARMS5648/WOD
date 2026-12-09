@@ -56,7 +56,7 @@ export const LOOKS = {
   // floor read as a bright clay oven, nothing of rot or root)
   root:       T('cobblestone_floor_04', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.56, 0.6, 0.48], lantern: 0xdcd4b0 }),
   catacomb:   T('granite_tile', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.92, 0.75] }),
-  heart:      T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xe2cce6, tint: [0.95, 0.75, 0.95] }),
+  heart:      T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xdcc6cc, tint: [0.8, 0.6, 0.66], rockTint: [0.7, 0.6, 0.62] }),
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6eabc, tint: [0.85, 1, 0.65] }),
   // Act IV: the Dead Sun
   town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
