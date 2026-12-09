@@ -366,6 +366,8 @@ local function fits(m, plan, x0, y0)
                 local i = y * m.w + x + 1
                 local t = m.tiles[i]
                 if t ~= P.FLOOR and not (t == P.PROP and not (belt and belt[i])) then return false end
+                -- (nor the road: a place's scenery does not stand on the way through)
+                if m.road and m.road[i] then return false end
             end
         end
     end
@@ -703,8 +705,12 @@ local function roads(m)
             for x = floor(p[1] - r), floor(p[1] + r) do
                 local dx, dy = x + 0.5 - p[1], y + 0.5 - p[2]
                 if dx * dx + dy * dy <= r * r and x >= 0 and y >= 0 and x < w and y < m.h then
-                    local t = m.tiles[y * w + x + 1]
-                    if t ~= ns.Map.WALL then road[y * w + x + 1] = true end
+                    local i = y * w + x + 1
+                    local t = m.tiles[i]
+                    -- (a tree or rock stood in the middle of the road, the road bent round it: the
+                    -- road is cleared of them, where the tree line pushes into the field as well)
+                    if t == ns.Map.PROP and x > 0 and y > 0 and x < w - 1 and y < m.h - 1 then m.tiles[i] = ns.Map.FLOOR; t = ns.Map.FLOOR end
+                    if t ~= ns.Map.WALL and t ~= ns.Map.PROP then road[i] = true end
                 end
             end
         end
