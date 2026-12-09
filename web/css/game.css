@@ -360,15 +360,18 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .charsheet .grid2 { display: grid; grid-template-columns: 72px 1fr 72px 1fr; gap: 2px 2px; }
 .charsheet .res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 .charsheet .foot { gap: 2px; margin-top: 8px; }
-.tree { position: relative; display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 56px; gap: 8px 46px; justify-content: center; padding: 6px;
+.tree { position: relative; display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 50px; gap: 16px 46px; justify-content: center; padding: 6px;
   border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
-.tree .links { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
+/* (from the padding edge, inside the 6px rim: at 12px every arrow sat 6px low, an arrow between two rows
+   that touch hidden under the frame it points at) */
+.tree .links { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
 .tree .links path { fill: none; stroke: rgba(120, 96, 60, .55); stroke-width: 2; }
 .tree .links path.lit { stroke: rgba(230, 180, 90, .9); }
-.tree .links path.head { stroke-linejoin: round; stroke-linecap: round; }
-.cell.skill { width: 56px; height: 56px; justify-self: center; z-index: 1; }
-.tree.short { grid-auto-rows: 40px; row-gap: 4px; }
-.tree.short .cell.skill { width: 42px; height: 42px; align-self: center; }
+.tree .links path.head { stroke: none; fill: rgba(120, 96, 60, .75); }
+.tree .links path.head.lit { fill: rgba(230, 180, 90, .95); }
+.cell.skill { width: 50px; height: 50px; justify-self: center; z-index: 1; }
+.tree.short { grid-auto-rows: 36px; row-gap: 10px; }
+.tree.short .cell.skill { width: 36px; height: 36px; align-self: center; }
 /* (every skill sits in the same frame, as in Diablo II: one out of reach is dimmed, frame and all;
    one that can take a point now glows) */
 .cell.skill { border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }

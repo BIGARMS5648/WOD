@@ -386,7 +386,9 @@ export class Panels {
     const short = window.innerHeight < 480;
     const board = h('div', { class: 'tree' + (short ? ' short' : '') });
     // Arrows from each skill to those it opens (as Diablo II's tree), lit once it is learned.
-    const COLW = 110, ROWH = short ? 44 : 64, CW = 64, CH = short ? 40 : 56, HALF = short ? 22 : 29;
+    // (the rows stand far enough apart for an arrow between two that touch: at 8px, and 2px on a short
+    // window, a skill's arrow to the one under it was only its head, a stray "ㅂ" between the frames)
+    const COLW = 110, ROWH = short ? 46 : 66, CW = 64, CH = short ? 36 : 50, HALF = short ? 19 : 26;
     const rows = Math.max(1, ...tree.skills.map((s) => s.row || 1));
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
@@ -406,14 +408,17 @@ export class Panels {
         const t = Math.min(ux ? HALF / Math.abs(ux) : 1e9, uy ? HALF / Math.abs(uy) : 1e9);
         const x1 = cx1 + ux * t, y1 = cy1 + uy * t, x2 = cx2 - ux * (t + 1), y2 = cy2 - uy * (t + 1);
         const lit = p.rank > 0;
-        const line = document.createElementNS(NS, 'path');
-        line.setAttribute('d', `M${x1},${y1} L${x2},${y2}`);
-        line.setAttribute('class', lit ? 'lit' : '');
-        svg.appendChild(line);
-        // The head: a small chevron at the end, along the line.
-        const a = Math.atan2(y2 - y1, x2 - x1), L = 7;
+        // The head: a filled point at the end, along the line (a stroked chevron of a few pixels, between
+        // two rows that touch, blurred into a flat bar: "⊥"); the shaft stops at its base.
+        const a = Math.atan2(y2 - y1, x2 - x1), span = Math.hypot(x2 - x1, y2 - y1), L = Math.min(8, span * 0.75);
+        if (span - L > 2) {
+          const line = document.createElementNS(NS, 'path');
+          line.setAttribute('d', `M${x1},${y1} L${x2 - ux * (L - 1)},${y2 - uy * (L - 1)}`);
+          line.setAttribute('class', lit ? 'lit' : '');
+          svg.appendChild(line);
+        }
         const head = document.createElementNS(NS, 'path');
-        head.setAttribute('d', `M${x2 - L * Math.cos(a - 0.5)},${y2 - L * Math.sin(a - 0.5)} L${x2},${y2} L${x2 - L * Math.cos(a + 0.5)},${y2 - L * Math.sin(a + 0.5)}`);
+        head.setAttribute('d', `M${x2},${y2} L${x2 - L * Math.cos(a - 0.42)},${y2 - L * Math.sin(a - 0.42)} L${x2 - L * Math.cos(a + 0.42)},${y2 - L * Math.sin(a + 0.42)} Z`);
         head.setAttribute('class', 'head' + (lit ? ' lit' : ''));
         svg.appendChild(head);
       }
@@ -422,7 +427,7 @@ export class Panels {
     for (const s of tree.skills) {
       const c = h('div', { class: 'cell skill' + (s.rank ? ' have' : '') + (s.can ? ' can' : ''), style: { gridRow: s.row, gridColumn: s.col } });
       const ic = h('div', { class: 'ic' });
-      Object.assign(ic.style, iconStyle(s.icon, short ? 34 : 44));
+      Object.assign(ic.style, iconStyle(s.icon, short ? 28 : 42));
       if (!s.rank && !s.can) ic.style.filter = 'grayscale(1) brightness(0.55)';
       c.appendChild(ic);
       c.appendChild(h('div', { class: 'n' }, String(s.rank)));
