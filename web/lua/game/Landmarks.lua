@@ -497,6 +497,16 @@ local function free(m, x, y)
     return m:get(x, y) == ns.Map.FLOOR
 end
 
+-- What stands between the braziers of each act's boss lair: the kinds in turn, how many, how far out
+-- (inside the lair's cleared circle: further out they stood in its walls and were left out).
+local LAIR_RING = {
+    { kinds = { "barrel", "crate", "column_broken" }, n = 6, r = 5.6 },
+    { kinds = { "crystal" }, n = 6, r = 5.6 },
+    { kinds = { "mushroom" }, n = 6, r = 5.6 },
+    { kinds = { "column", "statue" }, n = 6, r = 5.6 },
+    { kinds = { "menhir" }, n = 6, r = 5.6 },
+}
+
 local ROOM = {}
 -- Coffins in rows down the room, candles at the head of the aisle.
 function ROOM.crypt(tx, r, rng)
@@ -765,7 +775,9 @@ function LM.Place(m, rng, zone, avoid)
         end
     end
     m.rooms = nil
-    -- The boss's lair: braziers burning in a ring round it.
+    -- The boss's lair: braziers burning in a ring round it, and between them what tells one lair from
+    -- another (each act's boss held the same square of braziers): the drowned captain's salvage, the
+    -- glacier's ice, the sporelord's caps, the eclipse's colonnade, the summit's standing stones.
     if m.bossSpot then
         local bx, by = m.bossSpot.x, m.bossSpot.y
         local tx = begin(m)
@@ -775,6 +787,29 @@ function LM.Place(m, rng, zone, avoid)
             if free(m, x, y) then piece(tx, "brazier", x, y) end
         end
         commit(tx, ctx)
+        local ring = LAIR_RING[zone.act or 1]
+        if ring then
+            for k = 0, ring.n - 1 do
+                local a = (k + 0.5) * math.pi * 2 / ring.n + 0.3
+                local x, y = floor(bx + math.cos(a) * ring.r), floor(by + math.sin(a) * ring.r)
+                if free(m, x, y) then
+                    local t = begin(m)
+                    piece(t, ring.kinds[k % #ring.kinds + 1], x, y)
+                    commit(t, ctx)
+                end
+            end
+        end
+        -- Scattered about the boss's feet, nothing that blocks.
+        for k = 0, 5 do
+            local a = k * 1.9 + 0.7
+            local d = 2.2 + (k % 3) * 0.9
+            local x, y = floor(bx + math.cos(a) * d), floor(by + math.sin(a) * d)
+            if free(m, x, y) then
+                local t = begin(m)
+                piece(t, (zone.act == 4 or zone.act == 5) and (k % 2 == 0 and "candles" or "rubble") or "bones", x, y, 1, 1, 0, false)
+                commit(t, ctx)
+            end
+        end
     end
     m.lmReach = nil
     return out
