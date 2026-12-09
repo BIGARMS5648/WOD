@@ -698,7 +698,7 @@ export class World {
       this.scene.add(card.pivot);
       v = { root: card.pivot, card, info, pos: { x: 0, y: 0 } };
     }
-    // Champions and leaders stand in a ring of their colour; an aura, wider and fainter.
+    // Champions and leaders stand in a ring of their colour; an aura's holder in its glyph too.
     if (info.rarity > 0) {
       const c = RARITY_RGB[info.rarity];
       v.ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -711,7 +711,10 @@ export class World {
       const c = info.auraColor;
       v.aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ map: cloneSheet('p_rune2'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(c[0], c[1], c[2]), opacity: 0.45 }));
-      v.aura.scale.setScalar((this.data.auraRadius || 6) * 2.1);
+      // (a glyph turning under its feet, just outside its ring, as an aura's sign was shown in
+      // Diablo II: laid out to the aura's whole reach, 12 m across, its five little circles stood
+      // about the field like the rings of creatures that were not there)
+      v.aura.scale.setScalar(Math.min(7, Math.max(2.6, info.r * 7.5)));
       this.scene.add(v.aura);
     }
     this.monsters.set(uid, v);
@@ -766,7 +769,7 @@ export class World {
       // shone on in the dark where its creature was hardly seen)
       const reach = 1 - 0.78 * THREE.MathUtils.smoothstep(Math.hypot(ix - this.heroPos.x, iy - this.heroPos.y), 7, 11.8);
       if (v.ring) { v.ring.position.set(ix, 0.05, iy); v.ring.rotation.y = this.clock * 0.8; v.ring.material.opacity = reach; }
-      if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; v.aura.material.opacity = 0.45 * reach; }
+      if (v.aura) { v.aura.position.set(ix, 0.06, iy); v.aura.rotation.y = -this.clock * 0.3; v.aura.material.opacity = 0.8 * reach; }
       if (!dead) this.blob(ix, iy, info.r || 0.4);
       if (!dead) {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
