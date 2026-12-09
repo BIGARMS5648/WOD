@@ -246,6 +246,7 @@ export class World {
     this.fogTex.needsUpdate = true;
     worldUniforms.uFogTex.value = this.fogTex;
     worldUniforms.uFogSize.value.set(map.w, map.h);
+    worldUniforms.uFowWobble.value = look.kind === 'dungeon' ? 0 : 1;
     this.fogW = map.w;
     // Static objects come from the map; their state from each frame.
     for (const o of map.objects) this.objectInfo.set(o.uid, o);

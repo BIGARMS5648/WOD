@@ -69,6 +69,8 @@ export const worldUniforms = {
   uCamDir: { value: new THREE.Vector2(0.7071, 0.7071) },
   uCut: { value: 0 },
   uTime: { value: 0 },
+  // (1 in caves and the open: the edge of sight wanders instead of running along the tiles)
+  uFowWobble: { value: 0 },
 };
 
 const VERT_HEAD = `
@@ -94,7 +96,13 @@ uniform vec2 uFogSize;
 uniform vec3 uHero;
 uniform vec2 uCamDir;
 uniform float uCut;
+uniform float uFowWobble;
 float fowSample(vec2 p) {
+  // Sight is kept per tile: where a ridge of boulders thins in front of the hero, the dark past it
+  // showed the tiles' straight rows as a ruled black wedge. In caves and the open the edge is
+  // pushed about by a slow ripple, so it runs as ragged as the rock (rooms keep their straight one).
+  vec2 q = p * 0.83;
+  p += uFowWobble * 0.5 * vec2(sin(q.y * 1.9 + sin(q.x * 0.7) * 2.1), sin(q.x * 1.7 + sin(q.y * 0.9) * 1.9));
   vec2 uv = (p + vec2(0.0)) / uFogSize;
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
   return texture2D(uFogTex, uv).r;
