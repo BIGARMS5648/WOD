@@ -193,6 +193,13 @@ export class Terrain {
       for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.roadAt(x + dx, y + dy)) n++;
       return n ? Math.max(0, Math.min(1, (n / 4) * 1.6 - 0.3 + (fbm(x * 0.4 + 5, y * 0.4 + 9, seed + 11) - 0.5) * 0.9)) : 0;
     };
+    // The ground fades into the dark toward the map's edge, raggedly (where open ground ran near
+    // it, the world ended in a straight line against the black).
+    const edgeFade = (x, y) => {
+      const e = Math.min(x, y, w - x, h - y) + (fbm(x * 0.17 + 3, y * 0.17 + 8, seed + 21) - 0.5) * 3;
+      const t = Math.max(0, Math.min(1, (e - 0.5) / 4.5));
+      return t * t * (3 - 2 * t);
+    };
     const vmap = new Map();
     const vert = (x, y) => {
       const k = y * (w + 1) + x;
@@ -206,7 +213,7 @@ export class Terrain {
       const n = fbm(x * 0.08, y * 0.08, seed);
       // Darker down in a pit, and wet along its bank.
       const ao = cornerAO(x, y) * (hh < 0 ? 0.35 : 1) * (bx || bz ? 0.72 : 1);
-      const v = (0.82 + 0.3 * n) * ao;
+      const v = (0.82 + 0.3 * n) * ao * edgeFade(x, y);
       // Vertex alpha carries the second ground's share.
       const mix = blend ? Math.max(0, Math.min(1, (fbm(x * 0.05 + 31, y * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
       col.push(v, v, v, mix);
@@ -247,7 +254,7 @@ export class Terrain {
       const n = fbm(fx * 0.08, fy * 0.08, seed);
       // Dark and wet down the bank, darker still under the water.
       const deep = Math.max(0, Math.min(1, -hh / Math.max(0.05, -this.waterLevel)));
-      const v = (0.82 + 0.3 * n) * cornerAO(Math.round(fx), Math.round(fy)) * (1 - this.bankDark * deep * deep);
+      const v = (0.82 + 0.3 * n) * cornerAO(Math.round(fx), Math.round(fy)) * (1 - this.bankDark * deep * deep) * edgeFade(fx, fy);
       const mix = blend ? Math.max(0, Math.min(1, (fbm(fx * 0.05 + 31, fy * 0.05 + 17, seed + 3) - 0.45) * 4)) : 0;
       col.push(v, v, v, mix * (1 - deep));
       // (the road between its corners' shares, gone where the bank drops)
