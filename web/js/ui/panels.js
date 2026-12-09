@@ -705,7 +705,7 @@ export class Panels {
       const list = h('div', { class: 'scroll', style: { maxHeight: '60vh' } });
       for (const i of d.inscriptions) {
         const gems = h('span', { class: 'gems' }, ...i.seq.map(([, c, ic]) => gem(ic, c, 16)));
-        list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st' }, `${i.where} · ${L('소켓', 'sockets')} ${i.seq.length} · ${L('레벨', 'level')} ${i.level}`)),
+        list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st dim', style: { marginLeft: '10px' } }, `${i.where} · ${L('소켓', 'sockets')} ${i.seq.length} · ${L('레벨', 'level')} ${i.level}`)),
           h('div', { class: 'qd' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
       }
       el.appendChild(list);

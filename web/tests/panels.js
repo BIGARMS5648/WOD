@@ -39,9 +39,11 @@ server.listen(0, async () => {
     G.char.merc.life = G:MercStats().maxLife
     G:EnsureHire()`);
   const shots = [['inv', ['inv', 'char']], ['skills', ['skills']], ['quests', ['quests']], ['talk', ['talk']], ['vendor', ['vendor', 'inv']],
-    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']], ['merc', ['merc', 'inv']], ['menu', ['menu']], ['forge', ['forge', 'inv']]];
+    ['smith', ['smith']], ['captain', ['captain']], ['vault', ['vault']], ['waygate', ['waygate']], ['auto', ['auto', 'help']], ['merc', ['merc', 'inv']], ['menu', ['menu']], ['forge', ['forge', 'inv']],
+    // (name:n opens a window at its n-th tab)
+    ['recipes', ['forge:1']], ['codex', ['forge:2']], ['skills2', ['skills:1']], ['skills3', ['skills:2']]];
   for (const [name, list] of shots) {
-    await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) P.show(n); P.tickT = 1; }, list);
+    await page.evaluate((l) => { const P = window.game.panels; P.closeTop(); for (const n of l) { const [w, tab] = n.split(':'); if (tab) P[w === 'forge' ? 'forgeTab' : 'skillTab'] = Number(tab); P.show(w); } P.tickT = 1; }, list);
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(out, 'panel_' + name + '.png') });
     // Words broken across lines or run out of their boxes.
