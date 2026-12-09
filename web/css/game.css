@@ -102,6 +102,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .btn:active { border-image-source: url("../assets/img/con_btn2_down.webp"); }
 .btn.off, .btn:disabled { filter: grayscale(.9) brightness(.62); color: #8a8274; cursor: default; }
 .btn.sel { border-image-source: url("../assets/img/con_btn2_down.webp"); color: #ffd27a; cursor: default; filter: brightness(1.2); }
+/* (in a row of tabs the others sink back, so the one that is showing reads at a glance) */
+.tabs .btn.sel { color: #ffe0a0; text-shadow: 0 1px 2px #000, 0 0 7px rgba(255, 180, 70, .7); }
+.tabs .btn:not(.sel):not(.off) { filter: brightness(.7) saturate(.8); color: #c0a878; }
+.tabs .btn:not(.sel):not(.off):hover { filter: brightness(1.15); color: #ffe2a8; }
 
 /* (the pack's belt slot: a dark well in a bronze rim) */
 .cell { position: relative; width: 48px; height: 48px; cursor: pointer; background: none;
