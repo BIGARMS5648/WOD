@@ -125,6 +125,11 @@ for (const k in LOOKS) {
   L.key = k;
   const t = L.rockTint || L.tint || [1, 1, 1];
   L.wallTint = { r: t[0], g: t[1], b: t[2], isColor: true, sat: L.rockSat };
+  // (on the snowfields the rocks wear the ground's snow on their tops)
+  if ((L.mood === 'snow' || L.mood === 'peak' || /^town_(snow|peak)$/.test(k)) && L.kind === 'outdoor') {
+    const g = L.tint || [1, 1, 1];
+    L.wallTint.snow = [g[0] * 0.8, g[1] * 0.8, g[2] * 0.8];
+  }
   // (outdoors the scattered rocks take it too, where the area's rocks are toned)
   L.rockOnlyTint = L.rockSat !== undefined ? { ...L.wallTint, rocksOnly: true } : null;
   // (on the snowfields the firs' needles, lit from above by the lantern on white ground, glowed

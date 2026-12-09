@@ -534,6 +534,13 @@ export function desaturateMap(shader) {
     sampledDiffuseColor.rgb = mix( vec3( dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), sampledDiffuseColor.rgb, MAP_SAT );
     #endif
     diffuseColor *= sampledDiffuseColor;
+  #endif`)
+    // (SNOW_CAP: on the snowfields, what faces the sky lies under the snow the ground is made of;
+    // bare dark stone on white ground stood out as if pasted on it)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  #ifdef SNOW_CAP
+    float skyward = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, SNOW_CAP, smoothstep( 0.3, 0.72, skyward ) * 0.9 );
   #endif`);
 }
 
@@ -563,8 +570,11 @@ function instance(group, byModel, tint, whole = false) {
           mat = mat.clone(); mat.color.multiply(tone);
           // (an area may also take the colour out of the picture first, so that any tint takes:
           // red sandstone stays warm under a cold tint)
-          if (tone.sat !== undefined && tone.sat < 1) {
-            mat.defines = Object.assign({}, mat.defines, { MAP_SAT: tone.sat.toFixed(2) });
+          if ((tone.sat !== undefined && tone.sat < 1) || tone.snow) {
+            const defs = {};
+            if (tone.sat !== undefined && tone.sat < 1) defs.MAP_SAT = tone.sat.toFixed(2);
+            if (tone.snow) defs.SNOW_CAP = `vec3(${tone.snow.map((v) => v.toFixed(3)).join(', ')})`;
+            mat.defines = Object.assign({}, mat.defines, defs);
             mat.onBeforeCompile = desaturateMap;
           }
           // A glowing model's own light dims with it (the mushrooms' caps shine from an emissive map).
