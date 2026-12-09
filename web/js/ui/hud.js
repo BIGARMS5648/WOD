@@ -267,10 +267,21 @@ export class Hud {
     });
     const info = this.game.zoneInfo;
     if (info) {
-      let line = `${info.name}${info.town ? '' : `  (${L('레벨', 'level')} ${info.level})`}  ·  ${h.diff}`;
-      if (info.blight) line += L('  ·  재앙', '  ·  Blight');
-      if (h.bot) line += `\n${L('자동사냥', 'Auto-hunt')}: ${h.botStatus}`;
-      if (this.zone._t !== line) { this.zone.textContent = line; this.zone._t = line; }
+      // (a plate hung under the corner map, as the map's own caption: the area's name, its level and
+      // the difficulty under it, and what the auto-hunt is about behind the console's own triskele -
+      // "자동사냥: 전투: …" stacked two colons as bare words in the corner of the view)
+      const sub = [info.town ? '' : `${L('레벨', 'Level')} ${info.level}`, h.diff, info.blight ? L('재앙', 'Blight') : '']
+        .filter(Boolean).join('  ·  ');
+      const bot = h.bot ? (h.botStatus || L('자동사냥', 'Auto-hunt')) : '';
+      const line = `${info.name}\n${sub}\n${bot}`;
+      if (this.zone._t !== line) {
+        this.zone._t = line;
+        const nm = el('div', 'zn'); nm.textContent = info.name;
+        const sb = el('div', 'zs'); sb.textContent = sub;
+        const parts = [nm, sb];
+        if (bot) { const b = el('div', 'zb'); el('i', '', b); b.append(bot); parts.push(b); }
+        this.zone.replaceChildren(...parts);
+      }
     }
     // Fade old log lines.
     const now = performance.now();

@@ -118,8 +118,8 @@ export class Automap {
     if (!hero) return;
     this.repaintT -= dt;
     if (this.repaintT <= 0) { this.repaint(world.fogData); this.repaintT = 0.3; }
-    const box = this.el.getBoundingClientRect();
-    const W = Math.round(box.width), H = Math.round(box.height);
+    // (inside the rim: the frame's border is not the map's)
+    const W = this.el.clientWidth, H = this.el.clientHeight;
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -203,11 +203,12 @@ export class Automap {
   text(ctx, s, x, y, color) {
     if (!s) return;
     const half = ctx.measureText(s).width / 2 + 3, W = ctx.canvas.width, H = ctx.canvas.height;
+    // (a name by the top edge stood with the tops of its letters cut off by the rim)
+    const fs = parseFloat(ctx.font) || 10;
     x = Math.max(half, Math.min(W - half, x));
-    y = Math.max(12, Math.min(H - 3, y));
+    y = Math.max(fs + 3, Math.min(H - 3, y));
     // (two names side by side in the small corner map ran into one another: the second goes under
     // its mark, or is left out)
-    const fs = parseFloat(ctx.font) || 10;
     const hits = (yy) => (this.placed || []).some((r) => Math.abs(r.x - x) < r.half + half && Math.abs(r.y - yy) < fs + 1);
     if (hits(y)) {
       const below = Math.min(H - 3, y + fs + 12);
