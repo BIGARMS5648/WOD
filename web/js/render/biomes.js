@@ -50,13 +50,16 @@ export const LOOKS = {
   town_moss:  T('forest_leaves_02', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'town', kind: 'outdoor', tint: [0.85, 1, 0.8] }),
   fungal:     T('forest_leaves_02', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'moss', kind: 'outdoor', tint: [0.8, 1, 0.8] }),
   fen:        T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forest_leaves_02', mood: 'moss', kind: 'outdoor', tint: [0.8, 0.92, 0.7] }),
-  glow:       T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd2dcd0, tint: [0.6, 0.76, 0.7], rockTint: [0.72, 0.8, 0.76], rockSat: 0.45 }),
+  // (stony, moss between the stones: the bare forest floor under the near-white lantern read as a
+  // flat green felt)
+  glow:       T('rocks_ground_02', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd2dcd0, tint: [0.56, 0.7, 0.64], rockTint: [0.72, 0.8, 0.76], rockSat: 0.45 }),
   burrow:     T('brown_mud_leaves_01', 'mossy_rock', { ground2: 'forrest_ground_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6e2c0, tint: [0.82, 0.88, 0.7] }),
   // (the Deep's halls under the pale moss-light of its caves: an orange torch on the old brick
   // floor read as a bright clay oven, nothing of rot or root)
   root:       T('cobblestone_floor_04', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.56, 0.6, 0.48], lantern: 0xdcd4b0 }),
   catacomb:   T('granite_tile', 'stone_block_wall', { mood: 'crypt', kind: 'dungeon', tint: [0.75, 0.92, 0.75] }),
-  heart:      T('forrest_ground_01', 'mossy_rock', { ground2: 'brown_mud_leaves_01', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xdcc6cc, tint: [0.8, 0.6, 0.66], rockTint: [0.7, 0.6, 0.62] }),
+  // (raw red earth and stones at the heart, not the same felt of forest floor gone pink)
+  heart:      T('rocks_ground_02', 'mossy_rock', { ground2: 'red_laterite_soil_stones', mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xdcc6cc, tint: [0.74, 0.6, 0.62], rockTint: [0.7, 0.6, 0.62] }),
   garden:     T('forest_leaves_02', 'mossy_rock', { mood: 'cave', kind: 'cave', rockSet: 'cave_moss', lantern: 0xd6eabc, tint: [0.85, 1, 0.65] }),
   // Act IV: the Dead Sun
   town_ash:   T('burned_ground_01', 'rock_06', { ground2: 'dirt', mood: 'town', kind: 'outdoor', tint: [0.9, 0.75, 0.7] }),
