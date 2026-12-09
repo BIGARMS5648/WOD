@@ -27,6 +27,27 @@ export function fbm(x, y, s = 0) {
 }
 
 const texCache = new Map();
+// A ground picture laid over the whole area without its repeats showing: the picture is shifted
+// by a different amount patch by patch (a slow noise picks the shift), the patches blended where
+// they meet. (After Inigo Quilez's "texture repetition", technique 3.)
+const UNTILE = `
+float untileHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float untileNoise( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( untileHash( i ), untileHash( i + vec2( 1.0, 0.0 ) ), f.x ),
+              mix( untileHash( i + vec2( 0.0, 1.0 ) ), untileHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+vec4 untiled( sampler2D s, vec2 uv ) {
+  float l = untileNoise( uv * 1.3 ) * 8.0;
+  float i = floor( l ), f = fract( l );
+  vec2 dx = dFdx( uv ), dy = dFdy( uv );
+  vec4 a = textureGrad( s, uv + sin( vec2( 3.0, 7.0 ) * i ), dx, dy );
+  vec4 b = textureGrad( s, uv + sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ), dx, dy );
+  return mix( a, b, smoothstep( 0.2, 0.8, f - 0.1 * dot( a.rgb - b.rgb, vec3( 1.0 ) ) ) );
+}
+`;
+
 export function pbr(name, repeat = 1) {
   const key = name + '|' + repeat;
   if (texCache.has(key)) return texCache.get(key);
@@ -308,9 +329,9 @@ export class Terrain {
     g.computeVertexNormals();
     const base = this.material(this.look.ground);
     base.vertexColors = true;
-    if (blend || roadTex) {
+    {
       // Second ground and the road: sampled in the same shader, mixed by the vertex alpha and the
-      // road's share.
+      // road's share. (Every ground goes through it: the pictures are laid unrepeated, below.)
       const s2 = pbr(this.look.ground2 || this.look.ground, 1);
       const s3 = pbr(roadTex || this.look.ground, 1);
       base.onBeforeCompile = ((prev) => (shader, r) => {
@@ -321,16 +342,18 @@ export class Terrain {
         shader.uniforms.uRoadT = { value: ROAD_TONE[roadTex] || 0.92 };
         shader.vertexShader = 'attribute float road;\nvarying float vRoad;\n' + shader.vertexShader
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRoad = road;');
-        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\nuniform sampler2D uMap3;\nuniform float uRoadK;\nuniform float uRoadT;\nvarying float vRoad;\n' + shader.fragmentShader
+        shader.fragmentShader = 'uniform sampler2D uMap2;\nuniform sampler2D uNor2;\nuniform sampler2D uMap3;\nuniform float uRoadK;\nuniform float uRoadT;\nvarying float vRoad;\n' + UNTILE + shader.fragmentShader
           .replace('#include <map_fragment>', `
   #ifdef USE_MAP
-    vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-    vec4 second = texture2D( uMap2, vMapUv * 0.9 );
+    vec4 sampledDiffuseColor = untiled( map, vMapUv );
+    vec4 second = untiled( uMap2, vMapUv * 0.9 );
     sampledDiffuseColor = mix( sampledDiffuseColor, second, vColor.a );
     vec4 trail = texture2D( uMap3, vMapUv * uRoadK );
     sampledDiffuseColor = mix( sampledDiffuseColor, trail * uRoadT, vRoad );
     diffuseColor *= sampledDiffuseColor;
   #endif`)
+          .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps
+            .replaceAll('texture2D( normalMap, vNormalMapUv )', 'untiled( normalMap, vNormalMapUv )'))
           .replace('#include <color_fragment>', `
   #if defined( USE_COLOR_ALPHA )
     diffuseColor.rgb *= vColor.rgb;
