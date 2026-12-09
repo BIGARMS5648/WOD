@@ -55,9 +55,10 @@ const TOWN = {
   hut_log: { m: ['hut_log'], fit: 1.08 },
   hut_tall: { m: ['hut_tall'], fit: 1.1 },
   hut_shed: { m: ['hut_shed'], fit: 1.0 },
-  tent: { m: ['tent_closed'], fit: 0.95 },
-  tent_arched: { m: ['tent_arched'], fit: 0.95 },
-  canopy: { m: ['canopy'], fit: 0.95 },
+  // (the camp's canvas weathered: its new yellow cloth stood out of the dark as a beach tent)
+  tent: { m: ['tent_closed'], fit: 0.95, tint: '0.74,0.68,0.6,0.4' },
+  tent_arched: { m: ['tent_arched'], fit: 0.95, tint: '0.74,0.68,0.6,0.4' },
+  canopy: { m: ['canopy'], fit: 0.95, tint: '0.74,0.68,0.6,0.4' },
   stall: { m: ['market_stall'], fit: 1.0 },
   wagon_covered: { m: ['merchant_cart'], fit: 1.0 },
   wagon: { m: ['wagon'], fit: 1.0 },
@@ -79,7 +80,7 @@ const TOWN = {
   rock: { m: ['mossy_boulder_m'], fit: 1.0 },
   stump: { m: ['tree_stump_02'], fit: 1.0 },
   sign: { m: ['wooden_lantern_01'], fit: 1.0 },
-  tentA: { m: ['tent_closed'], fit: 1.6 }, tentB: { m: ['tent_arched'], fit: 1.6 },
+  tentA: { m: ['tent_closed'], fit: 1.6, tint: '0.74,0.68,0.6,0.4' }, tentB: { m: ['tent_arched'], fit: 1.6, tint: '0.74,0.68,0.6,0.4' },
   // Landmarks and the dressing of caves and dungeons.
   // (stone: dressed stone, toned by the area's own stone where it has one)
   column: { m: ['pillar_broken'], h: 2.8, stone: true },
@@ -435,7 +436,7 @@ export const Models = {
     // (pale sandstone columns in the black glass halls stood as bleached bones in the dark)
     if (def.stone && look && look.stoneTint) {
       const a = tint ? tint.split(',').map(Number) : [1, 1, 1];
-      tint = a.map((v, i) => (v * look.stoneTint[i]).toFixed(2)).join(',');
+      tint = a.map((v, i) => (i < 3 ? v * look.stoneTint[i] : v).toFixed(2)).join(',');
     }
     const name = list[Math.floor(r * list.length) % list.length];
     // (a fir the map sets down by hand takes the area's needles too, or it stood summer-green
@@ -559,8 +560,11 @@ function instance(group, byModel, tint, whole = false) {
       const [name, own] = key.split('|')[0].split('~');
       const entry = ready.get(name);
       // (a tint for the rocks alone leaves trees and ruins as they are)
-      const tone = own ? new THREE.Color(...own.split(',').map(Number))
+      // (an own tint "r,g,b" may carry a fourth number, how much colour the picture keeps)
+      const ownV = own ? own.split(',').map(Number) : null;
+      const tone = own ? new THREE.Color(ownV[0], ownV[1], ownV[2])
         : (tint && (!tint.rocksOnly || /rock|boulder|stone_0/.test(name)) ? tint : null);
+      if (ownV && ownV.length > 3) tone.sat = ownV[3];
       // (a model that failed to load is left out: no shapes stand in for it)
       if (!entry || !entry.parts.length) continue;
       const parts = entry.parts;
