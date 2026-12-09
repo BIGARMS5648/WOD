@@ -132,6 +132,8 @@ for (const k in LOOKS) {
   if (L.mood === 'snow' || L.mood === 'peak') L.treeTint = '0.44,0.56,0.6';
   // (and the snowfields under the lantern stood a third brighter than every other area at night)
   if ((L.mood === 'snow' || L.mood === 'peak') && L.kind === 'outdoor' && L.lanternK === undefined) L.lanternK = 0.62;
+  // (the two snow towns, lit by their own fires, a little less so)
+  if (/^town_(snow|peak)$/.test(k) && L.lanternK === undefined) L.lanternK = 0.84;
 }
 
 export function lookFor(key, gen) {
