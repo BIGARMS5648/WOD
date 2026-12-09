@@ -893,7 +893,7 @@ function liquidMaterial(kind) {
   if (kind === 'water' || kind === 'swamp') {
     const swamp = kind === 'swamp';
     // (a swamp's murk is duller than open water: glossy, the lights near it turned its ripples to foil)
-    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.52 : 0.1, metalness: swamp ? 0.08 : 0.25,
+    m = new THREE.MeshStandardMaterial({ color: swamp ? 0x24361a : 0x0e2230, roughness: swamp ? 0.52 : 0.12, metalness: swamp ? 0.08 : 0,
       emissive: swamp ? 0x0a1306 : 0x040b12, transparent: true, opacity: swamp ? 0.93 : 0.84, depthWrite: false });
     // Ripples: the surface's normal moves with two drifting noises; scum floats on the swamp.
     hook = ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -912,9 +912,12 @@ function liquidMaterial(kind) {
     float fleck = smoothstep(0.6, 0.85, lqNoise(p * 13.0 + vec2(t * 0.01))) * smoothstep(0.42, 0.6, sn);
     diffuseColor.rgb = mix(diffuseColor.rgb * 0.5, vec3(0.13, 0.17, 0.06), scum * 0.85) + vec3(0.05, 0.06, 0.012) * fleck;
     roughnessFactor = mix(roughnessFactor, 0.9, scum);` : ''}
-    float rip = ${swamp ? '0.18' : '0.28'} * (1.0 - scum * 0.85);
+    // (low ripples: steep ones each caught a lamp's glint and the pool glittered with sparks, a
+    // field of stars, never water)
+    float rip = ${swamp ? '0.18' : '0.09'} * (1.0 - scum * 0.85);
     vec3 nW = normalize(vec3(-dx * rip, 1.0, -dz * rip));
     normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+
     float a = w * 0.7 + 0.5, b = a;
     // The night sky caught on the crests of the ripples.
     totalEmissiveRadiance += ${swamp ? 'vec3(0.05, 0.08, 0.03)' : 'vec3(0.06, 0.1, 0.14)'} * smoothstep(0.5, 0.85, a * 0.65 + b * 0.35) * (1.0 - scum);
