@@ -492,16 +492,20 @@ export class Panels {
       const st = stateOf(pick);
       const a = d.acts[this.questAct - 1] || {};
       const who = a.giver ? L(`${a.town}의 ${a.giver}`, `${a.giver} in ${a.town}`) : L('마을', 'town');
-      const label = L({ done: '완료', report: `완료 — ${who}에게 보고하세요`, active: '진행 중', open: `받을 수 있음 — ${who}에게 말을 거세요`, locked: '아직 열리지 않음' },
-        { done: 'Done', report: `Done — report to ${who}`, active: 'In progress', open: `Available — speak to ${who}`, locked: 'Not open yet' })[st];
+      // (where it stands, what to do next, and the words of the quest, each on a line of its own)
+      const label = L({ done: '완료', report: '보고할 차례', active: '진행 중', open: '받을 수 있음', locked: '아직 열리지 않음' },
+        { done: 'Done', report: 'Ready to report', active: 'In progress', open: 'Available', locked: 'Not open yet' })[st];
+      const todo = L({ report: `${who}에게 보고하세요.`, open: `${who}에게 말을 거세요.` }, { report: `Report to ${who}.`, open: `Speak to ${who}.` })[st];
       const box = h('div', { class: 'slab qtell ' + st },
         h('div', { class: 'qn' }, pick.name),
-        h('div', { class: 'qs' }, label + (pick.zone ? '  ·  ' + pick.zone : '')),
+        h('div', { class: 'qs' }, label),
+        todo ? h('div', { class: 'qto' }, todo) : null,
         h('div', { class: 'qd' }, st === 'locked' ? L('앞선 퀘스트를 마치면 열립니다.', 'Opens when the quest before it is done.') : pick.desc));
       if (pick.count && pick.state === 1) {
         const f = Math.max(0, Math.min(1, pick.prog / pick.count));
         box.appendChild(h('div', { class: 'qbar' }, h('i', { style: { width: (f * 100).toFixed(1) + '%' } }), h('span', {}, `${pick.prog} / ${pick.count}`)));
       }
+      if (pick.zone) box.appendChild(h('div', { class: 'qr' }, L('장소: ', 'Where: ') + pick.zone));
       box.appendChild(h('div', { class: 'qr' }, L('보상: ', 'Reward: ') + pick.reward));
       el.appendChild(box);
     }
