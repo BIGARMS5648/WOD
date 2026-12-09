@@ -1,6 +1,7 @@
 // Ashen Abyss (web): the title screen, the roll of heroes and making a new one.
 import { stripCodes } from './hud.js';
 import { L } from './kit.js';
+import { loadHero } from '../render/heroes.js';
 
 const CLASS_PORTRAIT = {};
 
@@ -98,6 +99,18 @@ export class Title {
     if (roll.heroes.length) btn(L('영웅 선택', 'Heroes'), () => this.showRoll(roll));
     btn(L('새 영웅', 'New Hero'), () => this.showNew());
     this.game.audio.music('title');
+    // (with no hero yet the next screen is the row of seven: on a first visit their cards stood
+    // empty for seconds while the models came down, so they are fetched, one after another,
+    // while the title stands)
+    if (!roll.heroes.length) setTimeout(() => this.warmHeroes(), 700);
+  }
+
+  warmHeroes() {
+    if (this.warmed) return;
+    this.warmed = true;
+    const d = this.game.data;
+    let p = Promise.resolve();
+    for (const id of d.classOrder) p = p.then(() => loadHero(d.classes[id].sprite));
   }
 
   hide() { this.root.classList.add('hidden'); this.root.innerHTML = ''; }
