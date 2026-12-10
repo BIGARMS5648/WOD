@@ -108,6 +108,10 @@ export class Panels {
     // (on a screen too low for that, as a phone held sideways, a window comes down over the bottom
     // panel rather than leave half the bag to a scroll bar)
     const fullH = window.innerHeight - 28;
+    // (how small a window may be drawn before its body scrolls instead: on a screen of two or three
+    // pixels to the point, as a phone's, its letters stay sharp smaller, and the bag's last row - the
+    // gold and its two buttons - was left 14 points under the frame)
+    const floor = (p) => (p.classList.contains('tall') && (window.devicePixelRatio || 1) >= 2 ? 0.56 : 0.62);
     for (const p of [left, right]) {
       if (!p) continue;
       p.classList.remove('tall');
@@ -116,7 +120,7 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
       const room = p.classList.contains('tall') ? fullH : roomH;
-      s = Math.min(s, need > room ? Math.max(0.62, room / need) : room / need);
+      s = Math.min(s, need > room ? Math.max(floor(p), room / need) : room / need);
     }
     // A middle window (the game menu, a talk) the same way, about its centre.
     for (const p of this.open.values()) {
@@ -128,7 +132,7 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
       const room = p.classList.contains('tall') ? fullH : roomH;
-      const c = Math.min(up, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(0.62, room / need) : room / need);
+      const c = Math.min(up, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(floor(p), room / need) : room / need);
       if (Math.abs(c - 1) > 0.001) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
     }
     if (Math.abs(s - 1) > 0.001) {
