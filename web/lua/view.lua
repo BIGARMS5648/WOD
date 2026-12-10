@@ -175,6 +175,28 @@ local function skillTip(id)
     if s.mana and s.mana(r) > 0 then lines[#lines + 1] = { tr("마나 ", "Mana ") .. string.format("%.1f", s.mana(r)), "#80b3ff" } end
     local cd = G:SkillCooldown(s, r)
     if cd > 0 then lines[#lines + 1] = { tr("재사용 대기시간 ", "Cooldown ") .. string.format("%.1f", cd) .. tr("초", "s"), "#cccccc" } end
+    -- A passive's own figures, as Diablo II's tip gives them: what it gives now, and at the next
+    -- rank (it said only "raises damage, accuracy and critical chance", with no number at all).
+    if s.passive then
+        local learned = char.skills[id] or 0
+        local st = G.player and G.player.st
+        local bonus = st and (st.plusSkills + (st.treePlus[s.tree] or 0)) or 0
+        local function figures(r, color)
+            local t = s.passive(r, char.level)
+            local keys = {}
+            for k, v in pairs(t) do if v ~= 0 then keys[#keys + 1] = k end end
+            table.sort(keys)
+            for _, k in ipairs(keys) do lines[#lines + 1] = { Items.AffixText(k, t[k]), color } end
+        end
+        if learned > 0 then
+            lines[#lines + 1] = { tr("현재 단계", "Current rank"), "#f2cc73" }
+            figures(learned + bonus, "#99ff99")
+        end
+        if learned < s.maxRank then
+            lines[#lines + 1] = { tr("다음 단계", "Next rank"), "#f2cc73" }
+            figures(learned + 1 + bonus, "#b3b3b3")
+        end
+    end
     if s.req and s.req > 1 then
         lines[#lines + 1] = { tr("필요 레벨 ", "Requires level ") .. s.req, char.level >= s.req and "#b3b3b3" or "#ff5a4d" }
     end
@@ -212,7 +234,7 @@ function Web.Skills()
             local list = trees[s.tree].skills
             list[#list + 1] = { id = id, name = T(s.name), row = s.row, col = s.col, icon = s.icon or id,
                 rank = char.skills[id] or 0, max = s.maxRank, can = G:CanLearn(id) and true or false,
-                pre = s.pre or false, passive = s.passive or false, active = not s.passive }
+                pre = s.pre or false, passive = s.passive and true or false, active = not s.passive }
         end
     end
     return enc({ trees = trees, points = char.skillPts or 0, slots = char.slots, basic = cls.basic,
