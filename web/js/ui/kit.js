@@ -159,10 +159,19 @@ function placeTip(t, x, y) {
   t.style.top = py + 'px';
 }
 export function hideTip() { tip().classList.add('hidden'); }
+if (TOUCH) document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') hideTip(); }, true);
 
 // Hover tooltip whose lines come from a function (called on each hover).
 export function withTip(el, fn) {
   const small = () => { const b = el.getBoundingClientRect(); return b.width <= 200 && b.height <= 200 ? b : null; };
+  // (a finger has no pointer to rest: the tip comes with the tap itself, and goes with the next touch.
+  // Raised by the mouse events a tap is followed by, it was taken down again at once where those
+  // events moved off the thing, and iOS takes a tap that shows something on hover for the hover alone,
+  // so the tap that should arm a thing armed nothing)
+  if (TOUCH) {
+    el.addEventListener('click', (e) => { const r = fn(); if (r) showTip(e.clientX, e.clientY, r.lines || r, r.worn, small()); }, true);
+    return el;
+  }
   el.addEventListener('mouseenter', (e) => { const r = fn(); if (r) showTip(e.clientX, e.clientY, r.lines || r, r.worn, small()); });
   el.addEventListener('mousemove', (e) => {
     const t = tip();
