@@ -283,7 +283,8 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (parted from the lines above by the pack's own rule, not a drawn 1px line) */
 #zoneline .zb { font-size: calc(12px * var(--ui-up, 1)); color: #d6ccb6; margin-top: 2px; padding-top: 5px;
   background: url("../assets/img/con_rule.webp") top center / 92% 3px no-repeat;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+/* (two lines at most: on one, "Fighting: Captain Brine the Drowned" was cut to "Fighting: Captain…") */
 #zoneline .zb > i { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px;
   background: url("../assets/img/con_g_auto.webp") center/contain no-repeat; }
 #banner { position: absolute; left: 50%; top: max(calc(10.5% - 14px), 50px); transform: translateX(-50%); padding: 14px 90px 16px; white-space: nowrap;
