@@ -70,7 +70,14 @@ function Web.ItemTip(where, key, compare)
         local eq = char.equip[(slot == "ring") and "ring1" or slot]
         if eq and eq ~= item then out.worn = tipLines(eq, false) end
     end
-    if where == "vendor" then out.price = Items.Value(item) end
+    if where == "vendor" then
+        out.price = Items.Value(item)
+        -- (a ware's own sale price beside its cost read as a second price: only the cost is told)
+        local sells = tr("판매가: ", "Sells for: ")
+        for i = #out.lines, 1, -1 do
+            if out.lines[i][1]:sub(1, #sells) == sells then table.remove(out.lines, i) end
+        end
+    end
     return enc(out)
 end
 
