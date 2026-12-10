@@ -16,7 +16,7 @@ import re
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 PACKS, OUT = ARGS[0], ARGS[1]
@@ -367,6 +367,8 @@ def import_model(uid, source=False):
     68) came out of the glTF conversion with those pieces metres away from the bones."""
     d = os.path.join(PACKS, "sketchfab", uid)
     files = glob.glob(os.path.join(d, "*.glb")) + glob.glob(os.path.join(d, "**", "*.gltf"), recursive=True)
+    if uid.endswith(".glb"):
+        files = [uid]       # (a model built here first: a sculpt cut down and its picture baked, see web_models_blender)
     before = set(bpy.data.objects)
     acts_before = set(bpy.data.actions)
     mats_before = set(bpy.data.materials)
@@ -629,7 +631,8 @@ def humanrig(meshes, rig):
     elbow, wrist, knuckle, hip, knee, ankle, ball, tiptoe; the right side mirrors the left across
     x = 0 unless given). The skin's weights are bone heat worked out on a closed copy of the body
     (voxel-remeshed: armour plates and loose cloth that heat cannot reach) and carried over; pieces
-    named in rig["rigid"] (a sword, a bow) are not skinned but held by one bone where they are."""
+    named in rig["rigid"] (a sword, a bow) are not skinned but held by one bone where they are;
+    rig["hold"] ({bone: ((x0, x1), (y0, y1), (z0, z1))}) gives the skin inside a box to one bone."""
     vl = bpy.context.view_layer
     pts = dict(rig["pts"])
     for k, v in list(pts.items()):
@@ -764,6 +767,16 @@ def humanrig(meshes, rig):
             groups[name] = body.vertex_groups.new(name=name)
         groups[name].add([v.index], 1.0, "REPLACE")
         loose += 1
+    # (what a hand holds, sculpted into the same skin - a staff - goes wholly with that hand: heat
+    # would hang its foot from the shin and its head from the shoulder, and bend it)
+    for bone, box in rig.get("hold", {}).items():
+        g = groups.get(bone) or body.vertex_groups.new(name=bone)
+        held = [v for v in body.data.vertices if all(lo_ <= v.co[i] <= hi_ for i, (lo_, hi_) in enumerate(box))]
+        for v in held:
+            for e in list(v.groups):
+                body.vertex_groups[e.group].remove([v.index])
+        g.add([v.index for v in held], 1.0, "REPLACE")
+        print("humanrig: %d vertices held by %s" % (len(held), bone), flush=True)
     vl.update()
     for o, bone in rigid.items():
         mw = o.matrix_world.copy()
@@ -1047,9 +1060,11 @@ def anatomy(arm, j, front, posed=False, palms=(), level_head=False):
 class Retarget:
     """Moves the source skeleton's pose onto the target's, joint by joint, in world space."""
 
-    def __init__(self, src, tgt, ref=None):
+    def __init__(self, src, tgt, ref=None, additive=False):
         """ref: (action, frame) a source whose rest pose is nothing like its body in its clips is
-        read in instead (one whose rest lies on its back, stood up by every clip's root)."""
+        read in instead (one whose rest lies on its back, stood up by every clip's root).
+        additive: the target keeps its own pose (a sculpt's: a hand on a staff, on a hip) and takes
+        only the source's movement away from ref (a breath, a shift of weight), not its pose."""
         self.src, self.tgt = src, tgt
         posed = bool(ref)
         if ref:
@@ -1102,7 +1117,7 @@ class Retarget:
             self.rest_s[sb] = world_q(mws @ (src.pose.bones[sb].matrix if posed else src.data.bones[sb].matrix_local))
             self.rest_t[tb] = world_q(mwt @ tgt.data.bones[tb].matrix_local)
             # Turns the target bone so that its joint frame lines up with the source's.
-            self.corr[tb] = fa_s[sb] @ fa_t[tb].inverted()
+            self.corr[tb] = Quaternion() if additive else fa_s[sb] @ fa_t[tb].inverted()
         if self.hips_t:
             self.ht0 = mwt @ tgt.data.bones[self.hips_t].head_local
         self.order = ordered(tgt)
@@ -1345,7 +1360,7 @@ def prepare_job(key, job):
         act = find_action(sacts, r[0])
         # (a third element, True: that frame stands a lying source up, its limbs left at rest)
         return (act, act.frame_range[0] + (act.frame_range[1] - act.frame_range[0]) * r[1]) + tuple(r[2:3])
-    retargets = {uid: Retarget(sarm, arm, ref_of(uid, sacts)) for uid, (sarm, sacts) in sources.items()}
+    retargets = {uid: Retarget(sarm, arm, ref_of(uid, sacts), job.get("additive", False)) for uid, (sarm, sacts) in sources.items()}
     jt = joints(arm)
     front = facing(arm, jt)
 

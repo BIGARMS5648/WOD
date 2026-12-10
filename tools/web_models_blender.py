@@ -144,11 +144,6 @@ SCENERY = {
     # The ways down and up between areas: a crypt's door, a mine's mouth.
     "crypt_gate": (("sketchfab", "9595297ceeb8487c847e6dba9f875d95", None), 3.4, 7000, 1024),
     "mine_gate": (("sketchfab", "3610d41ccd0e4b8e834ec73cb61a70f6", None), 3.0, 7000, 1024),
-    # Townsfolk without a skeleton (they stand, and the renderer breathes them).
-    "npc_woman": (("sketchfab", "3b6553e6af11465e97bbd8b4fdfee91c", {"bake": True}), 1.68, 16000, 1024),
-    "npc_innkeeper": (("sketchfab", "a8398472667f4b1a816ef2f402915bd7", {"bake": True}), 1.8, 10000, 1024),
-    "npc_smith": (("sketchfab", "312d59262c3b4477abf4ef046f7b5706", {"noweld": True}), 1.82, 9000, 1024),
-    "npc_villager": (("sketchfab", "1154cacb04ef4057ba379138532bcb51", None), 1.78, 9000, 1024),
     "column_broken_2": (("sketchfab", "962ed874cf9a4db5bc5405584c29b664", {"parent": "round pillar 4 low", "tone": (0.7, 0.68, 0.64)}), 3.2, 1000, 1024),
     "old_boat": (("sketchfab", "a9ce4ca0cac14f448c72bb94ad193437", None), 1.0, 4000, 1024),
     "shipwreck": (("sketchfab", "dc14bf79a89042b097f04ab83102e856", {"objects": ["Cube.002_0", "Cube.006_0"], "drop_sand": True}), 3.6, 4500, 1024),
@@ -317,8 +312,66 @@ NPC_JOBS = {
     "npc_oldwizard": dict(model="0561d94ddd46405aaea85043dbebbdaa", clips=dict(stance=("idle",)), height=1.8),
     "npc_plague": dict(model="41f7a1dfd6984135b876f334908e3ca4", clips=dict(stance=("Take 001",)), height=1.8),
     "npc_witch": dict(model="2a7672475d514543b618b5a82fd5582b", clips=dict(stance=("Take 001",)), height=1.6),
-    "npc_crossbow": dict(model="9b48ece66abf43219f23065e1636f18e", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.72),
+    # (her crossbow held up at the shoulder: the idle's movement only, added to her own pose; see below)
+    "npc_crossbow": dict(model="9b48ece66abf43219f23065e1636f18e", clips=dict(stance=(LUCILLE, "Idle_g")), height=1.72,
+                         src_ref={LUCILLE: ("Idle_g", 0.0)}, additive=True, frames=dict(stance=84), tex=512),
 }
+# Townsfolk sculpted standing, with no skeleton: each is cut down and its picture baked as scenery is,
+# then a skeleton is laid through its joints (render_actors.humanrig; the joints read off front and
+# side views of the sculpt, in its own metres) and an idle's movement is added to its own pose
+# (additive: a hand on the belly, a fist on a staff, stays there). The idle is kept at its own
+# length, not pressed into a soldier's 48 frames: a breath at 1.7 times speed reads as panting.
+FOLK_SCULPTS = {
+    "npc_woman": (("sketchfab", "3b6553e6af11465e97bbd8b4fdfee91c", {"bake": True}), 1.68, 16000, 1024),
+    "npc_innkeeper": (("sketchfab", "a8398472667f4b1a816ef2f402915bd7", {"bake": True}), 1.8, 10000, 1024),
+    "npc_smith": (("sketchfab", "312d59262c3b4477abf4ef046f7b5706", {"noweld": True}), 1.82, 9000, 1024),
+    "npc_villager": (("sketchfab", "1154cacb04ef4057ba379138532bcb51", None), 1.78, 9000, 1024),
+}
+FOLK_JOINTS = {
+    "npc_woman": {
+        "pelvis": (0, -0.052, 0.89), "spine": (0, 0.048, 1.042), "chest": (0, 0.052, 1.193),
+        "neck": (0, 0.095, 1.378), "head": (0, 0.072, 1.47), "top": (0, 0.08, 1.68),
+        "clav.L": (0.042, 0.1, 1.352), "shoulder.L": (0.124, 0.1, 1.336), "elbow.L": (0.146, 0.082, 1.05),
+        "wrist.L": (0.171, -0.035, 0.823), "knuckle.L": (0.165, -0.019, 0.739), "hip.L": (0.118, -0.037, 0.84),
+        "knee.L": (0.134, -0.058, 0.479), "ankle.L": (0.151, -0.054, 0.084), "ball.L": (0.151, -0.171, 0.02),
+        "tiptoe.L": (0.151, -0.255, 0.013), "elbow.R": (-0.175, 0.085, 1.05), "wrist.R": (-0.16, -0.06, 0.98),
+        "knuckle.R": (-0.1, -0.12, 0.91),       # (her right hand rests on her belly)
+    },
+    "npc_innkeeper": {
+        "pelvis": (0, 0.01, 0.954), "spine": (0, 0, 1.116), "chest": (0, -0.015, 1.278),
+        "neck": (0, 0.031, 1.476), "head": (0, -0.021, 1.575), "top": (0, -0.02, 1.8),
+        "clav.L": (0.045, -0.04, 1.449), "shoulder.L": (0.153, -0.057, 1.431), "elbow.L": (0.254, 0.07, 1.125),
+        "wrist.L": (0.302, -0.004, 0.882), "knuckle.L": (0.305, -0.014, 0.792), "hip.L": (0.126, 0.01, 0.9),
+        "knee.L": (0.182, 0.02, 0.513), "ankle.L": (0.244, 0.024, 0.09), "ball.L": (0.244, -0.102, 0.022),
+        "tiptoe.L": (0.244, -0.192, 0.014), "elbow.R": (-0.254, 0.074, 1.125),
+        "wrist.R": (-0.309, -0.002, 0.882), "knuckle.R": (-0.307, -0.018, 0.792),
+    },
+    "npc_smith": {
+        "pelvis": (0, 0, 0.965), "spine": (0, 0, 1.128), "chest": (0, 0.015, 1.292),
+        "neck": (0, 0.017, 1.492), "head": (0, 0, 1.593), "top": (0, 0.01, 1.82),
+        "clav.L": (0.046, 0.047, 1.465), "shoulder.L": (0.169, 0.044, 1.447), "elbow.L": (0.42, -0.059, 1.138),
+        "wrist.L": (0.465, -0.137, 0.892), "knuckle.L": (0.465, -0.101, 0.801), "hip.L": (0.12, 0, 0.91),
+        "knee.L": (0.134, 0, 0.519), "ankle.L": (0.15, 0.035, 0.091), "ball.L": (0.15, -0.092, 0.022),
+        "tiptoe.L": (0.15, -0.183, 0.015), "elbow.R": (-0.475, -0.064, 1.138),
+        "wrist.R": (-0.525, -0.135, 0.892), "knuckle.R": (-0.503, -0.127, 0.801),
+    },
+    "npc_villager": {
+        "pelvis": (0, 0.02, 0.943), "spine": (0, 0.05, 1.104), "chest": (0, 0.05, 1.264),
+        "neck": (0, 0.011, 1.46), "head": (0, 0.035, 1.558), "top": (0, 0.035, 1.78),
+        "clav.L": (0.045, 0.044, 1.433), "shoulder.L": (0.213, 0.062, 1.415), "elbow.L": (0.245, -0.037, 1.123),
+        "wrist.L": (0.22, -0.17, 0.878), "knuckle.L": (0.19, -0.22, 0.792), "hip.L": (0.13, 0.02, 0.89),
+        "knee.L": (0.148, -0.03, 0.507), "ankle.L": (0.168, -0.061, 0.089), "ball.L": (0.168, -0.186, 0.021),
+        "tiptoe.L": (0.168, -0.275, 0.014), "elbow.R": (-0.152, 0.092, 1.086), "wrist.R": (-0.289, 0.102, 1.159),
+        "knuckle.R": (-0.34, 0.029, 1.165),     # (his right fist on a staff)
+    },
+}
+FOLK_HOLD = {"npc_villager": {"hand.R": ((-1.0, -0.305), (-1.0, 1.0), (-0.1, 2.0))}}    # (the staff)
+for _k, (_src, _h, _tris, _tex) in FOLK_SCULPTS.items():
+    # (pictures at 512: a townsman covers a hundred pixels or so of the screen, as a prop does)
+    NPC_JOBS[_k] = dict(model=None, sculpt=True, height=_h, tris=_tris, tex=512,
+                        rig=dict(pts=FOLK_JOINTS[_k], tris=_tris, hold=FOLK_HOLD.get(_k, {})),
+                        clips=dict(stance=(LUCILLE, "Idle_g")), src_ref={LUCILLE: ("Idle_g", 0.0)},
+                        additive=True, frames=dict(stance=84))
 # The monsters: rigged and animated models from Sketchfab (CC-BY; see CREDITS.md), each with stance,
 # run, attack, die and hit clips: their own where they have them, otherwise a person's clips moved
 # across skeletons. Several kinds of monster share a model, told apart by colour and size (world.js).
@@ -1487,6 +1540,16 @@ def arm_actor(arm, job):
 def actor(key):
     import render_actors as RA
     job = RA.JOBS.get(key) or NPC_JOBS.get(key) or MERC_JOBS.get(key) or MONSTER_JOBS[key]
+    if job.get("sculpt"):
+        # (the sculpt cut down and baked first, as scenery, into the scratch folder)
+        global OUT
+        out, OUT = OUT, TMP
+        os.makedirs(TMP, exist_ok=True)
+        try:
+            scenery(key, FOLK_SCULPTS[key])
+        finally:
+            OUT = out
+        job = dict(job, model=os.path.join(TMP, key + ".glb"))
     ctx = RA.prepare_job(key, job)
     sc, arm, meshes, root, pose, front, drift = ctx["sc"], ctx["arm"], ctx["meshes"], ctx["root"], ctx["pose"], ctx["front"], ctx["drift"]
     if job.get("normalize") or any(s.material and s.material.use_nodes and not any(
@@ -1510,7 +1573,7 @@ def actor(key):
         parts += ("walk",)
     for part in parts:
         loop = part in ("stance", "run", "walk")
-        n = CLIP_FRAMES[part]
+        n = job.get("frames", {}).get(part) or CLIP_FRAMES[part]
         if seq.get(part, 0) <= 1 and part in ("die", "hit"):
             n = 2
         act = bpy.data.actions.new(part)

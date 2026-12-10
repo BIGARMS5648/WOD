@@ -1364,10 +1364,12 @@ const NPC_MODEL = {
   oren: ['npc_villager'], tess: ['npc_woman', 1, 0.88, 0.8], kara: ['npc_crossbow', 1, 0.88, 0.8], hagen: ['merc_guard', 0.84, 0.76, 0.68],
   ilsa: ['npc_witch', 0.85, 0.9, 1], doran: ['npc_innkeeper', 0.85, 0.9, 1], vail: ['npc_smith', 0.85, 0.9, 1], jorn: ['merc_guard', 0.72, 0.76, 0.9],
 };
-// Townsfolk without a skeleton: they stand as models, breathing and shifting their weight.
+// Townsfolk without a skeleton: they stand as models, breathing and shifting their weight. (None
+// now: the sculpted townsfolk have one laid in and idle as the others do, each keeping its own pose,
+// a hand on a staff, a crossbow at the shoulder; tools/web_models_blender.py, FOLK_SCULPTS.)
 // The camp's gate guards: the hired swords' templar, standing with his shield up.
 const GATE_GUARD = 'merc_guard';
-const STILL_FOLK = new Set(['npc_woman', 'npc_innkeeper', 'npc_smith', 'npc_villager', 'npc_crossbow']);
+const STILL_FOLK = new Set([]);
 class StillFolk {
   constructor(mesh, tint) {
     this.root = new THREE.Group();

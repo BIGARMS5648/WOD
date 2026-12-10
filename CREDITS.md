@@ -249,12 +249,12 @@ author chose):
 | `shipwreck` | [shipwreck low poly](https://sketchfab.com/3d-models/shipwreck-low-poly-dc14bf79a89042b097f04ab83102e856) | compost the second | CC-BY 4.0 |
 | `npc_oldwizard` | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba | CC-BY 4.0 |
 | `npc_plague` | [Plague Doctor](https://sketchfab.com/3d-models/plague-doctor-41f7a1dfd6984135b876f334908e3ca4) | BeardenInc | CC-BY 4.0 |
-| `npc_woman` | [Medieval woman figure](https://sketchfab.com/3d-models/medieval-woman-figure-3b6553e6af11465e97bbd8b4fdfee91c) | mikurban | CC-BY 4.0 |
-| `npc_innkeeper` | [Jolly Innkeeper](https://sketchfab.com/3d-models/jolly-innkeeper-a8398472667f4b1a816ef2f402915bd7) | jeraynor979 | CC-BY 4.0 |
-| `npc_smith` | [BLACKSMITH](https://sketchfab.com/3d-models/blacksmith-312d59262c3b4477abf4ef046f7b5706) | Vaibhav Nigam | CC-BY 4.0 |
-| `npc_villager` | [Fantasy Villager](https://sketchfab.com/3d-models/fantasy-villager-1154cacb04ef4057ba379138532bcb51) | Galaxy Abundant | CC-BY 4.0 |
+| `npc_woman` (sculpted without a skeleton: one laid in here, its idle from Lucille) | [Medieval woman figure](https://sketchfab.com/3d-models/medieval-woman-figure-3b6553e6af11465e97bbd8b4fdfee91c) | mikurban | CC-BY 4.0 |
+| `npc_innkeeper` (sculpted without a skeleton: one laid in here, its idle from Lucille) | [Jolly Innkeeper](https://sketchfab.com/3d-models/jolly-innkeeper-a8398472667f4b1a816ef2f402915bd7) | jeraynor979 | CC-BY 4.0 |
+| `npc_smith` (sculpted without a skeleton: one laid in here, its idle from Lucille) | [BLACKSMITH](https://sketchfab.com/3d-models/blacksmith-312d59262c3b4477abf4ef046f7b5706) | Vaibhav Nigam | CC-BY 4.0 |
+| `npc_villager` (sculpted without a skeleton: one laid in here, its idle from Lucille) | [Fantasy Villager](https://sketchfab.com/3d-models/fantasy-villager-1154cacb04ef4057ba379138532bcb51) | Galaxy Abundant | CC-BY 4.0 |
 | `npc_witch` | [Witch](https://sketchfab.com/3d-models/witch-2a7672475d514543b618b5a82fd5582b) | MAXDESIGN-3D | CC-BY 4.0 |
-| `npc_crossbow` | [Crossbow Lady](https://sketchfab.com/3d-models/crossbow-lady-9b48ece66abf43219f23065e1636f18e) | MoonCat | CC-BY 4.0 |
+| `npc_crossbow` (her idle from Lucille, added to her own pose) | [Crossbow Lady](https://sketchfab.com/3d-models/crossbow-lady-9b48ece66abf43219f23065e1636f18e) | MoonCat | CC-BY 4.0 |
 | `merc_archer` (hired archer; bow clips as for `mon_archer`, the Stalker's horn bow in his fist) | [Nomad Marksman Rig](https://sketchfab.com/3d-models/nomad-marksman-rig-aa3d08c56cc84d308e36920d3bcbe122) | DM-913 | CC-BY 4.0 |
 | `merc_guard` (hired sword; clips from Solus and Lucille) | [Templar Knight (rigged, game-ready)](https://sketchfab.com/3d-models/templar-knight-rigged-game-ready-e57edad1bb8e4dbd8573f85695ceecde) | everlasting17th | CC-BY 4.0 |
 | `merc_mystic` (hired mage; its own clips) | [Terror Engine - Old Wizard](https://sketchfab.com/3d-models/terror-engine-old-wizard-0561d94ddd46405aaea85043dbebbdaa) | Jazba | CC-BY 4.0 |
