@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { cloneSheet } from './actors.js';
 import { Models } from './models.js';
+import { retire } from './keep.js';
 
 const RGB = {
   fire: [1, 0.5, 0.16], cold: [0.5, 0.8, 1], light: [0.72, 0.8, 1], poison: [0.42, 0.95, 0.28], phys: [0.95, 0.88, 0.72],
@@ -177,7 +178,7 @@ class Trail {
     }
     this.geo.attributes.position.needsUpdate = true;
   }
-  dispose(scene) { scene.remove(this.mesh); this.geo.dispose(); this.mat.dispose(); }
+  dispose(scene) { scene.remove(this.mesh); this.geo.dispose(); retire(this.mat, false, true); }
 }
 
 // ---------------------------------------------------------------- one missile
@@ -334,7 +335,7 @@ export class Missile {
 
   dispose() {
     this.fx.scene.remove(this.root);
-    for (const m of this.mats) { if (m.map) m.map.dispose(); m.dispose(); }
+    for (const m of this.mats) retire(m, true, true);
     if (this.trail) this.trail.dispose(this.fx.scene);
   }
 }

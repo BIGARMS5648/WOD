@@ -4,6 +4,7 @@
 // beams between points. Text (damage, banners) goes to the labels layer.
 import * as THREE from 'three';
 import { cloneSheet, sheetTexture } from './actors.js';
+import { retire } from './keep.js';
 
 const ELEMENT_RGB = {
   fire: [1, 0.55, 0.2], cold: [0.55, 0.8, 1], light: [0.75, 0.82, 1], poison: [0.5, 1, 0.35], phys: [1, 0.9, 0.75],
@@ -148,7 +149,7 @@ class Flip {
     this.mat.opacity = (this.gain || 1) * (this.loop ? Math.min(1, (1 - k) * 3) : 1);
     return this.t < this.dur;
   }
-  dispose(fx) { fx.scene.remove(this.sprite); this.mat.map.dispose(); this.mat.dispose(); }
+  dispose(fx) { fx.scene.remove(this.sprite); retire(this.mat, true, true); }
 }
 
 const flatPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -174,7 +175,7 @@ class Decal {
     this.mat.opacity = this.fade ? 1 - k : 1;
     return this.t < this.dur;
   }
-  dispose(fx) { fx.scene.remove(this.mesh); this.mat.map.dispose(); this.mat.dispose(); }
+  dispose(fx) { fx.scene.remove(this.mesh); retire(this.mat, true, true); }
 }
 
 class Beam {
@@ -205,7 +206,7 @@ class Beam {
     this.mat.map.offset.x = Math.random();
     return this.t < this.dur;
   }
-  dispose(fx) { fx.scene.remove(this.mesh); this.geo.dispose(); this.mat.map.dispose(); this.mat.dispose(); }
+  dispose(fx) { fx.scene.remove(this.mesh); this.geo.dispose(); retire(this.mat, true, true); }
 }
 
 // ---------------------------------------------------------------- lights that come and go
@@ -435,5 +436,5 @@ class GroundFlip {
     this.mat.opacity = Math.min(1, (1 - k) * 4);
     return this.t < this.dur;
   }
-  dispose(fx) { fx.scene.remove(this.sprite); this.mat.map.dispose(); this.mat.dispose(); }
+  dispose(fx) { fx.scene.remove(this.sprite); retire(this.mat, true, true); }
 }

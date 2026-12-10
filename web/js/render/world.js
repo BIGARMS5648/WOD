@@ -15,11 +15,12 @@ import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.j
 import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet, sheetTexture } from './actors.js';
-import { Heroes, Rig, allyModel, impactK, loadHero, setWorldEnv, turnToward } from './heroes.js';
+import { Heroes, Rig, allyModel, impactK, loadHero, setWorldEnv, turnToward, worldEnvReady } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
 import { GroundLoot } from './loot.js';
+import { retire, releaseKept, keepFor } from './keep.js';
 
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
@@ -71,6 +72,7 @@ export class World {
     this.q = quality();
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    keepFor(r);
     this.basePR = Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : this.q === 'medium' ? 1.5 : 1) * (this.q === 'low' ? 0.75 : 1);
     r.setPixelRatio(this.basePR);
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -363,6 +365,88 @@ export class World {
       this.guards.push(rig);
     }
     this.camSnap = true;
+    await this.warmShaders(info);
+  }
+
+  // The shaders of the area and of each kind of creature in it made now, behind the veil: the first
+  // of a kind to come into sight stalled the frame while its shaders were made (a good part of a
+  // second on a phone). One of each is stood in the scene while they are made, then given back, its
+  // materials held for the rest of the area (keep.js). Made as the scene is drawn: into the frame
+  // the passes work on, not the screen, or they come out in the wrong colours and are made again.
+  async warmShaders(info) {
+    const r = this.renderer;
+    // (made side by side, off the page's own thread, where the browser can; else at once. Where it
+    // cannot tell when they are done, three's waiting would never end: so only where it can, and not
+    // for more than a few seconds)
+    const side = !!(r.extensions && r.extensions.has('KHR_parallel_shader_compile'));
+    const made = [], group = new THREE.Group();
+    for (const kind of new Set(info.monsters || [])) {
+      const st = monsterModelState(kind);
+      if (!st) continue;
+      const m = new MonsterModel(kind, st, {}, this.q !== 'low');
+      group.add(m.root);
+      made.push(m);
+    }
+    // (and one of each kind of thing standing in the area, a pot, a chest, a shrine: made as it will
+    // be when it comes into sight, and let go after, as one out of sight is)
+    const things = [], kinds = new Set();
+    for (const o of this.objectInfo.values()) {
+      if (kinds.has(o.kind) || this.objects.has(o.uid)) continue;
+      kinds.add(o.kind);
+      try {
+        const v = this.objectVisual([o.uid, o.kind, o.x, o.y]);
+        group.add(v.root);
+        if (v.card) group.add(v.card.pivot);
+        things.push([o.uid, v]);
+      } catch (e) { /* made when seen */ }
+    }
+    // (once for each way an area is lit - under the moon or without it, which makes them anew - the
+    // bodies of thrown things and the two kinds of thing dropped: the same in every area; the first
+    // arrow and the first drop stalled the fight)
+    const once = [];
+    const lit = 'moon:' + this.moon.visible;
+    this.warmedLit = this.warmedLit || new Set();
+    if (!this.warmedLit.has(lit)) {
+      this.warmedLit.add(lit);
+      for (const key of ['arrow', 'bone', 'knife', 'axe', 'hammer', 'ice']) {
+        try { const m = new Missile(this.fx, key, 'phys'); group.add(m.root); once.push(m); } catch (e) { /* made when thrown */ }
+      }
+      // (a champion's ring and an effect's mark on the ground)
+      for (const face of [THREE.FrontSide, THREE.DoubleSide]) {
+        const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ map: cloneSheet('p_ring'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: face }));
+        group.add(mark);
+        once.push({ dispose: () => { mark.geometry.dispose(); retire(mark.material, true, true); } });
+      }
+      const icons = Object.keys(this.data.art.icons || {});
+      for (const info of [{ kind: 'misc', loot: 'scroll' }, icons.length ? { kind: 'item', base: 'sword', icon: icons[0] } : null]) {
+        if (info) try { once.push(new GroundLoot(this.data.art, info, group)); } catch (e) { /* made when dropped */ }
+      }
+    }
+    // (as they are drawn: a figure takes the room's reflections a moment after it is made, and made
+    // without them its shaders were made again at first sight)
+    await worldEnvReady();
+    // (with the whole area's, far corners and all: walking on into a part not yet seen stalled the
+    // frame while its scenery's see-through shaders were made; a tenth of a second more to wait)
+    const was = r.getRenderTarget();
+    let done = null;
+    try {
+      r.setRenderTarget(this.composer.renderTarget1);
+      this.scene.add(group);
+      if (side) done = r.compileAsync(this.scene, this.camera);
+      else r.compile(this.scene, this.camera);
+    } catch (e) { /* the first frames make what is left */ }
+    r.setRenderTarget(was);
+    if (done) await Promise.race([done.catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))]);
+    this.scene.remove(group);
+    for (const m of made) m.rig.dispose();
+    for (const o of once) o.dispose();
+    for (const [uid, v] of things) {
+      if (this.objects.get(uid) !== v) continue;
+      this.removeVisual(v);
+      if (v.card) this.scene.remove(v.card.pivot);
+      this.objects.delete(uid);
+    }
   }
 
   // The pictures of the areas left behind are let go from the graphics card: every area's models
@@ -394,13 +478,15 @@ export class World {
     for (const g of this.guards || []) { this.scene.remove(g.root); g.dispose(); }
     this.guards = [];
     for (const m of [this.monsters, this.allies, this.objects, this.drops, this.projs, this.effects]) {
-      for (const v of m.values()) this.removeVisual(v);
+      for (const v of m.values()) this.removeVisual(v, m === this.allies);
       m.clear();
     }
     this.monInfo.clear();
     this.dropInfo.clear();
     this.objectInfo = new Map();
     this.fx.clear();
+    // (what the area's passing things held compiled and uploaded: see keep.js)
+    releaseKept();
   }
 
   // How fast a thing goes over the ground, from where it is drawn frame to frame (smoothed; a jump
@@ -416,23 +502,23 @@ export class World {
     return v.spd;
   }
 
-  removeVisual(v) {
+  // (lasting: a companion's, who comes along into the next area, its shaders kept: keep.js)
+  removeVisual(v, lasting = false) {
     // (a champion's ring and aura lie in the scene apart from its body: left behind on leaving an
     // area, they glowed on as empty rings on the ground of the next one)
     for (const g of [v.ring, v.aura]) {
       if (!g) continue;
       this.scene.remove(g);
-      if (g.material.map) g.material.map.dispose();
-      g.material.dispose(); g.geometry.dispose();
+      retire(g.material, true, true); g.geometry.dispose();
     }
     if (v.missile) v.missile.dispose();
     if (v.loot) v.loot.dispose();
     if (v.root) this.scene.remove(v.root);
     // (a figure's own materials and bones: see Rig.dispose)
-    if (v.model) v.model.rig.dispose();
-    if (v.rig && v.rig.dispose) v.rig.dispose();
+    if (v.model) v.model.rig.dispose(lasting);
+    if (v.rig && v.rig.dispose) v.rig.dispose(lasting);
     if (v.card) v.card.dispose();
-    if (v.mats) v.mats.forEach((m) => m.dispose());
+    if (v.mats) v.mats.forEach((m) => retire(m));
     if (v.geos) v.geos.forEach((g) => g.dispose());
     if (v.swirl) this.fx.drop(v.swirl);
   }
@@ -1469,7 +1555,7 @@ class StillFolk {
     this.base = mesh.scale.clone();
   }
   // (its own materials; the shapes and pictures are the shared model's)
-  dispose() { this.body.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
+  dispose() { this.body.traverse((o) => { if (o.isMesh) retire(o.material); }); }
   update(dt) {
     this.t += dt;
     const t = this.t, b = this.base;

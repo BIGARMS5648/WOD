@@ -2,6 +2,7 @@
 // game's eight-facing sprite sheets as upright cards turned to the camera; the hero (and any
 // creature with a 3D model, see heroes.js) as a rigged model.
 import * as THREE from 'three';
+import { retire } from './keep.js';
 
 const texLoader = new THREE.TextureLoader();
 const sheetTex = new Map();
@@ -131,7 +132,7 @@ export class SheetCard {
   }
 
   // (out of whatever holds it too: a townsman's card stands in the scene apart from his object)
-  dispose() { this.pivot.removeFromParent(); this.mat.dispose(); }
+  dispose() { this.pivot.removeFromParent(); retire(this.mat); }
 }
 
 // The hero's place until the rigged model has loaded: an empty group (no shape stands in for it).

@@ -8,6 +8,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { patchWorldMaterial, capTextures } from './shaders.js';
 import { track, touch, sceneBytes, freeScene } from './residency.js';
 import { StandIn } from './actors.js';
+import { retire } from './keep.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();
@@ -590,6 +591,8 @@ export function characterEnv(renderer) {
   return pr;
 }
 export function setWorldEnv(renderer) { worldEnv = characterEnv(renderer); }
+// (once it has come, and every Rig made before has taken it: see World.warmShaders)
+export function worldEnvReady() { return worldEnv || Promise.resolve(null); }
 export function mirrorEnv(root, env, k = 0.7) {
   if (!env) return;
   root.traverse((o) => {
@@ -831,12 +834,13 @@ export class Rig {
   // Gives back what this figure alone holds once it leaves the scene: its own copies of the
   // materials (the pictures are the model's, shared) and the little picture of its bones. Without
   // this each monster slain left both behind, and the materials kept their shaders on the card.
-  dispose() {
+  // (lasting: its shaders kept past the area too, as a companion's, who goes along: keep.js)
+  dispose(lasting = false) {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.root.traverse((o) => {
       if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
-      if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
+      if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) retire(m, false, lasting);
     });
   }
 }

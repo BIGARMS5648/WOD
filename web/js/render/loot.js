@@ -5,6 +5,7 @@
 // the dark.
 import * as THREE from 'three';
 import { cloneSheet } from './actors.js';
+import { retire } from './keep.js';
 
 const plane = new THREE.PlaneGeometry(1, 1);
 const FLIGHT = 0.55;     // seconds a fresh drop is in the air
@@ -168,6 +169,6 @@ export class GroundLoot {
 
   dispose() {
     this.root.parent && this.root.parent.remove(this.root);
-    for (const m of this.mats) { if (m.map) m.map.dispose(); m.dispose(); }
+    for (const m of this.mats) retire(m, true, true);
   }
 }
