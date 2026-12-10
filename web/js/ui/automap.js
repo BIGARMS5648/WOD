@@ -36,6 +36,8 @@ export class Automap {
     try { localStorage.setItem(MODE_KEY, String(this.mode)); } catch (e) { /* none */ }
     this.apply();
     this.repaintT = 0;
+    // (the banner and the target's bar keep clear of the map in the corner, or take its room back)
+    if (this.game.panels) this.game.panels.placeTop();
   }
 
   apply() {
