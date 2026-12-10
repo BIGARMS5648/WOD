@@ -71,7 +71,7 @@ export class Hud {
       const ic = el('div', 'ic', c);
       const cd = el('div', 'ic cd', c);
       const kl = el('div', 'key', c, keys[i]);
-      if (keys[i].length > 1) kl.style.fontSize = 'max(16px, calc(8px / var(--hud-s, 1)))';
+      if (keys[i].length > 1) kl.style.fontSize = 'max(14px, calc(7.5px / var(--hud-s, 1)))';
       // (a mouse opens the skills; a finger casts, and a long press opens them)
       c.addEventListener('pointerdown', (e) => {
         e.stopPropagation();

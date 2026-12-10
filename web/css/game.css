@@ -197,12 +197,14 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .sk:hover { filter: brightness(1.12); }
 .con .sk > .ic { position: absolute; left: 16px; top: 16px; width: 64px; height: 64px; }
 .con .sk > .ic.cd { filter: grayscale(1) brightness(.3); clip-path: inset(100% 0 0 0); }
-.con .sk > .key, .con .belt > .key { position: absolute; left: 8px; top: 4px; font: 700 max(20px, calc(10px / var(--hud-s, 1))) "Kodia", "Myeongjo", serif; color: #ece2cc;
-  text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+/* (each slot's key as a keycap in its corner, the small well the windows' keys are set in) */
+.con .sk > .key, .con .belt > .key { position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 30px; height: 30px; padding: 0 5px; border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px;
+  font: 700 max(17px, calc(9px / var(--hud-s, 1))) / 1 "Kodia", "Myeongjo", serif; color: #f0dca8; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 .con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: pointer; pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
 .con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
-.con .belt > .key { left: 5px; top: 2px; font-size: max(14px, calc(7px / var(--hud-s, 1))); opacity: .85; }
+.con .belt > .key { left: 1px; top: 1px; min-width: 22px; height: 22px; padding: 0 3px; border-width: 4px; border-image-width: 4px; font-size: max(13px, calc(7px / var(--hud-s, 1))); }
 .con .belt > .n { position: absolute; right: 4px; bottom: 2px; font: 700 max(14px, calc(8px / var(--hud-s, 1))) "Barun", sans-serif; line-height: 1; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
