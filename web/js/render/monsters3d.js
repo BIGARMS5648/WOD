@@ -2,7 +2,7 @@
 // tools/web_models_blender.py from Sketchfab models). As in the old games, several kinds of monster
 // share a body and are told apart by colour and size: kind -> [model, size, colour or null].
 import * as THREE from 'three';
-import { loadHero, Rig, onFigureFreed } from './heroes.js';
+import { loadHero, Rig, onFigureFreed, turnToward } from './heroes.js';
 import { touch } from './residency.js';
 import { desaturateMap } from './models.js';
 
@@ -166,12 +166,8 @@ export class MonsterModel {
     const flags = e.flags;
     // Facing: turned smoothly toward where the monster looks.
     if (!e.dead) {
-      const want = Math.atan2(e.fx, e.fy);
-      if (this.yaw === null) this.yaw = want;
-      let d = want - this.yaw;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      this.yaw += d * Math.min(1, dt * 10);
+      if (!this.turn) this.turn = { yaw: this.yaw, vel: 0 };
+      this.yaw = turnToward(this.turn, Math.atan2(e.fx, e.fy), Math.min(dt, 0.1), e.anim === 'attack' ? 0.06 : 0.1, 11);
       this.root.rotation.y = this.yaw;
     }
     // A blow landing: a short flinch unless it is mid-swing.

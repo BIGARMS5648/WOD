@@ -37,6 +37,7 @@ function G:SpawnMonster(s, extra)
     -- (a named foe may be a giant of its kind: drawn that much larger, and as wide to strike)
     if s.size then m.size, m.r, m.scale = s.size, m.r * s.size, m.scale * s.size end
     m.xp = ns.MonsterXp(level) * def.xp * XP_MUL[rarity] * ((rarity < 3) and ns.DENSITY_SHARE or 1)
+        * ((rarity < 3 and zone.map and zone.map.xpMul) or 1)
     m.acc = 40 + 14 * level
     m.eva = 20 + 9 * level
     m.res = {}
@@ -523,7 +524,9 @@ function G:UpdateMonster(m, dt)
         m.wakeT = m.wakeT - dt
         if m.wakeT <= 0 then
             m.wakeT = 0.4
-            if not p.dead and abs(dx) < 9.5 and abs(dy) < 9.5 and dx * dx + dy * dy < 90
+            -- (it notices a hero about the edge of the hero's light, not off the screen's top: at
+            -- nine and a half tiles packs the hero had not yet seen came running, one after another)
+            if not p.dead and abs(dx) < 7.5 and abs(dy) < 7.5 and dx * dx + dy * dy < 7.5 * 7.5
                 and self.zone.map:los(m.x, m.y, p.x, p.y) then
                 self:Wake(m)
             end

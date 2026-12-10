@@ -15,7 +15,7 @@ import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.j
 import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet, sheetTexture } from './actors.js';
-import { Heroes, Rig, allyModel, loadHero, setWorldEnv } from './heroes.js';
+import { Heroes, Rig, allyModel, loadHero, setWorldEnv, turnToward } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
@@ -24,6 +24,7 @@ import { GroundLoot } from './loot.js';
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
 const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
+const ZOOM_KEY = 'ashen-abyss-zoom', ZOOM_MIN = 0.62, ZOOM_MAX = 1.3;
 // The most bodies given a patch of shade at 'low'.
 const BLOBS = 160;
 const BLOB_M = new THREE.Matrix4();
@@ -657,9 +658,29 @@ export class World {
     this.moon.position.copy(c).add(MOON_FROM);
   }
 
+  // The player's own zoom (the mouse wheel, a pinch): from close over the hero's shoulders to a
+  // wider look about, kept between visits. It eases there rather than jumping a step at a time.
+  get zoomWant() {
+    if (this._zoomWant === undefined) {
+      let z = 1;
+      try { z = Number(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) { /* storage unavailable */ }
+      this._zoomWant = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    }
+    return this._zoomWant;
+  }
+
+  set zoomWant(z) {
+    this._zoomWant = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    clearTimeout(this.zoomSave);
+    this.zoomSave = setTimeout(() => { try { localStorage.setItem(ZOOM_KEY, this._zoomWant.toFixed(3)); } catch (e) { /* none */ } }, 400);
+  }
+
   updateCamera(dt) {
     const shot = this.cine ? this.cineShot(dt) : null;
-    const zoom = shot ? shot.zoom : 1;
+    if (this.zoomNow === undefined) this.zoomNow = this.zoomWant;
+    this.zoomNow += (this.zoomWant - this.zoomNow) * Math.min(1, dt * 9);
+    if (Math.abs(this.zoomWant - this.zoomNow) < 0.002) this.zoomNow = this.zoomWant;
+    const zoom = (shot ? shot.zoom : 1) * this.zoomNow;
     this.camZoom = zoom;
     // (towards the camera by the console's lift: the hero shows that much higher)
     const lift = (this.heroLift || 0) * zoom / Math.SQRT2;
@@ -850,11 +871,8 @@ export class World {
       if (v.root.visible) this.blob(ix, iy, 0.4);
       if (v.rig) {
         v.root.position.set(ix, 0, iy);
-        const want = Math.atan2(fx, fy);
-        let d = want - v.root.rotation.y;
-        while (d > Math.PI) d -= Math.PI * 2;
-        while (d < -Math.PI) d += Math.PI * 2;
-        v.root.rotation.y += d * Math.min(1, this.lastDt * 12);
+        if (!v.turn) v.turn = { yaw: v.root.rotation.y, vel: 0 };
+        v.root.rotation.y = turnToward(v.turn, Math.atan2(fx, fy), Math.min(this.lastDt, 0.1), anim === 'attack' ? 0.06 : 0.09, 13);
         if (anim === 'attack') v.rig.play('attack', Math.min(0.999, animT / 0.6));
         else if (anim === 'run') v.rig.play('run', undefined, v.rig.runRate ? v.rig.runRate(this.groundSpeed(v, ix, iy, 4.5), 1) : 1);
         else if (anim === 'die' || r[14]) v.rig.play('die', Math.min(1, animT));
@@ -1109,8 +1127,9 @@ export class World {
         v.card.pivot.visible = vis > 0;
         if (vis > 0) this.labels.plate(x, y, 2.0, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
-      if (v.rig) {
+      if (v.rig && kind !== 'herocorpse') {
         // Townsfolk turn to face a hero who comes near, else look to the fire.
+        // (not the hero's own corpse, which lies as it fell)
         const hx = this.heroPos.x - x, hy = this.heroPos.y - y;
         const near = hx * hx + hy * hy < 49;
         const tx = near ? hx : 24 - x, ty = near ? hy : 20 - y;
@@ -1122,6 +1141,7 @@ export class World {
         v.rig.update(this.lastDt);
         if (vis > 0) this.labels.plate(x, y, 2.15, { name: { kind: 'oname', text: v.info.name || '', color: '#ffe680' }, pri: -2 });
       }
+      if (kind === 'npc_quest') this.questMark(v, x, y, used, vis);
       if (v.glow) v.glow.material.opacity = (0.38 + 0.12 * Math.sin(this.clock * 3 + x)) * (kind === 'portal' ? 0.45 : 1);
       if (v.swirl) v.swirl.sprite.visible = vis > 0;
       if (v.light && vis > 0 && !(kind === 'chest' && used)) this.fx.lights.want(x + (v.light.dx || 0), y + (v.light.dy || 0), v.light.h, v.light.color, v.light.power, v.light.radius);
@@ -1140,6 +1160,63 @@ export class World {
     }
     for (const [uid, v] of this.objects) {
       if (!seen.has(uid)) { this.removeVisual(v); if (v.card) this.scene.remove(v.card.pivot); this.objects.delete(uid); }
+    }
+  }
+
+  // The mark over the quest giver: a "!" with a task to give, a "?" with one done to hand in. It
+  // turns slowly and bobs over the head, glows, and gives off a glint and a few sparks.
+  questMark(v, x, y, mark, vis) {
+    if (!v.qm) {
+      const bang = Models.mesh('quest_mark', 1), ask = Models.mesh('quest_done', 1);
+      if (!bang || !ask) return;
+      const g = new THREE.Group();
+      for (const m of [bang, ask]) {
+        m.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = false;
+          o.material = o.material.clone();
+          v.mats.push(o.material);
+          // (the yellow glows of itself, enough for the bloom to catch it, and deeper, a gold: lit
+          // and glowing as it came it burnt out to cream; its dark rim a little)
+          if (o.material.emissive) {
+            const c = o.material.color, gold = c.r + c.g > 1.5;
+            if (gold) c.setRGB(1, 0.66, 0.06);
+            o.material.emissive.copy(c).multiplyScalar(gold ? 0.42 : 0.2);
+          }
+        });
+        g.add(m);
+      }
+      const gm = new THREE.SpriteMaterial({ map: cloneSheet('p_glint2'), transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, opacity: 0.7, fog: false });
+      gm.color.setRGB(1, 0.78, 0.25);
+      v.mats.push(gm);
+      const glint = new THREE.Sprite(gm);
+      g.add(glint);
+      g.scale.setScalar(1.3);
+      v.root.add(g);
+      v.qm = { g, bang, ask, glint };
+    }
+    const q = v.qm;
+    q.g.visible = !!mark && vis > 0;
+    if (!q.g.visible) return;
+    q.bang.visible = mark === 1;
+    q.ask.visible = mark === 2;
+    const t = this.clock;
+    // (over the name plate, which stands at 2.15)
+    q.g.position.y = 2.5 + Math.sin(t * 2.4) * 0.06;
+    q.g.rotation.y = t * 1.3;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+    q.glint.position.set(0.12, 0.5, 0.12);
+    q.glint.scale.setScalar(0.22 + 0.2 * pulse);
+    q.glint.material.rotation = t * 0.8;
+    q.glint.material.opacity = 0.25 + 0.55 * pulse;
+    if (vis === 255) {
+      this.fx.lights.want(x, y, 2.9, 0xffd060, 0.22, 2.6);
+      if (Math.random() < 0.18) {
+        const a = Math.random() * Math.PI * 2, r = 0.12 + Math.random() * 0.18;
+        this.fx.add.spawn(x + Math.cos(a) * r, q.g.position.y + 0.1 + Math.random() * 0.7, y + Math.sin(a) * r,
+          Math.cos(a) * 0.25, 0.35 + Math.random() * 0.4, Math.sin(a) * 0.25, 0.6 + Math.random() * 0.5, 0.07, 1, 0.85, 0.35, 0.9, -0.1, -0.4);
+      }
     }
   }
 
@@ -1247,11 +1324,14 @@ export class World {
       if (v.kind === 'door' || v.kind === 'trap') continue;
       const [x, y] = [v.root.position.x || v.info.x, v.root.position.z || v.info.y];
       if (!v.root.visible && !(v.card && v.card.pivot.visible)) continue;
-      const s = this.labels.project(v.info.x ?? x, v.info.y ?? y, 0.8);
+      const s = this.labels.project(v.info.x ?? x, v.info.y ?? y, v.kind === 'herocorpse' ? 0.25 : 0.8);
       if (!s) continue;
       const d = Math.hypot(s[0] - px, s[1] - py);
       if (d < od) { od = d; obj = uid; }
     }
+    // (the hero's own corpse under the pointer comes before whatever stands over it: clicked, the
+    // hero struck at a creature on it and never got it back)
+    const corpse = obj && this.objects.get(obj).kind === 'herocorpse' && od < 34 * slack ? obj : null;
     // A thing on the ground under the pointer (its picture, not only its name).
     let drop = null, dd = 26 * slack;
     for (const [uid, v] of this.drops) {
@@ -1261,7 +1341,7 @@ export class World {
       const d = Math.hypot(s[0] - px, s[1] - py);
       if (d < dd) { dd = d; drop = uid; }
     }
-    return { ground: g, monster: best, object: obj, drop };
+    return { ground: g, monster: best, object: obj, drop, corpse };
   }
 }
 

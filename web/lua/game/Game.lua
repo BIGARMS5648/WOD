@@ -161,7 +161,7 @@ function G:MoveEntity(e, tx, ty, step)
     local d = sqrt(dx * dx + dy * dy)
     if d <= step or d < 0.0001 then
         if fit(map, tx, ty, 0.25) then e.x, e.y = tx, ty end
-        return true
+        return true, false, step - d    -- (and how much of the step is left over)
     end
     local ux, uy = dx / d, dy / d
     e.face = G.FaceRow(dx, dy)
@@ -1335,7 +1335,7 @@ local function followPath(self, p, dt)
     end
     while p.pathI <= #path do
         local wp = path[p.pathI]
-        local arrived, blocked = self:MoveEntity(p, wp.x, wp.y, step)
+        local arrived, blocked, rest = self:MoveEntity(p, wp.x, wp.y, step)
         if blocked then
             p.path = nil
             return true
@@ -1345,7 +1345,13 @@ local function followPath(self, p, dt)
             return false
         end
         p.pathI = p.pathI + 1
-        step = step * 0.5
+        -- (on along the next leg by what was left of the step: halved, the hero checked its pace
+        -- at every turn of the way, a hitch the eye catches in the feet)
+        step = rest or 0
+        if step <= 0 and p.pathI <= #path then
+            setAnim(p, "run")
+            return false
+        end
     end
     p.path = nil
     return true
@@ -3366,6 +3372,23 @@ function G:UpdateDoors()
     end
 end
 
+-- The hero's own corpse is taken back by stepping over it: a click on it could land on whatever
+-- stood over it and struck at that instead.
+function G:UpdateCorpse()
+    local p = self.player
+    if p.dead or not self.char.corpse then return end
+    for _, o in ipairs(self.zone.objects) do
+        if o.kind == "herocorpse" and not o.used then
+            local dx, dy = o.x - p.x, o.y - p.y
+            if dx * dx + dy * dy < 0.9 * 0.9 then
+                if p.intent and p.intent.obj == o then p.intent, p.path = nil, nil end
+                self:Interact(o)
+            end
+            return
+        end
+    end
+end
+
 local TRAP_FX = { fire = "fire_orb", cold = "ice", light = "spark", poison = "venom" }
 -- Dart traps shoot along their line at the hero crossing it.
 function G:UpdateTraps(dt)
@@ -3430,6 +3453,7 @@ function G:Update(dt)
     local bot = ns.Bot
     if bot and bot.enabled then bot:Update(dt) end
     self:UpdatePlayer(dt)
+    self:UpdateCorpse()
     if not self.zone.isTown then
         self:UpdateDoors()
         self:UpdateTraps(dt)

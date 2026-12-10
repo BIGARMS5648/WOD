@@ -111,7 +111,7 @@ const TOWN = {
 const PALISADE = ['palisade_a', 'palisade_b', 'palisade_c'];
 
 // Models the game's objects are drawn with (world.js).
-const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone', 'stone_arch', 'door_panel', 'lion_head', 'menhir_marz', 'waystone_dais'];
+const OBJECT_MODELS = ['treasure_chest', 'ceramic_pot', 'antique_ceramic_vase_01', 'wicker_basket_01', 'gothic_statue', 'large_iron_gate', 'stone_01', 'tombstone', 'stone_arch', 'door_panel', 'lion_head', 'menhir_marz', 'waystone_dais', 'quest_mark', 'quest_done'];
 
 // The widest a model may be, in tiles (models normalised by height can sprawl: a fallen trunk,
 // a spreading shrub, a stack of barrels).

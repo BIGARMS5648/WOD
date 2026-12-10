@@ -46,6 +46,9 @@ SCENERY = {
     "angel_statue": (("sketchfab", ANGELS, {"objects": ["Object_3"]}), 2.1, 3000, 1024),
     "angel_statue_2": (("sketchfab", ANGELS, {"objects": ["Object_6"]}), 1.7, 3000, 1024),
     "tombstone": (("sketchfab", "805187f02f8e424cb11b4f7c3a63a1c3", None), 1.3, 3000, 1024),
+    # (the marks over a townsperson with a task to give, and with one done to hand in)
+    "quest_mark": (("sketchfab", "5acb7e740824474ba133653ee5c5bfc1", {"parent": "quest_0"}), 0.62, 800, 256),
+    "quest_done": (("sketchfab", "5acb7e740824474ba133653ee5c5bfc1", {"parent": "complete_1"}), 0.62, 800, 256),
     "dead_tree_trunk_02": ("dead_tree_trunk_02", 3.6, 4000, 1024),
     "dead_quiver_trunk": ("dead_quiver_trunk", 3.0, 4000, 1024),
     "shrub_01": ("shrub_01", 1.0, 3000, 512),

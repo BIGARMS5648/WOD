@@ -204,8 +204,8 @@ local function playerState(p)
         buffs = buffs, sprite = p.sprite, class = G.char.class, aura = G.char.aura or false,
         -- (the creature the hero is going for, shown at the top when nothing is pointed at)
         target = tgt and not tgt.dead and tgt.uid or false,
-        -- (walking, the run is played slower)
-        speed = r2((st.moveSpeed or 1) * (walking and 0.55 or 1)),
+        -- (walking, the run is played slower; chilled, too, as the hero goes slower)
+        speed = r2((st.moveSpeed or 1) * (walking and 0.55 or 1) * (((p.chillUntil or 0) > G.time) and 0.65 or 1)),
     }
 end
 
@@ -245,9 +245,25 @@ local function hud()
     }
 end
 
+-- What the quest giver has for the hero: 2 a task done to hand in, 1 a new one to give, else 0
+-- (the mark over their head).
+local function questMark()
+    local zone, char = G.zone, G.char
+    if not zone or not zone.isTown or char.diff > 3 or not ns.ACTS[zone.act] then return 0 end
+    local mark = 0
+    for _, q in ipairs(ns.ACTS[zone.act].quests) do
+        local s = G:QuestState(q.id)
+        if s == 2 then return 2 end
+        if s == 0 and G:QuestAvailable(q.id) then mark = 1 end
+    end
+    return mark
+end
+
 local function objectRow(o)
     if not o.uid then o.uid = G:NextUid() end
-    return { o.uid or 0, o.kind, r3(o.x), r3(o.y), o.used and 1 or 0 }
+    -- (a townsperson uses nothing up: the quest giver's slot says what they have for the hero)
+    local used = (o.kind == "npc_quest") and questMark() or (o.used and 1 or 0)
+    return { o.uid or 0, o.kind, r3(o.x), r3(o.y), used }
 end
 
 -- Every kind of monster the area may show (for the page to load their models first).

@@ -116,7 +116,7 @@ while G.time < limit do
     if verbose and (G.zone.id ~= lastZone) then
         lastZone = G.zone.id
         print(string.format("   [%6.1f min] zone %s (lvl %d) char %d life %d/%d inv %d pots %d/%d status=%s", G.time / 60, G.zone.id,
-            G.zone.level, char.level, G.player.life, G.player.st.maxLife, #char.inv, char.potions.life, char.potions.mana, Bot.status))
+            G.zone.level, char.level, math.floor(G.player.life), math.floor(G.player.st.maxLife), #char.inv, char.potions.life, char.potions.mana, Bot.status))
     end
     if verbose and char.deaths ~= lastDeaths then
         lastDeaths = char.deaths

@@ -14,17 +14,19 @@ const YAXIS = new THREE.Vector3(0, 1, 0), FLATQ = new THREE.Quaternion();
 const LIE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
 // Gear lies on the ground as its own picture from the bags (the ground-loot atlas has too few:
-// gloves were a green tunic, a helm or a quiver a sack, a charm a scroll). The card's size in
-// tiles, by how much room the thing takes in the bags.
-const GEAR_TILES = { chest: 1.1, axe2h: 1.1, bow: 1.1, quiver: 1.0, staff: 1.2, sword: 1.1, shield: 0.95, tome: 0.85,
-  helm: 0.9, gloves: 0.85, boots: 0.9, belt: 0.9, wand: 0.95, charm_l: 0.72, charm_g: 0.8 };
+// gloves were a green tunic, a helm or a quiver a sack, a charm a scroll). The card's width in
+// world units (metres), as big as the thing itself: sized by its room in the bags, a breastplate
+// lay a metre and a half across, broader than the hero's shoulders.
+const GEAR_SIZE = { sword: 0.95, axe2h: 1.0, bow: 1.0, staff: 1.1, wand: 0.6, dagger: 0.6, mace: 0.8, offblade: 0.6,
+  shield: 0.72, tome: 0.5, quiver: 0.75, helm: 0.55, chest: 0.85, gloves: 0.45, boots: 0.55, belt: 0.55,
+  amulet: 0.4, ring: 0.3, charm_s: 0.35, charm_l: 0.42, charm_g: 0.5, jewel: 0.3 };
 
 function iconEntry(art, info) {
   // (a wand's picture trails red smoke, which on the ground reads as blood: it keeps the atlas's rod)
   const ic = info.kind === 'item' && info.base !== 'wand' && info.icon && art.icons && art.icons[info.icon];
   if (!ic) return null;
   const at = art.iconAtlas[ic[3] - 1] || art.iconAtlas[0];
-  const t = GEAR_TILES[info.base] || 0.62;
+  const t = (GEAR_SIZE[info.base] || 0.5) * 1.15;   // (its picture fills some 85% of its card)
   return Object.assign([ic[0], ic[1], ic[2], ic[2], 0.5, 0.7, t, t], { file: at[0], W: at[1], H: at[2], icon: true });
 }
 
@@ -44,7 +46,7 @@ export class GroundLoot {
       emissiveMap: map, transparent: !!it.icon, depthWrite: !it.icon, alphaTest: it.icon ? 0.04 : 0.4, side: THREE.DoubleSide });
     // (a picture from the bags fades at its rim: blended, not cut, or its small mipmaps fray it)
     // Rings, amulets and stones are tiny in the atlas: never smaller than a third of a tile.
-    const grow = Math.max(SIZE, 0.34 / Math.max(it[6], it[7]));
+    const grow = it.icon ? 1 : Math.max(SIZE, 0.34 / Math.max(it[6], it[7]));
     this.w = it[6] * grow; this.h = it[7] * grow;
     this.ax = it[4]; this.ay = it[5];
     // (a picture from the bags is painted face on: once down it lies flat, seen as the camera sees

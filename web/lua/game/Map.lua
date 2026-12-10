@@ -1703,7 +1703,9 @@ function Map.Generate(opts, seed)
     for y = 2, h - 3 do
         for x = 2, w - 3 do
             local d = dist[y * w + x + 1]
-            if d and d >= 11 and m:isOpen(x, y) then
+            -- (in the first areas the way in is left clear a little longer: a hero with one skill
+            -- has a few steps to find its feet before the first pack)
+            if d and d >= (((opts.level or 1) <= 2) and 16 or 11) and m:isOpen(x, y) then
                 local ex, ey = x - fx, y - fy
                 if ex * ex + ey * ey > 49 then
                     anywhere[#anywhere + 1] = { x, y }
@@ -1865,11 +1867,23 @@ function Map.Generate(opts, seed)
     end
     -- (In the first areas a place is held by an ordinary pack.)
     local lvl = opts.level or 1
+    -- The first areas are thinner and their packs smaller: a hero of the first levels has one skill
+    -- and no potions to speak of, and met pack after pack in the first area (some forty of them).
+    -- Each of those met is worth the more (Monsters.lua), so the hero still comes to each area at the
+    -- level it was made for.
+    local thin = (lvl <= 2 and 0.5) or (lvl <= 3 and 0.62) or (lvl <= 4 and 0.74) or (lvl <= 6 and 0.87) or 1
+    local function packSize(def)
+        local lo, hi = def.pack[1], def.pack[2]
+        if lvl <= 2 then hi = max(lo, math.ceil((lo + hi) / 2)) elseif lvl <= 4 then hi = max(lo, hi - 1) end
+        return rng:int(lo, hi)
+    end
+    local sizeK = (lvl <= 2 and 0.88) or (lvl <= 4 and 0.92) or 1
+    m.xpMul = 1 / (thin * sizeK)
     for k, c in ipairs(marks.guards) do
         local mtype = rng:pick(zone.monsters)
         local def = ns.MONSTERS[mtype]
         if lvl < 5 or (lvl < 12 and k % 2 == 0) then
-            addPack(c[1], c[2], mtype, rng:int(def.pack[1], def.pack[2]))
+            addPack(c[1], c[2], mtype, packSize(def))
         elseif k % 2 == 1 then
             addPack(c[1], c[2], mtype, rng:int(def.pack[1], def.pack[2]), { rarity = 2, mods = { rng:pick(ns.ELITE_MOD_LIST) } })
         else
@@ -1882,16 +1896,17 @@ function Map.Generate(opts, seed)
             end
         end
     end
-    local packs = max(14, min(80, floor(floors / 230))) - #marks.guards + (opts.packs or 0)
+    local packs = floor(max(14, min(80, floor(floors / 230))) * thin + 0.5) - #marks.guards + (opts.packs or 0)
     local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
         -- (in the first areas a new hero meets ordinary packs first: no leader within the first
         -- thirty-odd steps of the way in)
-        local x, y = pickSpot((lvl < 5 and p % eliteEvery == 0 and #past > 0) and past or anywhere, 6)
+        -- (and its packs stand further apart, so that one fight does not wake the next)
+        local x, y = pickSpot((lvl < 5 and p % eliteEvery == 0 and #past > 0) and past or anywhere, lvl <= 4 and 9 or 6)
         if x then
             local mtype = rng:pick(zone.monsters)
             local def = ns.MONSTERS[mtype]
-            local count = rng:int(def.pack[1], def.pack[2])
+            local count = packSize(def)
             if p % eliteEvery == 0 then
                 local mods = { rng:pick(ns.ELITE_MOD_LIST) }
                 if (opts.level or 1) >= 12 and rng:chance(0.6) then

@@ -15,6 +15,32 @@ const cache = new Map();
 const freedHooks = [];
 export function onFigureFreed(fn) { freedHooks.push(fn); }
 
+// A body turning to where it now faces, as a body turns: it gathers speed and eases in, never
+// faster than maxSpeed (radians a second). (Each frame closed a fixed share of the gap: a new way
+// at a turn of the path was swung into in the first frames, at seven turns a second, a snap.)
+// s: { yaw, vel } kept per body; smooth: about the time it takes (seconds). Returns the yaw.
+export function turnToward(s, want, dt, smooth = 0.09, maxSpeed = 14) {
+  if (s.yaw === undefined || s.yaw === null) { s.yaw = want; s.vel = 0; return want; }
+  const cur = s.yaw;
+  let gap = cur - want;
+  while (gap > Math.PI) gap -= Math.PI * 2;
+  while (gap < -Math.PI) gap += Math.PI * 2;
+  const to = cur - gap;                       // (the way it wants, on the near side of a turn)
+  const lim = maxSpeed * smooth;
+  const change = Math.max(-lim, Math.min(lim, gap));
+  const target = cur - change;
+  const omega = 2 / smooth, x = omega * dt;
+  const ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const temp = ((s.vel || 0) + omega * change) * dt;
+  s.vel = ((s.vel || 0) - omega * temp) * ex;
+  let yaw = target + (change + temp) * ex;
+  // (no swinging past it)
+  if ((to - cur > 0) === (yaw > to)) { yaw = to; s.vel = 0; }
+  if (yaw > Math.PI) yaw -= Math.PI * 2; else if (yaw < -Math.PI) yaw += Math.PI * 2;
+  s.yaw = yaw;
+  return yaw;
+}
+
 export function loadHero(key) {
   if (cache.has(key)) { touch('h:' + key); return cache.get(key); }
   const pr = new Promise((resolve) => {
@@ -772,12 +798,11 @@ export class Heroes {
     if (!obj) return;
     obj.position.set(pos.x, 0, pos.y);
     // The model faces +z in its own space; the game's facing is (fx, fy) on the ground.
+    // (quicker into a blow, which must land where it is aimed)
     const want = Math.atan2(p.fx, p.fy);
-    let cur = obj.rotation.y;
-    let d = want - cur;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    obj.rotation.y = cur + d * Math.min(1, dt * 14);
+    const striking = p.act && p.act.dur > 0 && !p.act.recall;
+    if (!this.turn || this.turnObj !== obj) { this.turn = { yaw: obj.rotation.y, vel: 0 }; this.turnObj = obj; }
+    if (!p.dead) obj.rotation.y = turnToward(this.turn, want, Math.min(dt, 0.1), striking ? 0.05 : 0.085, striking ? 22 : 14);
     if (this.rig) {
       const act = p.act;
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));

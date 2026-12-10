@@ -195,6 +195,7 @@ author chose):
 | `dead_fir`, `dead_fir_2` | [4 Dead Firs Trees pack (high-Poly)](https://sketchfab.com/3d-models/4-dead-firs-trees-pack-high-poly-e844586b21d04da9a7bfded2e1b55a10) | Sereib | CC-BY 4.0 |
 | `angel_statue`, `angel_statue_2` | [Scanned Angel Statue Collection](https://sketchfab.com/3d-models/scanned-angel-statue-collection-8ac9f760bc7e4931a491d56a57986199) | That's Cool Jack | CC-BY 4.0 |
 | `tombstone` | [Tombstone Familie Laurenz](https://sketchfab.com/3d-models/tombstone-familie-laurenz-805187f02f8e424cb11b4f7c3a63a1c3) | 3dhdscan | CC-BY 4.0 |
+| `quest_mark`, `quest_done` (the marks over the quest giver) | [Quest Marker](https://sketchfab.com/3d-models/quest-marker-5acb7e740824474ba133653ee5c5bfc1) | Rixx | CC-BY 4.0 |
 | `tent_big` | [Medieval Tent](https://sketchfab.com/3d-models/medieval-tent-acb06bbe35f44700800638b2ff657c24) | LucasPresoto | CC-BY 4.0 |
 | `canopy`, `tent_arched`, `tent_closed` | [Medieval Tents](https://sketchfab.com/3d-models/medieval-tents-eaa80cf29ceb4c0099698a5f5c7aea8d) | AnyRPG | CC-BY 4.0 |
 | `palisade_a`, `palisade_b`, `palisade_c` | [Wooden palisade](https://sketchfab.com/3d-models/wooden-palisade-a3b7b68a79c143d39568def5f74bfa6a) | Anna Rymarczyk | CC-BY 4.0 |

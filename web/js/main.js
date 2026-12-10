@@ -316,6 +316,39 @@ class Game {
     };
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    // The mouse wheel draws the camera in or out (a trackpad's pinch comes as a wheel with Ctrl
+    // held, which would else zoom the whole page). Over a window or the console the wheel is left
+    // to scroll it.
+    const overWorld = (t) => t === view || view.contains(t) || (t && t.closest && t.closest('#labels'));
+    window.addEventListener('wheel', (e) => {
+      if (!this.playing || !overWorld(e.target)) return;
+      e.preventDefault();
+      const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 600 : e.deltaY;
+      this.world.zoomWant *= Math.exp(Math.max(-1, Math.min(1, px / 100)) * (e.ctrlKey ? 0.35 : 0.12));
+    }, { passive: false });
+    // Two fingers on the world pinch the camera in or out; the first finger then stops steering.
+    const touches = new Map();
+    let pinch = null;
+    view.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: this.world.zoomWant };
+        this.mouse.down = null; this.mouse.id = null;
+      }
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        this.world.zoomWant = pinch.z * pinch.d / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1);
+      }
+    });
+    const lift = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
     document.getElementById('labels').addEventListener('pointerdown', (e) => {
       const uid = e.target && e.target.dataset && e.target.dataset.uid;
       if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
@@ -383,12 +416,17 @@ class Game {
       this.web.Skill(id, h.monster ? h.monster.uid : null, h.ground.x, h.ground.y);
       return;
     }
+    // (a press that went to pick something up or use something: held on, it no longer walks to
+    // the ground there, which cancelled the going to it)
+    if (fresh) this.mouse.using = false;
+    else if (this.mouse.using) return;
+    if (fresh && h.corpse) { this.mouse.target = null; this.mouse.using = true; this.web.Interact(h.corpse); return; }
     if (fresh) this.mouse.target = h.monster ? h.monster.uid : null;
     const tgt = this.mouse.target;
     if (tgt) { this.web.Skill(1, tgt, null, null); return; }
     if (shift) { this.web.Skill(1, null, h.ground.x, h.ground.y); return; }
-    if (fresh && h.drop && !h.monster) { this.web.Pickup(h.drop); return; }
-    if (fresh && h.object) { this.web.Interact(h.object); return; }
+    if (fresh && h.drop && !h.monster) { this.mouse.using = true; this.web.Pickup(h.drop); return; }
+    if (fresh && h.object) { this.mouse.using = true; this.web.Interact(h.object); return; }
     this.web.Move(h.ground.x, h.ground.y);
   }
 
