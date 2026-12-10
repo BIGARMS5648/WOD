@@ -30,15 +30,19 @@
   --craft: #ffa800;
   --grey: #9d9d9d;
   --panel-bg: rgba(18, 14, 11, 0.96);
+  /* the pointer: a steel gauntlet (itsmars, CC0; see CREDITS.md), the same over the world and the interface */
+  --cur: url("../assets/img/cursor_gauntlet.png") 1 1, default;
+  --cur-hand: url("../assets/img/cursor_gauntlet.png") 1 1, pointer;
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; cursor: var(--cur); }
+button, a, label, select, summary { cursor: var(--cur-hand); }
 body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
 #game { position: fixed; inset: 0; }
 #view { position: absolute; inset: 0; touch-action: none; }
 #hud, #panels, #labels { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-#view canvas { display: block; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M2 2 L20 9 L12 12 L9 20 Z' fill='%23d8b878' stroke='%23140f0a' stroke-width='1.5'/></svg>") 2 2, default; }
+#view canvas { display: block; width: 100%; height: 100%; cursor: var(--cur); }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .hidden { display: none !important; }
 
@@ -49,7 +53,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .lbl.boss { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
 .lbl.oname { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
   box-shadow: inset 0 0 0 1px rgba(120,96,60,.18); text-shadow: 0 1px 1px #000; }
-.lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: pointer; text-shadow: none; }
+.lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: var(--cur-hand); text-shadow: none; }
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
 /* (rising over a pale body and through an elite's name at its head, a soft shadow left "빗나감" unread:
    a hard black rim, and over the names) */
@@ -88,7 +92,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   border-bottom: 9px solid transparent; border-image: url("../assets/img/con_rule.webp") 0 0 9 0 / 0 0 9px 0 round; }
 .panel .head h2 { margin: 0; font-family: "Kodia", "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
 /* (The sprite holds four states of 64 by 38, one above the other.) */
-.panel .x { width: 27px; height: 16px; border: 0; cursor: pointer; background: url("../assets/img/ui_close.webp") 0 0/27px 64px; }
+.panel .x { width: 27px; height: 16px; border: 0; cursor: var(--cur-hand); background: url("../assets/img/ui_close.webp") 0 0/27px 64px; }
 .panel .x:hover { background-position: 0 -16px; }
 .panel .x:active { background-position: 0 -32px; }
 .panel.left { left: 14px; top: 14px; }
@@ -97,20 +101,20 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .slab { border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; padding: 4px 6px; }
 
 /* (the pack's wide button, its gold-framed stone, as a nine-slice; pressed, its pressed face) */
-.btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; cursor: pointer; background: none;
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; cursor: var(--cur-hand); background: none;
   border: 6px solid transparent; border-image: url("../assets/img/con_btn2.webp") 6 fill / 6px;
   color: #e8c98a; font: 700 13px "Kodia", "Barun", sans-serif; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 .btn:hover { filter: brightness(1.3); color: #ffe2a8; }
 .btn:active { border-image-source: url("../assets/img/con_btn2_down.webp"); }
-.btn.off, .btn:disabled { filter: grayscale(.9) brightness(.62); color: #8a8274; cursor: default; }
-.btn.sel { border-image-source: url("../assets/img/con_btn2_down.webp"); color: #ffd27a; cursor: default; filter: brightness(1.2); }
+.btn.off, .btn:disabled { filter: grayscale(.9) brightness(.62); color: #8a8274; cursor: var(--cur); }
+.btn.sel { border-image-source: url("../assets/img/con_btn2_down.webp"); color: #ffd27a; cursor: var(--cur); filter: brightness(1.2); }
 /* (in a row of tabs the others sink back, so the one that is showing reads at a glance) */
 .tabs .btn.sel { color: #ffe0a0; text-shadow: 0 1px 2px #000, 0 0 7px rgba(255, 180, 70, .7); }
 .tabs .btn:not(.sel):not(.off) { filter: brightness(.7) saturate(.8); color: #c0a878; }
 .tabs .btn:not(.sel):not(.off):hover { filter: brightness(1.15); color: #ffe2a8; }
 
 /* (the pack's belt slot: a dark well in a bronze rim) */
-.cell { position: relative; width: 48px; height: 48px; cursor: pointer; background: none;
+.cell { position: relative; width: 48px; height: 48px; cursor: var(--cur-hand); background: none;
   border: 0 solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px; }
 .cell:hover { filter: brightness(1.35); }
 /* (The item pictures' black ground is cut away in the atlases (tools/key_icon_black.py), so they
@@ -158,7 +162,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
    a touch screen has no pointer to rest, so there they stand) */
 .con .stat.on, #hud.nums .con .stat { opacity: 1; }
 @media (hover: none) { .con .stat { opacity: 1; } }
-.con .cb { border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; pointer-events: auto;
+.con .cb { border: 0; padding: 0; cursor: var(--cur-hand); display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background: center / 100% 100% no-repeat; }
 .con .cb:hover { filter: brightness(1.18); }
 .con .cb.b0 { width: 64px; height: 64px; background-image: url("../assets/img/con_btn0.webp"); }
@@ -194,7 +198,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .pip > i.lit { clip-path: inset(0 var(--cut, 0%) 0 0); }
 .con.tired .pip.stam > i.lit { filter: hue-rotate(-28deg) saturate(1.6) brightness(.9); }
 .con .pip.xp > i.lit { filter: hue-rotate(12deg) brightness(1.12); }
-.con .sk { width: 96px; height: 96px; background: url("../assets/img/con_skill.webp"); cursor: pointer; pointer-events: auto; }
+.con .sk { width: 96px; height: 96px; background: url("../assets/img/con_skill.webp"); cursor: var(--cur-hand); pointer-events: auto; }
 .con .sk:hover { filter: brightness(1.12); }
 .con .sk > .ic { position: absolute; left: 16px; top: 16px; width: 64px; height: 64px; }
 .con .sk > .ic.cd { filter: grayscale(1) brightness(.3); clip-path: inset(100% 0 0 0); }
@@ -202,7 +206,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .sk > .key, .con .belt > .key { position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   min-width: 30px; height: 30px; padding: 0 5px; border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px;
   font: 700 max(17px, calc(9px / var(--hud-s, 1))) / 1 "Kodia", "Myeongjo", serif; color: #f0dca8; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
-.con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: pointer; pointer-events: auto; isolation: isolate; }
+.con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: var(--cur-hand); pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
 .con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
 .con .belt > .key { left: 1px; top: 1px; min-width: 22px; height: 22px; padding: 0 3px; border-width: 4px; border-image-width: 4px; font-size: max(13px, calc(7px / var(--hud-s, 1))); }
@@ -223,7 +227,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #zoneline:empty { display: none; }
 /* (the hireling's portrait at the top left: its picture in a belt slot, its life under it in the foe bar's
    iron frame, the red liquid turned green; grey once fallen) */
-#merc { position: absolute; left: 12px; top: 12px; z-index: 9; width: 48px; cursor: pointer; pointer-events: auto; }
+#merc { position: absolute; left: 12px; top: 12px; z-index: 9; width: 48px; cursor: var(--cur-hand); pointer-events: auto; }
 #merc.hidden { display: none; }
 #merc > .cell { width: 48px; height: 48px; }
 #merc > .cell > .ic { inset: 6px; }
@@ -236,7 +240,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
    darkened from the top as its time runs out, flickering in its last seconds) */
 #buffs { position: absolute; left: 12px; top: 12px; z-index: 9; display: flex; gap: 3px; pointer-events: none; }
 #buffs.withmerc { left: 66px; }
-#buffs > .cell { width: 34px; height: 34px; pointer-events: auto; cursor: default; }
+#buffs > .cell { width: 34px; height: 34px; pointer-events: auto; cursor: var(--cur); }
 #buffs > .cell > .ic { inset: 4px; }
 #buffs > .cell > .sw { position: absolute; inset: 4px; background: rgba(0, 0, 0, .62); pointer-events: none; }
 #buffs > .cell.ending > .ic { animation: buffend .5s steps(2, jump-none) infinite alternate; }
@@ -352,7 +356,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .heroes canvas.lineup { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .hero-card { height: clamp(150px, 32vh, 250px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 4px 8px;
   border: 6px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 / 4px; background: rgba(0,0,0,.4); background-clip: padding-box;
-  cursor: pointer; transition: filter .15s; }
+  cursor: var(--cur-hand); transition: filter .15s; }
 .hero-card:hover { filter: brightness(1.25); }
 .hero-card.on { border-image: url("../assets/img/con_frame.webp") 6 / 6px; background-color: rgba(30,20,10,.5); }
 /* (its model not yet come: an ember's glow breathing where the hero will stand - Kenney's soft glow, as the title's fires) */
@@ -374,8 +378,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .roll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: min(640px, 86vw); }
 @media (max-width: 600px) { .roll { grid-template-columns: 1fr; } }
 .roll > .dim { grid-column: 1 / -1; }
-.roll .row.ask { cursor: default; border-image-source: url("../assets/img/con_frame.webp"); border-image-slice: 6 fill; } .roll .row.ask span { flex: 1; }
-.roll .row { display: flex; align-items: center; gap: 10px; padding: 2px 6px; cursor: pointer;
+.roll .row.ask { cursor: var(--cur); border-image-source: url("../assets/img/con_frame.webp"); border-image-slice: 6 fill; } .roll .row.ask span { flex: 1; }
+.roll .row { display: flex; align-items: center; gap: 10px; padding: 2px 6px; cursor: var(--cur-hand);
   border: 4px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px; }
 .roll .row:hover { filter: brightness(1.3); }
 /* (a hero's slot: its likeness in a belt well, the name over its level and class) */
@@ -473,7 +477,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .acttitle { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
 /* The quest log: six medallions in iron rings, the picked one told below. */
 .medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin: 8px 0 12px; }
-.medal { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: inherit; font: inherit; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 0; cursor: var(--cur-hand); color: inherit; font: inherit; }
 /* (each in the pack's skill slot, riveted iron; a done one in its gold frame) */
 .medal { position: relative; }
 .medal::before { content: ''; position: absolute; top: -4px; left: 50%; width: 70px; height: 70px; transform: translateX(-50%);
@@ -540,7 +544,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .gamble { display: flex; flex-wrap: wrap; gap: 3px; }
 /* (the merchant's supplies: each its picture in a belt slot, the number carried on it, name and price beside) */
 .wares { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-.ware { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 6px 2px 2px; cursor: pointer;
+.ware { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 6px 2px 2px; cursor: var(--cur-hand);
   border: 3px solid transparent; border-image: url("../assets/img/con_btn2.webp") 6 fill / 3px; }
 .ware:hover { filter: brightness(1.2); }
 .ware:active { border-image-source: url("../assets/img/con_btn2_down.webp"); }
@@ -562,7 +566,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .ways .btn .lv { margin-left: auto; flex-shrink: 0; font-size: 11px; color: var(--ink-faint); }
 .ways .btn.off .lv { opacity: .7; }
 .way .btn { width: 100%; margin-bottom: 4px; }
-.opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
+.opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: var(--cur-hand); }
 .help { line-height: 1.75; font-size: 14px; }
 .nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
 
@@ -597,7 +601,7 @@ html[lang="en"] .charsheet .grid2 .cap { font-size: 9.5px; }
 /* Checkboxes in the game's iron and gold, not the browser's blue. */
 /* (the pack's small button, pressed when checked: the console's run and auto toggles) */
 input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 20px; height: 22px; margin: 0 8px 0 0; flex: none; position: relative;
-  border: 0; background: url("../assets/img/con_btn1.webp") 0 0/100% 100%; cursor: pointer; vertical-align: middle; }
+  border: 0; background: url("../assets/img/con_btn1.webp") 0 0/100% 100%; cursor: var(--cur-hand); vertical-align: middle; }
 input[type=checkbox]:hover { filter: brightness(1.3); }
 input[type=checkbox]:checked { background-image: url("../assets/img/con_btn1_down.webp"); }
 input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5px; background: url("../assets/img/con_gold.webp") center/88px; }
@@ -633,7 +637,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 .gamemenu .slider .cap { white-space: nowrap; }
 .gamemenu .slider .v { text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 /* A sunken iron groove with a brass knob; the part already given glows faintly gold. */
-.gamemenu input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; --p: 50%; }
+.gamemenu input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: var(--cur-hand); --p: 50%; }
 /* A groove in the pack's belt slot, the part given filled with the gold liquid, the knob its small button. */
 .gamemenu input[type=range] { height: 20px; }
 .gamemenu input[type=range]::-webkit-slider-runnable-track { height: 12px; border: 0 solid transparent;
@@ -650,7 +654,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 
 /* The story, told as an act's opening: letterbox bars close in over the darkened world, the act's
    name above, a page of narration at a time. */
-#cine { position: absolute; inset: 0; z-index: 35; cursor: pointer; user-select: none;
+#cine { position: absolute; inset: 0; z-index: 35; cursor: var(--cur-hand); user-select: none;
   background: rgba(0,0,0,.45);
   opacity: 0; transition: opacity .8s ease; }
 #cine.in { opacity: 1; }
