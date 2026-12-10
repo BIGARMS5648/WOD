@@ -118,13 +118,68 @@ export class Panels {
       const c = Math.min(1, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(0.62, room / need) : 1);
       if (c < 1) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
     }
-    if (s >= 1) return;
-    for (const p of [left, right]) {
-      if (!p) continue;
-      p.style.transformOrigin = p === left ? '0 0' : '100% 0';
-      p.style.transform = `scale(${s.toFixed(3)})`;
-      p.style.setProperty('--fit', s.toFixed(3));
+    if (s < 1) {
+      for (const p of [left, right]) {
+        if (!p) continue;
+        p.style.transformOrigin = p === left ? '0 0' : '100% 0';
+        p.style.transform = `scale(${s.toFixed(3)})`;
+        p.style.setProperty('--fit', s.toFixed(3));
+      }
     }
+    this.placeOverlays(left, right);
+  }
+
+  // The banner and the target's bar, centred in the room between the windows and the map in the
+  // top corner; a banner too wide for that room goes down below the map, between the windows only.
+  // (called again by the HUD when a banner's words change)
+  placeTop(left, right) {
+    if (left === undefined) {
+      left = right = null;
+      for (const p of this.open.values()) { if (p.classList.contains('left')) left = p; else if (p.classList.contains('right')) right = p; }
+    }
+    const banner = document.getElementById('banner'), target = document.getElementById('target');
+    if (!left && !right) {
+      for (const e of [banner, target]) if (e) { e.style.left = ''; e.style.top = ''; }
+      return;
+    }
+    const l = left ? left.getBoundingClientRect().right + 8 : 8;
+    const r = right ? right.getBoundingClientRect().left - 8 : window.innerWidth - 8;
+    let mapL = window.innerWidth, under = 0;
+    for (const id of ['automap', 'zoneline']) {
+      const e = document.getElementById(id);
+      if (!e || !e.offsetParent || (id === 'automap' && !e.classList.contains('corner'))) continue;
+      const q = e.getBoundingClientRect();
+      if (q.width > 0) { mapL = Math.min(mapL, q.left - 8); under = Math.max(under, q.bottom + 8); }
+    }
+    const rr = Math.min(r, mapL);
+    if (banner) {
+      const w = banner.firstChild ? Math.max(banner.firstChild.offsetWidth, banner.lastChild.offsetWidth) : 0;
+      const fits = rr - l >= w + 24;
+      banner.style.left = ((l + (fits ? rr : r)) / 2).toFixed(0) + 'px';
+      banner.style.top = fits ? '' : under.toFixed(0) + 'px';
+    }
+    if (target) target.style.left = rr - l >= Math.min(340, target.offsetWidth || 340) ? ((l + rr) / 2).toFixed(0) + 'px' : '';
+  }
+
+  // What the HUD writes over the world kept clear of the windows: the banner and the target's bar
+  // centred in the room between them, and the message lines beside a window that comes down as far
+  // as they are (not half under it), gone where no room is left between the windows.
+  placeOverlays(left, right) {
+    this.placeTop(left, right);
+    const log = document.getElementById('log');
+    if (!log) return;
+    const st = document.documentElement.style;
+    const hud = Number(st.getPropertyValue('--hud-s')) || 1;
+    const top = window.innerHeight - 176 * hud - 6 - 150;
+    const reach = (p) => p && p.getBoundingClientRect().bottom > top;
+    if (!reach(left) && !reach(right)) { log.style.left = ''; log.style.width = ''; log.classList.remove('off'); return; }
+    const base = (Number(st.getPropertyValue('--hud-ox')) || 0) + 380 * hud;
+    const l = Math.max(base, reach(left) ? left.getBoundingClientRect().right + 12 : 0);
+    const r = reach(right) ? right.getBoundingClientRect().left - 12 : window.innerWidth - 12;
+    const w = Math.min(460, r - l);
+    log.style.left = l.toFixed(0) + 'px';
+    log.style.width = Math.max(0, w).toFixed(0) + 'px';
+    log.classList.toggle('off', w < 200);
   }
 
   get web() { return this.game.web; }

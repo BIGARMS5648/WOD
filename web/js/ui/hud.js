@@ -189,6 +189,7 @@ export class Hud {
     this.banner.lastChild.textContent = stripCodes(sub || '');
     this.banner.style.opacity = 1;
     this.bannerT = 2.8;
+    if (this.game.panels) this.game.panels.placeTop();
   }
 
   clearBanner() { this.bannerT = 0; this.banner.style.opacity = 0; }

@@ -209,7 +209,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .con .belt > .n { position: absolute; right: 4px; bottom: 2px; font: 700 max(14px, calc(8px / var(--hud-s, 1))) "Barun", sans-serif; line-height: 1; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: 460px; z-index: 9; pointer-events: none; font-size: 13px; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
-#log div { transition: opacity 1s; }
+/* (each line on its own dark plate, as wide as its words; out of the way of a window over it) */
+#log div { transition: opacity 1s; width: fit-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 0 9px 1px;
+  border: 3px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 3px; text-shadow: 0 1px 1px #000; }
+#log.off { opacity: 0; }
+@media (max-height: 520px) { #log div:nth-last-child(n+5) { display: none; } }
 /* (the area's plate: hung under the corner map at its width, as the map's caption; at the top right when
    the map is off or laid over the view. Stone in the console's bronze rim, as the keycaps are) */
 #zoneline { position: absolute; right: 12px; top: 12px; z-index: 9; pointer-events: none; box-sizing: border-box;
