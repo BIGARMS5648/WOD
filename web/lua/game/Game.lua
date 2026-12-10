@@ -2599,8 +2599,19 @@ function G:EnsureHire()
         if a.hire then return end
     end
     local p = self.player
+    -- At the hero's side, not inside the hero (it stood in the same spot, the two bodies one through
+    -- the other, until the hero walked off).
+    local x, y = p.x, p.y
+    local map = self.zone and self.zone.map
+    if map then
+        for k = 0, 7 do
+            local ang = (0.75 + k * 0.25) * math.pi
+            local nx, ny = p.x + math.cos(ang) * 1.3, p.y + math.sin(ang) * 1.3
+            if map:canFit(nx, ny, 0.3) then x, y = nx, ny; break end
+        end
+    end
     self.allies[#self.allies + 1] = {
-        kind = "ally", hire = true, uid = self:NextUid(), x = p.x, y = p.y, r = 0.3, skill = def, rank = 1,
+        kind = "ally", hire = true, uid = self:NextUid(), x = x, y = y, r = 0.3, skill = def, rank = 1,
         sprite = def.sprite, tint = def.tint, alpha = 1, scale = def.scale or 1,
         face = p.face, fx = 0, fy = 1, anim = "stance", animT = 0, next = 0.5,
     }
