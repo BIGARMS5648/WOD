@@ -143,7 +143,15 @@ export class Panels {
         p.style.setProperty('--fit', s.toFixed(3));
       }
     }
+    for (const p of this.open.values()) this.markMore(p);
     this.placeOverlays(left, right);
+  }
+
+  // A body with more below its edge fades out there (a phone shows no scroll bar until it is
+  // dragged, and the merchant's last row of gamble wares read as cut off by the frame).
+  markMore(p) {
+    const b = p.querySelector('.pbody');
+    if (b) b.classList.toggle('more', b.scrollHeight - b.clientHeight - b.scrollTop > 2);
   }
 
   // The banner and the target's bar, centred in the room between the windows and the map in the
@@ -203,6 +211,17 @@ export class Panels {
   // as they are (not half under it), gone where no room is left between the windows.
   placeOverlays(left, right) {
     this.placeTop(left, right);
+    // An orb's numbers that a window lies over keep out of sight (on a phone, where they always
+    // stand, the life plate's last figure stuck out past the window's edge as a stray "2").
+    for (const s of document.querySelectorAll('#hud .con .stat')) {
+      const a = s.getBoundingClientRect();
+      const over = [left, right].some((p) => {
+        if (!p) return false;
+        const b = p.getBoundingClientRect();
+        return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+      });
+      s.classList.toggle('under', over);
+    }
     const log = document.getElementById('log');
     if (!log) return;
     const st = document.documentElement.style;
@@ -278,6 +297,7 @@ export class Panels {
     p.appendChild(head);
     // The body scrolls when the window is taller than the view.
     body.el.classList.add('pbody');
+    body.el.addEventListener('scroll', () => this.markMore(p), { passive: true });
     p.appendChild(body.el);
     if (body.width) p.style.width = body.width + 'px';
     const sc = p.querySelector('.scroll');

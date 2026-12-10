@@ -181,6 +181,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
    a touch screen has no pointer to rest, so there they stand) */
 .con .stat.on, #hud.nums .con .stat { opacity: 1; }
 @media (hover: none) { .con .stat { opacity: 1; } }
+.con .stat.under { visibility: hidden; }
 .con .cb { border: 0; padding: 0; cursor: var(--cur-hand); display: flex; align-items: center; justify-content: center; pointer-events: auto;
   background: center / 100% 100% no-repeat; }
 .con .cb:hover { filter: brightness(1.18); }
@@ -618,12 +619,34 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (the thumb a bar of dull gold in the slot's bronze rim: the slot's own black middle was lost
    on the dark track, and a panel that scrolled looked cut off) */
 .panel .pbody::-webkit-scrollbar-thumb, .panel .scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 / 3px; background: url("../assets/img/con_gold.webp") center/cover; background-clip: padding-box; min-height: 24px; }
+/* (a body with more below fades into the frame on a touch screen, whose scroll bar shows only while dragged) */
+@media (pointer: coarse) { .panel .pbody.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); } }
 .panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
 .charsheet .grid2 { grid-template-columns: 82px 1fr 74px 1fr; }
 .charsheet .grid2 .cap { font-size: 11px; white-space: nowrap; padding: 3px 2px; }
 /* (English words run wider than Korean ones in the sheet's narrow captions: set closer and a little smaller) */
 html[lang="en"] .charsheet .cap { font-size: 10.5px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
 html[lang="en"] .charsheet .grid2 .cap { font-size: 9.5px; }
+/* On a low screen (a phone held sideways) the sheet set closer, so the resistances stand inside the
+   frame and not under its edge (only the two buttons at the foot are left to scroll to). */
+@media (max-height: 500px) {
+  .charsheet > .fld.big { margin-bottom: 2px !important; }
+  .charsheet .row2 { margin-bottom: 2px; }
+  .charsheet .row3 { margin-bottom: 2px; }
+  .charsheet .attr { margin-bottom: 3px; }
+  .charsheet .attr .cap.big, .charsheet .attr .fld.big { height: 40px; }
+  .charsheet .der { gap: 0; }
+  .charsheet .pair.wide { margin: 3px 0; }
+  .charsheet .grid2 { row-gap: 1px; }
+  .charsheet .res { margin-top: 4px; }
+  .charsheet .res .cap { padding-top: 1px; padding-bottom: 1px; }
+  .charsheet .foot { margin-top: 4px; }
+  .charsheet ~ .btnrow, .charsheet .btnrow { margin-top: 4px; }
+  /* (and the merchant's counter, whose second row of gamble wares stood under the frame's edge) */
+  .wares { margin-top: 5px; gap: 4px; }
+  .wares + .btnrow { margin-top: 5px; }
+  .wares ~ .sub { margin: 5px 2px 4px; }
+}
 .btn { min-width: 64px; }
 
 .gem { position: relative; display: inline-flex; align-items: center; justify-content: center; isolation: isolate;
