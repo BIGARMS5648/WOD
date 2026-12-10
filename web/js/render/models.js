@@ -506,7 +506,6 @@ export const Models = {
       const [name, s0, s1] = set[Math.floor(hash(x, y, 32) * set.length) % set.length];
       // The ranges are footprints in tiles: a boulder covers its tile and a little of the next.
       const entry = ready.get(name);
-      const sc = (s0 + (s1 - s0) * r) / Math.max(0.5, entry ? entry.width : 1.5);
       const key = name + '|' + Math.floor(x / 12) + ',' + Math.floor(y / 12);
       if (!byModel.has(key)) byModel.set(key, []);
       // A boulder leans back from the open ground it faces (wider than its tile, it spilled into a
@@ -516,13 +515,24 @@ export const Models = {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if ((dx || dy) && terrain.open(x + dx, y + dy)) { ox += dx; oy += dy; open++; }
       }
-      const len = Math.hypot(ox, oy), back = len > 0.1 ? 0.32 / len : 0;
+      // (one boulder in seven a big one, set further back, where the wall is a wall and not a spur;
+      // and each its own height and lean: the same stone at the same size, upright, one to a tile,
+      // stood along the shore as a garden's border)
+      const big = open <= 3 && hash(x, y, 36) < 0.14 ? 1.3 : 1;
+      const foot = big * (s0 + (s1 - s0) * r);
+      const sc = foot / Math.max(0.5, entry ? entry.width : 1.5);
+      const tall = 0.72 + hash(x, y, 37) * 0.56, deep = 0.88 + hash(x, y, 38) * 0.24;
+      const tilt = [(hash(x, y, 39) - 0.5) * 0.36, (hash(x, y, 40) - 0.5) * 0.36];
+      // (sunk by as much as the lean lifts its low edge, so no gap opens under it)
+      const sink = -0.12 - (Math.abs(tilt[0]) + Math.abs(tilt[1])) * foot * 0.4;
+      const len = Math.hypot(ox, oy), back = len > 0.1 ? (big > 1 ? 0.62 : 0.32) / len : 0;
       const jx = (hash(x, y, 33) - 0.5) * 0.5, jy = (hash(x, y, 34) - 0.5) * 0.5;
       // (the random shift keeps only its part along the wall, never toward the open side)
       const along = len > 0.1 ? Math.min(0, (jx * ox + jy * oy) / len) : 0;
       const px = x + 0.5 + jx - (len > 0.1 ? (ox / len) * ((jx * ox + jy * oy) / len - along) : 0) - ox * back;
       const py = y + 0.5 + jy - (len > 0.1 ? (oy / len) * ((jx * ox + jy * oy) / len - along) : 0) - oy * back;
-      byModel.get(key).push([px, py, sc * (open >= 5 ? 0.78 : 1), hash(x, y, 35) * Math.PI * 2, -0.12]);
+      const k = sc * (open >= 5 ? 0.78 : 1);
+      byModel.get(key).push([px, py, [k, k * tall, k * deep], hash(x, y, 35) * Math.PI * 2, sink, tilt]);
     }
     // (a ridge of boulders between the camera and the hero fades whole, foot and all, as a dungeon's
     // walls do: cut only above the hero's knees, the hero stood on top of the stones)
@@ -576,7 +586,7 @@ export function desaturateMap(shader) {
 
 function instance(group, byModel, tint, whole = false) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 1, 0);
+    const up = new THREE.Vector3(0, 1, 0), qt = new THREE.Quaternion(), eu = new THREE.Euler();
     for (const [key, list] of byModel) {
       const [name, own] = key.split('|')[0].split('~');
       const entry = ready.get(name);
@@ -628,9 +638,11 @@ function instance(group, byModel, tint, whole = false) {
         }
         for (const block of blocks) {
           const mesh = new THREE.InstancedMesh(part.geometry, mat, block.length);
-          block.forEach(([x, z, s, rot, sink], i) => {
+          block.forEach(([x, z, s, rot, sink, tilt], i) => {
             p.set(x, sink || 0, z);
             q.setFromAxisAngle(up, rot);
+            // (a lean, about the ground's own axes, after the turn)
+            if (tilt) q.premultiply(qt.setFromEuler(eu.set(tilt[0], 0, tilt[1])));
             if (Array.isArray(s)) sc.set(s[0], s[1], s[2]); else sc.set(s, s, s);
             m4.compose(p, q, sc);
             mesh.setMatrixAt(i, m4);
