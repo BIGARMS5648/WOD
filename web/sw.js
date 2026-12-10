@@ -5,7 +5,7 @@
 //   answers, so a new version shows at once, and from the cache when it does not.
 // VERSION is a digest of assets/ and vendor/, written by tools/build_web.py: when it changes, this
 // file changes, the browser takes the new worker, and the old cache is dropped.
-const VERSION = 'c2793c4a6481';
+const VERSION = '14fb4e001c19';
 const CACHE = 'ashen-abyss-' + VERSION;
 const HEAVY = /\/(assets|vendor)\//;
 
