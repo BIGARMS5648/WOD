@@ -557,6 +557,11 @@ export class Panels {
     const names = [L('좌클릭', 'Left'), L('우클릭', 'Right'), 'Q', 'W', 'E', 'R'];
     names.forEach((n, i) => box.appendChild(button(n, () => { this.web.Call('SetSlot', i + 1, id); box.remove(); })));
     document.body.appendChild(box);
+    // (kept whole on the screen: a skill low in the tree, on a short screen, opened it half under the
+    // bottom edge)
+    const r = box.getBoundingClientRect();
+    box.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth - r.width - 4)) + 'px';
+    box.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - r.height - 4)) + 'px';
     setTimeout(() => window.addEventListener('mousedown', function off(ev) { if (!box.contains(ev.target)) { box.remove(); window.removeEventListener('mousedown', off); } }), 0);
   }
 
