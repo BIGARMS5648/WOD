@@ -507,6 +507,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .pts b { margin-left: 4px; }
 /* (its columns as wide as their words: at 70px "좌클릭" broke as "좌클 / 릭") */
 .picker .btn { white-space: nowrap; padding: 0 10px; }
+.picker.icons { grid-template-columns: repeat(6, 44px); gap: 3px; }
+.picker.icons .cell { width: 44px; height: 44px; }
+.picker.icons .cell.on { outline: 1px solid var(--gold-dim); filter: brightness(1.25); }
 .picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, minmax(70px, auto)); gap: 4px; padding: 2px;
   border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
 .acttitle { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }

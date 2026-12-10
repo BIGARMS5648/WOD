@@ -2,7 +2,7 @@
 // stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
-import { withTip, hideTip, L, keyed } from './kit.js';
+import { withTip, hideTip, L, keyed, TOUCH } from './kit.js';
 import { portraitInto } from './portrait.js';
 
 const el = (tag, cls, parent, html) => {
@@ -89,7 +89,15 @@ export class Hud {
       const slot = { c, ic, cd, id: null };
       withTip(c, () => {
         const sk = slot.id && this.game.data.skills[slot.id];
-        return sk ? [[Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(keys[i] + ' 키', keys[i] + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
+        const name = sk && (Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name);
+        // (a finger uses the slot itself, and holds it for the skills: the mouse's words and the keys
+        // named what a phone has not)
+        if (TOUCH) {
+          return sk ? (i ? [[name, GOLD], L('누르기: 싸우는 적에게 시전', 'Tap: use it on the foe at hand'), L('길게 누르기: 기술 창', 'Long press: the skills')]
+            : [[name, GOLD], L('화면을 누르고 있으면 이 기술로 싸웁니다', 'Holding the screen fights with this'), L('누르기: 기술 창', 'Tap: the skills')])
+            : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창에서 기술을 길게 눌러 놓습니다', 'Long-press a skill in the skills window to place it here')];
+        }
+        return sk ? [[name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(keys[i] + ' 키', keys[i] + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
           : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창 {{K}}에서 기술을 놓습니다', 'Place a skill here from the skills window {{K}}')];
       });
       this.slots.push(slot);

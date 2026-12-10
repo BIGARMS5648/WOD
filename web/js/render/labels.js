@@ -235,6 +235,9 @@ export class Labels {
       p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
       let b0 = p.sy;
       [p.sx, b0] = this.clearOfMap(p.sx, b0, w, h);
+      // (slid out from under a window's edge before it takes its place among the others: slid after,
+      // two townsmen's names between two windows were written into each other)
+      p.sx = this.besidePanels(p.sx, b0, w, h);
       // (up past the names already laid; but where that would put it back under the bar at the
       // top, the map or the screen's edge - a chest's name under the target bar, pushed up again
       // by the champion's name laid below the bar - down past them instead)
@@ -258,12 +261,15 @@ export class Labels {
       // (and, so brought down, kept off the map again: a chandler's name by the top edge came down
       // over the map's corner)
       if (onTop && bottom - h < 2) [p.sx, bottom] = this.clearOfMap(p.sx, h + 2, w, h);
+      const sx0 = p.sx, by0 = bottom;
       p.sx = this.besidePanels(p.sx, bottom, w, h);
       // (slid out beside a window into the map's corner - the chandler's name by the game menu -
       // it goes under the map and the area's line instead)
       for (const z of [this.mapRect, this.lineRect]) {
         if (z && !(p.sx + w / 2 < z.l || p.sx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
       }
+      // (moved again so late, its place among the others is taken again, below them)
+      if (p.sx !== sx0 || bottom !== by0) { b0 = bottom; bottom = settle(1); }
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
       if (p.bar) {
         const e = this.el('bar');

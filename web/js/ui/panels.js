@@ -586,8 +586,22 @@ export class Panels {
     const old = document.getElementById('picker');
     if (old) old.remove();
     const box = h('div', { id: 'picker', class: 'picker', style: { left: e.clientX + 'px', top: e.clientY + 'px' } });
-    const names = [L('좌클릭', 'Left'), L('우클릭', 'Right'), 'Q', 'W', 'E', 'R'];
-    names.forEach((n, i) => box.appendChild(button(n, () => { this.web.Call('SetSlot', i + 1, id); box.remove(); })));
+    if (TOUCH) {
+      // (a phone's console names its six slots by no key: they are drawn here as it shows them, each
+      // with the skill it holds, the one being placed lit)
+      box.classList.add('icons');
+      const hs = (this.game.hud && this.game.hud.slots) || [];
+      for (let i = 0; i < 6; i++) {
+        const cur = hs[i] && hs[i].id, sk = cur && this.game.data.skills[cur];
+        const c = h('div', { class: 'cell' + (cur === id ? ' on' : '') }, h('div', { class: 'ic' }));
+        if (sk) Object.assign(c.firstChild.style, iconStyle(sk.icon || cur, 36));
+        c.addEventListener('click', () => { this.web.Call('SetSlot', i + 1, id); box.remove(); });
+        box.appendChild(c);
+      }
+    } else {
+      const names = [L('좌클릭', 'Left'), L('우클릭', 'Right'), 'Q', 'W', 'E', 'R'];
+      names.forEach((n, i) => box.appendChild(button(n, () => { this.web.Call('SetSlot', i + 1, id); box.remove(); })));
+    }
     document.body.appendChild(box);
     // (kept whole on the screen: a skill low in the tree, on a short screen, opened it half under the
     // bottom edge)
@@ -798,7 +812,7 @@ export class Panels {
       Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
       grid.appendChild(cell);
     });
-    el.append(tabs, grid, h('div', { class: 'dim note' }, L(`모든 영웅이 함께 쓰는 보관함입니다 (${d.count} / ${d.max}). 가방에서 우클릭하면 넣습니다.`, `A stash all your heroes share (${d.count} / ${d.max}). Right click in the bag to put things in.`)));
+    el.append(tabs, grid, h('div', { class: 'dim note' }, L(`모든 영웅이 함께 쓰는 보관함입니다 (${d.count} / ${d.max}). ${TOUCH ? '가방에서 길게 누르면 넣습니다.' : '가방에서 우클릭하면 넣습니다.'}`, `A stash all your heroes share (${d.count} / ${d.max}). ${TOUCH ? 'Long-press in the bag to put things in.' : 'Right click in the bag to put things in.'}`)));
     return { title: L('보관함', 'Stash'), el };
   }
 
