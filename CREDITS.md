@@ -80,6 +80,8 @@ The heroes' voices (`effort`, `shout`, `hurt`, `grunt`, `dying` and the same wit
 
 Made mono, levelled and re-encoded by `tools/build_ambience.py`; loops are kept whole, steps cut to one footfall.
 
+Every OGG sound and music file also has an AAC (`.m4a`) copy beside it, re-encoded by `tools/make_m4a.py` for browsers that cannot decode Vorbis; same sources, same licences.
+
 | Files | Source | Author | Licence |
 | --- | --- | --- | --- |
 | `rain` | [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1) | kresiek-the-furry | CC0 |

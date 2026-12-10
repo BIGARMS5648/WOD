@@ -99,9 +99,30 @@ export class Audio {
     if (this.wantMusic) this.music(this.wantMusic);
   }
 
+  // A sound's samples, kept by its .ogg name. Safari on iPhones and iPads before iOS 17.4 decodes
+  // no Ogg Vorbis, and up to 18.3 only some: there the game played in silence. Where the browser
+  // says it cannot play Vorbis, the AAC copy written beside each one (tools/make_m4a.py) is fetched
+  // instead; and whichever of the two fails to decode, the other is tried and kept to from then on
+  // (a browser's own word on what it plays is not always right).
   async buffer(url) {
     if (this.buffers.has(url)) return this.buffers.get(url);
-    const pr = fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).catch(() => null);
+    const decode = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, no) => {
+        // (the callbacks too: older Safari's decodeAudioData returns no promise)
+        const p = this.ctx.decodeAudioData(b, ok, no);
+        if (p && p.catch) p.catch(() => {});
+      }));
+    const alt = url.replace(/\.ogg$/, '.m4a');
+    if (this.aac === undefined) {
+      let ogg = '';
+      try { ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"'); } catch (e) { /* no media element */ }
+      this.aac = !ogg;
+    }
+    const first = this.aac ? alt : url, other = this.aac ? url : alt;
+    const pr = decode(first).catch((e) => {
+      if (first === other) throw e;
+      return decode(other).then((b) => { this.aac = other === alt; return b; });
+    }).catch(() => null);
     this.buffers.set(url, pr);
     return pr;
   }

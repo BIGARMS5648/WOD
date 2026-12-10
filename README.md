@@ -319,6 +319,7 @@
 | `tools/key_icon_black.py` | 아이템 아이콘 묶음(`ui_icons3`, `ui_icons5`)의 검은 바탕을 투명하게 오려 내는 스크립트(사용 불가 물건의 빨간 바탕 위에서도 어두운 물건이 보이게) |
 | `tools/build_sounds.py` | 효과음 팩의 파일을 자르고 음량을 맞춰 OGG(`web/assets/sound`)와 `Sounds.lua`로 바꾸고, 배경 음악을 `web/assets/music`에 넣는 스크립트(`--only 키,키`: 그 소리만 다시 변환) |
 | `tools/build_ambience.py` | 지역 환경음(`web/assets/ambience`)과 바닥별 발소리(`web/assets/steps`)를 만드는 스크립트 |
+| `tools/make_m4a.py` | 모든 OGG 소리 옆에 AAC(`.m4a`) 사본을 만드는 스크립트. iOS 17.3 이하 Safari는 Ogg Vorbis를 읽지 못하고 18.3까지는 일부만 읽어서, 그런 브라우저에서는 게임이 이 사본을 받습니다(소리를 바꾼 뒤 다시 실행) |
 | `tools/fetch_sketchfab.py` | Sketchfab 모델(CC0·CC-BY만)을 내려받는 스크립트. 토큰은 환경의 네트워크 시크릿이 붙입니다 |
 | `tools/fetch_polyhaven.py` | Poly Haven 텍스처·모델(CC0)을 내려받는 스크립트 |
 
