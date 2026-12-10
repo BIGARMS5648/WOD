@@ -430,6 +430,15 @@ class Game {
       if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
     });
     window.addEventListener('keydown', (e) => this.key(e));
+    // Every button pressed answers with a click, as Diablo II's do (a window it opens makes no second
+    // one: the same sound is not played twice within a twentieth of a second); a button that can
+    // do nothing now, greyed or already chosen, stays silent.
+    document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b || b.disabled || b.classList.contains('off') || b.classList.contains('sel')) return;
+      this.audio.unlock();
+      this.audio.play('click');
+    }, true);
     // A button, box or slider let go keeps no focus, as nothing in Diablo II does: the browser drew
     // its white ring round the weapon-set tab once a game key was pressed after a click on it, Space
     // or Enter could press the last button again, and with a volume slider touched Esc no longer
