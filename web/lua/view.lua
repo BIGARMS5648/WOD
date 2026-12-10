@@ -160,21 +160,39 @@ local function skillTip(id)
     lines[#lines + 1] = { T(s.desc), "#ffffff" }
     local r = max(1, rank)
     local syn = G:SkillSynergy(s)
-    if s.mult then
-        lines[#lines + 1] = { tr("무기 피해의 ", "Weapon damage: ") .. floor(s.mult(r) * syn * 100 + 0.5) .. "%"
-            .. ((s.hits and s.hits > 1) and (" x " .. s.hits) or ""), "#99ff99" }
+    -- The rank-dependent figures, as one list, so the tip can give them at this rank and, as
+    -- Diablo II's "Next Level" does, at the next one.
+    local function ranked(r)
+        local out = {}
+        if s.mult then
+            out[#out + 1] = { tr("무기 피해의 ", "Weapon damage: ") .. floor(s.mult(r) * syn * 100 + 0.5) .. "%"
+                .. ((s.hits and s.hits > 1) and (" x " .. s.hits) or ""), "#99ff99" }
+        end
+        if s.count then out[#out + 1] = { tr("개수 ", "Count ") .. s.count(r), "#99ff99" } end
+        if s.vuln then out[#out + 1] = { tr("적이 받는 피해 +", "Enemies take +") .. floor(s.vuln(r)) .. "%", "#99ff99" } end
+        if s.weak then out[#out + 1] = { tr("적이 주는 피해 -", "Enemies deal -") .. floor(min(75, s.weak(r))) .. "%", "#99ff99" } end
+        if s.stun then
+            local v = (type(s.stun) == "function") and s.stun(r) or s.stun
+            out[#out + 1] = { tr("기절 ", "Stun ") .. string.format("%.1f", v) .. tr("초", "s"), "#99ff99" }
+        end
+        if s.mana and s.mana(r) > 0 then out[#out + 1] = { tr("마나 ", "Mana ") .. string.format("%.1f", s.mana(r)), "#80b3ff" } end
+        local cd = G:SkillCooldown(s, r)
+        if cd > 0 then out[#out + 1] = { tr("재사용 대기시간 ", "Cooldown ") .. string.format("%.1f", cd) .. tr("초", "s"), "#cccccc" } end
+        return out
     end
-    if s.count then lines[#lines + 1] = { tr("개수 ", "Count ") .. s.count(r), "#99ff99" } end
-    if s.vuln then lines[#lines + 1] = { tr("적이 받는 피해 +", "Enemies take +") .. floor(s.vuln(r)) .. "%", "#99ff99" } end
-    if s.weak then lines[#lines + 1] = { tr("적이 주는 피해 -", "Enemies deal -") .. floor(min(75, s.weak(r))) .. "%", "#99ff99" } end
-    if s.stun then
-        local v = (type(s.stun) == "function") and s.stun(r) or s.stun
-        lines[#lines + 1] = { tr("기절 ", "Stun ") .. string.format("%.1f", v) .. tr("초", "s"), "#99ff99" }
-    end
+    local now = ranked(r)
+    for _, l in ipairs(now) do lines[#lines + 1] = l end
     if s.dur then lines[#lines + 1] = { tr("지속 ", "Lasts ") .. s.dur .. tr("초", "s"), "#cccccc" } end
-    if s.mana and s.mana(r) > 0 then lines[#lines + 1] = { tr("마나 ", "Mana ") .. string.format("%.1f", s.mana(r)), "#80b3ff" } end
-    local cd = G:SkillCooldown(s, r)
-    if cd > 0 then lines[#lines + 1] = { tr("재사용 대기시간 ", "Cooldown ") .. string.format("%.1f", cd) .. tr("초", "s"), "#cccccc" } end
+    local learned = char.skills[id] or 0
+    if not s.basic and not s.passive and rank >= 1 and learned < s.maxRank then
+        local nxt, seen, changed = ranked(r + 1), {}, {}
+        for _, l in ipairs(now) do seen[l[1]] = true end
+        for _, l in ipairs(nxt) do if not seen[l[1]] then changed[#changed + 1] = { l[1], "#b3b3b3" } end end
+        if #changed > 0 then
+            lines[#lines + 1] = { tr("다음 단계", "Next rank"), "#f2cc73" }
+            for _, l in ipairs(changed) do lines[#lines + 1] = l end
+        end
+    end
     -- A passive's own figures, as Diablo II's tip gives them: what it gives now, and at the next
     -- rank (it said only "raises damage, accuracy and critical chance", with no number at all).
     if s.passive then
