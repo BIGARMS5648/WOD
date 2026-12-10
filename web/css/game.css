@@ -503,10 +503,13 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .medal.open > i { filter: grayscale(.85) brightness(.8); }
 .medal.open .mn { color: #e8dfcc; }
 .medal.locked > i { filter: grayscale(1) brightness(.32); }
-.medal.locked .mn { color: #5a5246; }
+.medal.locked .mn { color: #6c6354; }
 .medal:hover > i { filter: brightness(1.2); }
 .medal.locked:hover > i { filter: grayscale(1) brightness(.45); }
-.medal.sel .mn { text-decoration: underline; text-decoration-color: var(--gold-dim); text-underline-offset: 3px; }
+/* (the one told below: its ring lit warm, as the tabs' picked one is; an underline under its name read
+   as a web link) */
+.medal.sel::before { filter: brightness(1.25) drop-shadow(0 0 5px rgba(255, 180, 80, .55)); }
+.medal.sel .mn { text-shadow: 0 1px 2px #000, 0 0 6px rgba(255, 180, 70, .55); }
 @keyframes medalGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
 /* (one who asks for less motion gets the quest's mark lit, not pulsing) */
 @media (prefers-reduced-motion: reduce) { .medal.active > i, .medal.report > i { animation: none; filter: brightness(1.3); } }
