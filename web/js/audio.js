@@ -72,12 +72,27 @@ export class Audio {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
+    // Everything heard passes a limiter at the end: a fight's blows, cries and spells landing
+    // together summed past full scale (sixteen of them within half a second: +2.9 dB, crackling).
+    // Below its threshold it leaves the sound as it was - the gain after it takes back the
+    // make-up gain a compressor adds of itself (1.85 dB at this setting).
+    let out = this.ctx.destination;
+    if (this.ctx.createDynamicsCompressor) {
+      const lim = this.ctx.createDynamicsCompressor();
+      lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20;
+      lim.attack.value = 0.001; lim.release.value = 0.12;
+      const post = this.ctx.createGain();
+      post.gain.value = 10 ** (-1.85 / 20);
+      lim.connect(post);
+      post.connect(this.ctx.destination);
+      out = lim;
+    }
     this.master = this.ctx.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;
-    this.master.connect(this.ctx.destination);
+    this.master.connect(out);
     this.musicGain = this.ctx.createGain();
     this.musicGain.gain.value = this.muted ? 0 : this.musicVolume;
-    this.musicGain.connect(this.ctx.destination);
+    this.musicGain.connect(out);
     this.ambGain = this.ctx.createGain();
     this.ambGain.gain.value = this.ambienceVolume;
     this.ambGain.connect(this.master);
