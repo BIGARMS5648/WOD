@@ -7,7 +7,8 @@ import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
 
 // A button's words with its key on a small keycap after them, rather than the key in brackets.
-const keyed = (text, key) => h('span', { class: 'keyed' }, text, h('span', { class: 'kc' }, key));
+// (no keycap on a phone, which has no keys)
+const keyed = (text, key) => (TOUCH ? text : h('span', { class: 'keyed' }, text, h('span', { class: 'kc' }, key)));
 
 // A stone of the forge: its gem's picture in its family's tint, its rank over it.
 function gem(icon, color, size, numeral) {
@@ -755,8 +756,8 @@ export class Panels {
   captain() {
     const d = this.J(this.web.Captain());
     const el = h('div', { style: { width: '440px' } });
-    el.appendChild(h('div', { class: 'dim note' }, ...keyText(L('용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 {{O}} 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.',
-      'A hireling fights at your side, gains levels and wears its own weapon, helm and armor. {{O}} opens its window. Hiring another sends the current one away and its gear back to your bag.'))));
+    el.appendChild(h('div', { class: 'dim note' }, ...keyText(L(`용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. ${TOUCH ? '왼쪽 위 용병 초상을 누르면 용병 창이 열립니다.' : '용병 창은 {{O}} 키입니다.'} 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.`,
+      `A hireling fights at your side, gains levels and wears its own weapon, helm and armor. ${TOUCH ? 'Tap its portrait at the top left for its window.' : '{{O}} opens its window.'} Hiring another sends the current one away and its gear back to your bag.`))));
     for (const m of d.list) {
       const face = h('div', { class: 'cell', style: { width: '48px', height: '48px' } }, h('div', { class: 'ic' }));
       Object.assign(face.firstChild.style, iconStyle(m.icon, 40));

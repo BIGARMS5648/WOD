@@ -51,10 +51,16 @@ export function rich(text) {
 export const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches);
 export function touchWords(s) {
   if (!TOUCH || typeof s !== 'string') return s;
-  return s.replace(/\s*\((?:\{\{Shift\}\}|Shift):[^)]*\)/g, '')
+  return keyless(s.replace(/\s*\((?:\{\{Shift\}\}|Shift):[^)]*\)/g, '')
     .replace(/클릭: 배우기/g, '다시 누르기: 배우기').replace(/Click: learn/g, 'Tap again: learn')
     .replace(/(?:우클릭|오른쪽 클릭):/g, '길게 누르기:').replace(/(?:좌클릭|왼쪽 클릭|클릭):/g, '누르기:')
-    .replace(/Right click:/g, 'Long press:').replace(/(?:Left click|Click):/g, 'Tap:');
+    .replace(/Right click:/g, 'Long press:').replace(/(?:Left click|Click):/g, 'Tap:'));
+}
+// (a phone has no keys: a key named in a line, {{K}}, is left out with the space before it; the help,
+// which only a key named, is said to be in the menu)
+function keyless(s) {
+  return s.replace(/도움말 \{\{H\}\}/g, '도움말은 메뉴에 있습니다.').replace(/Help \{\{H\}\}/g, 'Help is in the menu.')
+    .replace(/ ?\{\{[^{}<]{1,8}\}\}/g, '');
 }
 
 // ---------------------------------------------------------------- tooltip
@@ -64,7 +70,7 @@ const tip = () => document.getElementById('tooltip');
 let anchor = null;
 // Plain text with its keys, written {{K}}, as keycaps: the nodes to append.
 export function keyed(text) {
-  return String(text).split(/\{\{([^{}]{1,8})\}\}/).map((t, n) => (n % 2 ? h('span', { class: 'kc' }, t) : t));
+  return (TOUCH ? keyless(String(text)) : String(text)).split(/\{\{([^{}]{1,8})\}\}/).map((t, n) => (n % 2 ? h('span', { class: 'kc' }, t) : t));
 }
 
 export function showTip(x, y, lines, worn, at) {

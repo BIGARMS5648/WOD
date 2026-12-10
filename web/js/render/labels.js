@@ -226,7 +226,9 @@ export class Labels {
     for (const p of list) {
       const big = p.name && p.name.kind === 'boss', boxed = p.name && p.name.kind === 'oname';
       const up = this.up;
-      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) * up + (boxed ? 18 : 8) : 0;
+      // (measured in the names' own font: reckoned at 12 pixels a letter, an English name was taken
+      // for twice its width and pushed about for room it did not need)
+      const nameW = !p.name ? 0 : big ? p.name.text.length * 15 * up + 8 : this.tagWidth(p.name.text) + (boxed ? 4 : -4);
       const w = Math.max(p.bar ? p.bar.w : 0, nameW);
       const h = (p.bar ? 10 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
       // (a plate by the screen's edge slides in, so that no name is cut off)
@@ -248,10 +250,20 @@ export class Labels {
         return bottom;
       };
       let bottom = settle(-1);
-      if ((p.sy > 0 && bottom - h < 2) || this.inZones(p.sx, bottom, w, h)) bottom = settle(1);
+      // (a body whose head is at the top edge: the point over the head, a little past the edge,
+      // still counts as on the screen - the keeper's name stood out of sight above her)
+      const onTop = p.sy > -40;
+      if ((onTop && bottom - h < 2) || this.inZones(p.sx, bottom, w, h)) bottom = settle(1);
       // (nor off the screen's top: a townsman by the top edge had his name cut in half there)
-      if (p.sy > 0 && bottom - h < 2) bottom = h + 2;
+      // (and, so brought down, kept off the map again: a chandler's name by the top edge came down
+      // over the map's corner)
+      if (onTop && bottom - h < 2) [p.sx, bottom] = this.clearOfMap(p.sx, h + 2, w, h);
       p.sx = this.besidePanels(p.sx, bottom, w, h);
+      // (slid out beside a window into the map's corner - the chandler's name by the game menu -
+      // it goes under the map and the area's line instead)
+      for (const z of [this.mapRect, this.lineRect]) {
+        if (z && !(p.sx + w / 2 < z.l || p.sx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
+      }
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
       if (p.bar) {
         const e = this.el('bar');
