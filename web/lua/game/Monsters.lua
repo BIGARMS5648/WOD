@@ -532,7 +532,7 @@ function G:UpdateMonster(m, dt)
     -- Frozen: still as a statue until it thaws.
     if (m.frozenUntil or 0) <= self.time then m.animT = m.animT + dt end
     if m.hitFlash > 0 then m.hitFlash = m.hitFlash - dt end
-    if knockback(self, m, dt) then m.act = nil end
+    if knockback(self, m, dt) and m.def.ai ~= "exploder" then m.act = nil end
     local t = self.time
     if m.poison then
         if m.poison.untilT <= t then
@@ -607,6 +607,8 @@ function G:UpdateMonster(m, dt)
         setAnim(m, "stance")
         return
     end
+    -- (reeling from a heavy blow: see G:Hit)
+    if (m.flinchUntil or 0) > t then return end
     local slow = 1
     if m.chillUntil > t then slow = 0.65 end
     if m.slowUntil > t then slow = slow * 0.5 end

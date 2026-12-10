@@ -147,6 +147,7 @@ local function monsterRow(m)
     if m.poison then f = f + 64 end
     if m.awake then f = f + 128 end
     if m.consumed then f = f + 256 end
+    if (m.flinchUntil or 0) > G.time then f = f + 512 end
     return { m.uid, r3(m.x), r3(m.y), r2(m.fx or 0), r2(m.fy or 1), m.anim or "stance", r2(m.animT or 0),
         r2(m.deadT or 0), r3(max(0, m.life) / max(1, m.maxLife)), f }
 end
@@ -208,6 +209,8 @@ local function playerState(p)
         speed = r2((st.moveSpeed or 1) * (walking and G.WALK_PACE or 1) * (((p.chillUntil or 0) > G.time) and 0.65 or 1)),
         -- (walking, its walk is played, not its run)
         walk = walking or false,
+        -- (staggered by a heavy blow, or stunned: held still, and shown reeling)
+        reel = (p.stunUntil or 0) > G.time and not p.dead,
     }
 end
 

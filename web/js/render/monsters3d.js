@@ -156,7 +156,7 @@ export class MonsterModel {
     });
     this.lift = 0;
     this.hitT = 0;
-    this.wasFlash = false;
+    this.wasReel = false;
     this.yaw = null;
     this.status = '';
   }
@@ -171,10 +171,11 @@ export class MonsterModel {
       this.yaw = turnToward(this.turn, Math.atan2(e.fx, e.fy), Math.min(dt, 0.1), e.anim === 'attack' ? 0.06 : 0.1, 11);
       this.root.rotation.y = this.yaw;
     }
-    // A blow landing: a short flinch unless it is mid-swing.
-    const flash = (flags & 16) !== 0;
-    if (flash && !this.wasFlash && !e.dead && e.anim !== 'attack') this.hitT = 0.28;
-    this.wasFlash = flash;
+    // A heavy blow landing: it reels (the rules hold it still meanwhile: G:Hit's hit recovery). A
+    // lesser one only flashes it red.
+    const flash = (flags & 16) !== 0, reel = (flags & 512) !== 0;
+    if (reel && !this.wasReel && !e.dead) this.hitT = 0.28;
+    this.wasReel = reel;
     const frozen = (flags & 4) !== 0, stunned = (flags & 32) !== 0;
     if (e.dead) r.play('die', Math.min(1, e.deadT / 1.1));
     else if (frozen) { /* held where the cold caught it */ }

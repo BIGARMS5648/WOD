@@ -1708,8 +1708,18 @@ function G:Hit(src, tgt, pkt)
             end
             if crit then self:Sound("crit"); self:Shake(0.25); self:HitStop(0.035) end
             if share >= 0.03 or crit or pkt.melee then self:Spatter(tgt, dx, dy, 1.1 + min(1.4, share * 6)) end
-            -- Blows knock the lesser ones back; heavy blows more.
+            -- Blows knock the lesser ones back; heavy blows more. And it reels from the blow (Diablo
+            -- II's hit recovery): it neither steps nor strikes until it has caught itself, a veteran
+            -- or a champion sooner. A lesser blow only shows red on it: one that reeled from every
+            -- scratch while it kept walking slid along the ground on the spot.
             if tgt.rarity ~= 3 and (pkt.melee or share >= 0.12 or pkt.knock) then
+                -- (a swing it had begun is lost: it caught the blow instead; a burster once lit
+                -- goes off all the same)
+                if tgt.def.ai ~= "exploder" then
+                    tgt.flinchUntil = self.time + ((tgt.rarity or 0) >= 1 and 0.2 or 0.28)
+                    tgt.act = nil
+                    setAnim(tgt, "stance")
+                end
                 local d = sqrt(dx * dx + dy * dy)
                 if d > 0.01 then
                     local push = (pkt.knock or (pkt.melee and 2.2 or 0)) + min(4, share * 14)

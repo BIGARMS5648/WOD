@@ -41,11 +41,36 @@ export function turnToward(s, want, dt, smooth = 0.09, maxSpeed = 14) {
   return yaw;
 }
 
+// Each idle at its own pace. The builder samples every clip into a set count of frames
+// (tools/web_models_blender.py, CLIP_FRAMES: a stance in 48, 1.6 seconds), which pressed a knight's
+// 2.7-second breath into 1.6, panting at rest, and a bear's slow 6.7-second sway into a fidget.
+// The seconds each model's idle lasts in its source (read off the sources in Blender); the
+// townsfolk's are built at their own length already, and the few idles shorter than 1.6 seconds
+// (a spider's twitch, the eagle's wingbeat) are left slowed as they were chosen.
+const IDLE_SECONDS = {
+  hero_vanguard: 2.67, hero_oath: 2.67, hero_wild: 2.67, hero_night: 2.67, hero_ember: 2.83, hero_grave: 2.83,
+  hero_stalker: 2.46, merc_guard: 2.67, merc_archer: 2.46, merc_mystic: 3.37,
+  mon_skeleton: 2.67, mon_mummy: 2.67, mon_zombie: 2.67, mon_legion: 2.67, mon_warlord: 2.67, mon_revenant: 2.67,
+  mon_captain: 2.67, mon_caster: 2.83, mon_caster2: 2.67, mon_archer: 2.46, mon_ghoul: 3.33, mon_troll: 2.97,
+  mon_minotaur: 2.97, mon_crab: 2.0, mon_hound: 2.03, mon_scorpion: 2.0, mon_scorpion2: 2.63,
+  npc_oldwizard: 3.37, npc_plague: 3.33, npc_witch: 3.33,
+  pet_bear: 6.67, pet_boar: 3.33, pet_gorilla: 4.0, pet_wolf: 3.3,
+};
+function idleAtOwnPace(key, clip) {
+  const want = IDLE_SECONDS[key];
+  if (!want || want <= clip.duration * 1.05) return;
+  const k = want / clip.duration;
+  for (const t of clip.tracks) t.times = t.times.map((x) => x * k);
+  clip.duration = want;
+}
+
 export function loadHero(key) {
   if (cache.has(key)) { touch('h:' + key); return cache.get(key); }
   const pr = new Promise((resolve) => {
     loader.load(`assets/models/${key}.glb`, (gltf) => {
       capTextures(gltf.scene);
+      const idle = gltf.animations.find((c) => c.name === 'stance');
+      if (idle) idleAtOwnPace(key, idle);
       for (const c of gltf.animations) if (c.name === 'run' || c.name === 'stance') mendLoop(c, gltf.scene);
       const die = gltf.animations.find((c) => c.name === 'die');
       const stance = gltf.animations.find((c) => c.name === 'stance');
@@ -90,7 +115,10 @@ const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/
   // (the Templar's white plate under the lantern and the room's light was a glowing white figure)
   hero_oath: { dim: [/^(Body|Legs|Arms|Head)$/, 0.74, 0.4] },
   // (the hired templar's white surcoat and shield, one picture with his red cross and skin)
-  merc_guard: { pale: /^templar(\.00[12])?$/, dim: [/^templar(\.002)?$/, 0.78, 0.5] } };
+  merc_guard: { pale: /^templar(\.00[12])?$/, dim: [/^templar(\.002)?$/, 0.78, 0.5] },
+  // (the townsfolk under the lantern: the peasant woman's white cap and petticoat, the smith's white
+  // beard, the old villager's white hair, each a glowing white patch beside the hero)
+  npc_woman: { pale: /^Object_10_baked$/ }, npc_smith: { pale: /^Hair_texture$/ }, npc_villager: { pale: /^Material_0$/ } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
   const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
@@ -846,7 +874,11 @@ export class Heroes {
     if (!p.dead) obj.rotation.y = turnToward(this.turn, want, Math.min(dt, 0.1), striking ? 0.05 : 0.085, striking ? 22 : 14);
     if (this.rig) {
       const act = p.act;
+      // (a heavy blow staggers the hero, held still by the rules for a third of a second: it reels
+      // back, where it stood frozen in the middle of its swing)
+      this.reelK = p.reel ? (this.reelK === undefined ? 0 : this.reelK + dt / 0.3) : undefined;
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
+      else if (p.reel && this.rig.clips.hit) this.rig.play('hit', Math.min(1, this.reelK));
       else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', impactK(this.key, act.t / act.dur, act.hitAt / act.dur));
       // (at the speed its feet go over the ground: played slower, the hero slid along on them; out of
       // breath or set to walk, its walk, not its run in slow motion)
