@@ -2,6 +2,7 @@
 import { stripCodes } from './hud.js';
 import { L } from './kit.js';
 import { loadHero } from '../render/heroes.js';
+import { heroPortrait } from './portrait.js';
 
 const CLASS_PORTRAIT = {};
 
@@ -194,14 +195,20 @@ export class Title {
       list.appendChild(none);
     }
     for (const h of roll.heroes) {
+      // As Diablo II's character slots: the hero's likeness, its name, its level and class, and
+      // where it stands (difficulty, one life, fallen) under them.
       const row = document.createElement('div');
-      row.className = 'row';
+      row.className = 'row hslot' + (h.fallen ? ' fallen' : '');
       const cls = this.game.data.classes[h.class];
-      row.innerHTML = `<span></span><span class="del" title="${L('삭제', 'Delete')}">✕</span>`;
-      row.firstChild.textContent = h.fallen
-        ? `${L('[전사]', '[Fallen]')} ${this.T(cls.name)}  ${L('레벨', 'Level')} ${h.level}  ·  ${h.name}`
-        : `${h.hardcore ? L('[단명] ', '[One Life] ') : ''}${this.T(cls.name)}  ${L('레벨', 'Level')} ${h.level}${h.rank ? L('  초월 ', '  Paragon ') + h.rank : ''}  ·  ${h.diff}  ·  ${h.name}`;
-      if (h.fallen) row.style.color = '#909090';
+      row.innerHTML = `<div class="pt"><img alt=""></div><div class="tx"><div class="nm"></div><div class="ln"></div><div class="sb"></div></div>`
+        + `<button class="x del" title="${L('삭제', 'Delete')}"></button>`;
+      row.querySelector('.nm').textContent = h.name;
+      row.querySelector('.ln').textContent = `${L('레벨', 'Level')} ${h.level}  ${this.T(cls.name)}`;
+      const sb = row.querySelector('.sb');
+      sb.textContent = [h.fallen ? L('전사함', 'Fallen') : h.diff, h.rank ? L('초월 ', 'Paragon ') + h.rank : null].filter(Boolean).join('  ·  ');
+      if (h.hardcore && !h.fallen) { const hc = document.createElement('span'); hc.className = 'hc'; hc.textContent = '  ·  ' + L('단 하나의 목숨', 'One life'); sb.appendChild(hc); }
+      const img = row.querySelector('img');
+      heroPortrait(cls.sprite).then((url) => { if (url) { img.src = url; img.classList.add('in'); } });
       row.onclick = (ev) => {
         if (ev.target.classList.contains('del')) {
           // Asked in the row itself (not the browser's own dialog).
