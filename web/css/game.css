@@ -413,7 +413,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .charsheet .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 4px; margin-bottom: 8px; }
 .charsheet .attr { display: grid; grid-template-columns: 64px 54px 30px 1fr; gap: 4px; align-items: center; margin-bottom: 6px; }
 .charsheet .attr .cap.big, .charsheet .attr .fld.big { height: 46px; display: flex; align-items: center; justify-content: center; }
-.charsheet .attr .plus { width: 28px; min-width: 0; height: 28px; padding: 0; font-size: 18px; }
+/* (the plus in the plain serif's own cut: the carved face's is a speck at this size) */
+.charsheet .attr .plus { width: 28px; min-width: 0; height: 28px; padding: 0 0 2px; font: 700 21px/1 "Myeongjo", serif; color: var(--gold); }
 .charsheet .der { display: flex; flex-direction: column; gap: 2px; }
 .charsheet .pair { display: grid; grid-template-columns: 76px 1fr; gap: 2px; }
 .charsheet .pair.wide { grid-template-columns: 120px 40px 76px 1fr; margin: 4px 0 8px; }
