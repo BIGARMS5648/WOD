@@ -604,7 +604,10 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 #game.dead #banner, #game.dead #target { visibility: hidden; }
 /* (on a low screen the log of the death stood up against the button, saying again what the screen says) */
 @media (max-height: 520px) { #game.dead #log { opacity: 0; } }
-#death .s { color: #d4c4aa; text-shadow: 0 0 6px #000, 0 0 3px #000, 0 1px 2px #000; min-height: 1em; }
+/* (the line under the words in a dark well, as the banner's second line: bare words over the view looked unset) */
+#death .s { color: #d4c4aa; text-shadow: 0 1px 2px #000; min-height: 1em; padding: 1px 14px 2px; font-size: 14px; line-height: 1.35;
+  border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px; }
+#death .s:empty { visibility: hidden; }
 #death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: auto; margin-bottom: 24vh; }
 
 /* The game menu (Esc). */
