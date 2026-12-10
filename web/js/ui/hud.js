@@ -189,7 +189,10 @@ export class Hud {
     while (this.lines.length > 7) this.lines.shift().d.remove();
   }
 
-  setBanner(text, sub) {
+  // brief: an area's name on entering, which gives way as soon as a creature is targeted (it hung
+  // for three seconds over the top of the view, where the first pack often stands).
+  setBanner(text, sub, brief) {
+    this.bannerBrief = !!brief;
     this.banner.innerHTML = `<div class="b1"></div><div class="b2"></div>`;
     this.banner.firstChild.textContent = stripCodes(text || '');
     this.banner.lastChild.textContent = stripCodes(sub || '');
@@ -373,6 +376,7 @@ export class Hud {
     // Target.
     if (hover && hover.info) {
       const i = hover.info;
+      if (this.bannerBrief && this.bannerT > 0.6) this.bannerT = 0.6;
       this.target.style.display = '';
       const tb = this.target.firstChild, nm = tb.lastChild;
       if (nm.textContent !== i.name) nm.textContent = i.name;

@@ -742,7 +742,8 @@ function G:EnterZone(zoneId, fromId)
     char.act = def.act
     resetTransient(self)
     self:UpdateVision(true)
-    self:Fx({ type = "banner", text = T(def.name),
+    -- (brief: it gives way to the fight, should one start under it - web/js/ui/hud.js)
+    self:Fx({ type = "banner", text = T(def.name), brief = true,
         sub = T(D.name) .. "  ·  " .. ns.tr("몬스터 레벨 ", "Monster level ") .. level
             .. (blight and ("  ·  |cffff6050" .. ns.tr("재앙이 내린 곳", "Blighted") .. "|r") or "") })
     if blight then

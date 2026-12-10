@@ -89,7 +89,7 @@ class Game {
     initIcons(this.data.art);
     this.audio = new Audio(this.data.sounds, this.data.music);
     this.world = new World(document.getElementById('view'), this.data);
-    this.world.onBanner = (e) => this.hud.setBanner(e.text, e.sub);
+    this.world.onBanner = (e) => this.hud.setBanner(e.text, e.sub, e.brief);
     this.hud = new Hud(this);
     this.hud.show(false);
     this.title = new Title(this);
