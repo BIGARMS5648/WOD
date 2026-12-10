@@ -49,6 +49,25 @@ export class Automap {
     this.w = map.w; this.h = map.h;
     this.tiles = new Uint8Array(map.w * map.h);
     for (let i = 0; i < this.tiles.length; i++) this.tiles[i] = map.tiles.charCodeAt(i) - 48;
+    // What the map laid over the view draws as an edge: rock, and the woods and boulder fields that
+    // close the open lands in (a tree or a stone alone in the open, no more than one of its sides
+    // against another, is left out); water's edge apart, in its own colour. (Rock alone: on the
+    // first beach, ringed by woods and stones, the map over the view showed two short strokes.)
+    const W = map.w, H = map.h, tl = this.tiles;
+    const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? WALL : tl[y * W + x];
+    this.solid = new Uint8Array(W * H);
+    this.wet = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x, k = tl[i];
+        if (k === WALL) this.solid[i] = 1;
+        else if (k === PROP) {
+          let n = 0;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = at(x + dx, y + dy); if (j === WALL || j === PROP) n++; }
+          if (n >= 2) this.solid[i] = 1;
+        } else if (k === PIT) this.wet[i] = 1;
+      }
+    }
     this.road = map.road || null;
     this.liquid = LIQUID[(look && look.liquid) || 'water'];
     this.paint.width = map.w; this.paint.height = map.h;
@@ -81,11 +100,18 @@ export class Automap {
       }
     }
     this.pctx.putImageData(this.img, 0, 0);
-    // The edges of the rock as lines for the map laid over the view, traced between the middles of
-    // the tiles (marching squares): a wall that runs aslant is drawn as one slanting line, as the
-    // genre's maps draw it, not as the steps of its square tiles. Lines on one line are joined.
-    const wall = (x, y) => (t(x, y) === WALL ? 1 : 0);
-    const known = (x, y) => x >= 0 && y >= 0 && x < w && y < h && fog && fog[y * w + x] && t(x, y) !== WALL;
+    // The edges of the rock (and of the woods, and the water's) as lines for the map laid over the
+    // view, traced between the middles of the tiles (marching squares): a wall that runs aslant is
+    // drawn as one slanting line, as the genre's maps draw it, not as the steps of its square tiles.
+    // Lines on one line are joined.
+    this.edges = this.trace(this.solid, fog);
+    this.shore = this.trace(this.wet, fog);
+  }
+
+  trace(mask, fog) {
+    const { w, h } = this;
+    const wall = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? (mask === this.solid ? 1 : 0) : mask[y * w + x];
+    const known = (x, y) => x >= 0 && y >= 0 && x < w && y < h && fog && fog[y * w + x] && !this.solid[y * w + x] && !this.wet[y * w + x];
     const segs = [];
     // (the four sides' middles of the square between the middles of tiles x..x+1, y..y+1)
     const T = (x, y) => [x + 1, y + 0.5], R = (x, y) => [x + 1.5, y + 1], B = (x, y) => [x + 1, y + 1.5], Lf = (x, y) => [x + 0.5, y + 1];
@@ -121,7 +147,7 @@ export class Automap {
       }
       edges.push(...cur);
     }
-    this.edges = edges;
+    return edges;
   }
 
   update(dt) {
@@ -163,21 +189,24 @@ export class Automap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     if (over && this.edges) {
-      // The rock's edges drawn over the wash, as the genre's maps draw them.
-      const e = this.edges;
-      ctx.beginPath();
-      for (let i = 0; i < e.length; i += 4) {
-        const [x1, y1] = at(e[i], e[i + 1]), [x2, y2] = at(e[i + 2], e[i + 3]);
-        if ((x1 < -10 && x2 < -10) || (x1 > W + 10 && x2 > W + 10) || (y1 < -10 && y2 < -10) || (y1 > H + 10 && y2 > H + 10)) continue;
-        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      // The rock's edges drawn over the wash, as the genre's maps draw them; the water's in its colour.
+      const lq = this.liquid;
+      for (const [e, col] of [[this.shore, `rgba(${lq[0] + 50},${lq[1] + 50},${lq[2] + 50},0.9)`], [this.edges, 'rgba(222,198,146,0.92)']]) {
+        if (!e || !e.length) continue;
+        ctx.beginPath();
+        for (let i = 0; i < e.length; i += 4) {
+          const [x1, y1] = at(e[i], e[i + 1]), [x2, y2] = at(e[i + 2], e[i + 3]);
+          if ((x1 < -10 && x2 < -10) || (x1 > W + 10 && x2 > W + 10) || (y1 < -10 && y2 < -10) || (y1 > H + 10 && y2 > H + 10)) continue;
+          ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        }
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
       }
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-      ctx.lineWidth = 3.2;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(222,198,146,0.92)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
     }
     const fog = world.fogData;
     const seen = (x, y) => fog && fog[Math.floor(y) * this.w + Math.floor(x)] > 0;
