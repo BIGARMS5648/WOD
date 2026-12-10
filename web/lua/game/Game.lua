@@ -1555,7 +1555,9 @@ function G:Hit(src, tgt, pkt)
         local chance = acc / (acc + eva * 0.6)
         chance = max(toPlayer and 0.35 or 0.4, min(0.97, chance))
         if rng:next() > chance then
-            self:Text(tgt.x, tgt.y, ns.tr("빗나감", "Miss"), 0.7, 0.7, 0.7, false, 1)
+            -- (only the hero's own misses are written: a pack's misses at the hero rose over it as a
+            -- heap of grey words, over the names of the pack, saying only that nothing happened)
+            if not toPlayer then self:Text(tgt.x, tgt.y, ns.tr("빗나감", "Miss"), 0.7, 0.7, 0.7, false, 1) end
             return 0
         end
         if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
