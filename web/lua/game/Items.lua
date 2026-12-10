@@ -993,9 +993,9 @@ function Items.Tooltip(item, classId, equip)
     if item.affixes then
         for _, a in ipairs(item.affixes) do
             if ns.AFFIX_BY_ID[a[1]] then
-                -- The tier of a rolled affix follows it in grey.
-                local tier = a[3] and ("  |cff808080" .. ns.TIER_NUMERALS[a[3]] .. "|r") or ""
-                add(Items.AffixText(a[1], Items.AffixValue(item, a[1], a[2])) .. tier, 0.55, 0.75, 1)
+                -- (as Diablo II, the line alone: a tier's Roman numeral after it, drawn in the
+                -- interface's face, read as stray bars)
+                add(Items.AffixText(a[1], Items.AffixValue(item, a[1], a[2])), 0.55, 0.75, 1)
             else
                 add(Items.AffixText(a[1], a[2]), 1, 0.6, 0.15)
             end
