@@ -66,8 +66,10 @@ class Game {
   }
 
   async boot() {
-    // Korean unless asked otherwise (?lang=en).
-    const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
+    // Korean unless asked otherwise: ?lang=en, or English chosen in the options.
+    let kept = null;
+    try { kept = localStorage.getItem('ashen-abyss-lang'); } catch (e) { /* storage unavailable */ }
+    const lang = (new URLSearchParams(location.search).get('lang') || kept) === 'en' ? 'en' : 'ko';
     this.lang = lang === 'ko' ? 0 : 1;
     setLang(this.lang);
     mendKodiaFigures();

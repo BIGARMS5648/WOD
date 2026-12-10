@@ -1080,13 +1080,15 @@ export class Panels {
   menu() {
     const a = this.game.audio;
     const el = h('div', { class: 'gamemenu', style: { width: '340px' } });
-    el.appendChild(h('div', { class: 'btnrow col' }, button(L('게임으로 돌아가기', 'Return to game'), () => this.close('menu'))));
+    // (as Diablo II's: the way out stands at the top, with the way back, not under the settings
+    // where a short screen had it scrolled out of sight)
+    el.appendChild(h('div', { class: 'btnrow col' }, button(L('게임으로 돌아가기', 'Return to game'), () => this.close('menu')),
+      button(L('저장하고 영웅 선택으로', 'Save and return to heroes'), () => { this.close('menu'); this.game.toTitle(); })));
     // (what has no button on the bottom panel)
     const go = (name) => () => { this.close('menu'); this.show(name); };
     el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(keyed(L('도가니', 'Crucible'), 'U'), go('forge')),
       button(keyed(L('도움말', 'Help'), 'H'), go('help')), button(keyed(L('용병', 'Hireling'), 'O'), go('merc'))));
     el.append(...settingsBlock(this.game, true));
-    el.appendChild(h('div', { class: 'btnrow col' }, button(L('저장하고 영웅 선택으로', 'Save and return to heroes'), () => { this.close('menu'); this.game.toTitle(); })));
     return { title: L('게임 메뉴', 'Game Menu'), el };
   }
 
@@ -1144,15 +1146,22 @@ export function settingsBlock(game, inGame) {
   orbs.checked = game.hud.orbNumbers;
   orbs.addEventListener('change', () => { game.hud.orbNumbers = orbs.checked; });
   out.push(h('label', { class: 'opt' }, orbs, L(' 생명·마나 수치 항상 표시', ' Always show life and mana')));
-  out.push(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
-  const q = game.world.q;
-  out.push(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) => button(n, () => {
-    try { localStorage.setItem('ashen-abyss-quality', k); } catch (e) { /* storage unavailable */ }
+  // (quality and language both take a reload: kept, saved, and the page asked for again without
+  // the address's own choice of either)
+  const reload = (key, val, param) => {
+    try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ }
     if (inGame) game.save();
     const u = new URL(location.href);
-    u.searchParams.delete('q');
+    u.searchParams.delete(param);
     location.href = u.toString();
-  }, { sel: q === k }))));
+  };
+  out.push(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
+  const q = game.world.q;
+  out.push(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) =>
+    button(n, () => reload('ashen-abyss-quality', k, 'q'), { sel: q === k }))));
+  out.push(h('div', { class: 'sub' }, L('언어 · Language', 'Language · 언어')));
+  out.push(h('div', { class: 'tabs' }, ...[['ko', '한국어', 0], ['en', 'English', 1]].map(([k, n, i]) =>
+    button(n, () => reload('ashen-abyss-lang', k, 'lang'), { sel: game.lang === i }))));
   out.push(...saveFileBlock(game, inGame));
   return out;
 }
