@@ -1,6 +1,6 @@
 // Ashen Abyss (web): the title screen, the roll of heroes and making a new one.
 import { stripCodes } from './hud.js';
-import { L, TOUCH } from './kit.js';
+import { L, TOUCH, withTip, hideTip } from './kit.js';
 import { loadHero } from '../render/heroes.js';
 import { heroPortrait } from './portrait.js';
 import { settingsBlock } from './panels.js';
@@ -214,7 +214,9 @@ export class Title {
       row.className = 'row hslot' + (h.fallen ? ' fallen' : '');
       const cls = this.game.data.classes[h.class];
       row.innerHTML = `<div class="pt"><img alt=""></div><div class="tx"><div class="nm"></div><div class="ln"></div><div class="sb"></div></div>`
-        + `<button class="x del" title="${L('삭제', 'Delete')}"></button>`;
+        + `<button class="x del" aria-label="${L('삭제', 'Delete')}"></button>`;
+      // (named in the game's own tooltip, not the browser's yellow one)
+      if (!TOUCH) withTip(row.querySelector('.del'), () => [[L('영웅 삭제', 'Delete hero'), '#ff7359']]);
       row.querySelector('.nm').textContent = h.name;
       row.querySelector('.ln').textContent = `${L('레벨', 'Level')} ${h.level}  ${this.T(cls.name)}`;
       const sb = row.querySelector('.sb');
@@ -225,6 +227,7 @@ export class Title {
       row.onclick = (ev) => {
         if (ev.target.classList.contains('del')) {
           // Asked in the row itself (not the browser's own dialog).
+          hideTip();
           row.className = 'row ask';
           row.innerHTML = `<span>${L('이 영웅을 삭제할까요? 되돌릴 수 없습니다.', 'Delete this hero? It cannot be undone.')}</span>`;
           const yes = document.createElement('button'); yes.className = 'btn'; yes.textContent = L('삭제', 'Delete');
