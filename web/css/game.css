@@ -311,7 +311,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #title .fires .glow { position: absolute; mix-blend-mode: screen; opacity: .26;
   background: url("../assets/img/p_glow.webp") center/100% 100%; filter: sepia(1) saturate(5) hue-rotate(-12deg); }
 #title > :not(.fires) { position: relative; }
-#title .logo { margin-top: 6vh; width: min(620px, 80vw); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
+#title .logo { margin-top: 6vh; width: min(620px, 80vw, 86vh); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
 #title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
 #title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
@@ -320,7 +320,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 @media (max-height: 520px) { #banner { padding-top: 10px; } #banner .b1 { font-size: 23px; } #banner .b1::after { width: 108px; height: 25px; background-size: 108px 25px; margin-bottom: -8px; } #banner .b2 { font-size: 12px; margin-top: 4px; }
   /* (the numbers off a struck pack: smaller in a phone's short view, so they read as numbers) */
   .lbl.dmg { font-size: 12px; } .lbl.dmg.crit { font-size: 17px; } }
-@media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 84vh); } #title .menu { gap: 7px; margin-top: 1vh; } #title .menu .btn { height: 34px; font-size: 15px; }
+@media (max-height: 520px) { #title .logo { margin-top: 3vh; width: min(620px, 80vw, 76vh); } #title .menu { gap: 6px; margin-top: 1vh; } #title .menu .btn { height: 32px; font-size: 15px; }
   #title .logo.small { display: none; } #title > .panel { margin: auto 0; } #title .hero-card { height: clamp(96px, 30vh, 250px); padding-bottom: 4px; }
   #title .newhero .desc { margin-top: 6px; min-height: 3.1em; line-height: 1.4; font-size: 13px; flex-shrink: 0; }
   /* (the class's name on the line of its account: two lines would not fit under the cards) */
