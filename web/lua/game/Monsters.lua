@@ -608,5 +608,32 @@ function G:UpdateMonsters(dt)
             end
         end
     end
+    -- Nor stand inside the hero: one walked into gives way, most of the way, and the hero slides
+    -- round its body instead of passing through it (a boss or a giant hardly gives at all; one
+    -- against a wall not at all). A hero standing to fight is not shoved: the crowd round it
+    -- gives way instead, or it was pushed out of its own reach.
+    local p = self.player
+    local walking = p.path ~= nil
+    if not p.dead then
+        for a = 1, n do
+            local m = awake[a]
+            local dx, dy = m.x - p.x, m.y - p.y
+            if not m.dash and abs(dx) < 1.8 and abs(dy) < 1.8 then
+                local rr = (m.r + p.r) * 0.9
+                local d2 = dx * dx + dy * dy
+                if d2 < rr * rr and d2 > 0.000001 then
+                    local d = sqrt(d2)
+                    local over = rr - d
+                    local ux, uy = dx / d, dy / d
+                    local give = not walking and 1 or (m.rarity == 3 or m.r >= 0.55) and 0.15 or 0.75
+                    local mx, my = m.x + ux * over * give, m.y + uy * over * give
+                    if map:canFit(mx, my, 0.25) then m.x, m.y = mx, my else give = 0 end
+                    local back = walking and over * (1 - give) or 0
+                    local px, py = p.x - ux * back, p.y - uy * back
+                    if back > 0 and map:canFit(px, py, 0.25) then p.x, p.y = px, py end
+                end
+            end
+        end
+    end
     self.awakeCount = n
 end
