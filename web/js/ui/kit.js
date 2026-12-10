@@ -45,6 +45,17 @@ export function rich(text) {
   return out.replace(/\{\{([^{}<]{1,8})\}\}/g, '<span class="kc">$1</span>');
 }
 
+// A screen with no mouse and no keys (a phone): the tips name the finger's ways instead - a tap, a
+// long press - and leave out what only Shift does (where a long press does it, the window says so in
+// its own words).
+export const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches);
+export function touchWords(s) {
+  if (!TOUCH || typeof s !== 'string') return s;
+  return s.replace(/\s*\(Shift:[^)]*\)/g, '')
+    .replace(/(?:우클릭|오른쪽 클릭):/g, '길게 누르기:').replace(/(?:좌클릭|왼쪽 클릭|클릭):/g, '누르기:')
+    .replace(/Right click:/g, 'Long press:').replace(/(?:Left click|Click):/g, 'Tap:');
+}
+
 // ---------------------------------------------------------------- tooltip
 const tip = () => document.getElementById('tooltip');
 // at: the box of the thing hovered, when it is small (a cell, a button): the tip then stands beside
@@ -63,7 +74,7 @@ export function showTip(x, y, lines, worn, at) {
     const d = h('div', { class: cls });
     ls.forEach((l, i) => {
       const [text, color] = Array.isArray(l) ? l : [l, '#fff'];
-      const row = h('div', { class: i === 0 ? 't1' : '', html: rich(text) || '&nbsp;' });
+      const row = h('div', { class: i === 0 ? 't1' : '', html: rich(touchWords(text)) || '&nbsp;' });
       if (color) row.style.color = color;
       d.appendChild(row);
     });
@@ -215,9 +226,11 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
 }
 
 // (sel: the tab that is showing, lit and not pressed again; off: one that cannot be pressed.)
-export function button(label, onClick, { off, sel, tipFn, width } = {}) {
+// (onHold: what a Shift+click does, done on a phone by a long press, as it has no Shift)
+export function button(label, onClick, { off, sel, tipFn, width, onHold } = {}) {
   const b = h('button', { class: 'btn' + (off ? ' off' : '') + (sel ? ' sel' : ''), style: width ? { width: width + 'px' } : null }, label);
   b.addEventListener('click', (e) => { if (!b.classList.contains('off') && !b.classList.contains('sel') && onClick) onClick(e); });
+  if (onHold && TOUCH) b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!b.classList.contains('off')) onHold(e); });
   if (tipFn) withTip(b, tipFn);
   return b;
 }
