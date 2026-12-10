@@ -2,6 +2,7 @@
 // The map knows wall (0), floor (1), pit (2) and scenery (3); 1 tile = 1 world unit, x and y of the
 // game are x and z here.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchWorldMaterial, worldUniforms, capTexture } from './shaders.js';
 import { Models } from './models.js';
 import { dressWalls } from './dungeonwalls.js';
@@ -83,7 +84,9 @@ export function pbr(name, repeat = 1) {
 let mound = null;
 function moundGeometry() {
   if (mound) return mound;
-  const g = new THREE.IcosahedronGeometry(0.62, 1);
+  // (its corners shared and its light smooth: a heap of drifted snow or earth, not a cut stone;
+  // made bigger behind the boulders, a faceted lump showed every face)
+  const g = mergeVertices(new THREE.IcosahedronGeometry(0.62, 2).deleteAttribute('normal').deleteAttribute('uv'));
   const p = g.attributes.position;
   const v = new THREE.Vector3();
   const n = (a, b, c) => Math.sin(a * 7.1 + b * 3.7) * Math.cos(b * 5.3 - c * 6.1) + 0.5 * Math.sin(c * 11.3 + a * 9.7);
@@ -93,8 +96,9 @@ function moundGeometry() {
     v.multiplyScalar(1 + 0.16 * n(x, y, z));
     p.setXYZ(i, v.x, Math.max(-0.25, v.y) + 0.12, v.z);
   }
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * 0.35, p.getZ(i) * 0.35);
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) * 0.35; uv[i * 2 + 1] = p.getZ(i) * 0.35; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.computeVertexNormals();
   mound = g;
   return g;
@@ -768,15 +772,37 @@ export class Terrain {
       const coreMat = this.material(this.look.ground, { cut: true, color: this.tintColor().multiplyScalar(drift ? 0.62 : 0.24) });
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
       const yAxis = new THREE.Vector3(0, 1, 0);
-      for (const ix of inBlocks(list, ([x, y]) => [x, y])) {
+      // Behind the boulders, a second row of broader, higher heaps: the ground rises into the rock
+      // there, and the wall reads as a mass and not a single file of stones on the black (on the
+      // snowfields, white boulders stood along the dark as a garden's border). Out of doors only: a
+      // cave's rock goes on into its own dark, and banks of sand there read as dunes.
+      const all = list.map(([x, y]) => [x, y, 0]);
+      if (kind === 'outdoor') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (this.t(x, y) !== WALL) continue;
+        let near = false, two = false;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          if (!this.open(x + dx, y + dy)) continue;
+          if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) near = true; else two = true;
+        }
+        if (two && !near) all.push([x, y, 1]);
+      }
+      for (const ix of inBlocks(all, ([x, y]) => [x, y])) {
         const core = new THREE.InstancedMesh(coreGeo, coreMat, ix.length);
         // (kept below the boulders' crowns, so that no flat black top shows over a low stone)
         ix.forEach((j, i) => {
-          const [x, y] = list[j];
+          const [x, y, row] = all[j];
           const r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
-          const k = 1.05 + r * 0.3;
+          const r2 = Math.abs(Math.sin(x * 39.346 + y * 11.135) * 24634.6345) % 1;
           q.setFromAxisAngle(yAxis, r * 37.7);
-          m4.compose(pv.set(x + 0.5, 0, y + 0.5), q, sv.set(k, 0.26 + 0.12 * r, k));
+          if (row) {
+            // (broad and low, overlapping into one bank: rounder and higher, each stood alone, a row
+            // of pillows)
+            const k = 1.9 + r * 0.6;
+            m4.compose(pv.set(x + 0.5 + (r2 - 0.5) * 0.5, -0.08, y + 0.5 + (r - 0.5) * 0.5), q, sv.set(k, 0.7 + 0.45 * r2, k * (0.85 + 0.3 * r2)));
+          } else {
+            const k = 1.05 + r * 0.3;
+            m4.compose(pv.set(x + 0.5, 0, y + 0.5), q, sv.set(k, 0.26 + 0.12 * r, k));
+          }
           core.setMatrixAt(i, m4);
         });
         core.receiveShadow = true;
