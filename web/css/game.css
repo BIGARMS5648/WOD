@@ -66,10 +66,13 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; z-index: 2; will-change: transform, opacity;
   text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, -1px -1px #000, 1px 1px #000, 0 0 5px rgba(0,0,0,.9); }
 .lbl.dmg.crit { font-size: calc(22px * var(--ui-up, 1)); color: #ffcf40; }
-.lbl.speech { white-space: normal; max-width: calc(230px * var(--ui-up, 1)); font-size: calc(13px * var(--ui-up, 1)); font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
-  border: 1px solid rgba(232,192,112,.25); border-radius: 3px; text-shadow: none; line-height: 1.45; text-align: center; }
-.bar { position: absolute; left: 0; top: 0; height: 5px; background: rgba(0,0,0,.75); border: 1px solid rgba(0,0,0,.9); }
-.bar > i { display: block; height: 100%; }
+/* (a unique's or a boss's life over its head, and a hurt hireling's: the console's own frame and
+   liquids, as the target bar at the top, not a flat strip of colour) */
+.bar { position: absolute; left: 0; top: 0; height: 8px; border: 2px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 2px; }
+.bar > i { display: block; height: 100%; background: url("../assets/img/con_red.webp") center/120px; }
+.bar > i.u { background-image: url("../assets/img/con_gold.webp"); }
+.bar > i.b { background-image: url("../assets/img/con_gold.webp"); filter: hue-rotate(-24deg) saturate(1.6); }
+.bar > i.g { filter: hue-rotate(105deg) saturate(.9) brightness(1.1); }
 
 /* Loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #050403; z-index: 50; }

@@ -1,8 +1,11 @@
-// Ashen Abyss (web): text over the world (names, drop labels, life bars, damage, speech), as HTML
+// Ashen Abyss (web): text over the world (names, drop labels, life bars, damage), as HTML
 // so Korean text stays sharp at any size. Elements are pooled and moved each frame.
 import * as THREE from 'three';
 
 const v = new THREE.Vector3();
+// A life bar's liquid by the colour asked for (game.css): a unique's gold, a boss's amber, a
+// hireling's green; any other the console's red.
+const BAR_LOOK = { '#e8c070': 'u', '#ff8a30': 'b', '#3fd84c': 'g' };
 let numbersOn = true;
 try { numbersOn = localStorage.getItem('ashen-abyss-numbers') !== '0'; } catch (e) { /* storage unavailable */ }
 
@@ -194,7 +197,7 @@ export class Labels {
       const up = this.up;
       const nameW = p.name ? p.name.text.length * (big ? 15 : 12) * up + (boxed ? 18 : 8) : 0;
       const w = Math.max(p.bar ? p.bar.w : 0, nameW);
-      const h = (p.bar ? 7 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
+      const h = (p.bar ? 10 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
       // (a plate by the screen's edge slides in, so that no name is cut off)
       p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
       let bottom = p.sy;
@@ -210,16 +213,16 @@ export class Labels {
       if (p.bar) {
         const e = this.el('bar');
         e.style.width = p.bar.w + 'px';
-        e.style.transform = `translate(${(p.sx - p.bar.w / 2).toFixed(1)}px, ${(bottom - 6).toFixed(1)}px)`;
+        e.style.transform = `translate(${(p.sx - p.bar.w / 2).toFixed(1)}px, ${(bottom - 8).toFixed(1)}px)`;
         const i = e.firstChild;
         i.style.width = (Math.max(0, Math.min(1, p.bar.frac)) * 100).toFixed(1) + '%';
-        if (i._c !== p.bar.color) { i.style.background = p.bar.color; i._c = p.bar.color; }
+        if (i._c !== p.bar.color) { i.className = BAR_LOOK[p.bar.color] || ''; i._c = p.bar.color; }
       }
       if (p.name) {
         const e = this.el(p.name.kind);
         if (e._text !== p.name.text) { e.textContent = p.name.text; e._text = p.name.text; }
         if (e._color !== p.name.color) { e.style.color = p.name.color; e._color = p.name.color; }
-        e.style.transform = `translate(${p.sx.toFixed(1)}px, ${(bottom - (p.bar ? 8 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
+        e.style.transform = `translate(${p.sx.toFixed(1)}px, ${(bottom - (p.bar ? 10 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
         if (e.style.opacity) e.style.opacity = '';
       }
     }
@@ -292,10 +295,10 @@ export class Labels {
     if (!s) return;
     const e = this.el('bar');
     e.style.width = width + 'px';
-    e.style.transform = `translate(${(s[0] - width / 2).toFixed(1)}px, ${(s[1] - 6).toFixed(1)}px)`;
+    e.style.transform = `translate(${(s[0] - width / 2).toFixed(1)}px, ${(s[1] - 8).toFixed(1)}px)`;
     const i = e.firstChild;
     i.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
-    if (i._c !== color) { i.style.background = color; i._c = color; }
+    if (i._c !== color) { i.className = BAR_LOOK[color] || ''; i._c = color; }
   }
 
   // Damage numbers and the like rise and fade.

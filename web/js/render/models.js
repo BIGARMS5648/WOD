@@ -598,7 +598,8 @@ function instance(group, byModel, tint, whole = false) {
       // (in blocks of the area, so that what is off screen is left out: blocks.js)
       const blocks = inBlocks(list, (it) => [it[0], it[1]]).map((ix) => ix.map((i) => list[i]));
       const tallM = whole || topH > 1.1;
-      const wholeH = whole ? 0 : Math.round(topH * 4) / 4;
+      // (by the model's own height: the shader takes each copy's scale with it)
+      const wholeH = whole ? 0 : Math.max(0.05, Math.round(entry.height * 20) / 20);
       for (const part of parts) {
         let mat = part.material;
         // (A clone keeps the mark of the shader additions but not the additions themselves.)

@@ -77,6 +77,7 @@ export const worldUniforms = {
 const VERT_HEAD = `
 varying vec3 vFowWorld;
 varying vec3 vObjOrg;
+varying float vObjSY;
 `;
 const VERT_BODY = `
   vec4 fowWorld = vec4(transformed, 1.0);
@@ -88,10 +89,17 @@ const VERT_BODY = `
   fowWorld = modelMatrix * fowWorld;
   vFowWorld = fowWorld.xyz;
   vObjOrg = (modelMatrix * objOrg).xyz;
+  // (the copy's own height scale: a heap's small stone is not the size of its tallest boulder)
+  #ifdef USE_INSTANCING
+    vObjSY = length(instanceMatrix[1].xyz);
+  #else
+    vObjSY = 1.0;
+  #endif
 `;
 const FRAG_HEAD = `
 varying vec3 vFowWorld;
 varying vec3 vObjOrg;
+varying float vObjSY;
 uniform sampler2D uFogTex;
 uniform vec2 uFogSize;
 uniform vec3 uHero;
@@ -130,8 +138,9 @@ float bayer4(vec2 p) {
 // whole: masonry (a wall's blocks, its courses, a pillar): it fades as a whole, from its foot up,
 // where it stands in front of the hero; cut only above the hero's knees, a pillar in front kept its
 // foot and its crown ran out at the hero's feet, as if the hero stood on top of it.
-// wholeH: the thing's height, for a prop: it fades whole only where its top reaches the hero's feet
-// on the screen (a rock four strides nearer the camera hides nothing of the hero).
+// wholeH: the thing's height at its own size (each copy's scale times it), for a prop: it fades whole
+// only where its top reaches the hero's feet on the screen (a rock four strides nearer the camera
+// hides nothing of the hero; a heap's small stones went glassy with the height of its tallest).
 export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cutFrom = 0, whole = false, wholeH = 0 } = {}) {
   if (mat.userData.patched) return mat;
   mat.userData.patched = true;
@@ -201,7 +210,7 @@ export function patchWorldMaterial(mat, { cut = false, fow = true, glow = 0, cut
     float fade = smoothstep(2.6, 1.8, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(7.0, 5.0, aheadO)
       * step(0.01, dot(vObjOrg, vObjOrg));
     #ifdef CUT_H
-    fade *= smoothstep(-0.55, -0.15, CUT_H * 0.743 - aheadO * 0.669);
+    fade *= smoothstep(-0.55, -0.15, CUT_H * vObjSY * 0.743 - aheadO * 0.669);
     #endif
     #else
     float fade = smoothstep(3.1, 2.3, sideO) * smoothstep(0.35, 1.0, aheadO) * smoothstep(9.0, 7.0, aheadO)
