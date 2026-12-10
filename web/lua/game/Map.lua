@@ -1668,6 +1668,13 @@ function Map.Generate(opts, seed)
         local k = (zone.gen == "cave") and 0.7 or 0.55
         w, h = floor(w * k), floor(h * k)
     end
+    -- A boss's level is a short way down to the lair, as the genre's last levels are, not the act's
+    -- largest (the first act's held 16,000 tiles and some 190 creatures before its captain).
+    -- (a cave's passages leave most of it rock: less shrunk)
+    if zone.boss then
+        local k = (zone.gen == "cave") and 0.85 or 0.75
+        w, h = floor(w * k), floor(h * k)
+    end
     local m, floors, ends
     for attempt = 1, 8 do
         m = Map.New(w, h)
