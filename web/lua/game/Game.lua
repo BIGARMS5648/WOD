@@ -1390,6 +1390,18 @@ function G:UpdatePlayer(dt)
     end
     local p, char = self.player, self.char
     if p.dead then return end
+    -- Gold is taken in passing (as Diablo II: Resurrected offers), once it has landed: a pile walked
+    -- through, not each one stopped for and clicked.
+    do
+        local drops = self.zone.drops
+        for i = #drops, 1, -1 do
+            local d = drops[i]
+            if d and d.gold and not d.taken and self.time - (d.t or 0) > 0.6 then
+                local dx, dy = d.x - p.x, d.y - p.y
+                if dx * dx + dy * dy <= 1.1 * 1.1 then self:Pickup(d) end
+            end
+        end
+    end
     local st = p.st
     p.life = min(st.maxLife, p.life + st.lifeRegen * dt)
     p.mana = min(st.maxMana, p.mana + st.manaRegen * dt)
