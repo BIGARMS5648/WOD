@@ -425,7 +425,9 @@ MERC_JOBS = {
     # (a nomad marksman in black rags and goggles, rigged by his maker; his rifle left out and the
     # Stalker's horn bow put in his fist. The crossbow lady before him was a posed statue, her skin
     # bound to no bone)
-    "merc_archer": dict(model="aa3d08c56cc84d308e36920d3bcbe122", height=1.78, clips=_BOW,
+    # (he keeps up with the hero, five metres a second: on the bow run, a jog, his legs churned at
+    # five steps a second; the great-weapon run strides as the heroes' does)
+    "merc_archer": dict(model="aa3d08c56cc84d308e36920d3bcbe122", height=1.78, clips=dict(_BOW, run=_HEAVY["run"]),
                         drop=("Icosphere", "Object_31", "Object_35", "Object_37", "Object_83"),
                         hold=dict(model="596e833e014a4723994664bd5432d80d", bow=True, length=1.3, hand="hand.L", tris=4000)),
     # (his sword and shield stood beside him and his cloak hung stiff from no bone: the sword and
