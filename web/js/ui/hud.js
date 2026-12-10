@@ -149,6 +149,7 @@ export class Hud {
     const g = document.getElementById('game');
     this.log = document.getElementById('log') || el('div', '', g); this.log.id = 'log';
     this.zone = document.getElementById('zoneline') || el('div', '', g); this.zone.id = 'zoneline';
+    window.addEventListener('resize', () => { this.zone._t = null; });
     this.banner = document.getElementById('banner') || el('div', '', g); this.banner.id = 'banner';
     this.target = document.getElementById('target') || el('div', '', g); this.target.id = 'target';
     // (as Diablo II's: the name inside an iron-framed bar; a pale trail shows the life just lost)
@@ -375,6 +376,10 @@ export class Hud {
         const parts = [nm, sb];
         if (bot) { const b = el('div', 'zb'); el('i', '', b); b.append(bot); parts.push(b); }
         this.zone.replaceChildren(...parts);
+        // (a long name - "The Barrow Under the Ice" - ran out of the plate as "The Barrow Under…" on a
+        // small screen: it is set a little smaller till it fits, ellipsis only past that)
+        const base = parseFloat(getComputedStyle(nm).fontSize) || 14;
+        for (let f = base; nm.scrollWidth > nm.clientWidth + 1 && f > base * 0.72; ) { f -= 0.5; nm.style.fontSize = f + 'px'; }
         // (the banner set below the plate while it was empty, or a line shorter, would stand over it now)
         if (this.game.panels) this.game.panels.placeTop();
       }

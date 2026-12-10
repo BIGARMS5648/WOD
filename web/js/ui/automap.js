@@ -190,10 +190,10 @@ export class Automap {
       if (sx < -40 || sy < -20 || sx > W + 40 || sy > H + 20) continue;
       if (o.kind === 'exit') {
         this.mark(ctx, sx, sy, '#e0b860', 4);
-        if (over || this.mode === 1) this.text(ctx, o.name, sx, sy - 7 * u, '#e8c878');
+        if (over || this.mode === 1) this.text(ctx, o.name, sx, sy - 7 * u, '#e8c878', [sx, sy]);
       } else if (o.kind === 'waygate') {
         this.mark(ctx, sx, sy, '#6aa8ff', 4);
-        if (over) this.text(ctx, o.name, sx, sy - 7 * u, '#9cc4ff');
+        if (over) this.text(ctx, o.name, sx, sy - 7 * u, '#9cc4ff', [sx, sy]);
       } else if (/^npc_/.test(o.kind) && over) {
         // (a mark only, as Diablo II's map: the townsfolk wear their names in the world already, and
         // the map's names were written over those)
@@ -226,13 +226,19 @@ export class Automap {
   }
 
   // (kept whole inside the map: a name by its edge slides in rather than running off it)
-  text(ctx, s, x, y, color) {
+  text(ctx, s, x, y, color, mark) {
     if (!s) return;
     const half = ctx.measureText(s).width / 2 + 3, W = this.cw, H = this.ch;
     // (a name by the top edge stood with the tops of its letters cut off by the rim)
     const fs = parseFloat(ctx.font) || 10;
     x = Math.max(half, Math.min(W - half, x));
     y = Math.max(fs + 3, Math.min(H - 3, y));
+    // (a way out by the top edge: its name, pushed down off the rim, was written over its own mark -
+    // there it goes under the mark instead)
+    if (mark) {
+      const r = 4 * (this.u || 1);
+      if (Math.abs(x - mark[0]) < half + r && y + fs * 0.15 > mark[1] - r && y - fs * 0.8 < mark[1] + r) y = Math.min(H - 3, mark[1] + r + fs);
+    }
     // (two names side by side in the small corner map ran into one another: the second goes under
     // its mark, or is left out)
     const hits = (yy) => (this.placed || []).some((r) => Math.abs(r.x - x) < r.half + half && Math.abs(r.y - yy) < fs + 1);

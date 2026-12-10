@@ -131,16 +131,21 @@ export class Labels {
       const r = pn.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) this.panelRects.push({ l: r.left - o.left - 2, t: r.top - o.top - 2, r: r.right - o.left + 2, b: r.bottom - o.top + 2 });
     }
-    // (and the banner under it, while a boss's name and words stand there)
+    // (and the banner under it - an area's name on entering, a new level, a boss's name and words:
+    // a name it lies over is hidden while it stands, as it is gone in a moment; pushed down below it,
+    // a chest's name came to rest by the hero, far from the chest)
     const bn = document.getElementById('banner');
-    if (bn && !bn.classList.contains('hidden') && Number(bn.style.opacity || 0) > 0.05) {
+    this.bannerRect = null;
+    if (bn && !bn.classList.contains('hidden') && !bn.classList.contains('under') && Number(bn.style.opacity || 0) > 0.05) {
       const r = bn.getBoundingClientRect(), o = this.root.getBoundingClientRect();
-      if (r.width > 0) {
-        const b = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
-        const t = this.barRect;
-        this.barRect = t ? { l: Math.min(t.l, b.l), t: Math.min(t.t, b.t), r: Math.max(t.r, b.r), b: Math.max(t.b, b.b) } : b;
-      }
+      if (r.width > 0) this.bannerRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
     }
+  }
+
+  // Whether a box (centred at cx, resting on bottom) lies under the banner.
+  underBanner(cx, bottom, w, h) {
+    const z = this.bannerRect;
+    return !!z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b);
   }
 
   // Keeps a name's box [cx ± w/2, bottom - h .. bottom] off the map in the corner: beside it if
@@ -276,6 +281,7 @@ export class Labels {
       bottom = this.below(p.sx, bottom, w, h, [this.mapRect, this.lineRect, this.barRect]);
       // (moved again so late, its place among the others is taken again, below them)
       if (p.sx !== sx0 || bottom !== by0) { b0 = bottom; bottom = settle(1); }
+      if (this.underBanner(p.sx, bottom, w, h)) continue;
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
       if (p.bar) {
         const e = this.el('bar');
@@ -327,6 +333,7 @@ export class Labels {
       let top = t.sy - H;
       for (let i = 1; i < 80 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
       t.sx = this.besidePanels(t.sx, top + H, w, H);
+      if (this.underBanner(t.sx, top + H, w, H)) continue;
       placed.push({ cx: t.sx, w, top, bottom: top + H });
       const e = this.el('drop');
       if (e._text !== t.text) { e.textContent = t.text; e._text = t.text; }
