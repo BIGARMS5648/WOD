@@ -100,6 +100,10 @@ class Game {
     this.progress(1, '');
     document.getElementById('loading').remove();
     this.title.show();
+    // (the windows' stone, frame, rule, close and tab art fetched while the title stands: asked for
+    // only when a window first opened, they came after it, and it stood a moment bare, unframed)
+    this.warmArt = ['con_win', 'con_slab', 'con_stone', 'con_rule', 'ui_close', 'con_btn2', 'con_btn2_down', 'con_btn1_down', 'con_divider']
+      .map((f) => Object.assign(new Image(), { src: `assets/img/${f}.webp` }));
     setInterval(() => this.save(), 30000);
     window.addEventListener('beforeunload', () => this.save());
     // A phone puts a page away without closing it, and may end it later unasked (no beforeunload
