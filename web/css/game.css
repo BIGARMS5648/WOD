@@ -239,9 +239,11 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: calc(460px * var(--ui-up, 1)); z-index: 9; pointer-events: none; font-size: calc(13px * var(--ui-up, 1)); line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 /* (each line on its own dark plate, as wide as its words; out of the way of a window over it) */
-#log div { transition: opacity 1s; width: fit-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 0 9px 1px;
+#log div { transition: opacity 1s, filter .3s; width: fit-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 0 9px 1px;
   border: 3px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 3px; text-shadow: 0 1px 1px #000; }
 #log.off { opacity: 0; }
+/* (a line a name in the view lies under gives way to it) */
+#log div.yield { filter: opacity(.14); }
 @media (max-height: 520px) { #log div:nth-last-child(n+5) { display: none; } }
 /* (a phone held sideways: four lines in 13 points stood over a quarter of the view; there the
    last three, a little smaller) */

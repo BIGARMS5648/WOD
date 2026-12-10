@@ -140,6 +140,17 @@ export class Labels {
       const r = bn.getBoundingClientRect(), o = this.root.getBoundingClientRect();
       if (r.width > 0) this.bannerRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
     }
+    // (and the log's lines at the bottom left, read here with the rest before anything is moved)
+    this.logLines = [];
+    const log = document.getElementById('log');
+    if (log && !log.classList.contains('off') && !log.classList.contains('hidden')) {
+      const o = this.root.getBoundingClientRect();
+      for (const d of log.children) {
+        if (Number(d.style.opacity || 1) < 0.02) { if (d.classList.contains('yield')) d.classList.remove('yield'); continue; }
+        const r = d.getBoundingClientRect();
+        if (r.width > 0) this.logLines.push({ d, l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top });
+      }
+    }
   }
 
   // Whether a box (centred at cx, resting on bottom) lies under the banner.
@@ -342,11 +353,25 @@ export class Labels {
       e.style.transform = `translate(${t.sx.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, 0)`;
     }
     this.tags.length = 0;
+    this.allPlaced = placed;
+  }
+
+  // A line of the log laid over a name gives way, nearly fading out while the name is under it:
+  // the portal's and the smith's names stood half hidden behind the "Level 2 reached!" plates for
+  // the ten seconds those stay. (Moved off it, a name came loose from what it names; and the log
+  // says again what the banner and the bag already show.)
+  yieldLog() {
+    const placed = this.allPlaced || [];
+    for (const ln of this.logLines || []) {
+      const hit = placed.some((q) => q.cx + q.w / 2 > ln.l && q.cx - q.w / 2 < ln.r && q.bottom > ln.t && q.top < ln.b);
+      if (ln.d.classList.contains('yield') !== hit) ln.d.classList.toggle('yield', hit);
+    }
   }
 
   end() {
     this.layoutPlates();
     this.layoutTags();
+    this.yieldLog();
     for (const kind in this.pools) {
       const pool = this.pools[kind], n = this.used[kind] || 0;
       for (let i = n; i < pool.length; i++) if (pool[i].style.display !== 'none') pool[i].style.display = 'none';
