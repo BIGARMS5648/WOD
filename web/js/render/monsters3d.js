@@ -131,6 +131,7 @@ export class MonsterModel {
     const size = def[1] * (info.size || 1);
     this.root.scale.setScalar(size);
     this.size = size;
+    this.key = def[0];
     this.slumps = SLUMPS.has(def[0]);
     this.height = entry.height * size;
     const tint = def[2] || GAIN[def[0]] ? new THREE.Color(...(def[2] || [1, 1, 1])).multiplyScalar(GAIN[def[0]] || 1) : null;

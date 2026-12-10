@@ -655,6 +655,76 @@ local function allyMove(self, a, tx, ty, step)
     allyStep(self, a, wp.x, wp.y, step)
 end
 
+-- A companion's blow or shot lands a moment into its swing, where its model strikes (the swing
+-- drawn to meet it: see impactK in render/heroes.js), not as the swing begins. If what it swung
+-- at has fallen meanwhile, it lands on the nearest other foe in its reach; with none there, or
+-- (a blow) knocked out of its reach, it is lost, and the next comes as soon as there is a foe.
+local ALLY_WINDUP = 0.25
+local function allyStrike(self, a)
+    local tgt, p, s, zone = a.blow.tgt, self.player, a.skill, a.blow.zone
+    a.blow = nil
+    if zone ~= self.zone then return end
+    if tgt.dead or tgt.gone then
+        tgt = self:NearestMonster(a.x, a.y, s.reach + 0.6, function(m) return m.awake and not m.gone end)
+        if not tgt then a.next = min(a.next, 0); return end
+        a.target = tgt
+    end
+    local st = p.st
+    local dx, dy = tgt.x - a.x, tgt.y - a.y
+    local d = sqrt(dx * dx + dy * dy)
+    if not s.ranged and d > s.reach + tgt.r + 0.8 then a.next = min(a.next, 0); return end
+    if d > 0.01 then a.fx, a.fy = dx / d, dy / d end
+    local pkt = a.hire and self:MercPacket(s) or self:SkillPacket(s, a.rank)
+    for _, k in ipairs({ "phys", "fire", "cold", "light", "poison", "bleed" }) do
+        if pkt[k] then pkt[k] = pkt[k] * (1 + st.minionPct / 100) end
+    end
+    pkt.proc, pkt.attack = true, nil
+    -- The hireling's own skills: a burning arrow, a split shot, a stunning bash.
+    local fxKey, el, fan = s.fx or "arrow", s.element or "phys", nil
+    if a.hire then
+        a.shots = (a.shots or 0) + 1
+        local ml = self:Merc() and self:Merc().level or 1
+        if s.id == "archer" and a.shots % 4 == 0 then
+            pkt.fire = (pkt.fire or 0) + (pkt.phys or 0) * 0.9
+            pkt.phys = (pkt.phys or 0) * 0.6
+            fxKey, el = "fire_orb", "fire"
+        elseif s.id == "archer" and ml >= 12 and a.shots % 6 == 0 then
+            fan = 3
+        elseif s.id == "guard" and a.shots % 4 == 0 and tgt.rarity < 3 then
+            pkt.phys = (pkt.phys or 0) * 1.5
+            pkt.stun = max(pkt.stun or 0, 1.0)
+            self:Fx({ type = "shock", x = tgt.x, y = tgt.y, size = 2.4, color = { 1, 0.85, 0.5 } })
+        end
+    end
+    if s.ranged then
+        for k = 1, fan or 1 do
+            local ang = math.atan2(a.fy, a.fx) + ((fan and (k - 2) * 0.2) or 0)
+            self:SpawnProjectile({
+                x = a.x, y = a.y, vx = math.cos(ang) * 16, vy = math.sin(ang) * 16, r = 0.25, life = s.reach / 16 + 0.3, side = 1,
+                pkt = (k == 1) and pkt or scaled(pkt, 1), fx = fxKey, element = el, splash = s.splash,
+            })
+        end
+    else
+        -- A companion in its face keeps an ordinary monster busy for a moment (not
+        -- again for a while, and never a boss).
+        if (tgt.heldT or 0) < self.time and tgt.rarity < 2 then
+            pkt.stun = max(pkt.stun or 0, 0.7)
+            tgt.heldT = self.time + 2.6
+        end
+        local dealt = self:Hit(p, tgt, pkt)
+        -- A hireling's gear may leech life from what it strikes.
+        if a.hire and dealt and dealt > 0 then
+            local mc, ms = self:Merc(), self:MercStats()
+            if ms.leech > 0 then mc.life = min(ms.maxLife, mc.life + dealt * ms.leech / 100) end
+        end
+        self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.4 })
+        if s.splash then
+            local side = scaled(pkt, 0.6)
+            self:AreaHit(tgt.x, tgt.y, s.splash, nil, function(m) return (m ~= tgt) and side or { proc = true } end)
+        end
+    end
+end
+
 function G:UpdateAllies(dt)
     local list = self.allies
     if not list or #list == 0 then self.regroup = nil; return end
@@ -671,6 +741,10 @@ function G:UpdateAllies(dt)
         local s = a.skill
         a.animT = a.animT + dt
         a.next = a.next - dt
+        if a.blow then
+            a.blow.t = a.blow.t - dt
+            if a.blow.t <= 0 then allyStrike(self, a) end
+        end
         if a.hire then
             -- The hireling mends slowly (a hundredth of its life a second, more with gear that heals).
             local mc, ms = self:Merc(), self:MercStats()
@@ -731,55 +805,9 @@ function G:UpdateAllies(dt)
                     if a.next <= 0 then
                         a.next = (a.hire and self:MercStats().rate or s.rate) / haste
                         a.anim, a.animT = "attack", 0
-                        local pkt = a.hire and self:MercPacket(s) or self:SkillPacket(s, a.rank)
-                        for _, k in ipairs({ "phys", "fire", "cold", "light", "poison", "bleed" }) do
-                            if pkt[k] then pkt[k] = pkt[k] * (1 + st.minionPct / 100) end
-                        end
-                        pkt.proc, pkt.attack = true, nil
-                        -- The hireling's own skills: a burning arrow, a split shot, a stunning bash.
-                        local fxKey, el, fan = s.fx or "arrow", s.element or "phys", nil
-                        if a.hire then
-                            a.shots = (a.shots or 0) + 1
-                            local ml = self:Merc() and self:Merc().level or 1
-                            if s.id == "archer" and a.shots % 4 == 0 then
-                                pkt.fire = (pkt.fire or 0) + (pkt.phys or 0) * 0.9
-                                pkt.phys = (pkt.phys or 0) * 0.6
-                                fxKey, el = "fire_orb", "fire"
-                            elseif s.id == "archer" and ml >= 12 and a.shots % 6 == 0 then
-                                fan = 3
-                            elseif s.id == "guard" and a.shots % 4 == 0 and tgt.rarity < 3 then
-                                pkt.phys = (pkt.phys or 0) * 1.5
-                                pkt.stun = max(pkt.stun or 0, 1.0)
-                                self:Fx({ type = "shock", x = tgt.x, y = tgt.y, size = 2.4, color = { 1, 0.85, 0.5 } })
-                            end
-                        end
-                        if s.ranged then
-                            for k = 1, fan or 1 do
-                                local ang = math.atan2(a.fy, a.fx) + ((fan and (k - 2) * 0.2) or 0)
-                                self:SpawnProjectile({
-                                    x = a.x, y = a.y, vx = math.cos(ang) * 16, vy = math.sin(ang) * 16, r = 0.25, life = s.reach / 16 + 0.3, side = 1,
-                                    pkt = (k == 1) and pkt or scaled(pkt, 1), fx = fxKey, element = el, splash = s.splash,
-                                })
-                            end
-                        else
-                            -- A companion in its face keeps an ordinary monster busy for a moment (not
-                            -- again for a while, and never a boss).
-                            if (tgt.heldT or 0) < self.time and tgt.rarity < 2 then
-                                pkt.stun = max(pkt.stun or 0, 0.7)
-                                tgt.heldT = self.time + 2.6
-                            end
-                            local dealt = self:Hit(p, tgt, pkt)
-                            -- A hireling's gear may leech life from what it strikes.
-                            if a.hire and dealt and dealt > 0 then
-                                local mc, ms = self:Merc(), self:MercStats()
-                                if ms.leech > 0 then mc.life = min(ms.maxLife, mc.life + dealt * ms.leech / 100) end
-                            end
-                            self:Fx({ type = "burst", key = "hit", x = tgt.x, y = tgt.y, lift = 0.5, size = 1.4 })
-                            if s.splash then
-                                local side = scaled(pkt, 0.6)
-                                self:AreaHit(tgt.x, tgt.y, s.splash, nil, function(m) return (m ~= tgt) and side or { proc = true } end)
-                            end
-                        end
+                        -- (a blow still pending from the swing before lands first)
+                        if a.blow then allyStrike(self, a) end
+                        a.blow = { t = ALLY_WINDUP, tgt = tgt, zone = self.zone }
                     elseif a.anim == "run" then
                         a.anim, a.animT = "stance", 0
                     end

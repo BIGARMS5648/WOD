@@ -15,7 +15,7 @@ import { preloadMonsters, monsterModelState, MonsterModel } from './monsters3d.j
 import { Weather } from './weather.js';
 import { worldUniforms, patchWorldMaterial, quality, MSAA } from './shaders.js';
 import { SheetCard, StandIn, faceRow, animFrame, cloneSheet, sheetTexture } from './actors.js';
-import { Heroes, Rig, allyModel, loadHero, setWorldEnv, turnToward } from './heroes.js';
+import { Heroes, Rig, allyModel, impactK, loadHero, setWorldEnv, turnToward } from './heroes.js';
 import { Fx } from './fx.js';
 import { Missile } from './missiles.js';
 import { Labels } from './labels.js';
@@ -32,6 +32,10 @@ const BLOB_M = new THREE.Matrix4();
 const MOON_FROM = new THREE.Vector3(-25, 40, 8);
 const RARITY_COLOR = ['#ffffff', '#6f9cff', '#e8c070', '#ff8a30'];
 const RARITY_RGB = [[1, 1, 1], [0.44, 0.61, 1], [0.91, 0.75, 0.44], [1, 0.54, 0.19]];
+// When in a monster's swing as drawn (over 0.7 of its attack time) the game deals its blow, by its
+// way of fighting (Monsters.lua): a blow at 0.35 of the attack time, a shot or a spell at 0.3. One
+// that bursts has no moment to meet (its own clip plays as it is); the rest strike as fighters do.
+const ATTACK_HIT = { ranged: 0.3 / 0.7, blaster: 0.3 / 0.7, summoner: 0.3 / 0.7, exploder: -1 };
 // (the pictures a material may hold: see World.releaseTextures)
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'displacementMap', 'specularMap'];
 
@@ -780,6 +784,9 @@ export class World {
       const e = { anim, animT, deadT, dead };
       let k;
       if (anim === 'attack') k = Math.min(0.999, animT / Math.max(0.2, info.atkTime * 0.7));
+      // (its swing drawn so that the blow lands as the game deals it: a melee blow a third of its
+      // attack time in, half its swing as drawn; a shot or a spell a little before)
+      if (k !== undefined && v.model) k = impactK(v.model.key, k, ATTACK_HIT[info.ai] ?? 0.5);
       if (v.model) {
         v.root.position.set(ix, 0, iy);
         // (the camera looks from +x, +y: a monster that way from the hero has the lantern behind it)
@@ -873,7 +880,8 @@ export class World {
         v.root.position.set(ix, 0, iy);
         if (!v.turn) v.turn = { yaw: v.root.rotation.y, vel: 0 };
         v.root.rotation.y = turnToward(v.turn, Math.atan2(fx, fy), Math.min(this.lastDt, 0.1), anim === 'attack' ? 0.06 : 0.09, 13);
-        if (anim === 'attack') v.rig.play('attack', Math.min(0.999, animT / 0.6));
+        // (the companion's blow lands a quarter second into its swing: see allyStrike in Skills.lua)
+        if (anim === 'attack') v.rig.play('attack', impactK(sprite, Math.min(0.999, animT / 0.6), 0.25 / 0.6));
         else if (anim === 'run') v.rig.play('run', undefined, v.rig.runRate ? v.rig.runRate(this.groundSpeed(v, ix, iy, 4.5), 1) : 1);
         else if (anim === 'die' || r[14]) v.rig.play('die', Math.min(1, animT));
         else v.rig.play('stance');

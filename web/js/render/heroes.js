@@ -573,6 +573,29 @@ export function mirrorEnv(root, env, k = 0.7) {
   });
 }
 
+// Where in its attack clip (0..1) each figure's blow lands: the sword come down, the claw home,
+// the arrow loosed, the spell flung, read off its swing frame by frame. Figures that share a clip
+// share the moment (the sword-and-shield swing, the cast, the bow, the troll's club, the great
+// blade's sweep).
+const IMPACT = {
+  hero_vanguard: 0.26, hero_oath: 0.68, hero_night: 0.76, hero_stalker: 0.68,
+  hero_ember: 0.64, hero_grave: 0.64, hero_wild: 0.64,
+  mon_skeleton: 0.27, mon_mummy: 0.27, mon_captain: 0.27, merc_guard: 0.27,
+  mon_archer: 0.68, merc_archer: 0.68, mon_caster: 0.64, mon_caster2: 0.64, mon_revenant: 0.64,
+  mon_troll: 0.8, mon_minotaur: 0.8, mon_legion: 0.4, mon_warlord: 0.4,
+  mon_zombie: 0.55, mon_ghoul: 0.6, mon_hound: 0.55, mon_spider: 0.6,
+};
+
+// The point of its attack clip to show at k (0..1) of a swing whose blow the game deals at "hit"
+// (0..1): played faster or slower either side of the clip's own moment of impact so that it comes
+// just as the blow is dealt (the clips run 0.8 s; a blow dealt before the sword came down, or
+// after, read as a hit from nowhere). As it is for a figure whose moment is not known.
+export function impactK(key, k, hit) {
+  const at = IMPACT[key];
+  if (at === undefined || !(hit > 0.05 && hit < 0.95)) return k;
+  return k <= hit ? k * at / hit : at + (k - hit) * (1 - at) / (1 - hit);
+}
+
 const strides = new WeakMap();
 // One animated model: a mixer and its clips by the game's animation names.
 export class Rig {
@@ -815,7 +838,7 @@ export class Heroes {
     if (this.rig) {
       const act = p.act;
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
-      else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', act.t / act.dur);
+      else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', impactK(this.key, act.t / act.dur, act.hitAt / act.dur));
       // (at the speed its feet go over the ground: played slower, the hero slid along on them)
       else if (p.anim === 'run') this.rig.play('run', undefined, this.rig.runRate(p.speed || 5, (p.speed || 5) / 5.6));
       else this.rig.play('stance');
