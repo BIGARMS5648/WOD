@@ -146,6 +146,9 @@ export class MonsterModel {
         const prev = m.onBeforeCompile;
         m.onBeforeCompile = (shader, renderer) => { desaturateMap(shader); prev.call(m, shader, renderer); };
       }
+      // (a glow picture that is the body's own picture, at full strength, is an export's mistake:
+      // the Forgotten stood as white lamps in the dark of their field, lit by nothing)
+      if (m.emissiveMap && m.map && m.emissiveMap.image === m.map.image) { m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); }
       // (its own picture lights it a little where the lantern only lights its back: see lift)
       const lit = !!(m.emissive && m.map && !m.emissiveMap);
       if (lit) m.emissiveMap = m.map;

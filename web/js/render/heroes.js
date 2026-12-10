@@ -118,7 +118,9 @@ const TAME = { hero_stalker: { blue: /^Tunic/, pale: /^(Tunic|Sleeves|Scabbard)/
   merc_guard: { pale: /^templar(\.00[12])?$/, dim: [/^templar(\.002)?$/, 0.78, 0.5] },
   // (the townsfolk under the lantern: the peasant woman's white cap and petticoat, the smith's white
   // beard, the old villager's white hair, each a glowing white patch beside the hero)
-  npc_woman: { pale: /^Object_10_baked$/ }, npc_smith: { pale: /^Hair_texture$/ }, npc_villager: { pale: /^Material_0$/ } };
+  npc_woman: { pale: /^Object_10_baked$/ }, npc_smith: { pale: /^Hair_texture$/ }, npc_villager: { pale: /^Material_0$/ },
+  // (the bare-chested acolytes' chalk-white skin: white mannequins in the dark of act 4's halls)
+  mon_caster2: { pale: /^Skorn_Material$/ } };
 // (for a copy of such a part's material: the world's shader additions chain after it)
 export function tameMaterial(mat) {
   const blue = !!mat.userData.tameBlue, pale = !!mat.userData.tamePale;
