@@ -357,8 +357,8 @@ export class Hud {
       pt.ic.style.opacity = counts[i] > 0 ? 1 : 0.3;
     });
     this.mercBox(h.merc);
-    if (this.statPts !== h.statPts) { this.statPts = h.statPts; this.charBtn.classList.toggle('pts', h.statPts > 0); }
-    if (this.skillPts !== h.skillPts) { this.skillPts = h.skillPts; this.skillBtn.classList.toggle('pts', h.skillPts > 0); }
+    if (this.statPts !== h.statPts) { this.statPts = h.statPts; this.charBtn.classList.toggle('pts', h.statPts > 0); this.charBtn.dataset.pts = h.statPts; }
+    if (this.skillPts !== h.skillPts) { this.skillPts = h.skillPts; this.skillBtn.classList.toggle('pts', h.skillPts > 0); this.skillBtn.dataset.pts = h.skillPts; }
     this.buffRow(p.buffs || []);
     const info = this.game.zoneInfo;
     if (info) {

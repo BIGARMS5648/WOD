@@ -200,6 +200,12 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 @keyframes ptsglow { from { filter: brightness(1.05) drop-shadow(0 0 2px rgba(255, 200, 90, .5)); }
   to { filter: brightness(1.5) drop-shadow(0 0 7px rgba(255, 196, 80, .95)); } }
 @media (prefers-reduced-motion: reduce) { .con .cb.b0.pts > i { animation: none; filter: brightness(1.4) drop-shadow(0 0 5px rgba(255, 196, 80, .85)); } }
+/* (and how many, on a keycap's plate at its corner: the breathing alone, on a gold glyph on bronze, went
+   unseen in a shot of the console) */
+.con .cb.b0.pts::after { content: '+' attr(data-pts); position: absolute; right: -8px; top: -10px; min-width: 30px; height: 30px; padding: 0 4px;
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 5px solid transparent;
+  border-image: url("../assets/img/con_belt.webp") 4 fill / 5px; font: 700 max(16px, calc(8.5px / var(--hud-s, 1))) / 1 "Barun", sans-serif;
+  color: #74f06a; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 .con .g-run { width: 23px; height: 30px; background-image: url("../assets/img/con_g_run.webp"); }
 .con .g-auto { width: 27px; height: 26px; background-image: url("../assets/img/con_g_auto.webp"); }
 .con .cb.b1.on > .g-auto { filter: brightness(1.25) drop-shadow(0 0 3px rgba(255, 220, 150, .55)); }
