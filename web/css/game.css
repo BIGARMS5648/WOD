@@ -9,11 +9,16 @@
 @font-face { font-family: "Kodia"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
   unicode-range: U+0020-002B, U+002D-0040, U+005B-0060, U+007B-007E, U+00A0-00BF, U+00D7, U+00F7, U+2000-206F, U+2190-21FF, U+2200-22FF,
     U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF, U+FF01-FF60; }
+/* (in English the letters come from Myeongjo or Barun: Kodia's figures and stops among them stood
+   short and odd - "Lv 1", "Act 1", "120 gold" - so there Kodia gives the Hangul alone) */
+@font-face { font-family: "KodiaHangul"; src: url("../assets/fonts/kodia.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7A3, U+D7B0-D7FF; }
 @font-face { font-family: "Myeongjo"; src: url("../assets/fonts/NanumMyeongjoBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barun"; src: url("../assets/fonts/NanumBarunGothicBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
+  --kd: "Kodia";
   --ink: #e8dfcc;
   --ink-dim: #a39a88;
   --ink-faint: #877e6e;
@@ -36,9 +41,10 @@
 }
 
 * { box-sizing: border-box; }
+:root:lang(en) { --kd: "KodiaHangul"; }
 html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; cursor: var(--cur); }
 button, a, label, select, summary { cursor: var(--cur-hand); }
-body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
+body { font-family: var(--kd), "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
 /* (Korean breaks at the spaces between words, everywhere: the tooltip, outside the windows, split
    "새겨집니다" as "새 / 겨집니다") */
 body { word-break: keep-all; overflow-wrap: anywhere; }
@@ -60,14 +66,14 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
    olive; a hard rim, as the damage figures have, keeps the colour on the strokes) */
 .lbl.name, .lbl.boss { text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 0 4px rgba(0,0,0,.85); }
 .lbl.name { font-size: calc(12px * var(--ui-up, 1)); }
-.lbl.boss { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
+.lbl.boss { font-size: calc(15px * var(--ui-up, 1)); font-family: var(--kd), "Myeongjo", serif; }
 .lbl.oname { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
   box-shadow: inset 0 0 0 1px rgba(120,96,60,.18); text-shadow: 0 1px 1px #000; }
 .lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: var(--cur-hand); text-shadow: none; }
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
 /* (rising over a pale body and through an elite's name at its head, a soft shadow left "빗나감" unread:
    a hard black rim, and over the names) */
-.lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; z-index: 2; will-change: transform, opacity;
+.lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: var(--kd), "Myeongjo", serif; z-index: 2; will-change: transform, opacity;
   text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, -1px -1px #000, 1px 1px #000, 0 0 5px rgba(0,0,0,.9); }
 .lbl.dmg.crit { font-size: calc(22px * var(--ui-up, 1)); color: #ffcf40; }
 /* (a unique's or a boss's life over its head, and a hurt hireling's: the console's own frame and
@@ -103,7 +109,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .panel .head { display: flex; align-items: center; justify-content: space-between; height: 36px; margin: -4px -8px 8px;
   padding: 0 8px 0 12px; background: url("../assets/img/con_stone.webp") 0 0/496px 210px;
   border-bottom: 9px solid transparent; border-image: url("../assets/img/con_rule.webp") 0 0 9 0 / 0 0 9px 0 round; }
-.panel .head h2 { margin: 0; font-family: "Kodia", "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
+.panel .head h2 { margin: 0; font-family: var(--kd), "Myeongjo", serif; font-size: 16px; color: var(--gold); font-weight: 700; letter-spacing: .5px; }
 /* (The sprite holds four states of 64 by 38, one above the other.) */
 .panel .x { width: 27px; height: 16px; border: 0; cursor: var(--cur-hand); background: url("../assets/img/ui_close.webp") 0 0/27px 64px; }
 .panel .x:hover { background-position: 0 -16px; }
@@ -116,7 +122,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (the pack's wide button, its gold-framed stone, as a nine-slice; pressed, its pressed face) */
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; cursor: var(--cur-hand); background: none;
   border: 6px solid transparent; border-image: url("../assets/img/con_btn2.webp") 6 fill / 6px;
-  color: #e8c98a; font: 700 13px "Kodia", "Barun", sans-serif; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+  color: #e8c98a; font: 700 13px var(--kd), "Barun", sans-serif; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 .btn:hover { filter: brightness(1.3); color: #ffe2a8; }
 .btn:active { border-image-source: url("../assets/img/con_btn2_down.webp"); }
 .btn.off, .btn:disabled { filter: grayscale(.9) brightness(.62); color: #8a8274; cursor: var(--cur); }
@@ -168,7 +174,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .con .orb .fill { background: url("../assets/img/con_orb_life.webp"); clip-path: inset(var(--empty, 0%) 0 0 0); }
 .con .orb.mana .fill { background-image: url("../assets/img/con_orb_mana.webp"); }
 .con .orb .glass { background: url("../assets/img/con_glass.webp"); }
-.con .stat { font-family: "Kodia", "Myeongjo", serif; font-size: max(24px, calc(12px / var(--hud-s, 1))); line-height: 1.3; color: #e2d8c4; white-space: nowrap;
+.con .stat { font-family: var(--kd), "Myeongjo", serif; font-size: max(24px, calc(12px / var(--hud-s, 1))); line-height: 1.3; color: #e2d8c4; white-space: nowrap;
   padding: 2px 14px 3px; border: 7px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 7px;
   text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity .12s; }
 /* (as in Diablo II: the orb's numbers while the pointer rests on it, or always if the menu asks;
@@ -218,7 +224,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (each slot's key as a keycap in its corner, the small well the windows' keys are set in) */
 .con .sk > .key, .con .belt > .key { position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   min-width: 30px; height: 30px; padding: 0 5px; border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px;
-  font: 700 max(17px, calc(9px / var(--hud-s, 1))) / 1 "Kodia", "Myeongjo", serif; color: #f0dca8; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
+  font: 700 max(17px, calc(9px / var(--hud-s, 1))) / 1 var(--kd), "Myeongjo", serif; color: #f0dca8; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 .con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: var(--cur-hand); pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
 .con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
@@ -266,7 +272,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #automap.corner ~ #zoneline { top: calc(12px + clamp(98px, 13vw, calc(150px * var(--ui-up, 1))) + 2px); }
 #zoneline { transition: opacity .5s ease; }
 #game.loading #zoneline { opacity: 0; transition: opacity .15s ease; }
-#zoneline .zn { font-family: "Kodia", "Myeongjo", serif; font-size: calc(14px * var(--ui-up, 1)); color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#zoneline .zn { font-family: var(--kd), "Myeongjo", serif; font-size: calc(14px * var(--ui-up, 1)); color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #zoneline .zs { font-size: calc(12px * var(--ui-up, 1)); color: var(--ink-dim); }
 /* (parted from the lines above by the pack's own rule, not a drawn 1px line) */
 #zoneline .zb { font-size: calc(12px * var(--ui-up, 1)); color: #d6ccb6; margin-top: 2px; padding-top: 5px;
@@ -276,7 +282,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
   background: url("../assets/img/con_g_auto.webp") center/contain no-repeat; }
 #banner { position: absolute; left: 50%; top: max(calc(10.5% - 14px), 50px); transform: translateX(-50%); padding: 14px 90px 16px; white-space: nowrap;
   text-align: center; z-index: 9; pointer-events: none; transition: opacity .6s; }
-#banner .b1 { font-family: "Kodia", "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
+#banner .b1 { font-family: var(--kd), "Myeongjo", serif; font-size: 30px; color: var(--gold); text-shadow: 0 0 20px rgba(0,0,0,.9), 0 0 4px #000; letter-spacing: 2px; }
 /* (the line under it in a plate of its own, hung from the notch bar) */
 #banner .b2 { display: table; margin: 6px auto 0; padding: 1px 12px 2px; border: 4px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px;
   font-size: 14px; color: var(--ink); text-shadow: 0 1px 2px #000; }
@@ -295,7 +301,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #target .tb > i, #target .tb > b { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
 #target .tb > b { background: url("../assets/img/con_gold.webp") center/176px; opacity: .5; }
 #target .tb > i { background: url("../assets/img/con_red.webp") center/176px; }
-#target .nm { position: relative; z-index: 1; font-family: "Kodia", "Myeongjo", serif; font-size: 14px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px;
+#target .nm { position: relative; z-index: 1; font-family: var(--kd), "Myeongjo", serif; font-size: 14px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 10px;
   text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 5px #000; }
 /* (reaching past the bar's ends where the screen has room, so that a creature resisting everything fits
    on one line; where it has none, broken only between its parts: "독" was left with its "25%" below) */
@@ -326,7 +332,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
   display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transition: opacity .4s ease; }
 #game.cine #areaload { top: auto; bottom: max(10px, 3.2vh); transform: translateX(-50%); }
 #areaload.on { opacity: 1; }
-#areaload .name { font-family: "Kodia", "Myeongjo", serif; font-size: 20px; color: var(--gold); letter-spacing: 4px;
+#areaload .name { font-family: var(--kd), "Myeongjo", serif; font-size: 20px; color: var(--gold); letter-spacing: 4px;
   text-shadow: 0 0 18px rgba(255,140,40,.3); white-space: nowrap; }
 #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
 
@@ -341,7 +347,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #title > :not(.fires) { position: relative; }
 #title .logo { margin-top: 6vh; width: min(620px, 80vw, 86vh); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
 #title .menu { display: flex; flex-direction: column; gap: calc(10px * var(--ui-up, 1)); margin-top: 2vh; }
-#title .menu .btn { width: calc(240px * var(--ui-up, 1)); height: calc(40px * var(--ui-up, 1)); font-size: calc(16px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
+#title .menu .btn { width: calc(240px * var(--ui-up, 1)); height: calc(40px * var(--ui-up, 1)); font-size: calc(16px * var(--ui-up, 1)); font-family: var(--kd), "Myeongjo", serif; }
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
 @media (max-height: 520px) { #game.cine #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 /* (a short screen: the area's name under the target's bar at the top, smaller) */
@@ -362,7 +368,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (its long English lines in a book face: the display face's Latin is all capitals) */
 .credits .cbody { overflow-y: auto; padding: 0 8px 8px 2px; min-height: 0; font-family: "Barun", sans-serif; }
 .credits .thanks { font-family: "Myeongjo", serif; color: var(--ink); font-size: 14px; line-height: 1.6; margin: 2px 2px 6px; }
-.credits h3 { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 14px; font-weight: 700; margin: 16px 0 6px;
+.credits h3 { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: 14px; font-weight: 700; margin: 16px 0 6px;
   padding-bottom: 4px; border-bottom: 1px solid rgba(200, 160, 90, .28); }
 .credits .crow { padding: 4px 2px 5px; border-bottom: 1px solid rgba(255, 255, 255, .045); font-size: 12.5px; line-height: 1.45; }
 .credits .crow .pack { color: var(--gold); text-decoration: none; }
@@ -387,9 +393,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
   background: url("../assets/img/p_glow.webp") center/100% 100%; filter: sepia(1) saturate(9) hue-rotate(-22deg) brightness(.85); mix-blend-mode: screen;
   pointer-events: none; animation: ember-breathe 1.6s ease-in-out infinite; }
 @keyframes ember-breathe { 0%, 100% { opacity: .15; } 50% { opacity: .4; } }
-.hero-card .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: clamp(11px, 1.4vw, 15px); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.hero-card .nm { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: clamp(11px, 1.4vw, 15px); white-space: nowrap; text-shadow: 0 1px 2px #000; }
 .newhero .desc { margin-top: 8px; min-height: 4.4em; line-height: 1.55; }
-.newhero .desc b { display: block; color: var(--gold); font-family: "Kodia", "Myeongjo", serif; font-weight: normal; margin-bottom: 2px; }
+.newhero .desc b { display: block; color: var(--gold); font-family: var(--kd), "Myeongjo", serif; font-weight: normal; margin-bottom: 2px; }
 .newfoot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .newfoot .name { width: min(240px, 34vw); height: 30px; padding: 0 6px; background: none; color: var(--ink); font: inherit; outline: none;
   border: 4px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px; }
@@ -411,7 +417,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .hslot .pt img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 .hslot .pt img.in { opacity: 1; }
 .hslot .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
-.hslot .nm { font: 17px "Kodia", "Myeongjo", serif; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.hslot .nm { font: 17px var(--kd), "Myeongjo", serif; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
 .hslot .ln { font-size: 13px; color: #e6dcc6; white-space: nowrap; }
 .hslot .sb { font-size: 12px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hslot .sb .hc { color: #e07060; }
@@ -442,9 +448,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .doll .wset { position: absolute; top: 2px; gap: 2px; }
 .doll .wset .btn { width: 31px; height: 18px; min-width: 0; padding: 0; font-size: 10px; line-height: 12px; border-width: 3px; border-image-width: 3px; }
 .doll .who { position: absolute; left: 82px; right: 82px; bottom: 4px; display: flex; justify-content: center; gap: 10px; font-size: 11px; white-space: nowrap; }
-.doll .who .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); }
+.doll .who .nm { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); }
 .invtop .side { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
-.invtop .who .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 15px; }
+.invtop .who .nm { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: 15px; }
 .wset { display: flex; gap: 6px; } .wset .btn { width: 48px; }
 .bag { position: relative; margin: 14px auto 4px; border: 0 solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px / 5px; }
 .bag .slotbg { position: absolute; border: 0 solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 4px; opacity: .55; }
@@ -498,7 +504,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .picker .btn { white-space: nowrap; padding: 0 10px; }
 .picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, minmax(70px, auto)); gap: 4px; padding: 2px;
   border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
-.acttitle { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
+.acttitle { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
 /* The quest log: six medallions in iron rings, the picked one told below. */
 .medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin: 8px 0 12px; }
 .medal { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 0; cursor: var(--cur-hand); color: inherit; font: inherit; }
@@ -530,8 +536,8 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
    name over its words, so a long list reads as entries and not one wall of text. */
 .panel .quest { padding: 7px 4px 8px; border-bottom: 1px solid rgba(150, 118, 70, .22); }
 .panel .quest:last-child { border-bottom: 0; }
-.panel .quest .qn { font-family: "Kodia", "Myeongjo", serif; font-size: 14px; line-height: 1.35; margin-bottom: 3px; }
-.panel .quest .qn .st { font-family: "Kodia", "Barun", sans-serif; font-size: 12px; }
+.panel .quest .qn { font-family: var(--kd), "Myeongjo", serif; font-size: 14px; line-height: 1.35; margin-bottom: 3px; }
+.panel .quest .qn .st { font-family: var(--kd), "Barun", sans-serif; font-size: 12px; }
 .panel .quest .qd { font-size: 13px; line-height: 1.6; color: #d6ccb6; }
 .panel .quest .gems { margin-right: 6px; vertical-align: -3px; }
 /* (an inscription: its stones a column of their own, so a second line of words starts under the
@@ -554,7 +560,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .help .keys .a { font-size: 13px; line-height: 1.4; color: #d6ccb6; }
 .help p { margin: 4px 2px 6px; font-size: 13px; line-height: 1.6; color: #d6ccb6; }
 .qtell { padding: 10px 12px; }
-.qtell .qn { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; }
+.qtell .qn { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: 16px; }
 .qtell .qs { font-size: 12px; margin: 2px 0 6px; color: #9a8c74; }
 .qtell.active .qs { color: #ffd060; } .qtell.report .qs { color: #78ff78; } .qtell.done .qs { color: #c8b890; }
 .qtell .qto { font-size: 13px; color: #e8dfcc; margin: -2px 0 6px; }
@@ -566,10 +572,10 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .qbar > span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 14px; color: #f0e4c8; text-shadow: 0 1px 2px #000; }
 .talktop { display: flex; gap: 12px; align-items: flex-start; }
 .talk .face { width: 112px; height: 112px; border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 / 6px; flex: none; }
-.talk .who { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }
+.talk .who { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: 18px; margin: 4px 0 8px; }
 .talk .reward { color: #99d9ff; font-size: 12px; margin-top: 4px; }
 .talk .words .goal { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(150,110,60,.25); font-family: inherit; font-size: 13px; color: #c8b890; }
-.talk .words { margin-top: 12px; min-height: 110px; font-family: "Kodia", "Myeongjo", serif; font-size: 15px; line-height: 1.75; }
+.talk .words { margin-top: 12px; min-height: 110px; font-family: var(--kd), "Myeongjo", serif; font-size: 15px; line-height: 1.75; }
 .bag.stock { margin: 2px auto 0; }
 .grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } .grid2b .btn { font-size: 12px; padding: 0 6px; }
 .gamble { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -599,7 +605,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .way .btn { width: 100%; margin-bottom: 4px; }
 .opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: var(--cur-hand); }
 .help { line-height: 1.75; font-size: 14px; }
-.nm.big { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
+.nm.big { font-family: var(--kd), "Myeongjo", serif; color: var(--gold); font-size: 16px; margin-bottom: 4px; }
 
 .panel { display: flex; flex-direction: column; word-break: keep-all; overflow-wrap: anywhere; }
 /* (a column, so a window taller than the room scrolls its body under the head instead of being cut off) */
@@ -644,7 +650,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
   padding-top: 13vh;
   background: rgba(24,0,0,calc(.55 * var(--k, 1)));
   pointer-events: none; opacity: var(--k, 1); }
-#death .t { font-family: "Kodia", "Myeongjo", serif; font-size: clamp(30px, 5vw, 56px); color: #c81e14; letter-spacing: .12em;
+#death .t { font-family: var(--kd), "Myeongjo", serif; font-size: clamp(30px, 5vw, 56px); color: #c81e14; letter-spacing: .12em;
   text-shadow: 0 0 18px rgba(200,30,20,.55), 0 2px 3px #000; }
 /* (the banner's gold notch bar under it too, dimmed, so the death title is a carved card as well) */
 #death .t::after { content: ''; display: block; width: clamp(130px, 14vw, 190px); aspect-ratio: 96 / 22; margin: 6px auto -6px;
@@ -698,7 +704,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 #cine .lb.top { top: 0; transform: translateY(-100%); }
 #cine .lb.bot { bottom: 0; transform: translateY(100%); }
 #cine.in .lb { transform: none; }
-#cine .title { position: absolute; left: 0; right: 0; top: calc(13vh + 4vh); text-align: center; font-family: "Kodia", "Myeongjo", serif;
+#cine .title { position: absolute; left: 0; right: 0; top: calc(13vh + 4vh); text-align: center; font-family: var(--kd), "Myeongjo", serif;
   font-size: clamp(18px, 2.4vw, 30px); letter-spacing: .3em; color: var(--gold); text-shadow: 0 0 16px rgba(255,150,60,.35), 0 2px 3px #000; }
 /* (the spacing's last gap given back on the left, so the words stand on the middle; the act's number
    small over the name) */
@@ -708,7 +714,7 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 #cine .title .nm { letter-spacing: .22em; padding-left: .22em; }
 #cine .page { position: absolute; left: 50%; top: auto; bottom: calc(13vh + 5vh); transform: translate(-50%, 8px); width: min(820px, 86vw); text-align: center;
   padding: 18px 42px;
-  font-family: "Kodia", "Myeongjo", serif; font-size: clamp(15px, 1.75vw, 22px); line-height: 1.95; color: #ddd0b4;
+  font-family: var(--kd), "Myeongjo", serif; font-size: clamp(15px, 1.75vw, 22px); line-height: 1.95; color: #ddd0b4;
   text-shadow: 0 2px 4px #000, 0 0 12px rgba(0,0,0,.9); opacity: 0; transition: opacity 1.1s ease, transform 1.4s ease; word-break: keep-all; text-wrap: balance; }
 #cine .page.show { opacity: 1; transform: translate(-50%, 0); }
 #cine .hint { position: absolute; right: 3vw; bottom: calc(13vh + 2vh); font-size: 12px; color: var(--ink-faint); letter-spacing: .05em;

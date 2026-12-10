@@ -179,7 +179,7 @@ export class Automap {
     const seen = (x, y) => fog && fog[Math.floor(y) * this.w + Math.floor(x)] > 0;
     // Ways out, the waygate, the townsfolk.
     // (the corner's names grow with the map on a large screen: 10px under a 289px map read as specks)
-    ctx.font = `${over ? Math.round(13 * u) : Math.max(10, Math.round(W / 23))}px Kodia, Barun, sans-serif`;
+    ctx.font = `${over ? Math.round(13 * u) : Math.max(10, Math.round(W / 23))}px ${this.game.lang ? 'KodiaHangul' : 'Kodia'}, Barun, sans-serif`;
     ctx.textAlign = 'center';
     // (the hero's cross in the middle counts as a name already laid there: a way out's name, the hero
     // standing at it, was written through the cross - "얼+붙은 호수")
