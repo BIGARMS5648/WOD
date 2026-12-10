@@ -132,10 +132,15 @@ export class Automap {
     this.repaintT -= dt;
     if (this.repaintT <= 0) { this.repaint(world.fogData); this.repaintT = 0.3; }
     // (inside the rim: the frame's border is not the map's)
+    // (drawn at the screen's own pixels: at the canvas's CSS size a sharp screen showed the lines and
+    // the names soft)
     const W = this.el.clientWidth, H = this.el.clientHeight;
-    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
+    if (this.canvas.width !== PW || this.canvas.height !== PH) { this.canvas.width = PW; this.canvas.height = PH; }
+    this.cw = W; this.ch = H;
     const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const over = this.mode === 2;
     const k = over ? Math.max(5, Math.min(W, H) / 70) : Math.max(2.2, W / 75);     // pixels to a tile
@@ -146,9 +151,9 @@ export class Automap {
     // The ground: the picture turned and squashed as the view is.
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = over ? 0.42 : 1;
-    ctx.setTransform(a, b, -a, b, cx - (hx - hy) * a, cy - (hx + hy) * b);
+    ctx.setTransform(a * dpr, b * dpr, -a * dpr, b * dpr, (cx - (hx - hy) * a) * dpr, (cy - (hx + hy) * b) * dpr);
     ctx.drawImage(this.paint, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     if (over && this.edges) {
       // The rock's edges drawn over the wash, as the genre's maps draw them.
@@ -170,7 +175,8 @@ export class Automap {
     const fog = world.fogData;
     const seen = (x, y) => fog && fog[Math.floor(y) * this.w + Math.floor(x)] > 0;
     // Ways out, the waygate, the townsfolk.
-    ctx.font = `${over ? 13 : 10}px Kodia, Barun, sans-serif`;
+    // (the corner's names grow with the map on a large screen: 10px under a 289px map read as specks)
+    ctx.font = `${over ? 13 : Math.max(10, Math.round(W / 23))}px Kodia, Barun, sans-serif`;
     ctx.textAlign = 'center';
     // (the hero's cross in the middle counts as a name already laid there: a way out's name, the hero
     // standing at it, was written through the cross - "얼+붙은 호수")
@@ -218,7 +224,7 @@ export class Automap {
   // (kept whole inside the map: a name by its edge slides in rather than running off it)
   text(ctx, s, x, y, color) {
     if (!s) return;
-    const half = ctx.measureText(s).width / 2 + 3, W = ctx.canvas.width, H = ctx.canvas.height;
+    const half = ctx.measureText(s).width / 2 + 3, W = this.cw, H = this.ch;
     // (a name by the top edge stood with the tops of its letters cut off by the rim)
     const fs = parseFloat(ctx.font) || 10;
     x = Math.max(half, Math.min(W - half, x));
