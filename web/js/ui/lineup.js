@@ -113,11 +113,14 @@ export class Lineup {
   layout() {
     const box = this.host.getBoundingClientRect();
     const W = Math.max(1, Math.round(box.width)), H = Math.max(1, Math.round(box.height));
-    if (this.w !== W || this.h !== H) {
-      this.w = W; this.h = H;
+    // (drawn at the size it shows at, and laid out at that size undone by the window's own scale:
+    // a window grown on a large screen grew its heroes' picture again over its cards)
+    const z = this.host.offsetWidth > 0 ? box.width / this.host.offsetWidth : 1;
+    if (this.w !== W || this.h !== H || this.z !== z) {
+      this.w = W; this.h = H; this.z = z;
       this.renderer.setSize(W, H, false);
-      this.canvas.style.width = W + 'px';
-      this.canvas.style.height = H + 'px';
+      this.canvas.style.width = (W / z).toFixed(2) + 'px';
+      this.canvas.style.height = (H / z).toFixed(2) + 'px';
     }
     // The camera's view is the host's box, a pixel k metres: its bottom edge at height 0. A hero
     // stands on its card above the name, as tall as the card's room over it.

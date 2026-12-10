@@ -350,8 +350,11 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
   /* (the class's name on the line of its account: two lines would not fit under the cards) */
   #title .newhero .desc b { display: inline; margin: 0 10px 0 0; } #title .newfoot { margin-top: 6px; } }
 .newhero { width: min(960px, calc(100vw - 24px)); }
+/* (on a large screen the title's windows grow as the game's do, from their top: at 1920 x 1080 the
+   new hero's stood at its 1280 size, half the screen's width in 13px letters) */
+#title > .panel { transform-origin: 50% 0; transform: scale(var(--ui-up, 1)); }
 /* The credits: a long scroll of who made what, in the window the new hero is chosen in. */
-#title .panel.credits { width: min(820px, calc(100vw - 24px)); display: flex; flex-direction: column; max-height: calc(100vh - 24vh - 24px); }
+#title .panel.credits { width: min(820px, calc(100vw - 24px)); display: flex; flex-direction: column; max-height: calc((100vh - 24vh - 24px) / var(--ui-up, 1)); }
 /* (its long English lines in a book face: the display face's Latin is all capitals) */
 .credits .cbody { overflow-y: auto; padding: 0 8px 8px 2px; min-height: 0; font-family: "Barun", sans-serif; }
 .credits .thanks { font-family: "Myeongjo", serif; color: var(--ink); font-size: 14px; line-height: 1.6; margin: 2px 2px 6px; }
@@ -364,7 +367,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .credits .crow .use { font-size: 11.5px; margin-top: 1px; }
 @media (max-height: 520px) { #title .panel.credits { max-height: calc(100vh - 20px); } }
 /* (the title's settings: the game menu's, scrolled where the screen is too low for all of them) */
-#title .panel.options { display: flex; flex-direction: column; max-height: calc(100vh - 24vh - 24px); }
+#title .panel.options { display: flex; flex-direction: column; max-height: calc((100vh - 24vh - 24px) / var(--ui-up, 1)); }
 #title .panel.options .gamemenu { overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
 @media (max-height: 520px) { #title .panel.options { max-height: calc(100vh - 20px); } #title .panel.options .opt { margin: 3px 0; } #title .panel.options .slider { margin: 2px 0; } #title .panel.options .sub { margin: 5px 2px 3px; } }
 .heroes { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); }
