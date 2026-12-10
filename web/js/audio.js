@@ -7,6 +7,21 @@ const GAP = { hit: 0.08, swing: 0.12, shoot: 0.1, coins: 0.15, pick: 0.15, hurt:
   effort_f: 0.8, shout_f: 1.5, grunt_f: 0.6, hurt_f: 0.5, dying_f: 3,
   atk_beast: 0.25, atk_undead: 0.3, atk_slime: 0.25, atk_goblin: 0.25, atk_brute: 0.3, atk_bug: 0.2 };
 
+// Each sound's own level, in dB, measured (loudest 400 ms, EBU R128) and set against the others of
+// its kind and the mix: a slime's bite came 8 dB under any other creature's, a ring falling 6 dB
+// under any other piece, and one of four coin sounds 11 dB under the rest. None is raised past a
+// peak of -1 dBFS.
+const TRIM = {
+  atk_brute3: 3.2, atk_bug2: 3.9, atk_bug3: 5.5, atk_slime1: 9.6, atk_slime2: 10, atk_slime3: 4.6,
+  atk_slime4: 6.6, atk_slime5: 4.5, atk_slime6: 4.8, block1: 5.3, boom1: -2.1, chest1: 5.0, chest2: 4.7,
+  chest3: -4.5, coins4: 6.2, crit3: -3.7, die_beast3: 2.2, die_brute3: -2.6, die_bug2: -2.8, die_bug3: 2.5,
+  die_goblin3: -4.0, die_slime3: -2.3, die_undead3: -2.1, drop_cloth3: 5.3, drop_metal1: 3.3,
+  drop_metal2: 4.0, drop_metal4: -3.5, drop_ring1: 8.5, drop_ring2: 4.9, effort1: 2.6, effort7: 2.7,
+  effort_f6: 2.9, fire2: -3.8, flesh3: 4.1, gem1: 2.9, gem2: 5.1, hit1: 2.0, hit3: -2.0, hurt_f6: -3.8,
+  page1: 5.5, pick3: 2.1, portal1: 7.2, quake1: 2.2, roar1: -2.4, shock1: -2.9, shock2: 2.9, shoot3: 5.6,
+  slam1: -4.2
+};
+
 export class Audio {
   constructor(sounds, music) {
     this.counts = sounds || {};
@@ -106,7 +121,8 @@ export class Audio {
         node = null;
       }
     }
-    gain.gain.value = g;
+    const trim = TRIM[key + i];
+    gain.gain.value = trim ? g * 10 ** (trim / 20) : g;
     src.connect(gain);
     if (node) gain.connect(this.master);
     src.start();
