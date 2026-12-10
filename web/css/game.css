@@ -691,6 +691,12 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 #cine.in .lb { transform: none; }
 #cine .title { position: absolute; left: 0; right: 0; top: calc(13vh + 4vh); text-align: center; font-family: "Kodia", "Myeongjo", serif;
   font-size: clamp(18px, 2.4vw, 30px); letter-spacing: .3em; color: var(--gold); text-shadow: 0 0 16px rgba(255,150,60,.35), 0 2px 3px #000; }
+/* (the spacing's last gap given back on the left, so the words stand on the middle; the act's number
+   small over the name) */
+#cine .title { padding-left: .3em; }
+#cine .title:has(> div) { padding-left: 0; }
+#cine .title .over { font-size: .5em; letter-spacing: .5em; padding-left: .5em; color: #b49a70; margin-bottom: .45em; }
+#cine .title .nm { letter-spacing: .22em; padding-left: .22em; }
 #cine .page { position: absolute; left: 50%; top: auto; bottom: calc(13vh + 5vh); transform: translate(-50%, 8px); width: min(820px, 86vw); text-align: center;
   padding: 18px 42px;
   font-family: "Kodia", "Myeongjo", serif; font-size: clamp(15px, 1.75vw, 22px); line-height: 1.95; color: #ddd0b4;

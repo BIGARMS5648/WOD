@@ -38,7 +38,17 @@ export class Cinema {
     this.el.classList.remove('hidden', 'out');
     document.getElementById('game').classList.add('cine');
     if (this.game.world) this.game.world.startCine();
-    this.el.querySelector('.title').textContent = story.title || '';
+    // (an act's name as the genre's title cards set it: the act's number small over its name - spaced
+    // out on one line, "제 1 막 :   소 금" left its colon standing apart from the word it belongs to)
+    const t = this.el.querySelector('.title');
+    const m = /^(.+?):\s*(.+)$/.exec(story.title || '');
+    t.textContent = '';
+    if (m) {
+      const over = document.createElement('div'), nm = document.createElement('div');
+      over.className = 'over'; over.textContent = m[1];
+      nm.className = 'nm'; nm.textContent = m[2];
+      t.append(over, nm);
+    } else t.textContent = story.title || '';
     // (the bars close in, then the first page)
     requestAnimationFrame(() => this.el.classList.add('in'));
     clearTimeout(this.timer);
