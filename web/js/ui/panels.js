@@ -853,7 +853,7 @@ export class Panels {
       return { title: L('도가니', 'Crucible'), el };
     }
     // The pot: what is in it, what it will make.
-    el.appendChild(h('div', { class: 'sub' }, L('재료  ', 'Ingredients  '), h('span', { class: 'dim' }, TOUCH ? L('가방의 장비와 아래 각인석을 눌러 넣습니다', 'Tap gear in the bag and stones below to put them in') : L('가방의 장비와 아래 각인석을 클릭해 넣습니다', 'Click gear in the bag and stones below to put them in'))));
+    el.appendChild(h('div', { class: 'sub' }, L('재료  ', 'Ingredients  '), h('span', { class: 'dim' }, TOUCH ? L('가방의 장비와 아래 각인석을 눌러 넣습니다', 'Tap gear in the bag or stones below') : L('가방의 장비와 아래 각인석을 클릭해 넣습니다', 'Click gear in the bag or stones below'))));
     const inv = this.J(this.web.Inv());
     const row = h('div', { class: 'enh slab' });
     for (let i = 0; i < d.maxItems; i++) {
