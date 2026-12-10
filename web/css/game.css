@@ -317,8 +317,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   background: url("../assets/img/p_glow.webp") center/100% 100%; filter: sepia(1) saturate(5) hue-rotate(-12deg); }
 #title > :not(.fires) { position: relative; }
 #title .logo { margin-top: 6vh; width: min(620px, 80vw, 86vh); aspect-ratio: 2/1; background: url("../assets/img/title_logo.webp") center/contain no-repeat; filter: drop-shadow(0 0 30px rgba(255,120,40,.25)); }
-#title .menu { display: flex; flex-direction: column; gap: 10px; margin-top: 2vh; }
-#title .menu .btn { width: 240px; height: 40px; font-size: 16px; font-family: "Kodia", "Myeongjo", serif; }
+#title .menu { display: flex; flex-direction: column; gap: calc(10px * var(--ui-up, 1)); margin-top: 2vh; }
+#title .menu .btn { width: calc(240px * var(--ui-up, 1)); height: calc(40px * var(--ui-up, 1)); font-size: calc(16px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
 /* (a short screen, as a phone held sideways: a smaller logo, so that the menu is on it) */
 @media (max-height: 520px) { #game.cine #areaload .name { display: none; } #areaload .bar { width: 240px; } }
 /* (a short screen: the area's name under the target's bar at the top, smaller) */
