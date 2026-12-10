@@ -247,7 +247,17 @@ class Game {
       }
     }
     // (drops are heard as they land, after their flight out of the kill: see render/loot.js)
-    if (snap.sndLate) for (const key of snap.sndLate) setTimeout(() => this.audio.play(key.split('|')[0]), 480);
+    // (at the moment they land - render/loot.js's FLIGHT - from where they fall, heard from where the
+    // hero then stands)
+    if (snap.sndLate) {
+      for (const key of snap.sndLate) {
+        setTimeout(() => {
+          const k = key.split('|'), p = this.snap && this.snap.p;
+          if (k.length === 3 && p) this.audio.play(k[0], +k[1], +k[2], p.x, p.y);
+          else this.audio.play(k[0]);
+        }, 550);
+      }
+    }
     if (snap.dirty && snap.dirty.includes('death') && snap.p.dead) {
       // The hero has fallen: the bot or the player brings them back in town.
     }

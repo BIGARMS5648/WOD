@@ -2009,7 +2009,9 @@ function G:DropSound(drop)
     if not heard or heard.t ~= self.time then heard = { t = self.time }; self.dropHeard = heard end
     if heard[key] then return end
     heard[key] = true
-    self:Sound(key, true)
+    -- (heard from where it falls: a hireling's kill across the field chinked as loud as one at the
+    -- hero's feet)
+    self:Sound(key, true, drop.x, drop.y)
 end
 
 -- Rolls a treasure class (Loot.lua) at x, y: tc.picks picks, each nothing, gold, potions, gear
