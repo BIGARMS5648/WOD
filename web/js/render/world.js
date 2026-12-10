@@ -1107,6 +1107,9 @@ export class World {
     const seen = new Set();
     const camQ = this.camera.quaternion;
     const story = this.data.story && this.data.story.acts[(this.info && this.info.act || 1) - 1];
+    // (a fight on: a living creature within reach of the hero's light)
+    const hp = this.heroPos;
+    const fight = (this.hoverCandidates || []).some((c) => Math.hypot(c.x - hp.x, c.y - hp.y) < 10);
     for (const row of snap.o) {
       const [uid, kind, x, y, used] = row;
       const v = this.objectVisual(row);
@@ -1160,8 +1163,10 @@ export class World {
         this.fx.add.spawn(x + Math.cos(a) * d, 0.1, y + Math.sin(a) * d, 0, 0.6 + Math.random() * (v.motes.rise || 1.2), 0,
           1.2 + Math.random(), 0.14, c[0], c[1], c[2], 0.9, -0.2, -0.5);
       }
+      // (a chest's name over a fight only where the pointer is on it: always shown, it was laid
+      // across the creatures fought in front of it)
       if (vis > 0 && !v.card && (kind === 'waygate' || kind === 'portal' || kind === 'stash' || kind === 'herocorpse'
-        || (kind === 'chest' && !used) || kind === 'exit')) {
+        || (kind === 'chest' && !used && (!fight || this.hoverObject === uid || this.showAll)) || kind === 'exit')) {
         const near = Math.hypot(x - this.heroPos.x, y - this.heroPos.y) < 10;
         const lh = kind === 'waygate' ? 2.3 : kind === 'portal' ? 2.9 : (kind === 'exit' && (v.info.style === 'up' || v.info.style === 'down') ? 2.6 : 1.3);
         if (kind !== 'exit' || near) this.labels.plate(x, y, lh, { name: { kind: 'oname', text: v.info.name || '', color: kind === 'exit' ? '#b8c8e0' : '#a8d8ff' }, pri: -3 });
@@ -1321,6 +1326,11 @@ export class World {
   // ------------------------------------------------------------ what is under the cursor
   pick(px, py, slack = 1) {
     const g = this.groundAt(px, py);
+    // (the reach of the pointer as large as the world is drawn: a metre is 41 pixels on a 720-line
+    // screen at the camera's own height, half as much again on a 1080-line one and more again
+    // zoomed in, where a creature's head was out of a fixed reach and the click walked instead)
+    const t = this.camTarget, a = this.labels.project(t.x, t.z, 0), b = this.labels.project(t.x, t.z, 1);
+    slack *= a && b ? Math.min(2.6, Math.max(0.6, (a[1] - b[1]) / 41)) : 1;
     let best = null, bd = 48 * slack;
     for (const c of this.hoverCandidates || []) {
       const s = this.labels.project(c.x, c.y, c.top * 0.5);
