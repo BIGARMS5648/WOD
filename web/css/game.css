@@ -39,6 +39,10 @@
 html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; cursor: var(--cur); }
 button, a, label, select, summary { cursor: var(--cur-hand); }
 body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 14px; user-select: none; -webkit-user-select: none; }
+/* (Korean breaks at the spaces between words, everywhere: the tooltip, outside the windows, split
+   "새겨집니다" as "새 / 겨집니다") */
+body { word-break: keep-all; overflow-wrap: anywhere; }
+#tooltip { text-wrap: balance; }
 #game { position: fixed; inset: 0; }
 #view { position: absolute; inset: 0; touch-action: none; }
 #hud, #panels, #labels { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
