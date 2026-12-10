@@ -220,10 +220,35 @@ export function itemCell(view, { size = 48, w, h: hgt, onClick, onRight, tipFn, 
     c.appendChild(h('div', { class: 'ph' }, placeholder));
   }
   if (mark) c.appendChild(h('div', { style: { position: 'absolute', right: '3px', top: '1px', color: '#66ff66', fontWeight: 700 } }, mark));
-  if (onClick) c.addEventListener('click', (e) => { hideTip(); onClick(e); });
+  if (onClick) tapTwice(c, onClick);
   if (onRight) c.addEventListener('contextmenu', (e) => { e.preventDefault(); hideTip(); onRight(e); });
-  if (tipFn) withTip(c, tipFn);
+  if (tipFn) withTip(c, onClick ? () => againWords(tipFn()) : tipFn);
   return c;
+}
+
+// On a touch screen a tap first shows what a thing is, its tip left up; the same thing tapped again
+// does it. (A tap both showed the tip and bought, sold or put on the thing before it could be read:
+// the click that follows a tap hid the tip it had just raised.)
+let armed = null;
+export function tapTwice(el, fn) {
+  el.addEventListener('click', (e) => {
+    if (TOUCH && armed !== el) { armed = el; return; }
+    armed = null;
+    hideTip();
+    fn(e);
+  });
+  return el;
+}
+
+// A tip's "click:" as what it is there, the second tap (a long press and a right click left as they are).
+export function againWords(r) {
+  if (!TOUCH || !r) return r;
+  const fix = (t) => (typeof t !== 'string' ? t : t
+    .replace(/(?:우클릭|오른쪽 클릭|길게 누르기|Right click|Long press):/g, (m) => m.slice(0, -1) + '\u0001')
+    .replace(/(?:좌클릭|왼쪽 클릭|클릭|누르기):/g, '다시 누르기:').replace(/(?:Left click|Click|Tap):/g, 'Tap again:')
+    .replace(/\u0001/g, ':'));
+  const lines = (r.lines || r).map((l) => (Array.isArray(l) ? [fix(l[0]), ...l.slice(1)] : fix(l)));
+  return r.lines ? { ...r, lines } : lines;
 }
 
 // (sel: the tab that is showing, lit and not pressed again; off: one that cannot be pressed.)

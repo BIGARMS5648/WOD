@@ -1,7 +1,7 @@
 // Ashen Abyss (web): the windows. Left side: character, skills, quests, townsfolk, stash, waygate,
 // crucible, hireling; right side: bags, auto-play. Each reads its data from the game (view.lua)
 // when opened or when the game says it changed, and acts through the game's own functions.
-import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH } from './kit.js';
+import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH, tapTwice, againWords } from './kit.js';
 import { iconStyle } from './icons.js';
 import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
@@ -699,9 +699,9 @@ export class Panels {
     const ware = (icon, name, price, have, fn, tip) => {
       const c = h('div', { class: 'cell' }, h('div', { class: 'ic', style: iconStyle(icon, 32) }), h('div', { class: 'n' }, String(have)));
       const t = h('div', { class: 'ware' }, c, h('div', { class: 'wn' }, h('div', {}, name), h('div', { class: 'wp' }, `${comma(price)} G`)));
-      t.addEventListener('click', fn);
-      return withTip(t, () => [[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), '#ffd94d'],
-        ...(tip ? [[tip, '#80ccff']] : []), [TOUCH ? L('누르기: 구매', 'Tap: buy') : L('클릭: 구매  ·  {{Shift}}+클릭: 5개', 'Click: buy  ·  {{Shift}}+click: 5'), '#b3b3b3']]);
+      tapTwice(t, fn);
+      return withTip(t, () => againWords([[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), '#ffd94d'],
+        ...(tip ? [[tip, '#80ccff']] : []), [TOUCH ? L('누르기: 구매', 'Tap: buy') : L('클릭: 구매  ·  {{Shift}}+클릭: 5개', 'Click: buy  ·  {{Shift}}+click: 5'), '#b3b3b3']]));
     };
     el.appendChild(h('div', { class: 'wares' },
       ware('potion_life', L('생명 물약', 'Life potion'), d.potion, d.potions.life, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }),
@@ -719,9 +719,10 @@ export class Panels {
       Object.assign(ic.style, iconStyle(g.icon, 28));
       ic.style.filter = 'brightness(0.85)';
       c.appendChild(ic);
-      c.addEventListener('click', () => { this.call('Gamble', g.base); this.refresh(['vendor', 'inv']); });
-      withTip(c, () => [[g.name, '#ffd966'], [L(`아이템 레벨 ${d.shopLevel}`, `Item level ${d.shopLevel}`), '#b3b3b3'], [L(`가격: ${comma(g.price)} 금화`, `Price: ${comma(g.price)} gold`), '#ffd94d'],
-        [L('마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.', 'Always magic or better: rare one time in ten, set and unique very seldom.'), '#80ccff']]);
+      tapTwice(c, () => { this.call('Gamble', g.base); this.refresh(['vendor', 'inv']); });
+      withTip(c, () => againWords([[g.name, '#ffd966'], [L(`아이템 레벨 ${d.shopLevel}`, `Item level ${d.shopLevel}`), '#b3b3b3'], [L(`가격: ${comma(g.price)} 금화`, `Price: ${comma(g.price)} gold`), '#ffd94d'],
+        [L('마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.', 'Always magic or better: rare one time in ten, set and unique very seldom.'), '#80ccff'],
+        [L('클릭: 구매', 'Click: buy'), '#b3b3b3']]));
       gam.appendChild(c);
     }
     el.appendChild(gam);
