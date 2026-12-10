@@ -553,6 +553,9 @@ export class Panels {
       c.appendChild(h('div', { class: 'n' }, String(s.rank)));
       c.addEventListener('click', (e) => {
         if (!s.can) return;
+        // (a finger's first tap only reads the skill, its tip shown; the same skill tapped again
+        // learns it: a tap both showed the tip and spent the point, before it could be read)
+        if (TOUCH && this.armedSkill !== s.id) { this.armedSkill = s.id; return; }
         for (let i = 0; i < (e.shiftKey ? 5 : 1); i++) if (!this.call('AddSkill', s.id)) break;
         this.refresh(['skills', 'char']);
       });
