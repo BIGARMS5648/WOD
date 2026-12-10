@@ -188,6 +188,10 @@ class Game {
   }
 
   tickInner(dt) {
+    // (the game menu or the help open: the world stands still - the rules, the creatures, the
+    // spells in flight, the clock - as Diablo II's does alone; a pack went on striking a hero who
+    // had stopped to turn the music down)
+    if (this.panels.open.has('menu') || this.panels.open.has('help')) { this.acc = 0; dt = 0; }
     this.acc += dt;
     let steps = 0;
     while (this.acc >= STEP && steps < 8) {
