@@ -691,9 +691,18 @@ export class World {
     // (and aside, by the pixels a window open at one side asks (panels.js): along the screen's
     // right, which on the ground is (1, -1); the hero then shows that far right of the middle)
     const side = shot || !this.h ? 0 : (this.viewShift || 0) * zoom * CAM_DIST * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / this.h * Math.SQRT2;
-    const target = new THREE.Vector3(this.heroPos.x + lift - side + (shot ? shot.ox : 0), 0.8, this.heroPos.y + lift + side + (shot ? shot.oy : 0));
-    if (this.camSnap || shot) { this.camTarget.copy(target); this.camSnap = false; }
-    else this.camTarget.lerp(target, Math.min(1, dt * 8));
+    // The view held on the hero, as in Diablo II: only its offsets (the console's lift, a window's
+    // shift) ease. (Eased after the hero too, the view trailed a running hero by six tenths of a
+    // metre, and the hero drifted off the middle of the screen each time it ran and stopped.)
+    const ox = lift - side + (shot ? shot.ox : 0), oz = lift + side + (shot ? shot.oy : 0);
+    if (!this.camOff || this.camSnap || shot) this.camOff = { x: ox, z: oz };
+    else {
+      const k = Math.min(1, dt * 8);
+      this.camOff.x += (ox - this.camOff.x) * k;
+      this.camOff.z += (oz - this.camOff.z) * k;
+    }
+    this.camSnap = false;
+    this.camTarget.set(this.heroPos.x + this.camOff.x, 0.8, this.heroPos.y + this.camOff.z);
     if (this.scene.fog && this.fogBase) { this.scene.fog.near = this.fogBase[0] * zoom; this.scene.fog.far = this.fogBase[1] * zoom; }
     const h = Math.sin(CAM_PITCH) * CAM_DIST * zoom, d = Math.cos(CAM_PITCH) * CAM_DIST * zoom / Math.SQRT2;
     const cam = this.camera;
