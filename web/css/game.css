@@ -281,6 +281,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 #banner .b1::after { content: ''; display: block; width: 144px; height: 33px; margin: 2px auto -6px;
   background: url("../assets/img/con_marker.webp") center / 144px 33px no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .9)); }
 #banner .b2:empty { display: none; }
+#banner.under { visibility: hidden; }
 /* (pushed under the corner map beside a window: no padding over its words; on a low screen only its
    first line, as the log beside the window under it says the rest) */
 #banner.side { padding-top: 0; }

@@ -154,6 +154,7 @@ export class Panels {
     if (!left && !right) {
       for (const e of [banner, target]) if (e) { e.style.left = ''; e.style.top = ''; }
       if (banner) banner.classList.remove('side');
+      this.bannerUnder(banner);
       return;
     }
     const l = left ? left.getBoundingClientRect().right + 8 : 8;
@@ -175,6 +176,22 @@ export class Panels {
       banner.style.top = fits ? '' : under.toFixed(0) + 'px';
     }
     if (target) target.style.left = rr - l >= Math.min(340, target.offsetWidth || 340) ? ((l + rr) / 2).toFixed(0) + 'px' : '';
+    this.bannerUnder(banner);
+  }
+
+  // (a window in the middle - the game menu - came down over the banner's ornament: the banner is
+  // put off while such a window stands over its place)
+  bannerUnder(banner) {
+    if (!banner) return;
+    banner.classList.remove('under');
+    const b = banner.getBoundingClientRect();
+    let over = false;
+    for (const p of this.open.values()) {
+      if (!p.classList.contains('center')) continue;
+      const q = p.getBoundingClientRect();
+      if (q.top < b.bottom && q.bottom > b.top && q.left < b.right && q.right > b.left) over = true;
+    }
+    banner.classList.toggle('under', over);
   }
 
   // What the HUD writes over the world kept clear of the windows: the banner and the target's bar
