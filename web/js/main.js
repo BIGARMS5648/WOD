@@ -321,6 +321,16 @@ class Game {
       if (uid) { e.stopPropagation(); this.audio.unlock(); this.web.UserActed(); this.web.Pickup(Number(uid)); }
     });
     window.addEventListener('keydown', (e) => this.key(e));
+    // A button, box or slider let go keeps no focus, as nothing in Diablo II does: the browser drew
+    // its white ring round the weapon-set tab once a game key was pressed after a click on it, Space
+    // or Enter could press the last button again, and with a volume slider touched Esc no longer
+    // closed the menu (nor did any other key reach the game).
+    const letGo = () => setTimeout(() => {
+      const a = document.activeElement;
+      if (a && a.matches && a.matches('button, input[type=checkbox], input[type=radio], input[type=range]')) a.blur();
+    }, 0);
+    window.addEventListener('pointerup', letGo, true);
+    window.addEventListener('click', letGo, true);
     // (on a phone, the first touch asks for the whole screen, held sideways; where the browser
     // will not, the page stays as it is)
     const whole = (e) => {
@@ -390,7 +400,9 @@ class Game {
     if (!this.playing) return;
     const k = e.key.toLowerCase();
     this.audio.unlock();
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    // (only a box written in keeps the keys: a hero's name)
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(t.type)))) return;
     if (this.cinema.open) { this.cinema.key(k); e.preventDefault(); return; }
     if (k === 'tab' || (k === 'm' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); this.automap.cycle(); return; }
     if (this.panels.key(k)) { e.preventDefault(); return; }
