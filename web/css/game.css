@@ -48,7 +48,13 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 /* Text over the world */
 .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 100%; font-weight: 700;
-  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); will-change: transform; }
+  text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); }
+/* (a name, a thing's or a drop's label is drawn where it stands, not as a layer of its own: such a
+   layer, put down at a fraction of a pixel, was resampled and left 12px strokes soft and dim; only
+   the flying damage figures, moved and faded every frame, keep one) */
+/* (a name over a bright body or lit ground: soft black haze about 12px strokes left them dim and
+   olive; a hard rim, as the damage figures have, keeps the colour on the strokes) */
+.lbl.name, .lbl.boss { text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 0 4px rgba(0,0,0,.85); }
 .lbl.name { font-size: calc(12px * var(--ui-up, 1)); }
 .lbl.boss { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
 .lbl.oname { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
@@ -57,7 +63,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
 /* (rising over a pale body and through an elite's name at its head, a soft shadow left "빗나감" unread:
    a hard black rim, and over the names) */
-.lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; z-index: 2;
+.lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; z-index: 2; will-change: transform, opacity;
   text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, -1px -1px #000, 1px 1px #000, 0 0 5px rgba(0,0,0,.9); }
 .lbl.dmg.crit { font-size: calc(22px * var(--ui-up, 1)); color: #ffcf40; }
 .lbl.speech { white-space: normal; max-width: calc(230px * var(--ui-up, 1)); font-size: calc(13px * var(--ui-up, 1)); font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
