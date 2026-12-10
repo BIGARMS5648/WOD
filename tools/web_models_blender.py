@@ -1073,7 +1073,7 @@ def bounds(objs):
 
 
 # ------------------------------------------------------------------------ heroes and companions
-CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10}
+CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10, "walk": 32}
 
 
 def mats_nodes_using(img):
@@ -1501,8 +1501,12 @@ def actor(key):
     seq = dict((p, n) for p, n, _ in job.get("seq", RA.SEQ))
     actions = []
     sc.render.fps = 30
-    for part in (("stance",) if key in NPC_JOBS else ("stance", "run", "attack", "die", "hit")):
-        loop = part in ("stance", "run")
+    parts = ("stance",) if key in NPC_JOBS else ("stance", "run", "attack", "die", "hit")
+    # (a hero's walk too: see render_actors.WALK)
+    if key not in NPC_JOBS and "walk" in job["clips"]:
+        parts += ("walk",)
+    for part in parts:
+        loop = part in ("stance", "run", "walk")
         n = CLIP_FRAMES[part]
         if seq.get(part, 0) <= 1 and part in ("die", "hit"):
             n = 2

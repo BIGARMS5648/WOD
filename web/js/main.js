@@ -193,7 +193,7 @@ class Game {
       // stride's length).
       const p = snap.p;
       const rig = this.world.heroes.rig;
-      if (rig && rig.footfalls()) {
+      if (rig && rig.footfalls(rig.currentName === 'walk' ? 'walk' : 'run')) {
         if (rig.stepped() && p.anim === 'run' && !p.dead) this.audio.step(this.world.footSurface());
       } else if (this.stepAt && p.anim === 'run' && !p.dead) {
         this.stride = (this.stride || 0) + Math.min(1, Math.hypot(p.x - this.stepAt[0], p.y - this.stepAt[1]));

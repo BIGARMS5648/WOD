@@ -145,7 +145,7 @@ Animation clips moved onto the heroes (each was rigged by its maker but has no c
 
 | Clips | Model | Author |
 | --- | --- | --- |
-| Idles, runs, shield, great-weapon and twin-blade attacks, falls, flinches | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira |
+| Idles, runs, walks, shield, great-weapon and twin-blade attacks, falls, flinches | [Solus The Knight](https://sketchfab.com/3d-models/solus-the-knight-566d1224b48e4765acad9593bd9637b8) | manoeldarochadeoliveira |
 | Sword blows, jog, death, stagger | [Lucille](https://sketchfab.com/3d-models/lucille-vgdc-940ca0a626404fcd966a309c03ff2ad9) | MooKorea |
 | Two-handed spell cast (a Mixamo motion, as uploaded) | [Standing 2H Cast Spell 01](https://sketchfab.com/3d-models/standing-2h-cast-spell-01-0daac04aa3f04efbbf435423b5e3d257) | ASZ Studio |
 | Drawing and loosing a bow, run, idle, death | [Priestess](https://sketchfab.com/3d-models/priestess-a7556957754d428ea59f23f01c086e1f) | tranb95 |

@@ -41,20 +41,23 @@ ARCHER = "a7556957754d428ea59f23f01c086e1f"     # Priestess: drawing and loosing
 # played twice as fast for the feet to hold the ground, seven steps a second. The great-weapon run
 # strides some 1.3 m at under four steps a second, upright, arms held before the body.
 RUN = (SOLUS, "anim_run_heavy_weapon_in_place")
+# A walk for a hero out of breath, or one the player has set to walk (Diablo II's run/walk): the
+# run played slower read as a run in slow motion, long leaping strides at half the pace.
+WALK = (SOLUS, "anim_walk_in_place")
 SHIELD = dict(stance=(SOLUS, "anim_idle_shield"), run=RUN,
-              attack=(LUCILLE, "SwordHeavy_1_g"), die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+              attack=(LUCILLE, "SwordHeavy_1_g"), die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 MACE = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"),
-            attack=(SOLUS, "anim_heavy_weapon_attack_3"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+            attack=(SOLUS, "anim_heavy_weapon_attack_3"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 TWIN = dict(stance=(SOLUS, "anim_idle_two_weapon"), run=RUN,
             attack=(SOLUS, "anim_two_weapon_attack", 0.0, 0.5), die=(SOLUS, "anim_left_attacked_fall"),
-            hit=(SOLUS, "anim_hurt_left"))
+            hit=(SOLUS, "anim_hurt_left"), walk=WALK)
 CAST = dict(stance=(LUCILLE, "Idle_g"), run=RUN, attack=(CASTER, "mixamo.com"),
-            die=(LUCILLE, "Death_g"), hit=(LUCILLE, "Stun_Normal_g"))
+            die=(LUCILLE, "Death_g"), hit=(LUCILLE, "Stun_Normal_g"), walk=WALK)
 # (the Wildcaller runs leaning into it, as a hunter does: the archer's second run, as long a stride)
 CAST2 = dict(stance=(SOLUS, "anim_idle"), run=(ARCHER, "Run 2"), attack=(CASTER, "mixamo.com"),
-             die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+             die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 BOW = dict(stance=(ARCHER, "Draw Idle"), run=RUN, attack=[(ARCHER, "Draw"), (ARCHER, "Fire")],
-           die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"))
+           die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 
 # Auto-Rig Pro's exported skeleton (one spine bone; the legs and spine hang from root.x).
 ARP = {"hips": "root.x", "spine": ["spine_01.x"], "neck": "neck.x", "head": "head.x"}

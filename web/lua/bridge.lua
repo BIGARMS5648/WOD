@@ -205,7 +205,9 @@ local function playerState(p)
         -- (the creature the hero is going for, shown at the top when nothing is pointed at)
         target = tgt and not tgt.dead and tgt.uid or false,
         -- (walking, the run is played slower; chilled, too, as the hero goes slower)
-        speed = r2((st.moveSpeed or 1) * (walking and 0.55 or 1) * (((p.chillUntil or 0) > G.time) and 0.65 or 1)),
+        speed = r2((st.moveSpeed or 1) * (walking and G.WALK_PACE or 1) * (((p.chillUntil or 0) > G.time) and 0.65 or 1)),
+        -- (walking, its walk is played, not its run)
+        walk = walking or false,
     }
 end
 

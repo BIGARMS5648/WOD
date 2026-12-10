@@ -671,8 +671,8 @@ export class Rig {
   // second), so its planted feet hold still; the fallback where its stride cannot be told, or is
   // too short to go by (a bird's, a scuttler's); at most "most" (a small creature's legs may
   // blur, as a spider's do, where a man's would churn).
-  runRate(speed, fallback, most = 2.2) {
-    const s = this.stride();
+  runRate(speed, fallback, most = 2.2, name = 'run') {
+    const s = this.stride(name);
     const world = s ? s * this.root.scale.x : 0;
     if (world < 0.35) return fallback;
     return Math.max(0.5, Math.min(most, speed / world));
@@ -681,14 +681,14 @@ export class Rig {
   // How fast the ground goes by under its feet when its run plays at speed 1, in its own units a
   // second (times its scale for the world's): the speed of a foot while it is planted, from bones
   // that touch the ground. A run played at the speed the figure really moves over this keeps its
-  // feet where they land instead of sliding. Null where it cannot be told.
-  stride() { return this.gait().speed; }
+  // feet where they land instead of sliding. Null where it cannot be told. (Of its walk, the same.)
+  stride(name = 'run') { return this.gait(name).speed; }
 
-  // Where in its run (0..1) each foot comes down, for the sound of the step.
-  footfalls() { return this.gait().plants; }
+  // Where in its run (0..1) each foot comes down, for the sound of the step (or in its walk).
+  footfalls(name = 'run') { return this.gait(name).plants; }
 
-  gait() {
-    const clip = this.clips.run;
+  gait(name = 'run') {
+    const clip = this.clips[name];
     if (!clip) return { speed: null, plants: null };
     if (strides.has(clip)) return strides.get(clip);
     let out = null;
@@ -781,15 +781,15 @@ export class Rig {
     return g;
   }
 
-  // True once each time the run, as it plays, brings a foot down.
+  // True once each time the run (or the walk), as it plays, brings a foot down.
   stepped() {
-    const a = this.current;
-    if (!a || this.currentName !== 'run' || !this.footfalls()) { this.lastPhase = null; return false; }
+    const a = this.current, name = this.currentName;
+    if (!a || (name !== 'run' && name !== 'walk') || !this.footfalls(name)) { this.lastPhase = null; return false; }
     const ph = (a.time / a.getClip().duration) % 1;
     const was = this.lastPhase;
     this.lastPhase = ph;
     if (was == null) return false;
-    return this.footfalls().some((p) => (ph >= was ? p > was && p <= ph : p > was || p <= ph));
+    return this.footfalls(name).some((p) => (ph >= was ? p > was && p <= ph : p > was || p <= ph));
   }
 
   // Gives back what this figure alone holds once it leaves the scene: its own copies of the
@@ -844,7 +844,9 @@ export class Heroes {
       const act = p.act;
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
       else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', impactK(this.key, act.t / act.dur, act.hitAt / act.dur));
-      // (at the speed its feet go over the ground: played slower, the hero slid along on them)
+      // (at the speed its feet go over the ground: played slower, the hero slid along on them; out of
+      // breath or set to walk, its walk, not its run in slow motion)
+      else if (p.anim === 'run' && p.walk && this.rig.clips.walk) this.rig.play('walk', undefined, this.rig.runRate(p.speed || 3, (p.speed || 3) / 1.6, 2.2, 'walk'));
       else if (p.anim === 'run') this.rig.play('run', undefined, this.rig.runRate(p.speed || 5, (p.speed || 5) / 5.6));
       else this.rig.play('stance');
       this.rig.update(dt);

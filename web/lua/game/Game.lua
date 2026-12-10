@@ -1309,6 +1309,9 @@ function G:BeginSkill(s, target, tx, ty)
 end
 
 local STAMINA_DRAIN, STAMINA_REGEN = 3, 5      -- a second, running in the wilds / at rest
+-- A walk's pace, of a run's: as fast as the walk's own steps go naturally (some 2.8 a second, played a
+-- half again as fast as made). At 0.55 its feet had to go nearly as fast as a run's, a scurry.
+G.WALK_PACE = 0.45
 
 local function followPath(self, p, dt)
     local path = p.path
@@ -1318,11 +1321,11 @@ local function followPath(self, p, dt)
     -- Running spends stamina (not in town); with none left the hero walks until a quarter is back.
     -- The player may also choose to walk (Diablo II's run/walk button), but the auto-hunt runs.
     local walk = self.char.walk and not (ns.Bot and ns.Bot.enabled)
-    if walk then step = step * 0.55 end
+    if walk then step = step * G.WALK_PACE end
     if not self.zone.isTown then
         p.ranAt = self.time
         if p.walking or walk then
-            if not walk then step = step * 0.55 end
+            if not walk then step = step * G.WALK_PACE end
             p.stamina = min(p.st.maxStamina, p.stamina + STAMINA_REGEN * 0.4 * dt)
             if p.walking and p.stamina >= p.st.maxStamina * 0.25 then p.walking = nil end
         else
