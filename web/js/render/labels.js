@@ -387,13 +387,55 @@ export class Labels {
     this.floats.push({ x, y, z, text: str, color: `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`, big, t: 0, w, dx, lift });
   }
 
+  // (a number whose rise would cross a name plate - the one struck wears its plate over its head -
+  // starts just above the plate, or where that is far, beside it: "-193" was written through
+  // "별빛 망령", and lifted over two plates it rose far off what was struck)
+  floatClear(f) {
+    const placed = this.placed;
+    if (!placed || !placed.length) return [0, 0];
+    const a = this.project(f.x, f.y, f.z + f.lift), b = this.project(f.x, f.y, f.z + f.lift + 1.4);
+    if (!a || !b) return [0, 0];
+    const cx = a[0] + f.dx, hgt = (f.big ? 22 : 15) * this.up * 1.25;
+    const hits = (x, oy) => placed.filter((q) => Math.abs(q.cx - x) * 2 < q.w + f.w && q.top < a[1] + oy && q.bottom > b[1] + oy - hgt);
+    let oy = 0;
+    for (let pass = 0; pass < 4; pass++) {
+      const hs = hits(cx, oy);
+      if (!hs.length) break;
+      oy = Math.min(...hs.map((q) => q.top)) - 2 - a[1];
+    }
+    if (oy === 0) return [0, 0];
+    let ddx = 0;
+    if (-oy > 48 * this.up) {
+      // (beside: past the left or the right of the plates in its way, the nearer side that is clear)
+      const hs = hits(cx, 0);
+      const l = Math.min(...hs.map((q) => q.cx - q.w / 2)) - f.w / 2 - 4, r = Math.max(...hs.map((q) => q.cx + q.w / 2)) + f.w / 2 + 4;
+      const sides = Math.abs(l - cx) <= Math.abs(r - cx) ? [l, r] : [r, l];
+      const side = sides.find((x) => !hits(x, 0).length);
+      if (side !== undefined) { ddx = side - cx; oy = 0; }
+    }
+    // (and clear of the numbers already moved there: two set beside one plate stood on one spot)
+    const x = cx + ddx;
+    for (let i = 0; i < 4; i++) {
+      const y = a[1] + oy;
+      const clash = this.floats.some((o) => {
+        if (o === f || o.oy === undefined || o.t > 0.6) return false;
+        const q = this.project(o.x, o.y, o.z + o.lift + (o.t / 0.9) * 1.4);
+        return q && Math.abs(q[0] + o.dx - x) * 2 < o.w + f.w + 6 && Math.abs(q[1] + o.oy - y) < hgt;
+      });
+      if (!clash) break;
+      oy -= hgt;
+    }
+    return [ddx, oy];
+  }
+
   drawFloats(dt) {
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i];
       f.t += dt;
       const k = f.t / 0.9;
       if (k >= 1) { this.floats.splice(i, 1); continue; }
-      const e = this.text(f.big ? 'dmg crit' : 'dmg', f.x, f.y, f.z + f.lift + k * 1.4, f.text, f.color, { dx: f.dx, opacity: 1 - k * k });
+      if (f.oy === undefined) { const [ddx, oy] = this.floatClear(f); f.dx += ddx; f.oy = oy; }
+      const e = this.text(f.big ? 'dmg crit' : 'dmg', f.x, f.y, f.z + f.lift + k * 1.4, f.text, f.color, { dx: f.dx, dy: f.oy, opacity: 1 - k * k });
       if (e && f.big) e.style.transform += ` scale(${1.25 - Math.min(0.25, k)})`;
     }
   }
