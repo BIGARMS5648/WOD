@@ -641,12 +641,13 @@ export class Rig {
 
   // The speed its run plays at for one moving over the ground at that speed (world units a
   // second), so its planted feet hold still; the fallback where its stride cannot be told, or is
-  // too short to go by (a bird's, a scuttler's).
-  runRate(speed, fallback) {
+  // too short to go by (a bird's, a scuttler's); at most "most" (a small creature's legs may
+  // blur, as a spider's do, where a man's would churn).
+  runRate(speed, fallback, most = 2.2) {
     const s = this.stride();
     const world = s ? s * this.root.scale.x : 0;
     if (world < 0.35) return fallback;
-    return Math.max(0.5, Math.min(2.2, speed / world));
+    return Math.max(0.5, Math.min(most, speed / world));
   }
 
   // How fast the ground goes by under its feet when its run plays at speed 1, in its own units a
@@ -681,23 +682,31 @@ export class Rig {
       }
       a.stop();
       mixer.uncacheRoot(this.root);
+      // (from the bones that move: a still root joint left below the ground by the export, as the
+      // legionnaire's and the warlord's are, stood for the floor and left no foot near it)
       let lo = Infinity, hi = -Infinity;
-      for (const t of tracks) for (const q of t) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+      for (const t of tracks) {
+        if (t.every((q) => q.distanceToSquared(t[0]) < 1e-8)) continue;
+        for (const q of t) { lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); }
+      }
       const H = hi - lo;
       const v = [], feet = [];
       if (H > 0) {
-        for (const t of tracks) {
+        tracks.forEach((t, j) => {
+          // (no skeleton's root is a foot: the tiger's bobs with its body, standing still under it,
+          // and drew the measure to nothing)
+          if (!bones[j].parent || !bones[j].parent.isBone) return;
           const m = Math.min(...t.map((q) => q.y));
-          if (m > lo + 0.06 * H) continue;
+          if (m > lo + 0.06 * H) return;
           // (only a foot that lifts and swings: a still root or a helper bone on the ground at its
           // origin stands at no speed at all and drew the measure toward nothing)
-          if (Math.max(...t.map((q) => q.y)) - m < 0.03 * H) continue;
+          if (Math.max(...t.map((q) => q.y)) - m < 0.03 * H) return;
           feet.push(t);
           for (let i = 1; i < t.length; i++) {
             if (t[i].y > m + 0.025 * H || t[i - 1].y > m + 0.025 * H) continue;
             v.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt);
           }
-        }
+        });
       }
       if (v.length >= 4) { v.sort((x, y) => x - y); out = v[v.length >> 1] || null; }
       // A step falls where the weight goes over from one side's foot to the other's: at each

@@ -352,9 +352,11 @@ ZOMBIE_JOINTS = {"hips": "Base HumanPelvis", "neck": "Base HumanNeck", "head": "
                  **{k + "." + s: "Base Human" + s + "Arm" + v for s in ("L", "R") for k, v in (
                      ("shoulder", "Collarbone"), ("arm", "Upperarm"), ("forearm", "Forearm"), ("hand", "Palm"))}}
 MONSTER_JOBS = {
-    # (a rotting corpse; it moves as the plainer zombie it replaced did, whose clips are made for it)
-    "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True,
-                       clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Walk_InPlace"), attack=(ZOMBIE_CLIPS, "Attack"),
+    # (a rotting corpse; it moves as the plainer zombie it replaced did, whose clips are made for it:
+    # its lurching run, not its shuffle, whose short steps slid over the ground at a drowned
+    # thrall's pace)
+    "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True, flat=True,
+                       clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Run_InPlace"), attack=(ZOMBIE_CLIPS, "Attack"),
                                   die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
                        joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
                                "spine": ["spine_01.x", "spine_02.x", "spine_03.x", "spine_04.x", "spine_05.x", "c_subneck_1.x"],
@@ -362,14 +364,15 @@ MONSTER_JOBS = {
                                    ("shoulder", "shoulder"), ("arm", "arm_stretch"), ("forearm", "forearm_stretch"), ("hand", "hand"),
                                    ("thigh", "thigh_stretch"), ("shin", "leg_stretch"), ("foot", "foot"), ("toe", "toes_01"))}},
                        src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS}),
-    # (the drowned captain: a sea captain in his long coat and tricorn, the drowned's shamble and a
-    # swordsman's blow, his hook in his hand; a 3ds Max CAT skeleton, its joints named here: two of
+    # (the drowned captain: a sea captain in his long coat and tricorn, a knight's stride (the
+    # drowned's shuffle slid at his pace, and their run over-ran it at his size) and a swordsman's
+    # blow, his hook in his hand; a 3ds Max CAT skeleton, its joints named here: two of
     # its bones share a name once Sketchfab's numbers are cut, so the full names are given; its one
     # material came blended, which in the browser drew the shirt over the coat: made solid. Its first
     # spine bone starts where the pelvis does, which left the pelvis no up to be turned by, and the
     # coat's skirt, hung on it, swung out like a wing: that bone is left to follow the pelvis)
     "mon_captain": dict(model="bae2223031094f629ad86242e26a37e6", height=1.9, drop=("Icosphere",), normalize=True,
-                        clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Walk_InPlace"), attack=(LUCILLE, "SwordHeavy_1_g"),
+                        clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(SOLUS, "anim_walk_in_place"), attack=(LUCILLE, "SwordHeavy_1_g"),
                                    die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
                         joints={"hips": "CATRigHub001_00", "neck": "CATRigSpine1_056", "head": "CATRigHub003_058",
                                 "spine": ["CATRigSpine2_016", "CATRigHub002_017"],
@@ -398,8 +401,11 @@ MONSTER_JOBS = {
     "mon_spider": dict(model="af87017501fc44e39a33c220f2435100", height=0.9,
                        clips=_own("idle", "run", "attack", "die", ("idle", 0.0, 0.12))),
     "mon_archer": dict(model="b2e39de76b834d978adee5716aec814d", height=1.8, clips=_BOW,
+                       # (its feet hang from IK handles at the root: hung from the shins, they run)
+                       reparent={"Foot.R_89": "Knee.R_23", "Foot.L_92": "Knee.L_15"},
                        drop=("Object_10", "Object_12", "Object_14", "Object_16", "Object_4", "Object_6", "Object_8")),
-    "mon_caster": dict(model="850e1fc0ac024525867b890b6a49b863", height=1.85, clips=_CAST, joints=_ue("Kharon:")),
+    # (the hexer runs as the caller does: the jog's short quick steps pattered at its pace)
+    "mon_caster": dict(model="850e1fc0ac024525867b890b6a49b863", height=1.85, clips=dict(_CAST, run=_CAST2["run"]), joints=_ue("Kharon:")),
     "mon_caster2": dict(model="10f3f71732b444649971826fe526a340", height=1.8, clips=_CAST2, joints=_ue("Skorn:")),
     "mon_blob": dict(model="6357bbc094d54cf5ba150ef2951b3750", height=1.1,
                      clips=dict(stance=("ArmatureAction", 0.0, 0.5), run=("ArmatureAction",), attack=("ArmatureAction", 0.5, 1.0),
@@ -1487,6 +1493,15 @@ def actor(key):
         tone_base_colour(meshes, job["tone"])
     if job.get("matte"):
         matte(meshes, job["matte"])
+    if job.get("flat"):
+        # (its normal maps left out, as it first shipped: two thirds of its download, for wrinkles
+        # too small to see from the game's height)
+        for m in meshes:
+            for sl in m.material_slots:
+                if sl.material and sl.material.use_nodes:
+                    nt = sl.material.node_tree
+                    for n in [n for n in nt.nodes if n.type == "NORMAL_MAP"]:
+                        nt.nodes.remove(n)
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
     base_yaw = math.atan2(front.y, front.x)
     root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))

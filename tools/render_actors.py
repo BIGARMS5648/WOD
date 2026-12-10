@@ -1242,6 +1242,17 @@ def prepare_job(key, job):
         arm, meshes = autorig(meshes, job["rig"])
     if job.get("joints"):
         JOINT_OVERRIDES[arm.name] = job["joints"]
+    if job.get("reparent"):
+        # Bones hung from the wrong parent for a clip moved across: the undead archer's feet hang
+        # from IK handles at the root, not from the shins, and stayed where they stood while the
+        # legs ran. Each is hung from the bone named, where it stands.
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = arm.data.edit_bones
+        for child, parent in job["reparent"].items():
+            eb[child].use_connect = False
+            eb[child].parent = eb[parent]
+        bpy.ops.object.mode_set(mode="OBJECT")
     skinned = [o for o in meshes if any(md.type == "ARMATURE" for md in o.modifiers)]
     native = all(not (len(c[0]) == 32 and len(c) > 1)
                  for spec in job["clips"].values() for c in (spec if isinstance(spec, list) else [spec]))
