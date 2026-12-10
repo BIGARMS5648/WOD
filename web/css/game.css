@@ -531,6 +531,10 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .panel .quest .qn .st { font-family: "Kodia", "Barun", sans-serif; font-size: 12px; }
 .panel .quest .qd { font-size: 13px; line-height: 1.6; color: #d6ccb6; }
 .panel .quest .gems { margin-right: 6px; vertical-align: -3px; }
+/* (an inscription: its stones a column of their own, so a second line of words starts under the
+   first and not under the stones) */
+.panel .quest .qd.ins { display: flex; align-items: flex-start; }
+.panel .quest .qd.ins .gems { flex: none; margin-top: 4px; }
 /* Help: the controls as a table, each key on the belt's dark well. */
 .help .sub:first-child { margin-top: 2px; }
 .help .keys { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; align-items: center; margin: 0 2px 4px; }

@@ -839,7 +839,7 @@ export class Panels {
       for (const i of d.inscriptions) {
         const gems = h('span', { class: 'gems' }, ...i.seq.map(([, c, ic]) => gem(ic, c, 16)));
         list.appendChild(h('div', { class: 'quest' }, h('div', { class: 'qn', style: { color: '#ffd060' } }, i.name, h('span', { class: 'st dim', style: { marginLeft: '10px' } }, `${i.where} · ${L('소켓', 'sockets')} ${i.seq.length} · ${L('레벨', 'level')} ${i.level}`)),
-          h('div', { class: 'qd' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
+          h('div', { class: 'qd ins' }, gems, h('span', { style: { color: '#8cbfff' } }, i.stats))));
       }
       el.appendChild(list);
       return { title: L('도가니', 'Crucible'), el };
