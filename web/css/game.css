@@ -737,7 +737,8 @@ input[type=checkbox]:checked::after { content: ''; position: absolute; inset: 5p
 #death .s { color: #d4c4aa; text-shadow: 0 1px 2px #000; min-height: 1em; padding: 1px 14px 2px; font-size: 14px; line-height: 1.35;
   border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px; }
 #death .s:empty { visibility: hidden; }
-#death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: auto; margin-bottom: 24vh; }
+#death .btn { pointer-events: auto; width: 220px; height: 34px; margin-top: auto; margin-bottom: 24vh; gap: 8px; }
+#death.veil > * { visibility: hidden; }
 
 /* The game menu (Esc). */
 .gamemenu .btnrow.col { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 4px 0 8px; }

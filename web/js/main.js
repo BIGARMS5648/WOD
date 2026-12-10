@@ -549,6 +549,8 @@ class Game {
     const k = pressedAs(raw);
     if (k == null) return;
     if (k === 'tab' || (k === 'm' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); this.automap.cycle(); return; }
+    // (fallen, with no window open, Esc and Enter rise in town rather than bring up the game menu)
+    if ((k === 'escape' || k === 'enter') && !this.panels.open.size && this.hud.rise()) { e.preventDefault(); return; }
     if (this.panels.key(k)) { e.preventDefault(); return; }
     if (KEY_SLOT[k]) {
       const h = this.world.pick(this.mouse.x, this.mouse.y);

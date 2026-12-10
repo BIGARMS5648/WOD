@@ -251,9 +251,22 @@ export class Hud {
       this.deadFallen = p.fallen;
       d.querySelector('.s').textContent = p.fallen ? L('단 하나의 목숨을 건 영웅은 되살아나지 않습니다.', 'A hero with only one life does not rise again.')
         : (this.game.zoneInfo && this.game.zoneInfo.town ? '' : L('시체와 장비는 쓰러진 자리에 남습니다.', 'Your corpse and gear stay where you fell.'));
-      d.querySelector('.btn').textContent = p.fallen ? L('영웅 선택으로', 'To the heroes') : L('마을에서 부활', 'Rise in town');
+      // (Esc answers it, as Diablo II's "Press ESC to continue"; the cap says so)
+      d.querySelector('.btn').replaceChildren(...keyed(p.fallen ? L('영웅 선택으로 {{Esc}}', 'To the heroes {{Esc}}') : L('마을에서 부활 {{Esc}}', 'Rise in town {{Esc}}')));
     }
     d.style.setProperty('--k', Math.min(1, p.deadT / 1.2).toFixed(2));
+    this.deadReady = p.deadT >= 1.2;
+    // (a window opened over it - the game menu, the bags - is not written through by the words)
+    d.classList.toggle('veil', this.game.panels.open.size > 0);
+  }
+
+  // Esc or Enter while fallen: the button, once the screen has come up (a key still held from the
+  // fight does not send the hero to town unseen). Whether the key was taken.
+  rise() {
+    const d = this.dead;
+    if (!d || d.classList.contains('hidden')) return false;
+    if (this.deadReady) d.querySelector('.btn').click();
+    return true;
   }
 
   // The hireling's portrait at the top left, as Diablo II's: its picture in a belt slot over its life
