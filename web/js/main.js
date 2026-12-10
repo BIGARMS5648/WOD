@@ -440,6 +440,10 @@ class Game {
     else if (this.mouse.using) return;
     if (fresh && h.corpse) { this.mouse.target = null; this.mouse.using = true; this.web.Interact(h.corpse); return; }
     if (fresh) this.mouse.target = h.monster ? h.monster.uid : null;
+    // (held on, once its creature has fallen: on to the one now under the pointer, if any; the hero
+    // stood idle over the body while the next one struck it, until the button was pressed again)
+    else if (this.mouse.target && h.monster && h.monster.uid !== this.mouse.target
+      && !(this.world.hoverCandidates || []).some((c) => c.uid === this.mouse.target)) this.mouse.target = h.monster.uid;
     const tgt = this.mouse.target;
     if (tgt) { this.web.Skill(1, tgt, null, null); return; }
     if (shift) { this.web.Skill(1, null, h.ground.x, h.ground.y); return; }
