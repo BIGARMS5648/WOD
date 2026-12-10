@@ -145,6 +145,8 @@ export class Hud {
     this.target = document.getElementById('target') || el('div', '', g); this.target.id = 'target';
     // (as Diablo II's: the name inside an iron-framed bar; a pale trail shows the life just lost)
     this.target.innerHTML = '<div class="tb"><b></b><i></i><div class="nm"></div></div><div class="info"></div>';
+    // (put away until something is pointed at: while an area loaded it stood as an empty frame)
+    this.target.style.display = 'none';
     this.trail = 1; this.lastLife = 1; this.trailHold = 0; this.targetUid = null;
     this.vig = document.getElementById('vignette') || el('div', '', g); this.vig.id = 'vignette';
     this.lines = [];
