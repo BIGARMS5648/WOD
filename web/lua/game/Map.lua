@@ -1092,7 +1092,7 @@ local function buildTown(act, rng)
         track(w - 1, 29.5, 39, 29.5, 2.1)
         track(39, 29.5, 31, 26, 1.5); track(31, 26, 25, 22.5, 1.5)
         track(25, 22.5, 27, 13, 1.3); track(28, 22, 35, 20, 1.3); track(23, 21, 19, 14, 1.3); track(19, 14, 12, 13, 1.0)
-        people({ spawn = { 26.5, 23.5 }, portal = { 29.5, 26.5 }, quest = { 16.5, 18.5 }, vendor = { 26.5, 12.5 },
+        people({ spawn = { 26.5, 23.5 }, portal = { 29.5, 26.5 }, quest = { 20.5, 19.5 }, vendor = { 26.5, 12.5 },
             smith = { 36.5, 20.5 }, captain = { 33.5, 31.5 }, waygate = { 33.0, 24.0 }, stash = { 28.5, 17.5 } })
     elseif which == 2 then
         -- Hearthhollow: a hollow walled in stone against the snow, everyone gathered round the

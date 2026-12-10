@@ -237,6 +237,26 @@ export class Automap {
     }
     // Companions, then the hero.
     const snap = this.game.snap;
+    // The quest giver with a task to give or one to hand in: its "!" or "?" in gold, in the corner
+    // map too (in a short window the one over its head stood above the top of the view as the hero
+    // came into town), and held at the map's edge when it stands beyond it, showing the way.
+    if (snap && snap.o) {
+      for (const r of snap.o) {
+        if (r[1] !== 'npc_quest' || !r[4]) continue;
+        let [sx, sy] = at(r[2], r[3]);
+        const fs = Math.round((over ? 17 : Math.max(13, W / 15)) * (over ? u : 1));
+        sx = Math.max(fs * 0.4, Math.min(W - fs * 0.4, sx));
+        sy = Math.max(fs, Math.min(H - 2, sy + fs * 0.35));
+        ctx.font = `bold ${fs}px Georgia, serif`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        const g = 0.82 + 0.18 * Math.sin(performance.now() / 160);
+        ctx.fillStyle = `rgb(255,${Math.round(196 * g)},${Math.round(40 * g)})`;
+        const s = r[4] === 2 ? '?' : '!';
+        ctx.strokeText(s, sx, sy);
+        ctx.fillText(s, sx, sy);
+      }
+    }
     if (snap && snap.a) for (const r of snap.a) { const [sx, sy] = at(r[2] + 0.5, r[3] + 0.5); this.mark(ctx, sx, sy, '#70e070', 2.5); }
     ctx.save();
     ctx.translate(cx, cy);
