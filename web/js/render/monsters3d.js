@@ -30,7 +30,7 @@ export const MONSTER_MODEL = {
   behemoth: ['mon_minotaur', 1.0, [0.8, 0.95, 0.66]],
   // Act IV: the Dead Sun
   legion: ['mon_legion', 1.0, [1, 0.8, 0.72]],
-  cinderbat: ['mon_scorpion', 0.7, [1, 0.6, 0.35]],
+  cinderbat: ['mon_scorpion2', 0.75, [1, 0.62, 0.4]],
   voidarcher: ['mon_archer', 1.0, [0.8, 0.65, 1]],
   acolyte: ['mon_caster2', 1.0, [0.72, 0.68, 0.86]],
   voidhound: ['mon_spider', 0.7, [0.8, 0.62, 1]],

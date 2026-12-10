@@ -612,6 +612,8 @@ const IMPACT = {
   mon_archer: 0.68, merc_archer: 0.68, mon_caster: 0.64, mon_caster2: 0.64, mon_revenant: 0.64,
   mon_troll: 0.8, mon_minotaur: 0.8, mon_legion: 0.4, mon_warlord: 0.4,
   mon_zombie: 0.55, mon_ghoul: 0.6, mon_hound: 0.55, mon_spider: 0.6,
+  // (the crab's claws thrust home, the scorpions' stings come down)
+  mon_crab: 0.6, mon_scorpion: 0.55, mon_scorpion2: 0.45,
   // (the hedge wizard's staff brought down; the bear's slam from rearing up, the boar's tusks and
   // the ape's fists come home late; the tiger's pounce is its first move. The wolf's snap and the
   // eagle's stoop hardly move: as they come)
