@@ -519,7 +519,12 @@ export class Panels {
     // still show above the console)
     const short = window.innerHeight < 480;
     const board = h('div', { class: 'tree' + (short ? ' short' : '') });
-    // Arrows from each skill to those it opens (as Diablo II's tree), lit once it is learned.
+    // Arrows from each skill to those it opens (as Diablo II's tree), lit once it is learned. As there,
+    // they run at right angles, never slanting, and stay clear of the other skills and of each other's
+    // ways: of the few ways each could go (straight on; along the row and down into the top; down the
+    // column and into the side; down the gap between two columns, or round the outside), each takes the
+    // one with the fewest bends that crosses no skill and meets no other arrow but those of the same
+    // skill, which may share a stretch as one trunk.
     // (the rows stand far enough apart for an arrow between two that touch: at 8px, and 2px on a short
     // window, a skill's arrow to the one under it was only its head, a stray "ㅂ" between the frames)
     const COLW = 110, ROWH = short ? 46 : 66, CW = 64, CH = short ? 36 : 50, HALF = short ? 19 : 26;
@@ -531,31 +536,88 @@ export class Panels {
     svg.setAttribute('height', (rows - 1) * ROWH + CH);
     const byId = {};
     for (const s of tree.skills) byId[s.id] = s;
-    for (const s of tree.skills) {
-      for (const pid of s.pre || []) {
-        const p = byId[pid];
-        if (!p) continue;
-        // From the edge of the one's box to the edge of the other's, along the line between them.
-        const cx1 = (p.col - 1) * COLW + CW / 2, cy1 = (p.row - 1) * ROWH + CH / 2;
-        const cx2 = (s.col - 1) * COLW + CW / 2, cy2 = (s.row - 1) * ROWH + CH / 2;
-        const len = Math.hypot(cx2 - cx1, cy2 - cy1) || 1, ux = (cx2 - cx1) / len, uy = (cy2 - cy1) / len;
-        const t = Math.min(ux ? HALF / Math.abs(ux) : 1e9, uy ? HALF / Math.abs(uy) : 1e9);
-        const x1 = cx1 + ux * t, y1 = cy1 + uy * t, x2 = cx2 - ux * (t + 1), y2 = cy2 - uy * (t + 1);
-        const lit = p.rank > 0;
-        // The head: a filled point at the end, along the line (a stroked chevron of a few pixels, between
-        // two rows that touch, blurred into a flat bar: "⊥"); the shaft stops at its base.
-        const a = Math.atan2(y2 - y1, x2 - x1), span = Math.hypot(x2 - x1, y2 - y1), L = Math.min(8, span * 0.75);
-        if (span - L > 2) {
-          const line = document.createElementNS(NS, 'path');
-          line.setAttribute('d', `M${x1},${y1} L${x2 - ux * (L - 1)},${y2 - uy * (L - 1)}`);
-          line.setAttribute('class', lit ? 'lit' : '');
-          svg.appendChild(line);
-        }
-        const head = document.createElementNS(NS, 'path');
-        head.setAttribute('d', `M${x2},${y2} L${x2 - L * Math.cos(a - 0.42)},${y2 - L * Math.sin(a - 0.42)} L${x2 - L * Math.cos(a + 0.42)},${y2 - L * Math.sin(a + 0.42)} Z`);
-        head.setAttribute('class', 'head' + (lit ? ' lit' : ''));
-        svg.appendChild(head);
+    const at = (s) => [(s.col - 1) * COLW + CW / 2, (s.row - 1) * ROWH + CH / 2];
+    const ways = (p, s) => {
+      const [ax, ay] = at(p), [bx, by] = at(s), H = HALF;
+      const dx = Math.sign(s.col - p.col), dy = Math.sign(s.row - p.row);
+      if (!dy) return [[[ax + dx * H, ay], [bx - dx * (H + 1), by]]];
+      const out = [];
+      const round = (gx, side) => [[ax + side * H, ay], [gx, ay], [gx, by], [bx + side * (H + 1), by]];
+      if (!dx) {
+        out.push([[ax, ay + dy * H], [bx, by - dy * (H + 1)]]);
+        // (round the outside first from an outer column, so the way leaves the gaps to the others)
+        for (const side of p.col === 3 ? [1, -1] : [-1, 1]) out.push(round(ax + side * COLW / 2, side));
+        return out;
       }
+      out.push([[ax + dx * H, ay], [bx, ay], [bx, by - dy * (H + 1)]]);
+      out.push([[ax, ay + dy * H], [ax, by], [bx - dx * (H + 1), by]]);
+      const gaps = [...new Set([bx - dx * COLW / 2, ax + dx * COLW / 2])];
+      for (const gx of gaps) out.push([[ax + dx * H, ay], [gx, ay], [gx, by], [bx - dx * (H + 1), by]]);
+      // (out of the bottom and along the gap over the row it opens into: where the skill's sides are
+      // taken by others' ways, or the skills stand in the way of the rest)
+      const my = by - dy * ROWH / 2;
+      out.push([[ax, ay + dy * H], [ax, my], [bx, my], [bx, by - dy * (H + 1)]]);
+      for (const gx of gaps) {
+        out.push([[ax, ay + dy * H], [ax, my], [gx, my], [gx, by], [bx - dx * (H + 1), by]]);
+        out.push([[ax + dx * H, ay], [gx, ay], [gx, my], [bx, my], [bx, by - dy * (H + 1)]]);
+      }
+      return out;
+    };
+    // (a way's straight stretches, each as its two ends in order, low to high)
+    const stretches = (pts) => pts.slice(1).map(([x2, y2], i) => {
+      const [x1, y1] = pts[i];
+      return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+    });
+    const meet = (a, b) => a[0] <= b[2] + 2 && b[0] <= a[2] + 2 && a[1] <= b[3] + 2 && b[1] <= a[3] + 2;
+    const cost = (link, pts, chosen) => {
+      const [p, s] = link, mine = stretches(pts), n = pts.length;
+      // (a last stretch too short to hold a head that can be seen counts as more bends)
+      let c = n + (n > 2 && Math.hypot(pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]) < 5 ? 3 : 0);
+      for (const q of tree.skills) {
+        if (q === p || q === s) continue;
+        const [qx, qy] = at(q), box = [qx - HALF, qy - HALF, qx + HALF, qy + HALF];
+        if (mine.some((m) => m[0] < box[2] && box[0] < m[2] && m[1] < box[3] && box[1] < m[3])) c += 1000;
+      }
+      for (const [other, way] of chosen) {
+        if (other === link || other[0] === p) continue;
+        const theirs = stretches(way);
+        for (const m of mine) for (const t of theirs) if (meet(m, t)) c += other[1] === s ? 5 : 100;
+      }
+      return c;
+    };
+    const links = [];
+    for (const s of tree.skills) for (const pid of s.pre || []) if (byId[pid]) links.push([byId[pid], s, byId[pid].rank > 0]);
+    const chosen = new Map();
+    // (twice over: the second time each looks again, knowing the ways all the others took)
+    for (let pass = 0; pass < 2; pass++) for (const link of links) {
+      let best = null, bestCost = Infinity;
+      for (const way of ways(link[0], link[1])) {
+        const c = cost(link, way, chosen);
+        if (c < bestCost) { best = way; bestCost = c; }
+      }
+      chosen.set(link, best);
+    }
+    // (the lit ones drawn last, over the dark where two share a stretch)
+    links.sort((x, y) => x[2] - y[2]);
+    for (const link of links) {
+      const lit = link[2], pts = chosen.get(link), n = pts.length;
+      const [x2, y2] = pts[n - 1], [xp, yp] = pts[n - 2];
+      const seg = Math.hypot(x2 - xp, y2 - yp) || 1, ux = (x2 - xp) / seg, uy = (y2 - yp) / seg;
+      // The head: a filled point at the end, along the last stretch (a stroked chevron of a few pixels,
+      // between two rows that touch, blurred into a flat bar: "⊥"); the shaft stops at its base.
+      const hl = Math.min(short ? 6 : 8, seg * 0.75), hw = hl * 0.5;
+      if (n > 2 || seg - hl > 2) {
+        const shaft = pts.slice(0, -1).concat([[x2 - ux * (hl - 1), y2 - uy * (hl - 1)]]);
+        const line = document.createElementNS(NS, 'path');
+        line.setAttribute('d', 'M' + shaft.map(([x, y]) => `${x},${y}`).join(' L'));
+        if (lit) line.setAttribute('class', 'lit');
+        svg.appendChild(line);
+      }
+      const bx = x2 - ux * hl, by = y2 - uy * hl;
+      const head = document.createElementNS(NS, 'path');
+      head.setAttribute('d', `M${x2},${y2} L${bx - uy * hw},${by + ux * hw} L${bx + uy * hw},${by - ux * hw} Z`);
+      head.setAttribute('class', 'head' + (lit ? ' lit' : ''));
+      svg.appendChild(head);
     }
     board.appendChild(svg);
     for (const s of tree.skills) {

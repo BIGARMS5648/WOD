@@ -498,10 +498,12 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (from the padding edge, inside the 6px rim: at 12px every arrow sat 6px low, an arrow between two rows
    that touch hidden under the frame it points at) */
 .tree .links { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); pointer-events: none; overflow: visible; }
-.tree .links path { fill: none; stroke: rgba(120, 96, 60, .55); stroke-width: 2; }
-.tree .links path.lit { stroke: rgba(230, 180, 90, .9); }
-.tree .links path.head { stroke: none; fill: rgba(120, 96, 60, .75); }
-.tree .links path.head.lit { fill: rgba(230, 180, 90, .95); }
+/* (in solid colours: two arrows sharing a stretch from one skill, in see-through ones, drew it darker
+   where they lay over each other; square bends, as Diablo II's) */
+.tree .links path { fill: none; stroke: rgb(74, 60, 40); stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt; }
+.tree .links path.lit { stroke: rgb(208, 163, 82); }
+.tree .links path.head { stroke: none; fill: rgb(93, 75, 48); }
+.tree .links path.head.lit { fill: rgb(219, 171, 86); }
 .cell.skill { width: 50px; height: 50px; justify-self: center; z-index: 1; }
 .tree.short { grid-auto-rows: 36px; row-gap: 10px; }
 .tree.short .cell.skill { width: 36px; height: 36px; align-self: center; }
