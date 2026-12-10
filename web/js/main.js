@@ -493,7 +493,7 @@ class Game {
 }
 
 window.addEventListener('keyup', (e) => { if (window.game) { window.game.shiftDown = e.shiftKey; window.game.altDown = e.altKey; } });
-window.addEventListener('blur', () => { if (window.game) window.game.altDown = false; });
+window.addEventListener('blur', () => { if (window.game) { window.game.altDown = false; window.game.shiftDown = false; } });
 const game = new Game();
 game.residents = residents;     // (what is kept in memory, for the tests)
 window.game = game;

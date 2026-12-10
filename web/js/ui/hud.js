@@ -209,6 +209,7 @@ export class Hud {
     this.banner.firstChild.textContent = stripCodes(text || '');
     this.banner.lastChild.textContent = stripCodes(sub || '');
     this.banner.style.opacity = 1;
+    this.banner.style.translate = ''; this.bannerShift = 0;
     this.bannerT = 2.8;
     if (this.game.panels) this.game.panels.placeTop();
   }
@@ -403,6 +404,14 @@ export class Hud {
       this.lastLife = hover.life;
       if (hover.life >= this.trail) this.trail = hover.life;
       else if ((this.trailHold -= dt) <= 0) this.trail = Math.max(hover.life, this.trail - dt * Math.max(0.2, (this.trail - hover.life) * 1.8));
+      // (a title still up - a level gained in the fight - steps down below the plate, and stays
+      // there till it fades: it stood a few pixels under the creature's name and kind, crowded)
+      if (this.bannerT > 0) {
+        // (its own place read before any step, as the step slides in over a quarter second)
+        if (!this.bannerShift && this.banner.firstChild) this.bannerTop = this.banner.firstChild.getBoundingClientRect().top;
+        const gap = this.target.getBoundingClientRect().bottom + 14 - (this.bannerTop || 0);
+        if (this.bannerTop && gap > this.bannerShift + 0.5) { this.bannerShift = gap; this.banner.style.translate = `0 ${gap.toFixed(0)}px`; }
+      }
       tb.children[1].style.width = (hover.life * 100).toFixed(1) + '%';
       tb.children[0].style.width = (this.trail * 100).toFixed(1) + '%';
       // (each resistance in its element's colour, an immunity brighter, as Diablo II names them)
