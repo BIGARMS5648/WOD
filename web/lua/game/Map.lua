@@ -597,51 +597,136 @@ local function genRooms(m, rng)
     end
 end
 
+-- A cave as the genre's are: chambers in the rock joined by winding passages, some of them ending
+-- in a chamber of their own, a loop here and there; the rest solid rock. (Rock left as noise, at
+-- the size the areas grew to, had opened the whole map into one hall pocked with pillars - three
+-- quarters of it open ground, twice the walking of an area outdoors.)
 local function genCave(m, rng)
     local w, h = m.w, m.h
     local t = m.tiles
-    for y = 0, h - 1 do
-        for x = 0, w - 1 do
-            local border = x < 2 or y < 2 or x >= w - 2 or y >= h - 2
-            t[y * w + x + 1] = (border or rng:chance(0.43)) and WALL or FLOOR
+    for i = 1, w * h do t[i] = WALL end
+    local EDGE = 4
+    local function dig(cx, cy, r)
+        local r2 = r * r
+        for yy = floor(cy - r), floor(cy + r) + 1 do
+            for xx = floor(cx - r), floor(cx + r) + 1 do
+                if xx >= EDGE and yy >= EDGE and xx < w - EDGE and yy < h - EDGE then
+                    local dx, dy = xx + 0.5 - cx, yy + 0.5 - cy
+                    if dx * dx + dy * dy <= r2 then t[yy * w + xx + 1] = FLOOR end
+                end
+            end
         end
     end
-    for _ = 1, 5 do
+    -- The chambers, apart from one another: each a few round hollows run together.
+    local halls, tries = {}, 0
+    local want = max(6, floor(w * h / 1300))
+    while #halls < want and tries < 3000 do
+        tries = tries + 1
+        local r = rng:range(5, 10.5)
+        local lo = EDGE + 2 + r
+        if w - lo > lo and h - lo > lo then
+            local x, y = rng:range(lo, w - lo), rng:range(lo, h - lo)
+            local ok = true
+            for _, c in ipairs(halls) do
+                local dx, dy, need = c.x - x, c.y - y, c.r + r + 7
+                if dx * dx + dy * dy < need * need then ok = false; break end
+            end
+            if ok then halls[#halls + 1] = { x = x, y = y, r = r } end
+        end
+    end
+    for _, c in ipairs(halls) do
+        dig(c.x, c.y, c.r * 0.75)
+        for _ = 1, rng:int(2, 4) do
+            local a, d = rng:range(0, 6.283), rng:range(0.25, 0.6) * c.r
+            dig(c.x + math.cos(a) * d, c.y + math.sin(a) * d, c.r * rng:range(0.45, 0.7))
+        end
+    end
+    -- The passages: each wanders, leaning toward where it goes; its width swells and narrows.
+    local spine = {}
+    local function passage(a, b)
+        local x, y = a.x, a.y
+        local head = math.atan(b.y - y, b.x - x)
+        local r = rng:range(2.1, 3.1)
+        for _ = 1, 4000 do
+            local dx, dy = b.x - x, b.y - y
+            if dx * dx + dy * dy < 4 then break end
+            local turn = math.atan(dy, dx) - head
+            while turn > math.pi do turn = turn - 2 * math.pi end
+            while turn < -math.pi do turn = turn + 2 * math.pi end
+            head = head + turn * 0.16 + rng:range(-0.42, 0.42)
+            x = max(EDGE + 2, min(w - EDGE - 3, x + math.cos(head) * 0.8))
+            y = max(EDGE + 2, min(h - EDGE - 3, y + math.sin(head) * 0.8))
+            r = max(1.9, min(3.4, r + rng:range(-0.22, 0.22)))
+            dig(x, y, r)
+            spine[#spine + 1] = x
+            spine[#spine + 1] = y
+        end
+    end
+    -- Joined as a tree (each chamber to the nearest already joined), then a few loops.
+    local inTree, joined = { [1] = true }, {}
+    for _ = 2, #halls do
+        local bi, bj, bd
+        for i = 1, #halls do
+            if inTree[i] then
+                for j = 1, #halls do
+                    if not inTree[j] then
+                        local dx, dy = halls[i].x - halls[j].x, halls[i].y - halls[j].y
+                        local d = dx * dx + dy * dy
+                        if not bd or d < bd then bi, bj, bd = i, j, d end
+                    end
+                end
+            end
+        end
+        inTree[bj] = true
+        joined[bi .. "," .. bj], joined[bj .. "," .. bi] = true, true
+        passage(halls[bi], halls[bj])
+    end
+    for _ = 1, floor(#halls / 5) do
+        local i = rng:int(1, #halls)
+        local bj, bd
+        for j = 1, #halls do
+            if j ~= i and not joined[i .. "," .. j] then
+                local dx, dy = halls[i].x - halls[j].x, halls[i].y - halls[j].y
+                local d = dx * dx + dy * dy
+                if not bd or d < bd then bj, bd = j, d end
+            end
+        end
+        if bj and bd < 60 * 60 then
+            joined[i .. "," .. bj], joined[bj .. "," .. i] = true, true
+            passage(halls[i], halls[bj])
+        end
+    end
+    -- The rock's face roughened: the edge picked at, then smoothed, as water wears it.
+    for y = EDGE, h - EDGE - 1 do
+        for x = EDGE, w - EDGE - 1 do
+            local i = y * w + x + 1
+            local edge = t[i - 1] ~= t[i + 1] or t[i - w] ~= t[i + w]
+            if edge and rng:chance(0.45) then t[i] = (t[i] == WALL) and FLOOR or WALL end
+        end
+    end
+    for _ = 1, 2 do
         local nt = {}
         for y = 0, h - 1 do
             for x = 0, w - 1 do
-                local walls = 0
-                for dy = -1, 1 do
-                    for dx = -1, 1 do
-                        local nx, ny = x + dx, y + dy
-                        if nx < 2 or ny < 2 or nx >= w - 2 or ny >= h - 2 or t[ny * w + nx + 1] == WALL then
-                            walls = walls + 1
+                local i = y * w + x + 1
+                if x < EDGE or y < EDGE or x >= w - EDGE or y >= h - EDGE then
+                    nt[i] = WALL
+                else
+                    local walls = 0
+                    for dy = -1, 1 do
+                        for dx = -1, 1 do
+                            if t[i + dy * w + dx] == WALL then walls = walls + 1 end
                         end
                     end
+                    nt[i] = (walls >= 5) and WALL or FLOOR
                 end
-                nt[y * w + x + 1] = (walls >= 5) and WALL or FLOOR
             end
         end
         t = nt
     end
-    -- Widen: walls mostly surrounded by floor are removed.
-    local nt = {}
-    for y = 0, h - 1 do
-        for x = 0, w - 1 do
-            local i = y * w + x + 1
-            nt[i] = t[i]
-            if t[i] == WALL and x >= 2 and y >= 2 and x < w - 2 and y < h - 2 then
-                local floors = 0
-                for dy = -1, 1 do
-                    for dx = -1, 1 do
-                        if t[(y + dy) * w + x + dx + 1] == FLOOR then floors = floors + 1 end
-                    end
-                end
-                if floors >= 5 then nt[i] = FLOOR end
-            end
-        end
-    end
-    m.tiles = nt
+    m.tiles = t
+    -- (the smoothing may pinch a passage shut: its middle dug again, so every chamber stays reached)
+    for k = 1, #spine, 2 do dig(spine[k], spine[k + 1], 1.4) end
 end
 
 local BELT = 6   -- depth of the tree line along the two near edges of an outdoor map
@@ -1557,8 +1642,12 @@ function Map.Generate(opts, seed)
     else
         w, h = scaled(rng:int(58, 96)), scaled(rng:int(58, 96))
     end
-    -- A side dungeon is one smaller level.
-    if zone.side then w, h = floor(w * 0.55), floor(h * 0.55) end
+    -- A side dungeon is one smaller level. (a cave's passages leave most of it rock: a little less
+    -- small, or the way to the hoard was a few short tunnels)
+    if zone.side then
+        local k = (zone.gen == "cave") and 0.7 or 0.55
+        w, h = floor(w * k), floor(h * k)
+    end
     local m, floors, ends
     for attempt = 1, 8 do
         m = Map.New(w, h)
@@ -1578,7 +1667,7 @@ function Map.Generate(opts, seed)
         pruneThin(m, PIT)
         -- Ground that cannot be reached is filled in: with rock underground, with scenery outdoors.
         floors = keepLargest(m, outdoor and PROP or nil)
-        if floors > w * h * (outdoor and 0.12 or 0.3) or (zone.gen == "rooms" and floors > 800 * SCALE * SCALE) then break end
+        if floors > w * h * (outdoor and 0.12 or zone.gen == "cave" and 0.17 or 0.3) or (zone.gen == "rooms" and floors > 800 * SCALE * SCALE) then break end
         if attempt == 8 then
             m = Map.New(w, h)
             genRooms(m, rng)
