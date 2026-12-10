@@ -158,6 +158,10 @@ export class Hud {
     this.target.style.display = 'none';
     this.trail = 1; this.lastLife = 1; this.trailHold = 0; this.targetUid = null;
     this.vig = document.getElementById('vignette') || el('div', '', g); this.vig.id = 'vignette';
+    // Life running low: the screen's edges darken to blood, beating slowly, deeper the lower it goes
+    // (the orb alone was easily missed in a crowd - the hero died with potions in the belt).
+    this.low = document.getElementById('lowlife') || el('div', '', g); this.low.id = 'lowlife';
+    this.lowT = 0; this.lowA = 0;
     this.lines = [];
     this.bannerT = 0;
     this.lastSlots = '';
@@ -319,6 +323,20 @@ export class Hud {
     const p = snap.p, h = snap.hud;
     this.deathScreen(p, h);
     const lf = p.life / Math.max(1, p.maxLife), mf = p.mana / Math.max(1, p.maxMana);
+    {
+      // (below a third; nothing in town or once fallen. A beat of two pulses, as a heart's, quicker
+      // as the life goes; eased in and out, never a flicker.)
+      const town = this.game.zoneInfo && this.game.zoneInfo.town;
+      const want = !p.dead && !town && lf < 0.34 ? Math.min(1, (0.34 - lf) / 0.24) : 0;
+      this.lowA += (want - this.lowA) * Math.min(1, dt * 4);
+      if (this.lowA < 0.005) { this.lowA = 0; this.lowT = 0; }
+      this.lowT += dt * (0.9 + 0.5 * this.lowA);
+      const ph = this.lowT % 1;
+      const beat = Math.exp(-(((ph - 0.08) / 0.07) ** 2)) + 0.6 * Math.exp(-(((ph - 0.3) / 0.08) ** 2));
+      const o = this.lowA * (0.45 + 0.55 * beat);
+      const os = o.toFixed(3);
+      if (this.low._o !== os) { this.low._o = os; this.low.style.opacity = os; }
+    }
     this.life.fill.style.setProperty('--empty', ((1 - lf) * 100).toFixed(1) + '%');
     this.mana.fill.style.setProperty('--empty', ((1 - mf) * 100).toFixed(1) + '%');
     const lt = `${L('생명', 'Life')}: ${p.life} / ${p.maxLife}`, mt = `${L('마나', 'Mana')}: ${p.mana} / ${p.maxMana}`;
