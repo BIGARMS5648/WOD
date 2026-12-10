@@ -34,6 +34,14 @@ const KEYS = { c: 'char', i: 'inv', b: 'inv', k: 'skills', j: 'quests', l: 'ques
 const GHOST = { weapon: 'sword_2', offhand: 'shield_2', helm: 'helm_2', chest: 'chest_2', gloves: 'gloves_2', boots: 'boots_2',
   belt: 'belt_1', amulet: 'amulet_1', ring1: 'ring_1', ring2: 'ring_1' };
 
+// How much larger than their own size the windows, the tips and the log are drawn on a large screen
+// (as the console grows with it): 1 up to about 1500 x 860, at most 1.3. Kept in --ui-up for the CSS.
+function uiUp() {
+  const up = Math.max(1, Math.min(1.3, window.innerHeight / 860, window.innerWidth / 1500));
+  document.documentElement.style.setProperty('--ui-up', up.toFixed(3));
+  return up;
+}
+
 export class Panels {
   constructor(game) {
     this.game = game;
@@ -46,6 +54,7 @@ export class Panels {
       auto: () => this.auto(), forge: () => this.forge(), menu: () => this.menu(),
     };
     window.addEventListener('resize', () => this.fit());
+    uiUp();
     this.longPress(this.root);
   }
 
@@ -88,7 +97,10 @@ export class Panels {
     for (const p of [left, right]) if (p) { p.style.transform = ''; p.style.removeProperty('--fit'); }
     const lw = left ? left.offsetWidth : 0, rw = right ? right.offsetWidth : 0;
     const room = window.innerWidth - 28 - (left && right ? 10 : 0);
-    let s = Math.min(1, room / Math.max(1, lw + rw));
+    // (on a large screen the windows are drawn larger, as the console is: at 1920 x 1080 they stood
+    // at their 1280 size, a third of the height, in 12px letters)
+    const up = uiUp();
+    let s = Math.min(up, room / Math.max(1, lw + rw));
     // And by height: a window taller than the room above the bottom panel is scaled down too
     // (not below what can still be read; past that its body scrolls).
     const hud = Number(document.documentElement.style.getPropertyValue('--hud-s')) || 1;
@@ -104,7 +116,7 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
       const room = p.classList.contains('tall') ? fullH : roomH;
-      if (need > room) s = Math.min(s, Math.max(0.62, room / need));
+      s = Math.min(s, need > room ? Math.max(0.62, room / need) : room / need);
     }
     // A middle window (the game menu, a talk) the same way, about its centre.
     for (const p of this.open.values()) {
@@ -116,10 +128,10 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
       const room = p.classList.contains('tall') ? fullH : roomH;
-      const c = Math.min(1, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(0.62, room / need) : 1);
-      if (c < 1) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
+      const c = Math.min(up, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(0.62, room / need) : room / need);
+      if (Math.abs(c - 1) > 0.001) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
     }
-    if (s < 1) {
+    if (Math.abs(s - 1) > 0.001) {
       for (const p of [left, right]) {
         if (!p) continue;
         p.style.transformOrigin = p === left ? '0 0' : '100% 0';
@@ -180,7 +192,7 @@ export class Panels {
     const base = (Number(st.getPropertyValue('--hud-ox')) || 0) + 380 * hud;
     const l = Math.max(base, reach(left) ? left.getBoundingClientRect().right + 12 : 0);
     const r = reach(right) ? right.getBoundingClientRect().left - 12 : window.innerWidth - 12;
-    const w = Math.min(460, r - l);
+    const w = Math.min(460 * uiUp(), r - l);
     log.style.left = l.toFixed(0) + 'px';
     log.style.width = Math.max(0, w).toFixed(0) + 'px';
     log.classList.toggle('off', w < 200);
