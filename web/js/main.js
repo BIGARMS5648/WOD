@@ -391,6 +391,7 @@ class Game {
     };
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    view.addEventListener('lostpointercapture', up);
     // The mouse wheel draws the camera in or out (a trackpad's pinch comes as a wheel with Ctrl
     // held, which would else zoom the whole page). Over a window or the console the wheel is left
     // to scroll it.
@@ -556,7 +557,14 @@ class Game {
 }
 
 window.addEventListener('keyup', (e) => { if (window.game) { window.game.shiftDown = e.shiftKey; window.game.altDown = e.altKey; } });
-window.addEventListener('blur', () => { if (window.game) { window.game.altDown = false; window.game.shiftDown = false; } });
+// (a button held as the window lost the focus, to another program or a dialog, is let go: its
+// release went elsewhere, and the hero walked on after the cursor once the game came back)
+window.addEventListener('blur', () => {
+  const g = window.game;
+  if (!g) return;
+  g.altDown = false; g.shiftDown = false;
+  if (g.mouse) { g.mouse.down = null; g.mouse.id = null; }
+});
 const game = new Game();
 game.residents = residents;     // (what is kept in memory, for the tests)
 window.game = game;
