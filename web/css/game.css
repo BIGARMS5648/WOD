@@ -232,7 +232,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .con .belt { width: 48px; height: 50px; background: url("../assets/img/con_belt.webp"); cursor: var(--cur-hand); pointer-events: auto; isolation: isolate; }
 .con .belt:hover { filter: brightness(1.15); }
 .con .belt > .ic { position: absolute; left: 4px; top: 5px; width: 40px; height: 40px; }
-.con .belt > .key { left: 1px; top: 1px; min-width: 22px; height: 22px; padding: 0 3px; border-width: 4px; border-image-width: 4px; font-size: max(13px, calc(7px / var(--hud-s, 1))); }
+/* (the belt's keys small, in the plain face: in Myeongjo at this size the T of the portal scroll read as a 1) */
+.con .belt > .key { left: 1px; top: 1px; min-width: 22px; height: 22px; padding: 0 3px; border-width: 4px; border-image-width: 4px; font-size: max(13px, calc(7px / var(--hud-s, 1)));
+  font-family: "Barun", sans-serif; }
 .con .belt > .n { position: absolute; right: 4px; bottom: 2px; font: 700 max(14px, calc(8px / var(--hud-s, 1))) "Barun", sans-serif; line-height: 1; color: #f0e6d0; text-shadow: 0 0 2px #000, 0 0 3px #000; }
 
 #log { position: absolute; left: calc(var(--hud-ox, 0) * 1px + 380px * var(--hud-s, 1)); bottom: calc(176px * var(--hud-s, 1) + 6px); width: calc(460px * var(--ui-up, 1)); z-index: 9; pointer-events: none; font-size: calc(13px * var(--ui-up, 1)); line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
