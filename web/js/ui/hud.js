@@ -407,7 +407,7 @@ export class Hud {
           if (!n) return [e];
           const w = document.createElement('span');
           w.append('·\u2002', e);
-          return [document.createTextNode('\u2002 '), w];
+          return [document.createTextNode('\u2002'), w];
         }));
       }
     } else {
