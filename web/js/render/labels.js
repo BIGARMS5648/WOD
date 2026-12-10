@@ -93,7 +93,9 @@ export class Labels {
     this.barRect = null;
     if (tg && tg.style.display !== 'none' && !tg.classList.contains('hidden')) {
       const r = tg.getBoundingClientRect(), o = this.root.getBoundingClientRect();
-      if (r.width > 0) this.barRect = { l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 };
+      // (with the plate under the bar, which may reach past the bar's ends)
+      const q = tg.lastChild && tg.lastChild.offsetParent ? tg.lastChild.getBoundingClientRect() : r;
+      if (r.width > 0) this.barRect = { l: Math.min(r.left, q.left) - o.left - 4, t: r.top - o.top - 4, r: Math.max(r.right, q.right) - o.left + 4, b: Math.max(r.bottom, q.bottom) - o.top + 4 };
     }
     // The area's name and the hunt's line in the top corner: a name laid beside them read as a
     // third line of theirs.

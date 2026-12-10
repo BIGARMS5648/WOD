@@ -392,11 +392,15 @@ export class Hud {
       const box = this.target.lastChild;
       if (box._key !== key) {
         box._key = key;
+        // (each dot kept with the part after it, so that a line broken between parts never ends on one)
         box.replaceChildren(...parts.flatMap(([c, t], n) => {
           const e = document.createElement('span');
           if (c) e.className = c;
           e.textContent = t;
-          return n ? [document.createTextNode('  ·  '), e] : [e];
+          if (!n) return [e];
+          const w = document.createElement('span');
+          w.append('·\u2002', e);
+          return [document.createTextNode('\u2002 '), w];
         }));
       }
     } else {
