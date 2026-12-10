@@ -30,7 +30,7 @@ function G:SpawnMonster(s, extra)
         element = def.element, awake = false, pack = s.pack, atkCd = rng:range(0, 0.5),
         stunUntil = 0, chillUntil = 0, slowUntil = 0, hitFlash = 0, wakeT = rng:next() * 0.4,
         kids = 0, cds = {}, sprite = def.sprite, tint = def.tint, scale = def.scale * SCALE_MUL[rarity],
-        named = s.named, name = def.name,
+        named = s.named, name = def.name, hx = s.x, hy = s.y,
     }
     m.maxLife = floor(ns.MonsterLife(level) * def.hp * diff.hp * HP_MUL[rarity] * (s.hpMul or 1))
     m.dmg = ns.MonsterDamage(level) * def.dmg * diff.dmg * DMG_MUL[rarity] * (s.dmgMul or 1)
@@ -483,6 +483,44 @@ function G:AuraTick(m)
     end
 end
 
+-- An idle monster's amble, a short way from where it was set down (never far enough to drift into
+-- another pack's ground), at the pace its model's walk sets its feet down without sliding: tiles a
+-- second, measured on each model's walk (heroes.js, stride; a giant's longer legs go further). The
+-- drowned shuffle; the ghoul's long lope covers ground. The great brutes keep their post: their
+-- walk is a stride of four or five metres, and at an amble it played as in slow motion.
+local AMBLE = {
+    drowned = 0.6, shambler = 0.6, wight = 1.4, forgotten = 1.4, legion = 1.7,
+    hexer = 1.3, priest = 1.3, hierophant = 1.35, caller = 1.5, acolyte = 1.5,
+    reaver = 1.3, hunter = 1.3, spitter = 1.3, voidarcher = 1.3, marksman = 1.3,
+    starwraith = 1.9, skitter = 0.8, voidhound = 0.85, gloomcharger = 1.0,
+    crab = 1.0, wolf = 0.9, cinderbat = 0.9, grub = 0.8, swarmling = 0.8, husk = 0.7, burstcap = 0.7,
+}
+local WANDER_REACH = 2.2
+local function wanderFrom(self, m, h)
+    local map = self.zone.map
+    m.hx, m.hy = m.hx or m.x, m.hy or m.y
+    local a = (h % 360) * math.pi / 180
+    local r = 0.8 + (h % 7) / 6 * (WANDER_REACH - 0.8)
+    local x, y = m.hx + cos(a) * r, m.hy + sin(a) * r
+    local dx, dy = x - m.x, y - m.y
+    if dx * dx + dy * dy < 0.36 or not map:walkLine(m.x, m.y, x, y, 0.3) then return end
+    -- (nor into a packmate's spot, or two of them stood one inside the other)
+    local list = self.zone.monsters
+    for i = 1, #list do
+        local o = list[i]
+        if o ~= m and not o.dead then
+            local ox, oy = o.x - x, o.y - y
+            local rr = o.r + m.r + 0.2
+            if abs(ox) < rr and abs(oy) < rr and ox * ox + oy * oy < rr * rr then return end
+            local q = o.wander
+            if q and abs(q.x - x) < rr and abs(q.y - y) < rr then return end
+        end
+    end
+    m.wander = { x = x, y = y, pace = AMBLE[m.def.id] * (m.size or 1) }
+    faceTo(m, x, y)
+    setAnim(m, "walk")
+end
+
 function G:UpdateMonster(m, dt)
     if m.aura and not m.dead and m.awake then
         m.auraT = (m.auraT or 0) - dt
@@ -522,14 +560,31 @@ function G:UpdateMonster(m, dt)
     local dx, dy = p.x - m.x, p.y - m.y
     if not m.awake then
         -- Left alone, it looks about now and then, each of a pack at its own time (stood all facing
-        -- one way, still as posts, until the hero came, a pack read as set out, not living).
-        m.lookT = (m.lookT or (2 + (m.uid % 7) * 0.9)) - dt
-        if m.lookT <= 0 then
-            local h = (m.uid * 7919 + floor(t * 3)) % 997
-            m.lookT = 4 + (h % 60) / 10
-            local a = math.atan(m.fy or 1, m.fx or 0) + (h / 997 - 0.5) * 2.4
-            m.fx, m.fy = cos(a), sin(a)
-            m.face = G.FaceRow(m.fx, m.fy)
+        -- one way, still as posts, until the hero came, a pack read as set out, not living), and now
+        -- and then takes a few slow steps about where it was left, as Diablo II's packs shuffle
+        -- about their ground. Only those near enough the hero to be seen; a lord and a named foe
+        -- keep their post.
+        local w = m.wander
+        if w then
+            local arrived, blocked = self:MoveEntity(m, w.x, w.y, w.pace * dt)
+            if arrived or blocked then
+                m.wander = nil
+                setAnim(m, "stance")
+            end
+        else
+            m.lookT = (m.lookT or (2 + (m.uid % 7) * 0.9)) - dt
+            if m.lookT <= 0 then
+                local h = (m.uid * 7919 + floor(t * 3)) % 997
+                m.lookT = 4 + (h % 60) / 10
+                if h % 5 < 2 and AMBLE[m.def.id] and m.rarity ~= 3 and not m.named and abs(dx) < 16 and abs(dy) < 16 then
+                    wanderFrom(self, m, h)
+                end
+                if not m.wander then
+                    local a = math.atan(m.fy or 1, m.fx or 0) + (h / 997 - 0.5) * 2.4
+                    m.fx, m.fy = cos(a), sin(a)
+                    m.face = G.FaceRow(m.fx, m.fy)
+                end
+            end
         end
         m.wakeT = m.wakeT - dt
         if m.wakeT <= 0 then
@@ -542,6 +597,11 @@ function G:UpdateMonster(m, dt)
             end
         end
         return
+    end
+    -- (woken mid-amble: its walk ends where it stands)
+    if m.wander then
+        m.wander = nil
+        setAnim(m, "stance")
     end
     if p.dead or m.stunUntil > t then
         setAnim(m, "stance")

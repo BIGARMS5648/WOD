@@ -181,7 +181,8 @@ export class MonsterModel {
     else if (stunned) r.play('hit', 0.6);
     else if (e.anim === 'attack') r.play('attack', e.k);
     else if (this.hitT > 0) { this.hitT -= dt; r.play('hit', 1 - Math.max(0, this.hitT) / 0.28); }
-    else if (e.anim === 'run') r.play('run', undefined, e.rate);
+    // (an idle amble plays its walk where it has one; a beast whose run is a walk walks that)
+    else if (e.anim === 'run' || e.anim === 'walk') r.play(e.anim === 'walk' && r.clips.walk ? 'walk' : 'run', undefined, e.rate);
     else r.play('stance');
     if (!frozen) r.update(dt);
     // The body sinks away once it has lain a while.

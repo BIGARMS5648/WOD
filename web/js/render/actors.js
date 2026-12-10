@@ -59,11 +59,11 @@ export function animFrame(A, seqDefault, e, attackK) {
       const n = Q.hit[1];
       return Q.hit[0] + Math.min(n - 1, Math.floor(e.flinch * n));
     }
-    if (e.anim === 'run') return Q.run[0] + Math.floor(t * Q.run[1] * 1.375) % Q.run[1];
+    if (e.anim === 'run' || e.anim === 'walk') return Q.run[0] + Math.floor(t * Q.run[1] * 1.375) % Q.run[1];
     const fps = A.seq ? Q.stance[1] / 2.4 : 5;
     return Q.stance[0] + Math.floor(t * fps) % Q.stance[1];
   }
-  if (e.anim === 'run') return 2 + Math.floor(t * 9) % 4;
+  if (e.anim === 'run' || e.anim === 'walk') return 2 + Math.floor(t * 9) % 4;
   if (e.anim === 'attack') return 6 + Math.min(3, Math.floor((attackK ?? Math.min(0.999, t / 0.45)) * 4));
   if (e.dead || e.anim === 'die') return 10 + Math.min(3, Math.floor((e.deadT || t) * 7));
   return Math.floor(t * 1.6) % 2;

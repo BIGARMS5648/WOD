@@ -797,7 +797,8 @@ export class World {
         // (its run played at the speed it really goes over the ground, slowed or hastened, so its
         // feet do not slide; a creature smaller than a man may run it faster, its legs a blur)
         const spd = this.groundSpeed(v, ix, iy, info.speed || 3.2);
-        const rate = v.model.rig.runRate(spd, Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)), v.model.height < 1.1 ? 3 : 2.2);
+        const gait = anim === 'walk' && v.model.rig.clips.walk ? 'walk' : 'run';
+        const rate = v.model.rig.runRate(spd, Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)), v.model.height < 1.1 ? 3 : 2.2, gait);
         v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate }, this.lastDt || 0.016);
       } else {
         const row = faceRow(fx, fy);

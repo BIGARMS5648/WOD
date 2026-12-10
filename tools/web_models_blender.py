@@ -324,17 +324,19 @@ NPC_JOBS = {
 # across skeletons. Several kinds of monster share a model, told apart by colour and size (world.js).
 def _own(stance, run, attack, die, hit):
     return dict(stance=(stance,), run=(run,), attack=(attack,), die=(die,), hit=hit if isinstance(hit, tuple) else (hit,))
-from render_actors import SOLUS, LUCILLE, CASTER, ARCHER, TROLL, TROLL_JOINTS  # noqa: E402  (clip sources)
+from render_actors import SOLUS, LUCILLE, CASTER, ARCHER, TROLL, TROLL_JOINTS, WALK  # noqa: E402  (clip sources)
+# (each with a walk too, for an idle monster's amble about its ground: Monsters.lua, wanderFrom)
 _MELEE = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"), attack=(LUCILLE, "SwordHeavy_1_g"),
-              die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+              die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 _HEAVY = dict(stance=(SOLUS, "anim_idle_heavy_weapon"), run=(SOLUS, "anim_run_heavy_weapon_in_place"),
-              attack=(SOLUS, "anim_heavy_weapon_attack"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+              attack=(SOLUS, "anim_heavy_weapon_attack"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"),
+              walk=(SOLUS, "anim_walk_heavy_weapon_root"))  # (the greatsword held two-handed: in the plain walk it swung like a pendulum)
 _BOW = dict(stance=(ARCHER, "Draw Idle"), run=(ARCHER, "Run"), attack=[(ARCHER, "Draw"), (ARCHER, "Fire")],
-            die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"))
+            die=(ARCHER, "Death"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 _CAST = dict(stance=(LUCILLE, "Idle_g"), run=(LUCILLE, "Jog_g", 0.0, 0.5), attack=(CASTER, "mixamo.com"),
-             die=(LUCILLE, "Death_g"), hit=(LUCILLE, "Stun_Normal_g"))
+             die=(LUCILLE, "Death_g"), hit=(LUCILLE, "Stun_Normal_g"), walk=WALK)
 _CAST2 = dict(stance=(SOLUS, "anim_idle"), run=(SOLUS, "anim_run_root"), attack=(CASTER, "mixamo.com"),
-              die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"))
+              die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
 def _ue(pre):
     """Joints of an Unreal-style skeleton whose bones carry a name prefix (pelvis, upperarm_l, calf_l...)."""
     j = {"hips": pre + "pelvis", "neck": pre + "neck_01", "head": pre + "head"}
@@ -358,7 +360,8 @@ MONSTER_JOBS = {
     # lantern's light, and the first monsters met stood as smooth grey mannequins)
     "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True,
                        clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Run_InPlace"), attack=(ZOMBIE_CLIPS, "Attack"),
-                                  die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
+                                  die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18),
+                                  walk=(ZOMBIE_CLIPS, "Walk_InPlace")),
                        joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
                                "spine": ["spine_01.x", "spine_02.x", "spine_03.x", "spine_04.x", "spine_05.x", "c_subneck_1.x"],
                                **{k + "." + s.upper(): v + "." + s for s in ("l", "r") for k, v in (
@@ -389,7 +392,7 @@ MONSTER_JOBS = {
                         src_joints={ZOMBIE_CLIPS: ZOMBIE_JOINTS},
                         hold=dict(model="b883b0b1190f4c5f9617ae20d3d3fad9", object="Object_39", length=0.75, flip=True)),
     "mon_ghoul": dict(model="9fb509d207d744babeb5d87a486f7de1", height=1.75,
-                      clips=_own("idle", "Run", "attack_1", "death_1", "hit_1")),
+                      clips=dict(_own("idle", "Run", "attack_1", "death_1", "hit_1"), walk=("walk",))),
     "mon_skeleton": dict(model="f07677875193492592aa45a6f5b61836", height=1.8, clips=_MELEE, tris=9000, join=True, drop=("Icosphere",),
                          hold=dict(model="24c257d9f3ed4a1db7b757b86adf5f8e", crop=(-0.03, 0.03, -0.1, 0.1, -1, 1), length=0.9)),
     "mon_mummy": dict(model="250d1e5c12ae413884813bb25860ef9d", height=1.85, clips=_MELEE),
@@ -400,7 +403,7 @@ MONSTER_JOBS = {
     "mon_scorpion2": dict(model="4c0fd62d33ab4d2592ee0a1d985a480d", height=0.75,
                           clips=_own("Idle", "Walk", "Area Attack", "Death", "Defend")),
     "mon_spider": dict(model="af87017501fc44e39a33c220f2435100", height=0.9,
-                       clips=_own("idle", "run", "attack", "die", ("idle", 0.0, 0.12))),
+                       clips=dict(_own("idle", "run", "attack", "die", ("idle", 0.0, 0.12)), walk=("walk",))),
     "mon_archer": dict(model="b2e39de76b834d978adee5716aec814d", height=1.8, clips=_BOW,
                        # (its feet hang from IK handles at the root: hung from the shins, they run)
                        reparent={"Foot.R_89": "Knee.R_23", "Foot.L_92": "Knee.L_15"},
@@ -414,7 +417,7 @@ MONSTER_JOBS = {
     "mon_troll": dict(model="bceb1cb47186457c8571a23e6aff1b8e", height=2.3,
                       clips=_own("idle", "walk", "attack1", "death", "take_damage")),
     "mon_hound": dict(model="2b661389de024343b17cab26e75c108f", height=1.1,
-                      clips=_own("idle01", "run_fast", "attack01", "death_1_1", "hit01")),
+                      clips=dict(_own("idle01", "run_fast", "attack01", "death_1_1", "hit01"), walk=("walk_7",))),
     # (a hulking, long-armed brute in shackles; it lumbers and pounds as the cave troll does)
     "mon_minotaur": dict(model="df87cbf6beff47439f6ca24aca651caf", height=2.5, tris=36000, tex=512, normalize=True, src_joints={TROLL: TROLL_JOINTS},
                          clips=dict(stance=(TROLL, "idle"), run=(TROLL, "walk"), attack=(TROLL, "attack1"),
