@@ -596,6 +596,11 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .enh { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; align-items: center; }
 .enh.merc-doll { gap: 18px; align-items: center; padding: 10px 0; }
 .merc-doll > .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mhead .face { width: 60px; height: 60px; flex: none; }
+.mhead .face > .ic { position: absolute; inset: 4px; }
+.mhead .face.dead > .ic { filter: grayscale(1) brightness(.55); }
+.mhead .nm.big { margin-bottom: 2px; }
 .enhcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .enhcell .dur { font-size: 10px; }
 .merc { display: flex; gap: 10px; align-items: center; margin-top: 8px; }

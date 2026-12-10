@@ -440,7 +440,7 @@ function Web.Merc()
     for _, slot in ipairs(ns.MERC_SLOTS) do equip[slot] = itemView(mc.equip and mc.equip[slot], true) end
     return enc({ name = T(def.name), level = mc.level, xp = mc.xp or 0, xpNeed = G:MercXpNeed(mc.level), dead = mc.dead or false,
         life = floor(mc.life or st.maxLife), maxLife = st.maxLife, armor = st.armor or 0, dmg = st.dmg and floor(st.dmg) or 0,
-        res = st.res or 0, equip = equip, icon = def.icon, arm = mercArm(def) })
+        res = st.res or 0, equip = equip, icon = def.icon, sprite = def.sprite, arm = mercArm(def) })
 end
 
 function Web.Options()

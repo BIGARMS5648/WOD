@@ -827,8 +827,16 @@ export class Panels {
     const d = this.J(this.web.Merc());
     const el = h('div', { style: { width: '340px' } });
     if (!d) { el.appendChild(h('div', { class: 'dim note' }, L('마을의 용병 대장에게서 용병을 고용할 수 있습니다.', 'Hire one from the captain in town.'))); return { title: L('용병', 'Hireling'), el }; }
-    el.appendChild(h('div', { class: 'nm big' }, `${d.name}  ${L('레벨', 'Level')} ${d.level}` + (d.dead ? L('  (쓰러짐)', '  (fallen)') : '')));
-    el.appendChild(h('div', { class: 'dim' }, L(`생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}  ·  경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`, `Life ${d.life} / ${d.maxLife}  ·  Armor ${d.armor}  ·  XP ${comma(d.xp)} / ${comma(d.xpNeed)}`)));
+    // (its likeness beside its name, as Diablo II's hireling screen: the window had only words over
+    // a wide slab of three slots)
+    const face = h('div', { class: 'cell face' }, h('div', { class: 'ic' }));
+    Object.assign(face.firstChild.style, iconStyle(d.icon, 52));
+    portraitInto(face.firstChild, d.sprite);
+    if (d.dead) face.classList.add('dead');
+    el.appendChild(h('div', { class: 'mhead' }, face, h('div', {},
+      h('div', { class: 'nm big' }, `${d.name}  ${L('레벨', 'Level')} ${d.level}` + (d.dead ? L('  (쓰러짐)', '  (fallen)') : '')),
+      h('div', { class: 'dim' }, L(`생명력 ${d.life} / ${d.maxLife}  ·  방어도 ${d.armor}`, `Life ${d.life} / ${d.maxLife}  ·  Armor ${d.armor}`)),
+      h('div', { class: 'dim' }, L(`경험치 ${comma(d.xp)} / ${comma(d.xpNeed)}`, `XP ${comma(d.xp)} / ${comma(d.xpNeed)}`)))));
     // Shaped and set as on the hero's doll: the weapon long at the side, the helm above the
     // body in the middle; empty ones outlined.
     const row = h('div', { class: 'enh slab merc-doll' });
