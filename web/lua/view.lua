@@ -198,7 +198,7 @@ end
 
 function Web.SkillTip(id)
     local lines = skillTip(id)
-    if G:CanLearn(id) then lines[#lines + 1] = { tr("클릭: 배우기 (Shift: 5단계)", "Click: learn (Shift: 5 ranks)"), "#80ccff" } end
+    if G:CanLearn(id) then lines[#lines + 1] = { tr("클릭: 배우기 ({{Shift}}: 5단계)", "Click: learn ({{Shift}}: 5 ranks)"), "#80ccff" } end
     return enc(lines)
 end
 

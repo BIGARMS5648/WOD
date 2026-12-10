@@ -51,7 +51,7 @@ export function rich(text) {
 export const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches);
 export function touchWords(s) {
   if (!TOUCH || typeof s !== 'string') return s;
-  return s.replace(/\s*\(Shift:[^)]*\)/g, '')
+  return s.replace(/\s*\((?:\{\{Shift\}\}|Shift):[^)]*\)/g, '')
     .replace(/(?:우클릭|오른쪽 클릭):/g, '길게 누르기:').replace(/(?:좌클릭|왼쪽 클릭|클릭):/g, '누르기:')
     .replace(/Right click:/g, 'Long press:').replace(/(?:Left click|Click):/g, 'Tap:');
 }
