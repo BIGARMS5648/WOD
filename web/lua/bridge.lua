@@ -220,7 +220,7 @@ local function mercHud()
     if not mc or not def then return false end
     local ms = G:MercStats()
     local life = mc.dead and 0 or ((mc.life or (ms and ms.maxLife) or 1) / max(1, ms and ms.maxLife or 1))
-    return { icon = def.icon or false, name = T(def.name), level = mc.level or 1, life = r3(max(0, min(1, life))), dead = mc.dead or false }
+    return { icon = def.icon or false, sprite = def.sprite or false, name = T(def.name), level = mc.level or 1, life = r3(max(0, min(1, life))), dead = mc.dead or false }
 end
 
 local function hud()

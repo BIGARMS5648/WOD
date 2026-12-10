@@ -3,6 +3,7 @@
 // when opened or when the game says it changed, and acts through the game's own functions.
 import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L } from './kit.js';
 import { iconStyle } from './icons.js';
+import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
 
 // A button's words with its key on a small keycap after them, rather than the key in brackets.
@@ -690,6 +691,7 @@ export class Panels {
     for (const m of d.list) {
       const face = h('div', { class: 'cell', style: { width: '48px', height: '48px' } }, h('div', { class: 'ic' }));
       Object.assign(face.firstChild.style, iconStyle(m.icon, 40));
+      portraitInto(face.firstChild, m.sprite);
       let label, off = false, state = '', color = '';
       if (m.dead) { label = L(`되살리기 ${comma(d.revive)} G`, `Revive ${comma(d.revive)} G`); state = L('쓰러짐', 'Fallen'); color = '#ff7359'; }
       else if (m.on) { label = L('고용 중', 'Hired'); off = true; state = L('레벨 ', 'Level ') + m.level; color = '#66ff66'; }

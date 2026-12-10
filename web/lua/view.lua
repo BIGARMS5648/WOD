@@ -349,7 +349,7 @@ function Web.Captain()
         for id in pairs(h.weapons) do arms[#arms + 1] = T(ns.BASES[id].name) end
         table.sort(arms)
         local on = char.hire == h.id
-        list[#list + 1] = { id = h.id, name = T(h.name), desc = T(h.desc), arms = table.concat(arms, ", "), icon = h.icon,
+        list[#list + 1] = { id = h.id, name = T(h.name), desc = T(h.desc), arms = table.concat(arms, ", "), icon = h.icon, sprite = h.sprite,
             on = on, dead = on and mc and mc.dead or false, level = on and mc and mc.level or false }
     end
     local act = ns.ACTS[G.zone.act or 1]

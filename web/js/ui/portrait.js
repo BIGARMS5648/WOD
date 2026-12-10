@@ -87,3 +87,14 @@ export function heroPortrait(sprite, px = 128) {
   }
   return cache.get(k);
 }
+
+// Shows in `el` (a picture box) the portrait taken from the model `sprite`, once taken; what it
+// showed till then (a painted icon) stays meanwhile, and stays if the model will not load.
+export function portraitInto(el, sprite, px = 96) {
+  if (!el || !sprite || el._portrait === sprite) return;
+  el._portrait = sprite;
+  heroPortrait(sprite, px).then((url) => {
+    if (!url || el._portrait !== sprite) return;
+    Object.assign(el.style, { backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' });
+  });
+}

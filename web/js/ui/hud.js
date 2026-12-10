@@ -3,6 +3,7 @@
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
 import { withTip, hideTip, L } from './kit.js';
+import { portraitInto } from './portrait.js';
 
 const el = (tag, cls, parent, html) => {
   const e = document.createElement(tag);
@@ -247,7 +248,9 @@ export class Hud {
     const d = this.mercEl;
     if (!m) { if (!d.classList.contains('hidden')) d.classList.add('hidden'); return; }
     d.classList.remove('hidden');
-    if (this.mercIc._icon !== m.icon) { Object.assign(this.mercIc.style, iconStyle(m.icon, 36)); this.mercIc._icon = m.icon; }
+    // (its own face, taken from its model, once drawn: the painted class icon till then)
+    if (this.mercIc._icon !== m.icon) { Object.assign(this.mercIc.style, iconStyle(m.icon, 36)); this.mercIc._icon = m.icon; this.mercIc._portrait = null; }
+    portraitInto(this.mercIc, m.sprite);
     d.classList.toggle('dead', !!m.dead);
     const w = (m.life * 100).toFixed(1) + '%';
     if (this.mercLife._w !== w) { this.mercLife.style.width = w; this.mercLife._w = w; }
