@@ -36,7 +36,10 @@ export class Lineup {
       light.position.set(0, 1.6, 1.4);
       group.add(light);
       const h = { group, light, mixer: null, actions: {}, glow: 0, i };
+      // (a card whose model is still on its way glows faintly, not an empty box among the six)
+      if (cards[i]) cards[i].classList.add('loading');
       loadHero(sprite).then((gltf) => {
+        if (cards[i]) cards[i].classList.remove('loading');
         if (!gltf || this.dead) return;
         const root = SkeletonUtils.clone(gltf.scene);
         root.traverse((o) => {

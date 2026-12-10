@@ -354,6 +354,12 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
   cursor: pointer; transition: filter .15s; }
 .hero-card:hover { filter: brightness(1.25); }
 .hero-card.on { border-image: url("../assets/img/con_frame.webp") 6 / 6px; background-color: rgba(30,20,10,.5); }
+/* (its model not yet come: an ember's glow breathing where the hero will stand - Kenney's soft glow, as the title's fires) */
+.hero-card { position: relative; }
+.hero-card.loading::before { content: ''; position: absolute; left: 50%; top: 46%; width: 90%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: url("../assets/img/p_glow.webp") center/100% 100%; filter: sepia(1) saturate(9) hue-rotate(-22deg) brightness(.85); mix-blend-mode: screen;
+  pointer-events: none; animation: ember-breathe 1.6s ease-in-out infinite; }
+@keyframes ember-breathe { 0%, 100% { opacity: .15; } 50% { opacity: .4; } }
 .hero-card .nm { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); font-size: clamp(11px, 1.4vw, 15px); white-space: nowrap; text-shadow: 0 1px 2px #000; }
 .newhero .desc { margin-top: 8px; min-height: 4.4em; line-height: 1.55; }
 .newhero .desc b { display: block; color: var(--gold); font-family: "Kodia", "Myeongjo", serif; font-weight: normal; margin-bottom: 2px; }
