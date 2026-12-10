@@ -1146,6 +1146,16 @@ export function settingsBlock(game, inGame) {
   orbs.checked = game.hud.orbNumbers;
   orbs.addEventListener('change', () => { game.hud.orbNumbers = orbs.checked; });
   out.push(h('label', { class: 'opt' }, orbs, L(' 생명·마나 수치 항상 표시', ' Always show life and mana')));
+  {
+    const w = game.world;
+    const r = h('input', { type: 'range', min: '70', max: '180', step: '5' });
+    const show = () => { num.textContent = r.value; r.style.setProperty('--p', ((r.value - 70) / 110 * 100) + '%'); };
+    const num = h('span', { class: 'v' });
+    r.value = String(Math.round(w.brightness * 100));
+    show();
+    r.addEventListener('input', () => { w.brightness = Number(r.value) / 100; show(); });
+    out.push(h('label', { class: 'slider' }, h('span', { class: 'cap' }, L('밝기', 'Brightness')), r, num));
+  }
   // (quality and language both take a reload: kept, saved, and the page asked for again without
   // the address's own choice of either)
   const reload = (key, val, param) => {

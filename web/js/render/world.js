@@ -25,6 +25,7 @@ import { retire, releaseKept, keepFor } from './keep.js';
 const CAM_PITCH = THREE.MathUtils.degToRad(42);
 // ?cam=2 looks from twice as far (for checking a whole area).
 const CAM_DIST = 21 * (Number(new URLSearchParams(location.search).get('cam')) || 1);
+const BRIGHT_KEY = 'ashen-abyss-bright';
 const ZOOM_KEY = 'ashen-abyss-zoom', ZOOM_MIN = 0.62, ZOOM_MAX = 1.3;
 // The most bodies given a patch of shade at 'low'.
 const BLOBS = 160;
@@ -181,12 +182,35 @@ export class World {
     if (this.q !== 'low') this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     this.composer.addPass(this.grade);
-    this.composer.addPass(new OutputPass());
+    // The player's brightness, as Diablo II's gamma, on the finished picture: the dark lifted (or
+    // sunk) the most, white left white.
+    const out = new OutputPass();
+    out.uniforms.uGamma = { value: 1 };
+    out.material.fragmentShader = out.material.fragmentShader
+      .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\nuniform float uGamma;')
+      .replace(/(gl_FragColor = sRGBTransferOETF\( gl_FragColor \);\s*#endif)/, '$1\n\t\t\tgl_FragColor.rgb = pow( max( gl_FragColor.rgb, 0.0 ), vec3( uGamma ) );');
+    this.gamma = out.uniforms.uGamma;
+    this.brightness = World.brightness;
+    this.composer.addPass(out);
 
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  // The brightness the player chose (the options' slider): 1 as made, up to 1.8 for a dim screen or
+  // a bright room, down to 0.7; kept.
+  static get brightness() {
+    let b = 1;
+    try { b = Number(localStorage.getItem(BRIGHT_KEY)) || 1; } catch (e) { /* storage unavailable */ }
+    return Math.min(1.8, Math.max(0.7, b));
+  }
+  get brightness() { return 1 / this.gamma.value; }
+  set brightness(b) {
+    b = Math.min(1.8, Math.max(0.7, Number(b) || 1));
+    this.gamma.value = 1 / b;
+    try { localStorage.setItem(BRIGHT_KEY, String(b)); } catch (e) { /* storage unavailable */ }
   }
 
   // Dynamic resolution: frames that keep coming late while the drawing, not the rules, takes the
