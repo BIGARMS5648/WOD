@@ -70,7 +70,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .lbl.oname { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
   box-shadow: inset 0 0 0 1px rgba(150,120,72,.4); text-shadow: 0 1px 1px #000; }
 /* (its rim, at .18, was lost on dark ground: a name over the night read as bare words) */
-.lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: var(--cur-hand); text-shadow: none; }
+.lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.74); border-radius: 2px; pointer-events: auto; cursor: var(--cur-hand); text-shadow: none; }
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
 /* (rising over a pale body and through an elite's name at its head, a soft shadow left "빗나감" unread:
    a hard black rim, and over the names) */
