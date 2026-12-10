@@ -627,8 +627,16 @@ export class Panels {
     let pick = list.find((q) => q.id === this.questPick);
     if (!pick) pick = list.find((q) => q.state === 2) || list.find((q) => q.state === 1) || list.find((q) => q.state === 0 && q.avail)
       || [...list].reverse().find((q) => q.state === 3) || list[0];
+    // (each medallion its own picture: two hunts in an act wore the same sword, two named foes the
+    // same reaper - the second of a kind takes the next of its pictures)
     const GEMS = ['gem_diamond', 'gem_ruby', 'gem_emerald', 'gem_sapphire', 'amulet_3'];
-    const icon = (q) => ({ kill: 'basic_melee', named: 'g_reaper', boss: 'v_execute' })[q.kind] || GEMS[(this.questAct - 1) % GEMS.length];
+    const PICS = { kill: ['basic_melee', 'v_cleave', 'v_whirl'], named: ['g_reaper', 's_doom', 'g_dread'], boss: ['v_execute', 'v_shatter'] };
+    const nth = {}, pics = new Map();
+    for (const q of list) {
+      const k = PICS[q.kind] ? q.kind : 'gem', n = nth[k] = (nth[k] || 0) + 1;
+      pics.set(q, k === 'gem' ? GEMS[(this.questAct - 2 + n) % GEMS.length] : PICS[k][(n - 1) % PICS[k].length]);
+    }
+    const icon = (q) => pics.get(q);
     const stateOf = (q) => (q.state === 3 ? 'done' : q.state === 2 ? 'report' : q.state === 1 ? 'active' : (q.avail ? 'open' : 'locked'));
     const grid = h('div', { class: 'medals' });
     for (const q of list) {
