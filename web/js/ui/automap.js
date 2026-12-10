@@ -79,34 +79,45 @@ export class Automap {
       }
     }
     this.pctx.putImageData(this.img, 0, 0);
-    // The edges of the rock as lines along the sides of its tiles, for the map laid over the view
-    // (its tiles scaled up five times and more drew the walls as steps of square blocks). Runs
-    // along a row or a column are joined into one line.
-    const edges = [];
-    const open = (x, y) => t(x, y) !== WALL;
-    const known = (x, y) => fog && fog[y * w + x];
-    for (let y = 0; y <= h; y++) {
-      let run = -1, side = 0;
-      for (let x = 0; x <= w; x++) {
-        // a horizontal edge at the top of (x, y): rock on one side, open ground on the other
-        let s = 0;
-        if (x < w) {
-          const up = y > 0 ? t(x, y - 1) : WALL, dn = y < h ? t(x, y) : WALL;
-          if ((up === WALL) !== (dn === WALL) && (up === WALL ? (y < h && known(x, y)) : known(x, y - 1))) s = up === WALL ? 1 : 2;
+    // The edges of the rock as lines for the map laid over the view, traced between the middles of
+    // the tiles (marching squares): a wall that runs aslant is drawn as one slanting line, as the
+    // genre's maps draw it, not as the steps of its square tiles. Lines on one line are joined.
+    const wall = (x, y) => (t(x, y) === WALL ? 1 : 0);
+    const known = (x, y) => x >= 0 && y >= 0 && x < w && y < h && fog && fog[y * w + x] && t(x, y) !== WALL;
+    const segs = [];
+    // (the four sides' middles of the square between the middles of tiles x..x+1, y..y+1)
+    const T = (x, y) => [x + 1, y + 0.5], R = (x, y) => [x + 1.5, y + 1], B = (x, y) => [x + 1, y + 1.5], Lf = (x, y) => [x + 0.5, y + 1];
+    const CASES = [[], [[Lf, B]], [[B, R]], [[Lf, R]], [[T, R]], [[T, R], [Lf, B]], [[T, B]], [[Lf, T]],
+      [[Lf, T]], [[T, B]], [[Lf, T], [B, R]], [[T, R]], [[Lf, R]], [[B, R]], [[Lf, B]], []];
+    for (let y = -1; y < h; y++) {
+      for (let x = -1; x < w; x++) {
+        const c = wall(x, y) * 8 + wall(x + 1, y) * 4 + wall(x + 1, y + 1) * 2 + wall(x, y + 1);
+        if (c === 0 || c === 15) continue;
+        if (!known(x, y) && !known(x + 1, y) && !known(x + 1, y + 1) && !known(x, y + 1)) continue;
+        for (const [p, q] of CASES[c]) {
+          let [x1, y1] = p(x, y), [x2, y2] = q(x, y);
+          if (x2 < x1 || (x2 === x1 && y2 < y1)) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+          segs.push([x1, y1, x2, y2]);
         }
-        if (s !== side) { if (side) edges.push(run, y, x, y); run = x; side = s; }
       }
     }
-    for (let x = 0; x <= w; x++) {
-      let run = -1, side = 0;
-      for (let y = 0; y <= h; y++) {
-        let s = 0;
-        if (y < h) {
-          const lf = x > 0 ? t(x - 1, y) : WALL, rt = x < w ? t(x, y) : WALL;
-          if ((lf === WALL) !== (rt === WALL) && (lf === WALL ? (x < w && known(x, y)) : known(x - 1, y))) s = lf === WALL ? 1 : 2;
-        }
-        if (s !== side) { if (side) edges.push(x, run, x, y); run = y; side = s; }
+    // (joined along each line: one key to a line, its pieces in order along it)
+    const lines = new Map();
+    for (const g of segs) {
+      const dx = Math.sign(g[2] - g[0]), dy = Math.sign(g[3] - g[1]);
+      const key = dx === 0 ? 'v' + g[0] : dy === 0 ? 'h' + g[1] : (dy > 0 ? 'd' + (g[1] - g[0]) : 'a' + (g[1] + g[0]));
+      if (!lines.has(key)) lines.set(key, []);
+      lines.get(key).push(g);
+    }
+    const edges = [];
+    for (const list of lines.values()) {
+      list.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+      let cur = list[0].slice();
+      for (let i = 1; i < list.length; i++) {
+        const g = list[i];
+        if (g[0] === cur[2] && g[1] === cur[3]) { cur[2] = g[2]; cur[3] = g[3]; } else { edges.push(...cur); cur = g.slice(); }
       }
+      edges.push(...cur);
     }
     this.edges = edges;
   }
@@ -132,7 +143,7 @@ export class Automap {
     const at = (x, y) => [cx + (x - hx - (y - hy)) * a, cy + (x - hx + (y - hy)) * b];
     // The ground: the picture turned and squashed as the view is.
     ctx.imageSmoothingEnabled = true;
-    ctx.globalAlpha = over ? 0.6 : 1;
+    ctx.globalAlpha = over ? 0.42 : 1;
     ctx.setTransform(a, b, -a, b, cx - (hx - hy) * a, cy - (hx + hy) * b);
     ctx.drawImage(this.paint, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -173,8 +184,9 @@ export class Automap {
         this.mark(ctx, sx, sy, '#6aa8ff', 4);
         if (over) this.text(ctx, o.name, sx, sy - 7, '#9cc4ff');
       } else if (/^npc_/.test(o.kind) && over) {
+        // (a mark only, as Diablo II's map: the townsfolk wear their names in the world already, and
+        // the map's names were written over those)
         this.mark(ctx, sx, sy, '#d0d0d0', 2.5);
-        this.text(ctx, o.name, sx, sy - 6, '#d8d0c0');
       } else if (o.kind === 'herocorpse') {
         this.mark(ctx, sx, sy, '#ff5040', 3.5);
       }
