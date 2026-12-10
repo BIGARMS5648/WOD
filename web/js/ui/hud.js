@@ -189,13 +189,14 @@ export class Hud {
     if (on && this.game.panels) this.game.panels.placeTop();
   }
 
-  addLog(msgs) {
+  // (hold: how long the lines stay before they fade, if longer than a passing message's)
+  addLog(msgs, hold = 9000) {
     for (const [text, r, g, b] of msgs) {
       const d = el('div', '', this.log);
       // (a key named in a line, written {{H}}, as a keycap: the keys are shown as keys everywhere)
       d.append(...keyed(stripCodes(text)));
       d.style.color = `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`;
-      this.lines.push({ d, t: performance.now() });
+      this.lines.push({ d, t: performance.now(), hold });
     }
     while (this.lines.length > 7) this.lines.shift().d.remove();
   }
@@ -386,7 +387,7 @@ export class Hud {
     }
     // Fade old log lines.
     const now = performance.now();
-    for (const l of this.lines) l.d.style.opacity = Math.max(0, Math.min(1, 1 - (now - l.t - 9000) / 1500));
+    for (const l of this.lines) l.d.style.opacity = Math.max(0, Math.min(1, 1 - (now - l.t - l.hold) / 1500));
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT < 0.6) this.banner.style.opacity = Math.max(0, this.bannerT / 0.6); }
     // Target.
     if (hover && hover.info) {

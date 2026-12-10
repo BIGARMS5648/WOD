@@ -11,7 +11,7 @@ import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
 import { Cinema } from './ui/cinema.js';
-import { hideTip, setLang, L } from './ui/kit.js';
+import { hideTip, setLang, L, TOUCH } from './ui/kit.js';
 
 const STEP = 1 / 30;
 const SAVE_KEY = 'ashen-abyss-save';
@@ -127,6 +127,22 @@ class Game {
   newHero(classId, name, oneLife) {
     if (!this.web.NewHero(classId, name || '', !!oneLife)) return;
     this.begin();
+    // (a new hero is told the few controls once, in the log, when the story has had its say)
+    this.firstTips = true;
+  }
+
+  // The controls, said once to a new hero (the help window {{H}} has the rest).
+  tellControls() {
+    const grey = [0.82, 0.78, 0.7], gold = [0.85, 0.75, 0.5];
+    const lines = TOUCH ? [
+      [L('누르기: 이동 · 공격 · 줍기 · 말 걸기 (누르고 있으면 계속)', 'Tap: move, attack, pick up, talk (hold to keep going)'), ...grey],
+      [L('기술 칸 누르기: 시전 · 두 손가락: 시야 당기기, 넓히기', 'Tap a skill slot: cast it · Pinch: zoom the view'), ...grey],
+    ] : [
+      [L('왼쪽 클릭: 이동 · 공격 · 줍기 · 말 걸기 (누르고 있으면 계속)', 'Left click: move, attack, pick up, talk (hold to keep going)'), ...grey],
+      [L('오른쪽 클릭: 기술 · {{Q}}{{W}}{{E}}{{R}} 기술 칸 · {{1}}{{2}}{{3}} 물약', 'Right click: a skill · {{Q}}{{W}}{{E}}{{R}} skill slots · {{1}}{{2}}{{3}} potions'), ...grey],
+      [L('{{H}} 도움말 · {{I}} 가방 · {{K}} 기술 · {{C}} 캐릭터 · {{Tab}} 지도', '{{H}} Help · {{I}} Inventory · {{K}} Skills · {{C}} Character · {{Tab}} Map'), ...gold],
+    ];
+    this.hud.addLog(lines, 20000);
   }
 
   startHero(index) {
@@ -201,6 +217,7 @@ class Game {
       } else this.stride = 0.8;
       this.stepAt = [p.x, p.y];
     }
+    if (this.firstTips && !this.loadingArea && !this.cinema.open) { this.firstTips = false; this.tellControls(); }
     this.automap.update(dt);
     this.updateHover();
     // (nothing pointed at: the creature the hero is going for, so that auto-play's fight reads)
