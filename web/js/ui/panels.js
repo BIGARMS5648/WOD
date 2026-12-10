@@ -661,21 +661,28 @@ export class Panels {
     const old = document.getElementById('picker');
     if (old) old.remove();
     const box = h('div', { id: 'picker', class: 'picker', style: { left: e.clientX + 'px', top: e.clientY + 'px' } });
-    if (TOUCH) {
-      // (a phone's console names its six slots by no key: they are drawn here as it shows them, each
-      // with the skill it holds, the one being placed lit)
-      box.classList.add('icons');
-      const hs = (this.game.hud && this.game.hud.slots) || [];
-      for (let i = 0; i < 6; i++) {
-        const cur = hs[i] && hs[i].id, sk = cur && this.game.data.skills[cur];
-        const c = h('div', { class: 'cell' + (cur === id ? ' on' : '') }, h('div', { class: 'ic' }));
-        if (sk) Object.assign(c.firstChild.style, iconStyle(sk.icon || cur, 36));
-        c.addEventListener('click', () => { this.web.Call('SetSlot', i + 1, id); box.remove(); });
-        box.appendChild(c);
+    // The six slots as the console has them, each in its slot's frame with the skill it holds and,
+    // for a mouse, its key on a keycap at the corner; the one holding this skill lit. (once a row of
+    // bare words, "좌클릭 우클릭 Q W E R", that showed nothing of what each held; a phone has no keys,
+    // so there the slots go without the keycaps, as on its console)
+    const hs = (this.game.hud && this.game.hud.slots) || [];
+    const keys = [L('좌', 'LMB'), L('우', 'RMB'), 'Q', 'W', 'E', 'R'];
+    const keyNames = [L('왼쪽 클릭', 'Left click'), L('오른쪽 클릭', 'Right click'), ...['Q', 'W', 'E', 'R'].map((k) => L(k + ' 키', k + ' key'))];
+    const lang = (this.game.data && this.game.data.lang) || 1;
+    // (grown with the windows; the icon in the frame's well, two thirds of it, as on the console)
+    const S = Math.round(56 * (Number(document.documentElement.style.getPropertyValue('--ui-up')) || 1)), I = Math.round(S * 2 / 3), O = (S - I) >> 1;
+    for (let i = 0; i < 6; i++) {
+      const cur = hs[i] && hs[i].id, sk = cur && this.game.data.skills[cur];
+      const ic = h('div', { class: 'ic', style: { left: O + 'px', top: O + 'px', width: I + 'px', height: I + 'px' } });
+      const c = h('div', { class: 'slot' + (cur === id ? ' on' : ''), style: { width: S + 'px', height: S + 'px' } }, ic);
+      if (sk) Object.assign(ic.style, iconStyle(sk.icon || cur, I));
+      if (!TOUCH) {
+        c.appendChild(h('div', { class: 'key' + (keys[i].length > 1 ? ' wide' : '') }, keys[i]));
+        const name = sk && (Array.isArray(sk.name) ? sk.name[lang - 1] || sk.name[0] : sk.name);
+        withTip(c, () => [[keyNames[i], '#ffd966'], sk ? name : [L('빈 칸', 'Empty slot'), '#a0a0a0']]);
       }
-    } else {
-      const names = [L('좌클릭', 'Left'), L('우클릭', 'Right'), 'Q', 'W', 'E', 'R'];
-      names.forEach((n, i) => box.appendChild(button(n, () => { this.web.Call('SetSlot', i + 1, id); box.remove(); })));
+      c.addEventListener('click', () => { hideTip(); this.web.Call('SetSlot', i + 1, id); box.remove(); });
+      box.appendChild(c);
     }
     document.body.appendChild(box);
     // (kept whole on the screen: a skill low in the tree, on a short screen, opened it half under the
