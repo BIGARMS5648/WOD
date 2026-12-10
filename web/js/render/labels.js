@@ -319,7 +319,10 @@ export class Labels {
   // near its own, above or below, clear of the others and of the creatures' plates.
   tag(x, y, z, text, color, uid, pri = 0) {
     const s = this.project(x, y, z);
-    if (s && !this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
+    // (only for a thing on the screen: zoomed in, one still in sight past the top edge had its name
+    // pushed down onto the top row, over nothing)
+    if (!s || s[1] < -12 || s[0] < 0 || s[0] > this.w) return;
+    if (!this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
   }
 
   layoutTags() {
