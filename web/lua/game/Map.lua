@@ -1900,9 +1900,13 @@ function Map.Generate(opts, seed)
     local eliteEvery = ((opts.packs or 0) >= 5) and 5 or 6
     for p = 1, packs do
         -- (in the first areas a new hero meets ordinary packs first: no leader within the first
-        -- thirty-odd steps of the way in)
+        -- thirty-odd steps of the way in; in the first two, no leader and no band of veterans short
+        -- of the area's deeper half, where a hero with one skill has a level or two behind it)
         -- (and its packs stand further apart, so that one fight does not wake the next)
-        local x, y = pickSpot((lvl < 5 and p % eliteEvery == 0 and #past > 0) and past or anywhere, lvl <= 4 and 9 or 6)
+        local list = anywhere
+        if lvl <= 2 and (p % eliteEvery == 0 or p % eliteEvery == 3) then list = deep
+        elseif lvl < 5 and p % eliteEvery == 0 and #past > 0 then list = past end
+        local x, y = pickSpot(list, lvl <= 4 and 9 or 6)
         if x then
             local mtype = rng:pick(zone.monsters)
             local def = ns.MONSTERS[mtype]
