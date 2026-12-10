@@ -626,7 +626,13 @@ export class World {
     if (snap.shake) this.shake = Math.max(this.shake, snap.shake);
     if (snap.hurt) this.hurt = Math.max(this.hurt, snap.hurt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
-    this.grade.uniforms.uHurt.value = this.hurt * 0.6;
+    // (life under three tenths: the edges beat red at a heart's pace, stronger the less is left, so
+    // that a hero near death is felt even with the eyes on the fight and not on the orb)
+    // (not in town, where nothing strikes)
+    const lf = p.dead || !p.maxLife || (this.info && this.info.town) ? 1 : p.life / p.maxLife;
+    this.beat = (this.beat || 0) + dt * (1.1 + (0.3 - Math.min(0.3, lf)) * 3);
+    const low = lf < 0.3 ? (0.24 + (0.3 - lf) * 1.2) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(this.beat * Math.PI * 2)), 3)) : 0;
+    this.grade.uniforms.uHurt.value = Math.max(this.hurt * 0.6, low);
     this.labels.drawFloats(dt);
     this.labels.end();
     this.composer.render(dt);
