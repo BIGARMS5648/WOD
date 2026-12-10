@@ -491,7 +491,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
   color: #f0dca8; font-size: 11px; line-height: 1; text-shadow: 0 1px 1px #000; }
 .cell.skill:not(.have) .n { color: var(--ink-faint); }
 .pts b { margin-left: 4px; }
-.picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, 70px); gap: 4px; padding: 2px;
+/* (its columns as wide as their words: at 70px "좌클릭" broke as "좌클 / 릭") */
+.picker .btn { white-space: nowrap; padding: 0 10px; }
+.picker { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(3, minmax(70px, auto)); gap: 4px; padding: 2px;
   border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
 .acttitle { font-family: "Kodia", "Myeongjo", serif; color: var(--gold); margin: 6px 0 6px; font-size: 15px; }
 /* The quest log: six medallions in iron rings, the picked one told below. */
