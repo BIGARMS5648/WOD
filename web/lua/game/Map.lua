@@ -725,6 +725,26 @@ local function genCave(m, rng)
         t = nt
     end
     m.tiles = t
+    -- A rock or two standing in the larger chambers, open ground all round it, to fight round.
+    for _, c in ipairs(halls) do
+        if c.r >= 7.5 then
+            for _ = 1, rng:int(1, 2) do
+                local a, d = rng:range(0, 6.283), c.r * rng:range(0.3, 0.5)
+                local px, py = floor(c.x + math.cos(a) * d), floor(c.y + math.sin(a) * d)
+                local ok = px > EDGE + 3 and py > EDGE + 3 and px < w - EDGE - 4 and py < h - EDGE - 4
+                for yy = py - 2, py + 3 do
+                    for xx = px - 2, px + 3 do
+                        if ok and t[yy * w + xx + 1] ~= FLOOR then ok = false end
+                    end
+                end
+                if ok then
+                    for yy = py, py + 1 do
+                        for xx = px, px + 1 do t[yy * w + xx + 1] = WALL end
+                    end
+                end
+            end
+        end
+    end
     -- (the smoothing may pinch a passage shut: its middle dug again, so every chamber stays reached)
     for k = 1, #spine, 2 do dig(spine[k], spine[k + 1], 1.4) end
 end
