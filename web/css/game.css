@@ -282,7 +282,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #target .info:empty { display: none; }
 #target .info span { white-space: nowrap; }
 #target .info .fire { color: #e8826a; } #target .info .cold { color: #8fb4f0; } #target .info .light { color: #ead27a; }
-#target .info .poison { color: #8fd07a; } #target .info .phys { color: #d8cdb8; } #target .info .imm { font-weight: bold; filter: brightness(1.2); }
+#target .info .poison { color: #8fd07a; } #target .info .phys { color: #d8cdb8; } #target .info .all { color: #e0b878; } #target .info .imm { font-weight: bold; filter: brightness(1.2); }
 /* The map (M, Tab): in the corner, over the whole view, or off. Under the names over the world. */
 #automap { position: absolute; pointer-events: none; }
 #automap canvas { display: block; width: 100%; height: 100%; }

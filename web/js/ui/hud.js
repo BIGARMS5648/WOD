@@ -388,10 +388,10 @@ export class Hud {
       const res = [];
       if (i.physRes >= 1) res.push(['phys imm', L('물리 면역', 'Physical immune')]); else if (i.physRes > 0) res.push(['phys', `${L('물리', 'Physical')} ${Math.round(i.physRes * 100)}%`]);
       const names = L({ fire: '화염', cold: '냉기', light: '번개', poison: '독' }, { fire: 'Fire', cold: 'Cold', light: 'Lightning', poison: 'Poison' });
-      for (const k of ['fire', 'cold', 'light', 'poison']) {
-        const r = i.res && i.res[k];
-        if (r) res.push([r >= 100 ? k + ' imm' : k, `${names[k]} ${r >= 100 ? L('면역', 'immune') : r + '%'}`]);
-      }
+      const els = ['fire', 'cold', 'light', 'poison'], rs = els.map((k) => (i.res && i.res[k]) || 0);
+      // (four alike - a boss's - as one: four coloured words ran the plate onto a second line)
+      if (rs[0] && rs.every((r) => r === rs[0])) res.push([rs[0] >= 100 ? 'all imm' : 'all', rs[0] >= 100 ? L('모든 원소 면역', 'Immune to all elements') : `${L('모든 원소 저항', 'All elements')} ${rs[0]}%`]);
+      else els.forEach((k, n) => { const r = rs[n]; if (r) res.push([r >= 100 ? k + ' imm' : k, `${names[k]} ${r >= 100 ? L('면역', 'immune') : r + '%'}`]); });
       const KIND = L({ dead: '망자', fiend: '악마', beast: '짐승', folk: '약탈자' }, { dead: 'Undead', fiend: 'Demon', beast: 'Beast', folk: 'Raider' });
       const parts = [['', KIND[i.kind]], ['', `${L('레벨', 'Level')} ${i.level}`], ...res].filter((p) => p[1]);
       const key = parts.map((p) => p.join(':')).join('|');
