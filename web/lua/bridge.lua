@@ -90,7 +90,7 @@ function Web.StartHero(index)
     Bot:SetEnabled(false)
     G.vault = db.vault
     G:Start(G:Sanitize(char))
-    G:Log(ns.tr("잿빛 심연에 오신 것을 환영합니다. 도움말: H", "Welcome to the Ashen Abyss. Press H for help."), 1, 0.85, 0.4)
+    G:Log(ns.tr("잿빛 심연에 오신 것을 환영합니다. 도움말 {{H}}", "Welcome to the Ashen Abyss. Help {{H}}"), 1, 0.85, 0.4)
     lastZone, fogFull = nil, true
     return true
 end

@@ -181,7 +181,14 @@ export class Hud {
   addLog(msgs) {
     for (const [text, r, g, b] of msgs) {
       const d = el('div', '', this.log);
-      d.textContent = stripCodes(text);
+      // (a key named in a line, written {{H}}, as a keycap: the keys are shown as keys everywhere)
+      d.append(...stripCodes(text).split(/\{\{([^}]{1,8})\}\}/).map((t, n) => {
+        if (!(n % 2)) return t;
+        const k = document.createElement('span');
+        k.className = 'kc';
+        k.textContent = t;
+        return k;
+      }));
       d.style.color = `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`;
       this.lines.push({ d, t: performance.now() });
     }
