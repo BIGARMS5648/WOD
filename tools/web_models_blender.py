@@ -354,8 +354,9 @@ ZOMBIE_JOINTS = {"hips": "Base HumanPelvis", "neck": "Base HumanNeck", "head": "
 MONSTER_JOBS = {
     # (a rotting corpse; it moves as the plainer zombie it replaced did, whose clips are made for it:
     # its lurching run, not its shuffle, whose short steps slid over the ground at a drowned
-    # thrall's pace)
-    "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True, flat=True,
+    # thrall's pace. Its normal maps kept: without them its ribs and sinews were lost in the
+    # lantern's light, and the first monsters met stood as smooth grey mannequins)
+    "mon_zombie": dict(model="131688807ad444609ed9b2ed572dc4aa", height=1.8, tone=(0.6, 0.58, 0.55), normalize=True,
                        clips=dict(stance=(ZOMBIE_CLIPS, "Idle"), run=(ZOMBIE_CLIPS, "Run_InPlace"), attack=(ZOMBIE_CLIPS, "Attack"),
                                   die=(ZOMBIE_CLIPS, "FallingBack"), hit=(ZOMBIE_CLIPS, "FallingBack", 0.0, 0.18)),
                        joints={"hips": "root.x", "neck": "neck.x", "head": "head.x",
@@ -1493,15 +1494,6 @@ def actor(key):
         tone_base_colour(meshes, job["tone"])
     if job.get("matte"):
         matte(meshes, job["matte"])
-    if job.get("flat"):
-        # (its normal maps left out, as it first shipped: two thirds of its download, for wrinkles
-        # too small to see from the game's height)
-        for m in meshes:
-            for sl in m.material_slots:
-                if sl.material and sl.material.use_nodes:
-                    nt = sl.material.node_tree
-                    for n in [n for n in nt.nodes if n.type == "NORMAL_MAP"]:
-                        nt.nodes.remove(n)
     # Face the model down Blender's -Y, which the glTF exporter turns into +Z.
     base_yaw = math.atan2(front.y, front.x)
     root.rotation_euler = (0, 0, -math.pi / 2 - base_yaw + math.radians(job.get("turn", 0)))
