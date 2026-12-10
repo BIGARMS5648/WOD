@@ -152,7 +152,9 @@ export class Audio {
     src.loop = true;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(1, this.ctx.currentTime, 1.2);
+    // (the dungeons' piece came 3.4 dB under the others - measured, EBU R128 - and the music fell away
+    // going down a stair)
+    gain.gain.setTargetAtTime(key === 'dungeon' ? 1.45 : 1, this.ctx.currentTime, 1.2);
     src.connect(gain);
     gain.connect(this.musicGain);
     src.start();
@@ -226,7 +228,8 @@ export class Audio {
     src.buffer = buf;
     src.playbackRate.value = 0.92 + Math.random() * 0.16;
     const g = this.ctx.createGain();
-    g.gain.value = vol * (0.8 + Math.random() * 0.4);
+    // (stone 4 dB over the soft grounds as recorded: a little over them still, as it rings)
+    g.gain.value = vol * (surface === 'stone' ? 0.8 : 1) * (0.8 + Math.random() * 0.4);
     src.connect(g);
     g.connect(this.master);
     src.start();
