@@ -867,7 +867,7 @@ export class World {
         const spd = this.groundSpeed(v, ix, iy, info.speed || 3.2);
         const gait = anim === 'walk' && v.model.rig.clips.walk ? 'walk' : 'run';
         const rate = v.model.rig.runRate(spd, Math.max(0.5, Math.min(2.2, (info.speed || 3.2) / 3.2)), v.model.height < 1.1 ? 3 : 2.2, gait);
-        v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate }, this.lastDt || 0.016);
+        v.model.update({ anim, k, dead, deadT, flags, fx, fy, lift, rate, hover: uid === this.hoverMon }, this.lastDt || 0.016);
       } else {
         const row = faceRow(fx, fy);
         const frame = animFrame(v.card.A, this.data.art.creatureSeq, e, k);
@@ -892,7 +892,7 @@ export class World {
       if (!dead) {
         const top = v.model ? v.model.height + 0.3 : (v.card.height || 1.5) + 0.25;
         v.top = top;
-        const hovered = this.hover && this.hover.uid === uid;
+        const hovered = this.hoverMon === uid;
         // (as in Diablo II, a creature's life shows at the top of the screen; over it only for a
         // unique or a boss)
         const bar = info.rarity >= 2

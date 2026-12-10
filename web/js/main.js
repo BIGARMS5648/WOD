@@ -446,6 +446,7 @@ class Game {
     this.hover = this.mouse.away ? { ground: null, monster: null, object: null, drop: null } : this.world.pick(this.mouse.x, this.mouse.y);
     this.world.hoverDrop = this.hover.monster ? null : this.hover.drop;
     this.world.hoverObject = this.hover.monster ? null : this.hover.object;
+    this.world.hoverMon = !this.touch && this.hover.monster ? this.hover.monster.uid : null;
     this.world.showAll = !!this.altDown;
   }
 

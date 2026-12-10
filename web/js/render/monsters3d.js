@@ -155,7 +155,19 @@ export class MonsterModel {
       // (as much as brings any picture to the same faint glow: the pictures differ thirtyfold)
       const c = m.color, own = lit ? pictureLight(m.map) * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) : 0;
       const gain = lit ? Math.min(1.0, LIFT_GLOW / Math.max(own, 0.004)) : 0;
-      this.mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, lit, gain });
+      // (under the pointer: a warm light along its outline, where its surfaces turn away from the
+      // view, so that the one a click will strike stands out of its pack whatever its colours; a
+      // brighter body alone hardly showed on a pale one already in the lantern's light)
+      const rim = { value: 0 };
+      m.defines = Object.assign({}, m.defines, { HOVER_RIM: '' });
+      const prevR = m.onBeforeCompile;
+      m.onBeforeCompile = (shader, renderer) => {
+        if (prevR) prevR.call(m, shader, renderer);
+        shader.uniforms.uRim = rim;
+        shader.fragmentShader = 'uniform float uRim;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += vec3(1.0, 0.78, 0.5) * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2) * uRim;`);
+      };
+      this.mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, lit, gain, rim });
     });
     this.lift = 0;
     this.hitT = 0;
@@ -204,6 +216,12 @@ export class MonsterModel {
     // faintly (the lantern behind it left it a black cut-out against the lit ground), as Diablo's
     // light radius shows every creature in it.
     const lift = Math.round((e.lift || 0) * 50) / 50;
+    const rimTo = e.hover && !e.dead ? 1.1 : 0;
+    this.rimV = (this.rimV || 0) + (rimTo - (this.rimV || 0)) * Math.min(1, dt * 14);
+    if (Math.abs(this.rimV - (this.rimShown || 0)) > 0.01 || (rimTo === 0 && this.rimShown && this.rimV < 0.02)) {
+      this.rimShown = this.rimV < 0.02 && rimTo === 0 ? 0 : this.rimV;
+      for (const s of this.mats) s.rim.value = this.rimShown;
+    }
     if (status !== this.status || lift !== this.lift) {
       this.status = status;
       this.lift = lift;
