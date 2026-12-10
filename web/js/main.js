@@ -14,6 +14,7 @@ import { Cinema } from './ui/cinema.js';
 import { hideTip, setLang, L, TOUCH } from './ui/kit.js';
 
 const STEP = 1 / 30;
+const DYN = (() => { const v = new URLSearchParams(location.search).get('dyn'); return v ? v !== '0' : !navigator.webdriver; })();
 const SAVE_KEY = 'ashen-abyss-save';
 const KEY_SLOT = { q: 3, w: 4, e: 5, r: 6 };
 
@@ -173,10 +174,20 @@ class Game {
   // ------------------------------------------------------------ loop
   tick(now) {
     requestAnimationFrame((t) => this.tick(t));
-    let dt = (now - this.last) / 1000;
+    const gap = now - this.last;
+    let dt = gap / 1000;
     this.last = now;
     if (dt > 0.25) dt = 0.25;
     if (!this.playing || this.loadingArea) return;
+    // (the resolution follows how late the frames come, and how much of that the page itself spent:
+    // see World.pace; ?dyn=0 keeps it fixed, and under a test's driven browser it is off unless ?dyn=1)
+    if (DYN && this.busy !== undefined && !document.hidden) this.world.pace(gap, this.busy);
+    const t0 = performance.now();
+    this.tickInner(dt);
+    this.busy = performance.now() - t0;
+  }
+
+  tickInner(dt) {
     this.acc += dt;
     let steps = 0;
     while (this.acc >= STEP && steps < 8) {
@@ -299,6 +310,7 @@ class Game {
     this.automap.setMap(map, this.world.look);
     this.zoneSerial = serial;
     this.loadingArea = false;
+    this.world.paceHold();
     clearTimeout(slow);
     bar.style.width = '100%';
     load.classList.remove('on');
@@ -439,11 +451,16 @@ class Game {
     this.hover = h;
     if (!h.ground) return;
     const shift = this.shiftDown;
+    // (Shift: the hero stands where it is and strikes or casts toward the pointer - at the creature
+    // under it, if any - as in Diablo II; it used to walk up to that creature like a plain click)
+    const at = h.monster ? { x: h.monster.x, y: h.monster.y } : h.ground;
     if (this.mouse.down === 'right') {
       const id = this.snap.hud.slots[1][0] ? 2 : 1;
-      this.web.Skill(id, h.monster ? h.monster.uid : null, h.ground.x, h.ground.y);
+      if (shift) this.web.Skill(id, null, at.x, at.y);
+      else this.web.Skill(id, h.monster ? h.monster.uid : null, h.ground.x, h.ground.y);
       return;
     }
+    if (shift) { this.mouse.target = null; this.web.Skill(1, null, at.x, at.y); return; }
     // (a press that went to pick something up or use something: held on, it no longer walks to
     // the ground there, which cancelled the going to it)
     if (fresh) this.mouse.using = false;
@@ -456,7 +473,6 @@ class Game {
       && !(this.world.hoverCandidates || []).some((c) => c.uid === this.mouse.target)) this.mouse.target = h.monster.uid;
     const tgt = this.mouse.target;
     if (tgt) { this.web.Skill(1, tgt, null, null); return; }
-    if (shift) { this.web.Skill(1, null, h.ground.x, h.ground.y); return; }
     if (fresh && h.drop && !h.monster) { this.mouse.using = true; this.web.Pickup(h.drop); return; }
     if (fresh && h.object) { this.mouse.using = true; this.web.Interact(h.object); return; }
     this.web.Move(h.ground.x, h.ground.y);

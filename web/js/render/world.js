@@ -71,7 +71,8 @@ export class World {
     this.q = quality();
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : this.q === 'medium' ? 1.5 : 1) * (this.q === 'low' ? 0.75 : 1));
+    this.basePR = Math.min(window.devicePixelRatio || 1, this.q === 'high' ? 2 : this.q === 'medium' ? 1.5 : 1) * (this.q === 'low' ? 0.75 : 1);
+    r.setPixelRatio(this.basePR);
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.15;
@@ -185,6 +186,58 @@ export class World {
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
+
+  // Dynamic resolution: frames that keep coming late while the drawing, not the rules, takes the
+  // time (a laptop's own graphics under a sharp screen, at the default quality: twice the pixels
+  // each way, four samples each, two shadows and the bloom) draw the world a step smaller, down to
+  // a floor; a long run of frames on time takes a step back up, but not, for a while, to a size
+  // that was just left for being too slow. ms: the time between two frames; busy: the part of it
+  // the page itself spent (rules, labels, sending the drawing).
+  pace(ms, busy) {
+    const d = this.dyn || (this.dyn = { lv: 0, ms: [], busy: [], t: 0, hold: 3000, banned: {} });
+    if (!(ms > 0) || ms > 1500) return;
+    if (d.hold > 0) { d.hold -= ms; if (d.hold <= 0) { d.ms = []; d.busy = []; d.t = 0; } return; }
+    d.ms.push(ms); d.busy.push(busy); d.t += ms;
+    const floor = this.basePR > 1.2 ? 3 : 2;          // (a sharp screen down to 0.6 of its pixels each way, a plain one to 0.72)
+    // (the middle frame of the run, not the average: a lone hitch - a picture sent, a sweep of
+    // memory - is no reason to blur the world)
+    const mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+    if (d.t < 1500 || d.ms.length < 8) return;
+    const m = mid(d.ms), cpu = mid(d.busy);
+    let to = d.lv;
+    // (a step down that bought nothing - a browser holding every page to 30 frames to spare a
+    // battery, a slowness the page's own clock did not see - is taken back, and none tried for two
+    // minutes, then four, then eight...)
+    if (d.proof) {
+      const before = d.proof; d.proof = 0;
+      if (m > before * 0.9) {
+        d.fails = (d.fails || 0) + 1;
+        d.noDown = performance.now() + 120000 * 2 ** (d.fails - 1);
+        d.ms = []; d.busy = []; d.t = 0;
+        this.setPace(d.lv - 1);
+        return;
+      }
+    }
+    if (m > 21 && cpu < m * 0.6 && d.lv < floor && !(d.noDown > performance.now())) to = d.lv + 1;
+    else if (d.t >= 6000 && m < 17.8 && d.lv > 0 && !(d.banned[d.lv - 1] > performance.now())) to = d.lv - 1;
+    else if (d.t < 6000) return;
+    d.last = [m, cpu];
+    if (to > d.lv) { d.banned[d.lv] = performance.now() + 30000; d.proof = m; }
+    d.ms = []; d.busy = []; d.t = 0;
+    if (to !== d.lv) this.setPace(to);
+  }
+
+  setPace(lv) {
+    const d = this.dyn;
+    d.lv = lv; d.hold = 2000;
+    const pr = this.basePR * [1, 0.85, 0.72, 0.6][lv];
+    this.renderer.setPixelRatio(pr);
+    this.composer.setPixelRatio(pr);
+    this.resize();
+  }
+
+  // (an area newly entered compiles its pictures' programs on the first frames: not counted)
+  paceHold(ms = 3000) { if (this.dyn) this.dyn.hold = ms; else this.dyn = { lv: 0, ms: [], busy: [], t: 0, hold: ms, banned: {} }; }
 
   resize() {
     const w = this.container.clientWidth || window.innerWidth, h = this.container.clientHeight || window.innerHeight;
