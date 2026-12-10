@@ -151,13 +151,21 @@ export class Labels {
       if (cx < m.l) cx = m.l - w / 2 - 1;
       else bottom = Math.max(bottom, m.b + h + 1);
     }
-    // (and below the target's bar at the top)
-    const t = this.barRect;
-    if (t && !(cx + w / 2 < t.l || cx - w / 2 > t.r || bottom < t.t || bottom - h > t.b)) bottom = t.b + h + 1;
-    for (const z of [this.lineRect, this.mercRect]) {
-      if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
+    // (and below the target's bar at the top, the area's line and the hireling's portrait)
+    return [cx, this.below(cx, bottom, w, h, [this.barRect, this.lineRect, this.mercRect])];
+  }
+
+  // A box's bottom brought below each of these it lies on, again for each the last move left it on
+  // (brought under the area's line in the corner, a name came to lie on the banner set under it).
+  below(cx, bottom, w, h, zones) {
+    for (let pass = 0; pass < 4; pass++) {
+      let moved = false;
+      for (const z of zones) {
+        if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) { bottom = z.b + h + 1; moved = true; }
+      }
+      if (!moved) break;
     }
-    return [cx, bottom];
+    return bottom;
   }
 
   // Whether a box (centred at cx, resting on bottom) lies over the map, the target bar, the area's
@@ -265,9 +273,7 @@ export class Labels {
       p.sx = this.besidePanels(p.sx, bottom, w, h);
       // (slid out beside a window into the map's corner - the chandler's name by the game menu -
       // it goes under the map and the area's line instead)
-      for (const z of [this.mapRect, this.lineRect]) {
-        if (z && !(p.sx + w / 2 < z.l || p.sx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) bottom = z.b + h + 1;
-      }
+      bottom = this.below(p.sx, bottom, w, h, [this.mapRect, this.lineRect, this.barRect]);
       // (moved again so late, its place among the others is taken again, below them)
       if (p.sx !== sx0 || bottom !== by0) { b0 = bottom; bottom = settle(1); }
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
@@ -303,9 +309,9 @@ export class Labels {
     const list = this.tags.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
     const placed = (this.placed || []).slice();
     const H = Math.round(18 * this.up);
-    // (no row over the area's line in the corner, above the screen's top or down on the console)
-    const z = this.lineRect;
-    if (z) placed.push({ cx: (z.l + z.r) / 2, w: z.r - z.l, top: z.t, bottom: z.b });
+    // (no row over the area's line in the corner or the bar and banner at the top, above the
+    // screen's top or down on the console)
+    for (const z of [this.lineRect, this.barRect]) if (z) placed.push({ cx: (z.l + z.r) / 2, w: z.r - z.l, top: z.t, bottom: z.b });
     const lowest = this.h - 128 * (this.hud || 1) - H - 2;
     const free = (cx, w, top) => {
       if (top < 2 || top > lowest) return false;
