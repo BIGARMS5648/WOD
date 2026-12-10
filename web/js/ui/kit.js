@@ -41,7 +41,8 @@ export function rich(text) {
   }
   out += esc.slice(last);
   while (open--) out += '</span>';
-  return out;
+  // (a key named {{K}} as a keycap, as the help window draws its keys)
+  return out.replace(/\{\{([^{}<]{1,8})\}\}/g, '<span class="kc">$1</span>');
 }
 
 // ---------------------------------------------------------------- tooltip
@@ -49,6 +50,11 @@ const tip = () => document.getElementById('tooltip');
 // at: the box of the thing hovered, when it is small (a cell, a button): the tip then stands beside
 // it rather than at the pointer, and never over it.
 let anchor = null;
+// Plain text with its keys, written {{K}}, as keycaps: the nodes to append.
+export function keyed(text) {
+  return String(text).split(/\{\{([^{}]{1,8})\}\}/).map((t, n) => (n % 2 ? h('span', { class: 'kc' }, t) : t));
+}
+
 export function showTip(x, y, lines, worn, at) {
   anchor = at || null;
   const t = tip();

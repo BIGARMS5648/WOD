@@ -1,7 +1,7 @@
 // Ashen Abyss (web): the windows. Left side: character, skills, quests, townsfolk, stash, waygate,
 // crucible, hireling; right side: bags, auto-play. Each reads its data from the game (view.lua)
 // when opened or when the game says it changed, and acts through the game's own functions.
-import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L } from './kit.js';
+import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText } from './kit.js';
 import { iconStyle } from './icons.js';
 import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
@@ -364,8 +364,8 @@ export class Panels {
           if (!v) return null;
           const t = this.J(this.web.ItemTip('inv', idx, true));
           const hints = vendorOpen ? L('우클릭: 판매', 'Right click: sell') : vaultOpen ? L('우클릭: 보관함에 넣기', 'Right click: put in the stash')
-            : (v.unid ? L('우클릭: 감정 두루마리로 감정', 'Right click: identify with a scroll') : v.unusable || v.charm ? L('Shift+클릭: 버리기', 'Shift+click: drop')
-              : L('클릭: 착용 · Shift+클릭: 버리기', 'Click: wear · Shift+click: drop'));
+            : (v.unid ? L('우클릭: 감정 두루마리로 감정', 'Right click: identify with a scroll') : v.unusable || v.charm ? L('{{Shift}}+클릭: 버리기', '{{Shift}}+click: drop')
+              : L('클릭: 착용 · {{Shift}}+클릭: 버리기', 'Click: wear · {{Shift}}+click: drop'));
           t.lines.push(['', null], [hints, '#80ccff']);
           return t;
         },
@@ -431,7 +431,7 @@ export class Panels {
       button(L('능력치 되돌리기', 'Reset stats'), (e) => { if (e.shiftKey) { this.call('Respec', 'stats'); this.refresh(['char']); } }, {
         tipFn: () => [[L('능력치 되돌리기', 'Reset stats'), '#ffd966'], [L('나눠 준 능력치 점수를 모두 돌려받습니다.', 'Gives back every stat point spent.'), '#e6e6e6'],
           [d.respecCost === 0 ? L(`무료 (남은 횟수 ${d.respec})`, `Free (${d.respec} left)`) : L(`비용: ${comma(d.respecCost)} 금화`, `Cost: ${comma(d.respecCost)} gold`), d.respecCost === 0 ? '#66ff66' : '#ffd94d'],
-          [L('마을에서 Shift+클릭', 'Shift+click in town'), '#80ccff']] }),
+          [L('마을에서 {{Shift}}+클릭', '{{Shift}}+click in town'), '#80ccff']] }),
       button(L('영웅 선택', 'Heroes'), () => { this.game.toTitle(); })));
     return { title: L('캐릭터', 'Character'), el };
   }
@@ -517,7 +517,7 @@ export class Panels {
     el.appendChild(h('div', { class: 'btnrow' }, h('span', { class: 'pts' }, L('남은 기술 점수 ', 'Skill points left '), h('b', { style: { color: d.points ? '#40ff40' : '' } }, String(d.points))),
       button(L('기술 되돌리기', 'Reset skills'), (e) => { if (e.shiftKey) { this.call('Respec', 'skills'); this.refresh(['skills']); } }, {
         tipFn: () => [[L('기술 되돌리기', 'Reset skills'), '#ffd966'], [L('배운 기술 점수를 모두 돌려받습니다.', 'Gives back every skill point learned.'), '#e6e6e6'],
-          [d.respecCost === 0 ? L(`무료 (남은 횟수 ${d.respec})`, `Free (${d.respec} left)`) : L(`비용: ${comma(d.respecCost)} 금화`, `Cost: ${comma(d.respecCost)} gold`), '#ffd94d'], [L('마을에서 Shift+클릭', 'Shift+click in town'), '#80ccff']] })));
+          [d.respecCost === 0 ? L(`무료 (남은 횟수 ${d.respec})`, `Free (${d.respec} left)`) : L(`비용: ${comma(d.respecCost)} 금화`, `Cost: ${comma(d.respecCost)} gold`), '#ffd94d'], [L('마을에서 {{Shift}}+클릭', '{{Shift}}+click in town'), '#80ccff']] })));
     return { title: L('기술', 'Skills'), el };
   }
 
@@ -636,13 +636,13 @@ export class Panels {
       const t = h('div', { class: 'ware' }, c, h('div', { class: 'wn' }, h('div', {}, name), h('div', { class: 'wp' }, `${comma(price)} G`)));
       t.addEventListener('click', fn);
       return withTip(t, () => [[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), '#ffd94d'],
-        ...(tip ? [[tip, '#80ccff']] : []), [L('클릭: 구매  ·  Shift+클릭: 5개', 'Click: buy  ·  Shift+click: 5'), '#b3b3b3']]);
+        ...(tip ? [[tip, '#80ccff']] : []), [L('클릭: 구매  ·  {{Shift}}+클릭: 5개', 'Click: buy  ·  {{Shift}}+click: 5'), '#b3b3b3']]);
     };
     el.appendChild(h('div', { class: 'wares' },
       ware('potion_life', L('생명 물약', 'Life potion'), d.potion, d.potions.life, (e) => { this.call('BuyPotion', 'life', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }),
       ware('potion_mana', L('마나 물약', 'Mana potion'), d.potion, d.potions.mana, (e) => { this.call('BuyPotion', 'mana', e.shiftKey ? 5 : 1); this.refresh(['vendor', 'inv']); }),
       ware('recall', L('차원문 두루마리', 'Portal scroll'), d.tp, d.scrolls.tp || 0, (e) => { this.call('BuyScroll', 'tp', e.shiftKey ? 5 : 1); this.refresh(['vendor']); },
-        L('마을 귀환(T)에 하나씩 듭니다.', 'Each trip to town (T) uses one.')),
+        L('마을 귀환 {{T}}에 하나씩 듭니다.', 'Each trip to town {{T}} uses one.')),
       ware('tome_1', L('감정 두루마리', 'Identify scroll'), d.id, d.scrolls.id || 0, (e) => { this.call('BuyScroll', 'id', e.shiftKey ? 5 : 1); this.refresh(['vendor']); },
         L('가방의 미확인 장비를 우클릭해 감정합니다.', 'Right click unidentified gear in the bag to identify it.'))));
     el.appendChild(h('div', { class: 'btnrow' }, button(L(`잡템 판매 (${d.sellMax} 이하)`, `Sell junk (${d.sellMax} or less)`), () => { this.web.Call('SellJunkNow'); this.refresh(['vendor', 'inv']); })));
@@ -689,8 +689,8 @@ export class Panels {
   captain() {
     const d = this.J(this.web.Captain());
     const el = h('div', { style: { width: '440px' } });
-    el.appendChild(h('div', { class: 'dim note' }, L('용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 O 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.',
-      'A hireling fights at your side, gains levels and wears its own weapon, helm and armor. O opens its window. Hiring another sends the current one away and its gear back to your bag.')));
+    el.appendChild(h('div', { class: 'dim note' }, ...keyText(L('용병은 곁에서 함께 싸우며 레벨이 오르고, 무기·투구·갑옷을 따로 입습니다. 용병 창은 {{O}} 키입니다. 새로 고용하면 지금 용병은 떠나고 입던 장비는 가방으로 돌아옵니다.',
+      'A hireling fights at your side, gains levels and wears its own weapon, helm and armor. {{O}} opens its window. Hiring another sends the current one away and its gear back to your bag.'))));
     for (const m of d.list) {
       const face = h('div', { class: 'cell', style: { width: '48px', height: '48px' } }, h('div', { class: 'ic' }));
       Object.assign(face.firstChild.style, iconStyle(m.icon, 40));

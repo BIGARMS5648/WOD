@@ -2,7 +2,7 @@
 // stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
-import { withTip, hideTip, L } from './kit.js';
+import { withTip, hideTip, L, keyed } from './kit.js';
 import { portraitInto } from './portrait.js';
 
 const el = (tag, cls, parent, html) => {
@@ -59,10 +59,10 @@ export class Hud {
     this.stamPips = pips(414, 120, 'stam');
     withTip(at(el('div', 'hot', con), 414, 120, 158, 38), () => [[L('기력', 'Stamina'), GOLD], `${this.stamNow} / ${this.stamMax}`, L('야외에서 달리면 줄고, 다 쓰면 잠시 걷습니다', 'Running outdoors drains it; when it runs out you walk for a while')]);
     // (each glows while it has points to give, as Diablo II's "new stats" and "new skill" buttons)
-    this.charBtn = button('b0', 381, 159, 'char', () => [[L('캐릭터 (C)', 'Character (C)'), GOLD],
+    this.charBtn = button('b0', 381, 159, 'char', () => [[L('캐릭터 {{C}}', 'Character {{C}}'), GOLD],
       ...(this.statPts ? [[L(`나눠 줄 능력치 점수 ${this.statPts}`, `${this.statPts} stat points to spend`), '#60e060']] : [])], () => P().toggle('char'));
-    button('b0', 445, 159, 'quests', L('퀘스트 (J)', 'Quests (J)'), () => P().toggle('quests'));
-    this.skillBtn = button('b0', 509, 159, 'skills', () => [[L('기술 (K)', 'Skills (K)'), GOLD],
+    button('b0', 445, 159, 'quests', L('퀘스트 {{J}}', 'Quests {{J}}'), () => P().toggle('quests'));
+    this.skillBtn = button('b0', 509, 159, 'skills', () => [[L('기술 {{K}}', 'Skills {{K}}'), GOLD],
       ...(this.skillPts ? [[L(`나눠 줄 기술 점수 ${this.skillPts}`, `${this.skillPts} skill points to spend`), '#60e060']] : [])], () => P().toggle('skills'));
     // The six skills.
     this.slots = [];
@@ -90,13 +90,13 @@ export class Hud {
       withTip(c, () => {
         const sk = slot.id && this.game.data.skills[slot.id];
         return sk ? [[Array.isArray(sk.name) ? sk.name[(this.game.data.lang || 1) - 1] || sk.name[0] : sk.name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(keys[i] + ' 키', keys[i] + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
-          : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창(K)에서 기술을 놓습니다', 'Place a skill here from the skills window (K)')];
+          : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창 {{K}}에서 기술을 놓습니다', 'Place a skill here from the skills window {{K}}')];
       });
       this.slots.push(slot);
     }
     // The weapon sets (the marker over the one in hand) and the belt.
     this.sets = [1189, 1285].map((x, i) => button('b2', x, 123, i ? 'bow' : 'sword',
-      () => [[L('무기 세트 ', 'Weapon set ') + (i ? 'II' : 'I'), GOLD], this.weapons && this.weapons[i] ? this.weapons[i] : L('(비어 있음)', '(empty)'), L('누르면 바꿉니다 (X)', 'Click to swap (X)')],
+      () => [[L('무기 세트 ', 'Weapon set ') + (i ? 'II' : 'I'), GOLD], this.weapons && this.weapons[i] ? this.weapons[i] : L('(비어 있음)', '(empty)'), L('누르면 바꿉니다 {{X}}', 'Click to swap {{X}}')],
       () => this.game.web.Swap()));
     this.marker = at(el('div', 'marker', con), 1189, 112);
     this.pots = [];
@@ -115,11 +115,11 @@ export class Hud {
     // Last group (the first mirrored): experience, the auto-hunt; the bag, the map, the game menu.
     this.xpPips = pips(1402, 120, 'xp');
     withTip(at(el('div', 'hot', con), 1402, 120, 158, 38), () => [[L('경험치', 'Experience'), GOLD], this.xpLine || '']);
-    this.auto = button('b1', 1561, 123, 'auto', () => [[this.botOn ? L('자동사냥: 켜짐', 'Auto-hunt: on') : L('자동사냥: 꺼짐', 'Auto-hunt: off'), GOLD], L('누르면 켜고 끕니다 (F)', 'Click to turn it on or off (F)')],
+    this.auto = button('b1', 1561, 123, 'auto', () => [[this.botOn ? L('자동사냥: 켜짐', 'Auto-hunt: on') : L('자동사냥: 꺼짐', 'Auto-hunt: off'), GOLD], L('누르면 켜고 끕니다 {{F}}', 'Click to turn it on or off {{F}}')],
       () => this.game.web.Bot());
-    button('b0', 1401, 159, 'inv', L('가방과 장비 (I)', 'Inventory (I)'), () => P().toggle('inv'));
-    button('b0', 1465, 159, 'map', L('지도: 구석 / 전체 화면 / 끄기 (Tab)', 'Map: corner / full screen / off (Tab)'), () => this.game.automap.cycle());
-    button('b0', 1529, 159, 'menu', L('게임 메뉴 (Esc)', 'Game menu (Esc)'), () => P().toggle('menu'));
+    button('b0', 1401, 159, 'inv', L('가방과 장비 {{I}}', 'Inventory {{I}}'), () => P().toggle('inv'));
+    button('b0', 1465, 159, 'map', L('지도: 구석 / 전체 화면 / 끄기 {{Tab}}', 'Map: corner / full screen / off {{Tab}}'), () => this.game.automap.cycle());
+    button('b0', 1529, 159, 'menu', L('게임 메뉴 {{Esc}}', 'Game menu {{Esc}}'), () => P().toggle('menu'));
     // The orbs at the ends, each in its carved joint and an angel's arms.
     const orb = (cls, flip) => {
       at(el('div', 'joint' + (flip ? ' flip' : ''), con), flip ? CON_W - 131 - 246 : 131, 21);
@@ -182,13 +182,7 @@ export class Hud {
     for (const [text, r, g, b] of msgs) {
       const d = el('div', '', this.log);
       // (a key named in a line, written {{H}}, as a keycap: the keys are shown as keys everywhere)
-      d.append(...stripCodes(text).split(/\{\{([^}]{1,8})\}\}/).map((t, n) => {
-        if (!(n % 2)) return t;
-        const k = document.createElement('span');
-        k.className = 'kc';
-        k.textContent = t;
-        return k;
-      }));
+      d.append(...keyed(stripCodes(text)));
       d.style.color = `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`;
       this.lines.push({ d, t: performance.now() });
     }
@@ -252,7 +246,7 @@ export class Hud {
         const v = this.mercNow;
         if (!v) return null;
         return [[v.name, GOLD], L(`레벨 ${v.level}  ·  `, `Level ${v.level}  ·  `) + (v.dead ? L('쓰러짐 - 마을의 용병 대장이 되살려 줍니다', 'Fallen - the captain in town revives it')
-          : L(`생명 ${Math.round(v.life * 100)}%`, `Life ${Math.round(v.life * 100)}%`)), L('클릭: 용병 창 (O)', 'Click: the hireling (O)')];
+          : L(`생명 ${Math.round(v.life * 100)}%`, `Life ${Math.round(v.life * 100)}%`)), L('클릭: 용병 창 {{O}}', 'Click: the hireling {{O}}')];
       });
     }
     this.mercNow = m || null;
