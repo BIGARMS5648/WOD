@@ -636,6 +636,9 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 /* (the thumb a bar of dull gold in the slot's bronze rim: the slot's own black middle was lost
    on the dark track, and a panel that scrolled looked cut off) */
 .panel .pbody::-webkit-scrollbar-thumb, .panel .scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 / 3px; background: url("../assets/img/con_gold.webp") center/cover; background-clip: padding-box; min-height: 24px; }
+/* (Firefox draws none of the above: there a thin bar in the same dull gold on the dark groove, not its
+   grey default. Behind @supports, as Chrome drops its own styled bar where scrollbar-color is set) */
+@supports (-moz-appearance: none) { .panel .pbody, .panel .scroll, #title .panel.options .gamemenu { scrollbar-color: #a9813e #15110c; scrollbar-width: thin; } }
 /* (a body with more below fades into the frame on a touch screen, whose scroll bar shows only while dragged) */
 @media (pointer: coarse) { .panel .pbody.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); } }
 .panel .x { display: block; padding: 0; flex: none; background-size: 27px 64px; }
