@@ -146,6 +146,19 @@ export class Panels {
     }
     for (const p of this.open.values()) this.markMore(p);
     this.placeOverlays(left, right);
+    this.shiftView(left, right);
+  }
+
+  // As in Diablo II, a window open at one side moves the view aside: the hero stands in the middle
+  // of the room left beside it (on a phone the bag or a talk came over half the view, and the hero
+  // stood half under its edge).
+  shiftView(left, right) {
+    const world = this.game.world;
+    if (!world) return;
+    const W = window.innerWidth;
+    const l = left ? Math.max(0, left.getBoundingClientRect().right) : 0;
+    const r = right ? Math.min(W, right.getBoundingClientRect().left) : W;
+    world.viewShift = left || right ? Math.round((l + r) / 2 - W / 2) : 0;
   }
 
   // A body with more below its edge fades out there (a phone shows no scroll bar until it is

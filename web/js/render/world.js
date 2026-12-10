@@ -663,7 +663,10 @@ export class World {
     this.camZoom = zoom;
     // (towards the camera by the console's lift: the hero shows that much higher)
     const lift = (this.heroLift || 0) * zoom / Math.SQRT2;
-    const target = new THREE.Vector3(this.heroPos.x + lift + (shot ? shot.ox : 0), 0.8, this.heroPos.y + lift + (shot ? shot.oy : 0));
+    // (and aside, by the pixels a window open at one side asks (panels.js): along the screen's
+    // right, which on the ground is (1, -1); the hero then shows that far right of the middle)
+    const side = shot || !this.h ? 0 : (this.viewShift || 0) * zoom * CAM_DIST * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / this.h * Math.SQRT2;
+    const target = new THREE.Vector3(this.heroPos.x + lift - side + (shot ? shot.ox : 0), 0.8, this.heroPos.y + lift + side + (shot ? shot.oy : 0));
     if (this.camSnap || shot) { this.camTarget.copy(target); this.camSnap = false; }
     else this.camTarget.lerp(target, Math.min(1, dt * 8));
     if (this.scene.fog && this.fogBase) { this.scene.fog.near = this.fogBase[0] * zoom; this.scene.fog.far = this.fogBase[1] * zoom; }
