@@ -1183,6 +1183,7 @@ const HELP = {
     notes: [
       ['마을', ['퀘스트 주는 이, 상인(매매, 물약, 두루마리, 도박), 대장장이(수리, 강화), 용병 대장(고용, 되살리기), 보관함, 차원문이 있습니다. 가까이 가서 클릭하면 창이 열립니다.']],
       ['금화', ['떨어진 금화는 가까이 지나가기만 해도 줍습니다.']],
+      ['일시정지', ['게임 메뉴나 도움말을 열어 둔 동안에는 게임이 멈춥니다.']],
       ['죽음', ['죽으면 입고 있던 장비와 잃은 금화, 경험치가 시체에 남고, 마을에서 맨몸으로 일어납니다. 그 지역으로 돌아가 시체를 클릭하거나 밟고 지나가면 모두 되찾습니다.',
         '맨몸으로 돌아가기 어려우면 게임 메뉴에서 저장하고 나갔다 들어오세요. 시체가 그 막의 마을 모닥불 옆으로 옮겨집니다.']],
     ],
@@ -1215,6 +1216,7 @@ const HELP = {
     notes: [
       ['Town', ['The quest giver, the merchant (trade, potions, scrolls, gambling), the smith (repair, enhance), the captain (hire, revive), the stash and the waygate. Walk up and click to open their window.']],
       ['Gold', ['Gold on the ground is taken just by passing over it.']],
+      ['Pause', ['The game stands still while the game menu or this help is open.']],
       ['Death', ['When you die, the gear you wore and the gold and experience you lost stay on your corpse, and you rise bare in town. Go back and click the corpse, or walk over it, to take it all back.',
         'If going back bare is too hard, save and leave from the game menu, then come back: the corpse is moved beside the campfire of that act\'s town.']],
     ],
