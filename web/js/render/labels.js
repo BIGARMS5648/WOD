@@ -24,6 +24,7 @@ export class Labels {
     this.tags = [];
     this.widths = new Map();
     this.measure = null;
+    this.up = 1;
     // (measured again once a font arrives: the widths taken in the fallback's are not its)
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => this.widths.clear());
   }
@@ -64,7 +65,12 @@ export class Labels {
     return w;
   }
 
-  setView(camera, w, h) { this.camera = camera; this.w = w; this.h = h; }
+  setView(camera, w, h) {
+    this.camera = camera; this.w = w; this.h = h;
+    // (on a large screen the names are set larger, as the windows are: panels.js uiUp, --ui-up)
+    const up = Math.max(1, Math.min(1.3, window.innerHeight / 860, window.innerWidth / 1500));
+    if (Math.abs(up - this.up) > 0.001) { this.up = up; this.measure = null; this.widths.clear(); }
+  }
 
   // World point (game x, y and height) to screen pixels, or null behind the camera / off screen.
   project(x, y, z) {
@@ -185,9 +191,10 @@ export class Labels {
     const placed = [];
     for (const p of list) {
       const big = p.name && p.name.kind === 'boss', boxed = p.name && p.name.kind === 'oname';
-      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) + (boxed ? 18 : 8) : 0;
+      const up = this.up;
+      const nameW = p.name ? p.name.text.length * (big ? 15 : 12) * up + (boxed ? 18 : 8) : 0;
       const w = Math.max(p.bar ? p.bar.w : 0, nameW);
-      const h = (p.bar ? 7 : 0) + (p.name ? (big ? 19 : boxed ? 19 : 16) : 0);
+      const h = (p.bar ? 7 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
       // (a plate by the screen's edge slides in, so that no name is cut off)
       p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
       let bottom = p.sy;
@@ -231,7 +238,7 @@ export class Labels {
   layoutTags() {
     const list = this.tags.sort((a, b) => (b.pri - a.pri) || (b.sy - a.sy));
     const placed = (this.placed || []).slice();
-    const H = 18;
+    const H = Math.round(18 * this.up);
     // (no row over the area's line in the corner, above the screen's top or down on the console)
     const z = this.lineRect;
     if (z) placed.push({ cx: (z.l + z.r) / 2, w: z.r - z.l, top: z.t, bottom: z.b });

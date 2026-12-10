@@ -45,18 +45,18 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 /* Text over the world */
 .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 100%; font-weight: 700;
   text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); will-change: transform; }
-.lbl.name { font-size: 12px; }
-.lbl.boss { font-size: 15px; font-family: "Kodia", "Myeongjo", serif; }
-.lbl.oname { font-size: 12px; padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
+.lbl.name { font-size: calc(12px * var(--ui-up, 1)); }
+.lbl.boss { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; }
+.lbl.oname { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 6px 2px; background: rgba(8,6,4,.62); border: 1px solid rgba(0,0,0,.7); border-radius: 2px;
   box-shadow: inset 0 0 0 1px rgba(120,96,60,.18); text-shadow: 0 1px 1px #000; }
-.lbl.drop { font-size: 12px; padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: pointer; text-shadow: none; }
+.lbl.drop { font-size: calc(12px * var(--ui-up, 1)); padding: 1px 5px; background: rgba(0,0,0,.62); border-radius: 2px; pointer-events: auto; cursor: pointer; text-shadow: none; }
 .lbl.drop:hover { background: rgba(40,30,15,.85); outline: 1px solid var(--gold-dim); }
 /* (rising over a pale body and through an elite's name at its head, a soft shadow left "빗나감" unread:
    a hard black rim, and over the names) */
-.lbl.dmg { font-size: 15px; font-family: "Kodia", "Myeongjo", serif; z-index: 2;
+.lbl.dmg { font-size: calc(15px * var(--ui-up, 1)); font-family: "Kodia", "Myeongjo", serif; z-index: 2;
   text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, -1px -1px #000, 1px 1px #000, 0 0 5px rgba(0,0,0,.9); }
-.lbl.dmg.crit { font-size: 22px; color: #ffcf40; }
-.lbl.speech { white-space: normal; max-width: 230px; font-size: 13px; font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
+.lbl.dmg.crit { font-size: calc(22px * var(--ui-up, 1)); color: #ffcf40; }
+.lbl.speech { white-space: normal; max-width: calc(230px * var(--ui-up, 1)); font-size: calc(13px * var(--ui-up, 1)); font-weight: 400; padding: 5px 9px; background: rgba(0,0,0,.68);
   border: 1px solid rgba(232,192,112,.25); border-radius: 3px; text-shadow: none; line-height: 1.45; text-align: center; }
 .bar { position: absolute; left: 0; top: 0; height: 5px; background: rgba(0,0,0,.75); border: 1px solid rgba(0,0,0,.9); }
 .bar > i { display: block; height: 100%; }
