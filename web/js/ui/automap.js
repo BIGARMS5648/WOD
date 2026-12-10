@@ -147,7 +147,11 @@ export class Automap {
     // itself does: at 1920 x 1080 its 13px names read as specks)
     const u = this.u = over ? (Number(document.documentElement.style.getPropertyValue('--ui-up')) || 1) : 1;
     const k = over ? Math.max(5, Math.min(W, H) / 70) : Math.max(2.2, W / 75);     // pixels to a tile
-    const cx = W / 2, cy = H / 2;
+    let cx = W / 2, cy = H / 2;
+    // (laid over the view, centred on the hero where it stands on the screen, as Diablo II's is: the
+    // console's lift shows the hero above the middle, and a window open at one side moves the view
+    // aside, panels.js - the map's mark stood off the hero by both)
+    if (over && world.labels) { const s = world.labels.project(hero.x, hero.y, 0); if (s) [cx, cy] = s; }
     const hx = hero.x + 0.5, hy = hero.y + 0.5;
     const a = k * R2, b = k * R2 * SQUASH;
     const at = (x, y) => [cx + (x - hx - (y - hy)) * a, cy + (x - hx + (y - hy)) * b];
