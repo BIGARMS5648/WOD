@@ -339,6 +339,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .credits .crow .lic, .credits .crow .use { color: var(--ink-faint); }
 .credits .crow .use { font-size: 11.5px; margin-top: 1px; }
 @media (max-height: 520px) { #title .panel.credits { max-height: calc(100vh - 20px); } }
+/* (the title's settings: the game menu's, scrolled where the screen is too low for all of them) */
+#title .panel.options { display: flex; flex-direction: column; max-height: calc(100vh - 24vh - 24px); }
+#title .panel.options .gamemenu { overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
+@media (max-height: 520px) { #title .panel.options { max-height: calc(100vh - 20px); } #title .panel.options .opt { margin: 3px 0; } #title .panel.options .slider { margin: 2px 0; } #title .panel.options .sub { margin: 5px 2px 3px; } }
 .heroes { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); }
 .heroes canvas.lineup { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .hero-card { height: clamp(150px, 32vh, 250px); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 4px 8px;

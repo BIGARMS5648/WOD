@@ -3,6 +3,7 @@ import { stripCodes } from './hud.js';
 import { L } from './kit.js';
 import { loadHero } from '../render/heroes.js';
 import { heroPortrait } from './portrait.js';
+import { settingsBlock } from './panels.js';
 
 const CLASS_PORTRAIT = {};
 
@@ -99,12 +100,24 @@ export class Title {
     // (with no hero yet, a list of none is a step for nothing: the new hero is the first choice)
     if (roll.heroes.length) btn(L('영웅 선택', 'Heroes'), () => this.showRoll(roll));
     btn(L('새 영웅', 'New Hero'), () => this.showNew());
+    btn(L('설정', 'Options'), () => this.showOptions());
     btn(L('제작진', 'Credits'), () => this.showCredits());
     this.game.audio.music('title');
     // (with no hero yet the next screen is the row of seven: on a first visit their cards stood
     // empty for seconds while the models came down, so they are fetched, one after another,
     // while the title stands)
     if (!roll.heroes.length) setTimeout(() => this.warmHeroes(), 700);
+  }
+
+  // Sound, display and quality, as in the game menu, before a hero is chosen.
+  showOptions() {
+    const p = this.panel(L('설정', 'Options'));
+    p.classList.add('options');
+    const body = document.createElement('div');
+    body.className = 'gamemenu scroll';
+    body.style.width = '340px';
+    body.append(...settingsBlock(this.game, false));
+    p.appendChild(body);
   }
 
   // Who made what the game is drawn and played with (CREDITS.md, as tools/build_web.py lays it out).

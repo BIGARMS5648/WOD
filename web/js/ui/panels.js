@@ -901,38 +901,7 @@ export class Panels {
     const go = (name) => () => { this.close('menu'); this.show(name); };
     el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(keyed(L('도가니', 'Crucible'), 'U'), go('forge')),
       button(keyed(L('도움말', 'Help'), 'H'), go('help')), button(keyed(L('용병', 'Hireling'), 'O'), go('merc'))));
-    el.appendChild(h('div', { class: 'sub' }, L('소리', 'Sound')));
-    const slider = (label, key, val) => {
-      const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
-      r.value = String(Math.round(val * 100));
-      const num = h('span', { class: 'v' }, r.value);
-      r.style.setProperty('--p', r.value + '%');
-      r.addEventListener('input', () => { num.textContent = r.value; r.style.setProperty('--p', r.value + '%'); a.set(key, Number(r.value) / 100); });
-      return h('label', { class: 'slider' }, h('span', { class: 'cap' }, label), r, num);
-    };
-    el.append(slider(L('효과음', 'Effects'), 'fx', a.volume), slider(L('환경음', 'Ambience'), 'amb', a.ambienceVolume), slider(L('음악', 'Music'), 'music', a.musicVolume));
-    const mute = h('input', { type: 'checkbox' });
-    mute.checked = a.muted;
-    mute.addEventListener('change', () => a.set('muted', mute.checked));
-    el.appendChild(h('label', { class: 'opt' }, mute, L(' 모든 소리 끄기', ' Mute all sound')));
-    el.appendChild(h('div', { class: 'sub' }, L('화면', 'Display')));
-    const nums = h('input', { type: 'checkbox' });
-    nums.checked = Labels.numbers;
-    nums.addEventListener('change', () => { Labels.numbers = nums.checked; });
-    el.appendChild(h('label', { class: 'opt' }, nums, L(' 피해 숫자 표시', ' Show damage numbers')));
-    const orbs = h('input', { type: 'checkbox' });
-    orbs.checked = this.game.hud.orbNumbers;
-    orbs.addEventListener('change', () => { this.game.hud.orbNumbers = orbs.checked; });
-    el.appendChild(h('label', { class: 'opt' }, orbs, L(' 생명·마나 수치 항상 표시', ' Always show life and mana')));
-    el.appendChild(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
-    const q = this.game.world.q;
-    el.appendChild(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) => button(n, () => {
-      try { localStorage.setItem('ashen-abyss-quality', k); } catch (e) { /* storage unavailable */ }
-      this.game.save();
-      const u = new URL(location.href);
-      u.searchParams.delete('q');
-      location.href = u.toString();
-    }, { sel: q === k }))));
+    el.append(...settingsBlock(this.game, true));
     el.appendChild(h('div', { class: 'btnrow col' }, button(L('저장하고 영웅 선택으로', 'Save and return to heroes'), () => { this.close('menu'); this.game.toTitle(); })));
     return { title: L('게임 메뉴', 'Game Menu'), el };
   }
@@ -959,6 +928,46 @@ export class Panels {
     }
     return { title: L('도움말', 'Help'), el };
   }
+}
+
+// The sound, display and quality settings: the lower part of the game menu, and the title's own
+// settings window (there with no hero to save before the page reloads for a new quality).
+export function settingsBlock(game, inGame) {
+  const a = game.audio;
+  const out = [];
+  out.push(h('div', { class: 'sub' }, L('소리', 'Sound')));
+  const slider = (label, key, val) => {
+    const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
+    r.value = String(Math.round(val * 100));
+    const num = h('span', { class: 'v' }, r.value);
+    r.style.setProperty('--p', r.value + '%');
+    r.addEventListener('input', () => { num.textContent = r.value; r.style.setProperty('--p', r.value + '%'); a.set(key, Number(r.value) / 100); });
+    return h('label', { class: 'slider' }, h('span', { class: 'cap' }, label), r, num);
+  };
+  out.push(slider(L('효과음', 'Effects'), 'fx', a.volume), slider(L('환경음', 'Ambience'), 'amb', a.ambienceVolume), slider(L('음악', 'Music'), 'music', a.musicVolume));
+  const mute = h('input', { type: 'checkbox' });
+  mute.checked = a.muted;
+  mute.addEventListener('change', () => a.set('muted', mute.checked));
+  out.push(h('label', { class: 'opt' }, mute, L(' 모든 소리 끄기', ' Mute all sound')));
+  out.push(h('div', { class: 'sub' }, L('화면', 'Display')));
+  const nums = h('input', { type: 'checkbox' });
+  nums.checked = Labels.numbers;
+  nums.addEventListener('change', () => { Labels.numbers = nums.checked; });
+  out.push(h('label', { class: 'opt' }, nums, L(' 피해 숫자 표시', ' Show damage numbers')));
+  const orbs = h('input', { type: 'checkbox' });
+  orbs.checked = game.hud.orbNumbers;
+  orbs.addEventListener('change', () => { game.hud.orbNumbers = orbs.checked; });
+  out.push(h('label', { class: 'opt' }, orbs, L(' 생명·마나 수치 항상 표시', ' Always show life and mana')));
+  out.push(h('div', { class: 'sub' }, L('화질  ', 'Quality  '), h('span', { class: 'dim' }, L('바꾸면 다시 불러옵니다', 'Changing it reloads the game'))));
+  const q = game.world.q;
+  out.push(h('div', { class: 'tabs' }, ...[['low', L('낮음', 'Low')], ['medium', L('보통', 'Medium')], ['high', L('높음', 'High')]].map(([k, n]) => button(n, () => {
+    try { localStorage.setItem('ashen-abyss-quality', k); } catch (e) { /* storage unavailable */ }
+    if (inGame) game.save();
+    const u = new URL(location.href);
+    u.searchParams.delete('q');
+    location.href = u.toString();
+  }, { sel: q === k }))));
+  return out;
 }
 
 const HELP = {
