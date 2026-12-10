@@ -331,6 +331,14 @@ class Game {
     }, 0);
     window.addEventListener('pointerup', letGo, true);
     window.addEventListener('click', letGo, true);
+    // (nor does the browser's own menu open on a right click anywhere in the game - a window's empty
+    // part or its title, the console's rim and buttons, the title screen - save in the name box;
+    // nor does a picture lift off to be dragged about)
+    window.addEventListener('contextmenu', (e) => {
+      const t = e.target;
+      if (!(t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text')))) e.preventDefault();
+    });
+    window.addEventListener('dragstart', (e) => e.preventDefault());
     // (on a phone, the first touch asks for the whole screen, held sideways; where the browser
     // will not, the page stays as it is)
     const whole = (e) => {
