@@ -209,6 +209,8 @@ export class Labels {
         }
         if (!moved) break;
       }
+      // (nor off the screen's top: a townsman by the top edge had his name cut in half there)
+      if (p.sy > 0 && bottom - h < 2) bottom = h + 2;
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
       if (p.bar) {
         const e = this.el('bar');
