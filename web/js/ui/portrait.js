@@ -58,9 +58,10 @@ async function take(sprite, px) {
   const H = Math.max(0.5, box.max.y - box.min.y);
   const head = headOf(root);
   const hp = head ? head.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y - 0.08 * H, (box.min.z + box.max.z) / 2);
-  // Head and shoulders: the view's middle a little under the head, a sixth of the height either way.
-  const at = new THREE.Vector3(hp.x, hp.y - 0.035 * H, hp.z);
-  const half = 0.17 * H, dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // Head and shoulders: the view's middle at the head bone, a sixth of the height either way (set a
+  // little under it, a helm's crest and a hood's peak were cut off by the picture's top edge).
+  const at = new THREE.Vector3(hp.x, hp.y + 0.005 * H, hp.z);
+  const half = 0.175 * H, dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const yaw = THREE.MathUtils.degToRad(-14);
   camera.position.set(at.x + Math.sin(yaw) * dist, at.y + 0.02 * H, at.z + Math.cos(yaw) * dist);
   camera.lookAt(at);
