@@ -121,12 +121,12 @@ while G.time < limit do
     if verbose and char.deaths ~= lastDeaths then
         lastDeaths = char.deaths
         print(string.format("   [%6.1f min] DIED in %s (zone lvl %d, char lvl %d)  max life %d  pots life %d mana %d rejuv %d full %d",
-            G.time / 60, G.zone.id, G.zone.level, char.level, G.player.st.maxLife, char.potions.life, char.potions.mana,
+            G.time / 60, G.zone.id, G.zone.level, char.level, math.floor(G.player.st.maxLife), char.potions.life, char.potions.mana,
             char.potions.rejuv or 0, char.potions.full or 0))
         -- (the blows of its last four seconds)
         local last = {}
         for _, h in ipairs(hits) do
-            if G.time - h[1] <= 4 then last[#last + 1] = string.format("%.1fs %s %d %s", G.time - h[1], h[2], h[3], h[4]) end
+            if G.time - h[1] <= 4 then last[#last + 1] = string.format("%.1fs %s %d %s", G.time - h[1], h[2], math.floor(h[3] + 0.5), h[4]) end
         end
         if #last > 0 then print("      hits: " .. table.concat(last, " | ")) end
         -- (what stood about the hero: name, rarity, modifiers, life left, physical resistance)

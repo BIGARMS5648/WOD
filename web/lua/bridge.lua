@@ -61,6 +61,40 @@ function Web.Save()
     return Json.literal(AshenAbyssDB)
 end
 
+-- A save brought back from a file (the title's options): the number of heroes in it, or -1 when
+-- it is not one. Only a table of plain values is taken. Outside its quoted strings it may hold no
+-- bracket, comment or long string, so no function can be written in it: nothing in it runs, or
+-- runs forever. Each hero in it must be of a class the game knows, or the title could not list it.
+function Web.CheckSave(text)
+    if type(text) ~= "string" or #text > 32 * 1024 * 1024 then return -1 end
+    local i, n, bare = 1, #text, {}
+    while i <= n do
+        local q = text:find('"', i, true)
+        bare[#bare + 1] = text:sub(i, (q or n + 1) - 1)
+        if not q then break end
+        i = q + 1
+        while i <= n do
+            local c = text:sub(i, i)
+            if c == "\\" then i = i + 2
+            elseif c == '"' then break
+            else i = i + 1 end
+        end
+        if i > n then return -1 end
+        i = i + 1
+    end
+    bare = table.concat(bare, " ")
+    if bare:find("[^%w%s{}%[%]=,;%.%-%+_]") or bare:find("--", 1, true) or bare:find("%[[%[=]") then return -1 end
+    local f = load("return " .. text, "save", "t", {})
+    local ok, t = pcall(f or function() return nil end)
+    if not ok or type(t) ~= "table" or type(t.chars) ~= "table" then return -1 end
+    for _, c in pairs(t.chars) do
+        if type(c) ~= "table" or type(c.class) ~= "string" or not ns.CLASSES[c.class] then return -1 end
+        local d = c.diff
+        if d ~= nil and (math.type(d) ~= "integer" or d < 1 or d > 1000) then return -1 end
+    end
+    return #t.chars
+end
+
 ---------------------------------------------------------------------------
 -- Heroes
 ---------------------------------------------------------------------------

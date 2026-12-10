@@ -120,9 +120,32 @@ class Game {
     requestAnimationFrame((t) => this.tick(t));
   }
 
+  // Kept where the browser keeps a page's things. When it will not take them (private browsing, a
+  // full disk, storage turned off) the log says so, now and then: the hero's last hours are at
+  // stake, and a copy can still be taken to a file from the game menu.
   save() {
-    if (!this.web) return;
-    try { localStorage.setItem(SAVE_KEY, this.web.Save()); } catch (e) { /* storage unavailable */ }
+    if (!this.web || this.replaced) return true;
+    try { localStorage.setItem(SAVE_KEY, this.web.Save()); return true; } catch (e) {
+      const now = performance.now();
+      if (this.playing && this.hud && !(now - this.saveWarned < 180000)) {
+        this.saveWarned = now;
+        this.hud.addLog([[L('진행을 저장하지 못했습니다. 브라우저 저장 공간이 꽉 찼거나 막혀 있습니다. 게임 메뉴에서 파일로 내보내 두세요.',
+          'Progress could not be saved: browser storage is full or turned off. Export it to a file from the game menu.'), 1, 0.35, 0.3]], 15000);
+      }
+      return false;
+    }
+  }
+
+  // The save as a file, and back: a browser may clear a site's storage unasked (Safari after a
+  // week away from it), and a hero may move to another browser.
+  saveText() { this.save(); return this.web.Save(); }
+
+  loadText(text) {
+    try { localStorage.setItem(SAVE_KEY, text); } catch (e) { return false; }
+    // (and not written over again by the heroes in hand as the page goes)
+    this.replaced = true;
+    location.reload();
+    return true;
   }
 
   newHero(classId, name, oneLife) {
@@ -156,6 +179,13 @@ class Game {
     this.zoneSerial = -1;
     this.hud.show(true);
     this.save();
+    // (the browser asked to keep the save through its clearing of idle sites, where it answers
+    // without a question; Firefox would put one to the player, unbidden, so not there)
+    const st = navigator.storage;
+    if (!this.askedKeep && st && st.persist && !/Firefox\//.test(navigator.userAgent)) {
+      this.askedKeep = true;
+      st.persisted().then((p) => p || st.persist()).catch(() => {});
+    }
   }
 
   toTitle() {

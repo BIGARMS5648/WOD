@@ -1153,7 +1153,62 @@ export function settingsBlock(game, inGame) {
     u.searchParams.delete('q');
     location.href = u.toString();
   }, { sel: q === k }))));
+  out.push(...saveFileBlock(game, inGame));
   return out;
+}
+
+// The save taken to a file and brought back: a browser may clear a site's storage unasked (Safari
+// after a week away from it), and a hero may move to another browser or device. Brought back only
+// at the title, with no hero in play to be written over it.
+function saveFileBlock(game, inGame) {
+  const said = h('p', { class: 'savenote' });
+  const say = (text, bad, name) => {
+    said.className = 'savenote' + (bad ? ' bad' : '');
+    said.replaceChildren(text, ...(name ? [h('span', { class: 'fname' }, name)] : []));
+  };
+  const exp = button(L('내보내기', 'Export'), () => {
+    const text = inGame ? game.saveText() : game.web.Save();
+    const d = new Date(), two = (n) => String(n).padStart(2, '0');
+    const name = `ashen-abyss-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.txt`;
+    const file = new File([text], name, { type: 'text/plain' });
+    // (on a phone the share sheet, which can put it in Files or a drive: a link there may only
+    // open the text as a page)
+    if (TOUCH && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
+    } else {
+      const a = h('a', { href: URL.createObjectURL(file), download: name });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    say(L('저장 파일을 만들었습니다: ', 'Save file made: '), false, name);
+  });
+  const row = [exp];
+  if (!inGame) {
+    const pick = h('input', { type: 'file', accept: '.txt,text/plain', style: 'display:none' });
+    pick.addEventListener('change', () => {
+      const f = pick.files && pick.files[0];
+      pick.value = '';
+      if (!f) return;
+      f.text().then((text) => {
+        const n = game.web.CheckSave(text);
+        if (n < 0) { say(L('잿빛 심연의 저장 파일이 아닙니다.', 'That is not an Ashen Abyss save file.'), true); return; }
+        const have = JSON.parse(game.web.Heroes()).heroes.length;
+        const load = () => { if (!game.loadText(text)) say(L('브라우저 저장 공간에 쓸 수 없습니다.', 'Browser storage cannot be written.'), true); };
+        if (!have) { load(); return; }
+        say(L(`지금 영웅 ${have}명 대신 파일의 영웅 ${n}명을 불러올까요? 지금 영웅들은 사라집니다.`,
+          `Load the file's ${n} heroes in place of the ${have} here? The heroes here will be gone.`), true);
+        said.append(h('span', { class: 'btnrow' }, button(L('불러오기', 'Load'), load), button(L('취소', 'Cancel'), () => say(''))));
+      }).catch(() => say(L('파일을 읽지 못했습니다.', 'The file could not be read.'), true));
+    });
+    row.push(button(L('불러오기', 'Import'), () => pick.click()), pick);
+  }
+  return [
+    h('div', { class: 'sub' }, L('저장 파일  ', 'Save file  '), h('span', { class: 'dim' }, L('브라우저가 지워도 잃지 않게', 'so a browser clearing it loses nothing'))),
+    h('div', { class: 'btnrow save' }, ...row),
+    said,
+  ];
 }
 
 const HELP = {
