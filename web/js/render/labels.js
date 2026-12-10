@@ -153,6 +153,15 @@ export class Labels {
     return [cx, bottom];
   }
 
+  // Whether a box (centred at cx, resting on bottom) lies over the map, the target bar, the area's
+  // line or the hireling's portrait.
+  inZones(cx, bottom, w, h) {
+    for (const z of [this.mapRect, this.barRect, this.lineRect, this.mercRect]) {
+      if (z && !(cx + w / 2 < z.l || cx - w / 2 > z.r || bottom < z.t || bottom - h > z.b)) return true;
+    }
+    return false;
+  }
+
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
   // not shown (what it names is hidden there too).
   underHud(sx, sy) {
@@ -200,15 +209,24 @@ export class Labels {
       const h = (p.bar ? 10 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
       // (a plate by the screen's edge slides in, so that no name is cut off)
       p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
-      let bottom = p.sy;
-      [p.sx, bottom] = this.clearOfMap(p.sx, bottom, w, h);
-      for (let pass = 0; pass < 12; pass++) {
-        let moved = false;
-        for (const q of placed) {
-          if (Math.abs(q.cx - p.sx) * 2 < q.w + w && bottom > q.top && bottom - h < q.bottom) { bottom = q.top - 1; moved = true; }
+      let b0 = p.sy;
+      [p.sx, b0] = this.clearOfMap(p.sx, b0, w, h);
+      // (up past the names already laid; but where that would put it back under the bar at the
+      // top, the map or the screen's edge - a chest's name under the target bar, pushed up again
+      // by the champion's name laid below the bar - down past them instead)
+      const settle = (dir) => {
+        let bottom = b0;
+        for (let pass = 0; pass < 12; pass++) {
+          let moved = false;
+          for (const q of placed) {
+            if (Math.abs(q.cx - p.sx) * 2 < q.w + w && bottom > q.top && bottom - h < q.bottom) { bottom = dir < 0 ? q.top - 1 : q.bottom + h + 1; moved = true; }
+          }
+          if (!moved) break;
         }
-        if (!moved) break;
-      }
+        return bottom;
+      };
+      let bottom = settle(-1);
+      if ((p.sy > 0 && bottom - h < 2) || this.inZones(p.sx, bottom, w, h)) bottom = settle(1);
       // (nor off the screen's top: a townsman by the top edge had his name cut in half there)
       if (p.sy > 0 && bottom - h < 2) bottom = h + 2;
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
