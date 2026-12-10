@@ -1068,7 +1068,65 @@ function G:PathTo(x, y)
     return true
 end
 
-function G:CmdMove(x, y)
+-- A point no path reaches - a click deep in the rock, or past what the search looks through: the
+-- hero goes toward it as far as it can, as in Diablo II (it stood still, and a held button over
+-- the dark between two cave passages stopped it dead). The first standable point on the line back
+-- from the click that a short way reaches, else straight on until the wall.
+function G:PathToward(x, y)
+    local p, map = self.player, self.zone.map
+    local dx, dy = x - p.x, y - p.y
+    local d = sqrt(dx * dx + dy * dy)
+    if d < 0.6 then return false end
+    local n = math.ceil(d / 0.5)
+    local tries, inRock = 0, true
+    for i = n - 1, 1, -1 do
+        local qx, qy = p.x + dx * i / n, p.y + dy * i / n
+        local fits = map:canFit(qx, qy, 0.25)
+        if fits and inRock then
+            local path = map:findPath(p.x, p.y, qx, qy, 2500)
+            if path and #path <= d * i / n * 2 + 4 then
+                if #path > 0 and floor(qx) == floor(path[#path].x) and floor(qy) == floor(path[#path].y) then
+                    path[#path] = { x = qx, y = qy }
+                end
+                path = (#path > 0) and map:smoothPath(p.x, p.y, path) or { { x = qx, y = qy } }
+                p.path, p.pathI, p.pathGoalX, p.pathGoalY, p.pathT = path, 1, qx, qy, self.time
+                return true
+            end
+            tries = tries + 1
+            if tries >= 3 then break end
+        end
+        inRock = not fits
+    end
+    local far
+    for i = 1, n do
+        local qx, qy = p.x + dx * i / n, p.y + dy * i / n
+        if not map:walkLine(p.x, p.y, qx, qy, 0.3) then break end
+        far = i
+    end
+    local qx, qy
+    if far then
+        qx, qy = p.x + dx * far / n, p.y + dy * far / n
+    else
+        -- Already against the wall that way: along it, to the spot near by that is nearest the click.
+        local best = d - 0.8
+        local hx, hy = floor(p.x), floor(p.y)
+        for oy = -3, 3 do
+            for ox = -3, 3 do
+                local cx, cy = hx + ox + 0.5, hy + oy + 0.5
+                local e = sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+                if e < best and map:canFit(cx, cy, 0.3) and map:walkLine(p.x, p.y, cx, cy, 0.3) then
+                    best, qx, qy = e, cx, cy
+                end
+            end
+        end
+        if not qx then return false end
+    end
+    p.path, p.pathI, p.pathGoalX, p.pathGoalY, p.pathT = { { x = qx, y = qy } }, 1, qx, qy, self.time
+    return true
+end
+
+-- toward: a click of the player's own (the bot takes a refusal as "unreachable", and moves on).
+function G:CmdMove(x, y, toward)
     local p = self.player
     if p.dead then return false end
     if self:PathTo(x, y) then
@@ -1077,6 +1135,10 @@ function G:CmdMove(x, y)
         if #p.path == 0 and self.zone.map:canFit(x, y, 0.25) and (x - p.x) ^ 2 + (y - p.y) ^ 2 > 0.01 then
             p.path, p.pathI = { { x = x, y = y } }, 1
         end
+        p.intent = { kind = "move" }
+        return true
+    end
+    if toward and self:PathToward(x, y) then
         p.intent = { kind = "move" }
         return true
     end

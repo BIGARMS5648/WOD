@@ -554,7 +554,7 @@ end
 ---------------------------------------------------------------------------
 -- What the player does
 ---------------------------------------------------------------------------
-function Web.Move(x, y) G:CmdMove(x, y) end
+function Web.Move(x, y) G:CmdMove(x, y, true) end
 function Web.Stop() G:CmdStop() end
 
 function Web.Attack(uid, x, y, skillId)
