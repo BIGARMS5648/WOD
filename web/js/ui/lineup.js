@@ -49,6 +49,7 @@ export class Lineup {
         });
         group.add(root);
         h.root = root;
+        h.fade = 0;
         characterEnv(this.renderer).then((e) => mirrorEnv(root, e));
         standInStance(root, gltf.animations);
         h.mixer = new THREE.AnimationMixer(root);
@@ -136,6 +137,8 @@ export class Lineup {
       h.light.intensity = 6 * h.glow;
       h.group.scale.setScalar((h.fit || 1) * (1 + 0.05 * h.glow));
       if (h.mixer) h.mixer.update(dt);
+      // (a hero whose model has just come steps out of the dark, rather than popping in)
+      if (h.root && h.fade < 1) h.fade = Math.min(1, h.fade + dt * 1.4);
     }
     // Each hero is drawn within its own card's width: a shield or a blade held out wide is cut at
     // the card's edge rather than laid over the next card.
@@ -150,8 +153,11 @@ export class Lineup {
       const cr = c.getBoundingClientRect();
       for (const o of this.heroes) if (o.root) o.root.visible = o === h;
       r.setScissor(cr.left - box.left, 0, cr.width, this.h);
+      const f = h.fade ?? 1;
+      r.toneMappingExposure = 1.05 * f * f * (3 - 2 * f);
       r.render(this.scene, this.camera);
     }
+    r.toneMappingExposure = 1.05;
     for (const o of this.heroes) if (o.root) o.root.visible = true;
     r.setScissorTest(false);
   }
