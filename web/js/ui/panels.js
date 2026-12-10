@@ -141,6 +141,7 @@ export class Panels {
     const banner = document.getElementById('banner'), target = document.getElementById('target');
     if (!left && !right) {
       for (const e of [banner, target]) if (e) { e.style.left = ''; e.style.top = ''; }
+      if (banner) banner.classList.remove('side');
       return;
     }
     const l = left ? left.getBoundingClientRect().right + 8 : 8;
@@ -157,6 +158,8 @@ export class Panels {
       const w = banner.firstChild ? Math.max(banner.firstChild.offsetWidth, banner.lastChild.offsetWidth) : 0;
       const fits = rr - l >= w + 24;
       banner.style.left = ((l + (fits ? rr : r)) / 2).toFixed(0) + 'px';
+      // (under the map its empty padding comes off the top, so its words start just under the plate)
+      banner.classList.toggle('side', !fits);
       banner.style.top = fits ? '' : under.toFixed(0) + 'px';
     }
     if (target) target.style.left = rr - l >= Math.min(340, target.offsetWidth || 340) ? ((l + rr) / 2).toFixed(0) + 'px' : '';
@@ -750,7 +753,7 @@ export class Panels {
       el.appendChild(h('div', { class: 'way' }, button(a.town, () => { this.call('WaygateTravel', ai + 1); this.close('waygate'); })));
       const list = h('div', { class: 'ways' });
       for (const z of a.zones) {
-        list.appendChild(button((z.blight ? '☠ ' : '') + z.name + `  (${z.level})`, () => { this.call('WaygateTravel', z.id); this.close('waygate'); }, { off: !z.known }));
+        list.appendChild(button([h('span', { class: 'nm' }, (z.blight ? '☠ ' : '') + z.name), h('span', { class: 'lv' }, L('레벨 ', 'Lv ') + z.level)], () => { this.call('WaygateTravel', z.id); this.close('waygate'); }, { off: !z.known }));
       }
       el.appendChild(list);
     });

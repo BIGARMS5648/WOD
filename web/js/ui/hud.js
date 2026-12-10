@@ -172,7 +172,11 @@ export class Hud {
     try { localStorage.setItem('ashen-abyss-orbnums', on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
   }
 
-  show(on) { this.root.classList.toggle('hidden', !on); for (const e of [this.log, this.zone, this.banner, this.target]) e.classList.toggle('hidden', !on); }
+  show(on) {
+    this.root.classList.toggle('hidden', !on);
+    for (const e of [this.log, this.zone, this.banner, this.target]) e.classList.toggle('hidden', !on);
+    if (on && this.game.panels) this.game.panels.placeTop();
+  }
 
   addLog(msgs) {
     for (const [text, r, g, b] of msgs) {
@@ -357,6 +361,8 @@ export class Hud {
         const parts = [nm, sb];
         if (bot) { const b = el('div', 'zb'); el('i', '', b); b.append(bot); parts.push(b); }
         this.zone.replaceChildren(...parts);
+        // (the banner set below the plate while it was empty, or a line shorter, would stand over it now)
+        if (this.game.panels) this.game.panels.placeTop();
       }
     }
     // Fade old log lines.

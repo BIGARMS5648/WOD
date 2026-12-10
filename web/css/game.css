@@ -261,6 +261,10 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #banner .b1::after { content: ''; display: block; width: 144px; height: 33px; margin: 2px auto -6px;
   background: url("../assets/img/con_marker.webp") center / 144px 33px no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .9)); }
 #banner .b2:empty { display: none; }
+/* (pushed under the corner map beside a window: no padding over its words; on a low screen only its
+   first line, as the log beside the window under it says the rest) */
+#banner.side { padding-top: 0; }
+@media (max-height: 520px) { #banner.side .b1::after, #banner.side .b2 { display: none; } }
 #target { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: clamp(220px, calc(100vw - 480px), 340px); z-index: 9; text-align: center; pointer-events: none; }
 /* (the pack's gold frame round the orb's red liquid; the life just lost, its gold liquid) */
 #target .tb { position: relative; height: 28px; border: 6px solid transparent; border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
@@ -544,7 +548,11 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 .merc { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
 .merc .md { flex: 1; font-size: 13px; line-height: 1.5; } .merc .md .nm { color: var(--gold); font-weight: 700; }
 .merc .mb { display: flex; flex-direction: column; gap: 3px; }
-.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; } .ways .btn { font-size: 12px; justify-content: flex-start; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; } .ways .btn { font-size: 12px; justify-content: flex-start; gap: 6px; }
+/* (the area's level set off at the button's right, as a quiet tag, not "(3)" run on after its name) */
+.ways .btn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ways .btn .lv { margin-left: auto; flex-shrink: 0; font-size: 11px; color: var(--ink-faint); }
+.ways .btn.off .lv { opacity: .7; }
 .way .btn { width: 100%; margin-bottom: 4px; }
 .opt { display: flex; align-items: center; gap: 8px; margin: 6px 0; cursor: pointer; }
 .help { line-height: 1.75; font-size: 14px; }
