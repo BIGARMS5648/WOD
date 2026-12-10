@@ -5,6 +5,9 @@ import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L } from '
 import { iconStyle } from './icons.js';
 import { Labels } from '../render/labels.js';
 
+// A button's words with its key on a small keycap after them, rather than the key in brackets.
+const keyed = (text, key) => h('span', { class: 'keyed' }, text, h('span', { class: 'kc' }, key));
+
 // A stone of the forge: its gem's picture in its family's tint, its rank over it.
 function gem(icon, color, size, numeral) {
   const g = h('i', { class: 'gem', style: { width: size + 'px', height: size + 'px' } }, numeral || '');
@@ -828,7 +831,7 @@ export class Panels {
       cb.addEventListener('change', () => this.web.SetOption(k, cb.checked));
       el.appendChild(h('label', { class: 'opt' }, cb, ' ' + n));
     }
-    el.appendChild(h('div', { class: 'btnrow' }, button(d.enabled ? L('자동사냥 끄기 (F)', 'Stop auto-hunt (F)') : L('자동사냥 켜기 (F)', 'Start auto-hunt (F)'), () => { this.web.Bot(); this.render('auto'); })));
+    el.appendChild(h('div', { class: 'btnrow' }, button(keyed(d.enabled ? L('자동사냥 끄기', 'Stop auto-hunt') : L('자동사냥 켜기', 'Start auto-hunt'), 'F'), () => { this.web.Bot(); this.render('auto'); })));
     return { title: L('자동사냥', 'Auto-hunt'), el };
   }
 
@@ -839,8 +842,8 @@ export class Panels {
     el.appendChild(h('div', { class: 'btnrow col' }, button(L('게임으로 돌아가기', 'Return to game'), () => this.close('menu'))));
     // (what has no button on the bottom panel)
     const go = (name) => () => { this.close('menu'); this.show(name); };
-    el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(L('도가니 (U)', 'Crucible (U)'), go('forge')),
-      button(L('도움말 (H)', 'Help (H)'), go('help')), button(L('용병 (O)', 'Hireling (O)'), go('merc'))));
+    el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(keyed(L('도가니', 'Crucible'), 'U'), go('forge')),
+      button(keyed(L('도움말', 'Help'), 'H'), go('help')), button(keyed(L('용병', 'Hireling'), 'O'), go('merc'))));
     el.appendChild(h('div', { class: 'sub' }, L('소리', 'Sound')));
     const slider = (label, key, val) => {
       const r = h('input', { type: 'range', min: '0', max: '100', step: '5' });
