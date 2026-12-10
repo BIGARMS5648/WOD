@@ -235,6 +235,8 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 @media (prefers-reduced-motion: reduce) { #buffs > .cell.ending > .ic { animation: none; opacity: .6; } }
 #game.cine #buffs { opacity: 0 !important; }
 #automap.corner ~ #zoneline { top: calc(12px + clamp(98px, 13vw, 150px) + 2px); }
+#zoneline { transition: opacity .5s ease; }
+#game.loading #zoneline { opacity: 0; transition: opacity .15s ease; }
 #zoneline .zn { font-family: "Kodia", "Myeongjo", serif; font-size: 14px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #zoneline .zs { font-size: 12px; color: var(--ink-dim); }
 #zoneline .zb { font-size: 12px; color: #d6ccb6; margin-top: 2px; padding-top: 3px; border-top: 1px solid rgba(150, 110, 60, .3); }

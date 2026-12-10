@@ -237,6 +237,10 @@ class Game {
     // The screen goes dark while the next area is made, and comes up on it.
     const veil = document.getElementById('veil');
     veil.classList.add('on');
+    // (the area's plate under the map goes dark with the view: the last place's name stood alone over
+    // the black while the next was made)
+    const gameEl = document.getElementById('game');
+    gameEl.classList.add('loading');
     // (the name of the place left goes with it: it stood over the dark screen while the next was made)
     if (this.zoneSerial >= 0) this.hud.clearBanner();
     if (this.zoneSerial >= 0) await new Promise((r) => setTimeout(r, 220));
@@ -267,7 +271,7 @@ class Game {
     clearTimeout(slow);
     bar.style.width = '100%';
     load.classList.remove('on');
-    requestAnimationFrame(() => veil.classList.remove('on'));
+    requestAnimationFrame(() => { veil.classList.remove('on'); gameEl.classList.remove('loading'); });
     // (once the area's own creatures and things have come into the scene)
     // (and what no recent area has used is let go from memory altogether)
     setTimeout(() => { if (this.zoneSerial === serial) { this.world.releaseTextures(); trim(); } }, 4000);
