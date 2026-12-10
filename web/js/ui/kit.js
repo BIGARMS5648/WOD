@@ -46,7 +46,11 @@ export function rich(text) {
 
 // ---------------------------------------------------------------- tooltip
 const tip = () => document.getElementById('tooltip');
-export function showTip(x, y, lines, worn) {
+// at: the box of the thing hovered, when it is small (a cell, a button): the tip then stands beside
+// it rather than at the pointer, and never over it.
+let anchor = null;
+export function showTip(x, y, lines, worn, at) {
+  anchor = at || null;
   const t = tip();
   t.innerHTML = '';
   const block = (ls, cls) => {
@@ -103,11 +107,30 @@ export function showTip(x, y, lines, worn) {
 }
 // Beside the pointer, on whichever side has room; one wider than either side is kept on the screen.
 function placeTip(t, x, y) {
-  const r = t.getBoundingClientRect();
+  const r = t.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  const clampY = (v) => Math.max(8, Math.min(v, H - r.height - 8));
+  const clampX = (v) => Math.max(8, Math.min(v, W - r.width - 8));
   let px = x + 18, py = y + 12;
-  if (px + r.width > window.innerWidth - 8) px = x - r.width - 18;
-  px = Math.max(8, Math.min(px, window.innerWidth - r.width - 8));
-  if (py + r.height > window.innerHeight - 8) py = Math.max(8, window.innerHeight - r.height - 8);
+  const a = anchor;
+  if (a) {
+    // (as Diablo II: over the console's buttons and belt the tip stands above the one hovered;
+    // elsewhere beside it, toward the middle of the screen where there is room, level with it)
+    const L = a.left - r.width - 10, R = a.right + 10;
+    if (a.top > H * 0.62 && a.top - r.height - 8 >= 8) {
+      px = clampX(a.left + a.width / 2 - r.width / 2); py = a.top - r.height - 8;
+    } else {
+      const fitsL = L >= 8, fitsR = R + r.width <= W - 8;
+      const wantL = a.left + a.width / 2 > W / 2;
+      px = (wantL && fitsL) || (!fitsR && fitsL) ? L : (fitsR ? R : clampX(x + 18));
+      py = clampY(a.top + a.height / 2 - r.height / 2);
+    }
+    t.style.left = px + 'px';
+    t.style.top = py + 'px';
+    return;
+  }
+  if (px + r.width > W - 8) px = x - r.width - 18;
+  px = clampX(px);
+  if (py + r.height > H - 8) py = Math.max(8, H - r.height - 8);
   t.style.left = px + 'px';
   t.style.top = py + 'px';
 }
@@ -115,10 +138,11 @@ export function hideTip() { tip().classList.add('hidden'); }
 
 // Hover tooltip whose lines come from a function (called on each hover).
 export function withTip(el, fn) {
-  el.addEventListener('mouseenter', (e) => { const r = fn(); if (r) showTip(e.clientX, e.clientY, r.lines || r, r.worn); });
+  const small = () => { const b = el.getBoundingClientRect(); return b.width <= 200 && b.height <= 200 ? b : null; };
+  el.addEventListener('mouseenter', (e) => { const r = fn(); if (r) showTip(e.clientX, e.clientY, r.lines || r, r.worn, small()); });
   el.addEventListener('mousemove', (e) => {
     const t = tip();
-    if (t.classList.contains('hidden')) return;
+    if (t.classList.contains('hidden') || anchor) return;
     placeTip(t, e.clientX, e.clientY);
   });
   el.addEventListener('mouseleave', hideTip);
