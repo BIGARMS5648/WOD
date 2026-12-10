@@ -1330,7 +1330,8 @@ export class World {
     // screen at the camera's own height, half as much again on a 1080-line one and more again
     // zoomed in, where a creature's head was out of a fixed reach and the click walked instead)
     const t = this.camTarget, a = this.labels.project(t.x, t.z, 0), b = this.labels.project(t.x, t.z, 1);
-    slack *= a && b ? Math.min(2.6, Math.max(0.6, (a[1] - b[1]) / 41)) : 1;
+    // (a finger is as wide on a small screen as on a large one: a touch's reach never less than it was)
+    slack *= a && b ? Math.min(2.6, Math.max(slack > 1 ? 1 : 0.6, (a[1] - b[1]) / 41)) : 1;
     let best = null, bd = 48 * slack;
     for (const c of this.hoverCandidates || []) {
       const s = this.labels.project(c.x, c.y, c.top * 0.5);
