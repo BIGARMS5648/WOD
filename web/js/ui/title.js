@@ -1,6 +1,6 @@
 // Ashen Abyss (web): the title screen, the roll of heroes and making a new one.
 import { stripCodes } from './hud.js';
-import { L } from './kit.js';
+import { L, TOUCH } from './kit.js';
 import { loadHero } from '../render/heroes.js';
 import { heroPortrait } from './portrait.js';
 import { settingsBlock } from './panels.js';
@@ -283,12 +283,16 @@ export class Title {
       card.className = 'hero-card';
       card.innerHTML = '<div class="nm"></div>';
       card.firstChild.textContent = this.T(c.name);
-      card.onmouseenter = () => { show(id); if (this.lineup) this.lineup.setFocus(i); };
-      card.onmouseleave = () => {
-        const j = picked ? data.classOrder.indexOf(picked) : -1;
-        if (picked) show(picked);
-        if (this.lineup) this.lineup.setFocus(j);
-      };
+      // (on a touch screen the tap picks the class outright: a description changed on hover makes
+      // iOS take the first tap for the hover alone, and the card was not picked)
+      if (!TOUCH) {
+        card.onmouseenter = () => { show(id); if (this.lineup) this.lineup.setFocus(i); };
+        card.onmouseleave = () => {
+          const j = picked ? data.classOrder.indexOf(picked) : -1;
+          if (picked) show(picked);
+          if (this.lineup) this.lineup.setFocus(j);
+        };
+      }
       card.onclick = () => pick(i);
       card.ondblclick = () => { pick(i); begin(); };
       cards.push(card);
