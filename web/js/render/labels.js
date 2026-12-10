@@ -124,6 +124,13 @@ export class Labels {
       const q = { l: r.left - o.left - 6, t: r.top - o.top - 4, r: r.right - o.left + 6, b: r.bottom - o.top + 4 }, m = this.mercRect;
       this.mercRect = m ? { l: Math.min(m.l, q.l), t: Math.min(m.t, q.t), r: Math.max(m.r, q.r), b: Math.max(m.b, q.b) } : q;
     }
+    // The open windows: what stands under one has its name hidden with it, and a name reaching in
+    // under a window's edge slides out beside it (a townsman's was cut in half by the edge).
+    this.panelRects = [];
+    for (const pn of document.querySelectorAll('#panels > .panel')) {
+      const r = pn.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) this.panelRects.push({ l: r.left - o.left - 2, t: r.top - o.top - 2, r: r.right - o.left + 2, b: r.bottom - o.top + 2 });
+    }
     // (and the banner under it, while a boss's name and words stand there)
     const bn = document.getElementById('banner');
     if (bn && !bn.classList.contains('hidden') && Number(bn.style.opacity || 0) > 0.05) {
@@ -162,6 +169,21 @@ export class Labels {
     return false;
   }
 
+  // Whether a point lies under an open window.
+  underPanel(sx, sy) {
+    for (const r of this.panelRects || []) if (sx > r.l && sx < r.r && sy > r.t && sy < r.b) return true;
+    return false;
+  }
+
+  // Slides a box out from under the edge of an open window, to the side its centre is on.
+  besidePanels(cx, bottom, w, h) {
+    for (const r of this.panelRects || []) {
+      if (cx + w / 2 <= r.l || cx - w / 2 >= r.r || bottom <= r.t || bottom - h >= r.b) continue;
+      cx = cx < (r.l + r.r) / 2 ? r.l - w / 2 - 1 : r.r + w / 2 + 1;
+    }
+    return cx;
+  }
+
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
   // not shown (what it names is hidden there too).
   underHud(sx, sy) {
@@ -195,7 +217,7 @@ export class Labels {
   // one under the pointer) back, rises above those already placed where they would overlap.
   plate(x, y, z, { bar, name, pri = 0 }) {
     const s = this.project(x, y, z);
-    if (s && !this.underHud(s[0], s[1])) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
+    if (s && !this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
   }
 
   layoutPlates() {
@@ -229,6 +251,7 @@ export class Labels {
       if ((p.sy > 0 && bottom - h < 2) || this.inZones(p.sx, bottom, w, h)) bottom = settle(1);
       // (nor off the screen's top: a townsman by the top edge had his name cut in half there)
       if (p.sy > 0 && bottom - h < 2) bottom = h + 2;
+      p.sx = this.besidePanels(p.sx, bottom, w, h);
       placed.push({ cx: p.sx, w, top: bottom - h, bottom });
       if (p.bar) {
         const e = this.el('bar');
@@ -255,7 +278,7 @@ export class Labels {
   // near its own, above or below, clear of the others and of the creatures' plates.
   tag(x, y, z, text, color, uid, pri = 0) {
     const s = this.project(x, y, z);
-    if (s && !this.underHud(s[0], s[1])) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
+    if (s && !this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.tags.push({ sx: s[0], sy: s[1], text, color, uid, pri });
   }
 
   layoutTags() {
@@ -279,6 +302,7 @@ export class Labels {
       // out of rows and laid its last name over another's)
       let top = t.sy - H;
       for (let i = 1; i < 80 && !free(t.sx, w, top); i++) top = t.sy - H + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (H + 1);
+      t.sx = this.besidePanels(t.sx, top + H, w, H);
       placed.push({ cx: t.sx, w, top, bottom: top + H });
       const e = this.el('drop');
       if (e._text !== t.text) { e.textContent = t.text; e._text = t.text; }
