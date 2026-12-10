@@ -1,14 +1,15 @@
 // Ashen Abyss (web): the windows. Left side: character, skills, quests, townsfolk, stash, waygate,
 // crucible, hireling; right side: bags, auto-play. Each reads its data from the game (view.lua)
 // when opened or when the game says it changed, and acts through the game's own functions.
-import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH, tapTwice, againWords, safe } from './kit.js';
+import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH, tapTwice, againWords, safe,
+  KEY_ACTIONS, boundKey, bindKey, resetKeys, keyLabel, capOf } from './kit.js';
 import { iconStyle } from './icons.js';
 import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
 
 // A button's words with its key on a small keycap after them, rather than the key in brackets.
 // (no keycap on a phone, which has no keys)
-const keyed = (text, key) => (TOUCH ? text : h('span', { class: 'keyed' }, text, h('span', { class: 'kc' }, key)));
+const keyed = (text, key) => (TOUCH ? text : h('span', { class: 'keyed' }, text, h('span', { class: 'kc' }, capOf(key))));
 
 // A stone of the forge: its gem's picture in its family's tint, its rank over it.
 function gem(icon, color, size, numeral) {
@@ -52,7 +53,7 @@ export class Panels {
       inv: () => this.inv(), char: () => this.char(), skills: () => this.skills(), quests: () => this.quests(),
       talk: () => this.talk(), vendor: () => this.vendor(), smith: () => this.smith(), captain: () => this.captain(),
       vault: () => this.vault(), waygate: () => this.waygate(), merc: () => this.merc(), help: () => this.help(),
-      auto: () => this.auto(), forge: () => this.forge(), menu: () => this.menu(),
+      auto: () => this.auto(), forge: () => this.forge(), menu: () => this.menu(), keys: () => this.keys(),
     };
     window.addEventListener('resize', () => this.fit());
     uiUp();
@@ -287,6 +288,7 @@ export class Panels {
   close(name) {
     const p = this.open.get(name);
     if (!p) return;
+    if (name === 'keys') this.stopWaiting();
     p.remove();
     this.open.delete(name);
     if (name === 'waygate') this.wayAct = undefined;
@@ -1088,9 +1090,54 @@ export class Panels {
     const go = (name) => () => { this.close('menu'); this.show(name); };
     el.appendChild(h('div', { class: 'grid2b' }, button(L('자동사냥 설정', 'Auto-hunt'), go('auto')), button(keyed(L('도가니', 'Crucible'), 'U'), go('forge')),
       button(keyed(L('도움말', 'Help'), 'H'), go('help')), button(keyed(L('용병', 'Hireling'), 'O'), go('merc'))));
+    if (!TOUCH) el.appendChild(h('div', { class: 'btnrow col' }, button(L('조작 키 바꾸기', 'Configure controls'), go('keys'))));
     el.append(...settingsBlock(this.game, true));
     return { title: L('게임 메뉴', 'Game Menu'), el };
   }
+
+  // The keys, as Diablo II's "configure controls": each action and its key; a click on the key,
+  // then the key wanted. A key already in use changes places with it. The world stands still.
+  keys() {
+    const el = h('div', { class: 'keymap', style: { width: '400px' } });
+    const grid = h('div', { class: 'kgrid' });
+    for (const [def, ko, en] of KEY_ACTIONS) {
+      const waiting = this.keyWait === def;
+      const b = h('button', { class: 'kbtn' + (waiting ? ' wait' : '') }, waiting ? '…' : keyLabel(boundKey(def)));
+      b.addEventListener('click', () => this.waitKey(def));
+      grid.append(h('span', { class: 'a' }, L(ko, en)), b);
+    }
+    el.appendChild(grid);
+    el.appendChild(h('p', { class: 'dim' }, this.keyWait ? L('쓸 키를 누르세요. Esc: 그만두기', 'Press the key to use. Esc: cancel')
+      : L('키를 누른 다음 쓸 키를 누르면 바뀝니다. 이미 쓰는 키는 서로 자리를 바꿉니다.', 'Click a key, then press the one to use. A key already in use changes places with it.')));
+    el.appendChild(h('div', { class: 'btnrow' }, button(L('처음대로', 'Defaults'), () => { this.stopWaiting(); resetKeys(); this.keysMoved(); }),
+      button(L('닫기', 'Close'), () => this.close('keys'))));
+    return { title: L('조작 키', 'Controls'), el };
+  }
+
+  waitKey(def) {
+    this.stopWaiting();
+    this.keyWait = def;
+    this.render('keys');
+    this.keyTake = (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const k = e.key.toLowerCase();
+      // (a modifier alone is half a key: wait for the rest)
+      if (/^(shift|control|alt|meta|os|fn|altgraph|capslock|contextmenu|dead|process|unidentified)$/.test(k)) return;
+      this.stopWaiting();
+      if (k !== 'escape') bindKey(def, k);
+      this.keysMoved();
+    };
+    window.addEventListener('keydown', this.keyTake, true);
+  }
+
+  stopWaiting() {
+    if (this.keyTake) window.removeEventListener('keydown', this.keyTake, true);
+    this.keyTake = null;
+    this.keyWait = null;
+  }
+
+  keysMoved() { this.game.hud.relabelKeys(); this.refresh(['keys', 'help']); }
 
   // The controls as a table of keys and what they do (each key on the belt's dark well), then
   // the town and death in a few lines each.
@@ -1099,7 +1146,7 @@ export class Panels {
     const T = HELP[L('ko', 'en')];
     const keys = (spec) => h('span', { class: 'k' }, ...spec.split(' + ').flatMap((part, i) => [
       i ? h('span', { class: 'plus' }, '+') : null,
-      ...(/^[A-Z0-9](?: [A-Z0-9])+$/.test(part) ? part.split(' ') : [part]).map((k) => h('span', { class: 'kc' }, k)),
+      ...(/^[A-Z0-9](?: [A-Z0-9])+$/.test(part) ? part.split(' ') : [part]).map((k) => h('span', { class: 'kc' }, capOf(k))),
     ]));
     const table = (rows, cls) => h('div', { class: 'keys ' + (cls || '') }, ...rows.flatMap(([k, a]) => [keys(k), h('span', { class: 'a', html: rich(a) })]));
     // (on a phone the finger's ways come first: the mouse and the keys after, for one plugged in)

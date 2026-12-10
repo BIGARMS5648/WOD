@@ -62,8 +62,53 @@ export function rich(text) {
   }
   out += esc.slice(last);
   while (open--) out += '</span>';
-  // (a key named {{K}} as a keycap, as the help window draws its keys)
-  return out.replace(/\{\{([^{}<]{1,8})\}\}/g, '<span class="kc">$1</span>');
+  // (a key named {{K}} as a keycap, as the help window draws its keys: the key the player gave its
+  // action, if moved)
+  return out.replace(/\{\{([^{}<]{1,8})\}\}/g, (m, k) => `<span class="kc">${escHtml(capOf(k))}</span>`);
+}
+const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// ---------------------------------------------------------------- keys
+// The keys the player may move (the game menu's controls), each action known by its key as made;
+// what was chosen is kept. A key given a moved action stands for it; a key whose own action moved
+// away does nothing (the windows' second keys, B, L and M, stay where nothing was put on them).
+export const KEY_ACTIONS = [
+  ['q', '기술 칸 1', 'Skill slot 1'], ['w', '기술 칸 2', 'Skill slot 2'], ['e', '기술 칸 3', 'Skill slot 3'], ['r', '기술 칸 4', 'Skill slot 4'],
+  ['1', '생명 물약', 'Life potion'], ['2', '마나 물약', 'Mana potion'], ['3', '활력 물약', 'Rejuvenation potion'], ['t', '마을로 귀환', 'Town portal'],
+  ['x', '무기 세트 바꾸기', 'Swap weapon sets'], [' ', '멈춤', 'Stand still'], ['f', '자동사냥', 'Auto-hunt'], ['tab', '지도', 'Map'],
+  ['c', '캐릭터', 'Character'], ['i', '가방', 'Inventory'], ['k', '기술', 'Skills'], ['j', '퀘스트', 'Quests'],
+  ['o', '용병', 'Hireling'], ['u', '도가니', 'Crucible'], ['h', '도움말', 'Help'],
+];
+const BINDABLE = new Set(KEY_ACTIONS.map((a) => a[0]));
+const KEYS_KEY = 'ashen-abyss-keys';
+let BIND = {};
+try { BIND = JSON.parse(localStorage.getItem(KEYS_KEY) || '{}') || {}; } catch (e) { BIND = {}; }
+const keepBinds = () => { try { localStorage.setItem(KEYS_KEY, JSON.stringify(BIND)); } catch (e) { /* storage unavailable */ } };
+export function boundKey(def) { return BIND[def] || def; }
+export function pressedAs(k) {
+  for (const d in BIND) if (BIND[d] === k) return d;
+  return BIND[k] && BIND[k] !== k ? null : k;
+}
+// (a key already in use goes to the action that gave its own up: the two change places)
+export function bindKey(def, k) {
+  const was = boundKey(def);
+  const other = KEY_ACTIONS.map((a) => a[0]).find((d) => d !== def && boundKey(d) === k);
+  if (other) { if (was === other) delete BIND[other]; else BIND[other] = was; }
+  if (k === def) delete BIND[def]; else BIND[def] = k;
+  keepBinds();
+}
+export function resetKeys() { BIND = {}; keepBinds(); }
+const KEY_NAMES = { arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→', backspace: 'Bksp', delete: 'Del', insert: 'Ins',
+  pageup: 'PgUp', pagedown: 'PgDn', escape: 'Esc', capslock: 'Caps' };
+export function keyLabel(k) {
+  if (k === ' ') return L('스페이스', 'Space');
+  if (k.length === 1) return k.toUpperCase();
+  return KEY_NAMES[k] || k[0].toUpperCase() + k.slice(1);
+}
+// A key as written in a line ({{Q}}, {{Tab}}, 스페이스): its cap, moved with its action.
+export function capOf(name) {
+  const d = name === 'Space' || name === '스페이스' ? ' ' : name.toLowerCase();
+  return BINDABLE.has(d) ? keyLabel(boundKey(d)) : name;
 }
 
 // A screen with no mouse and no keys (a phone): the tips name the finger's ways instead - a tap, a
@@ -91,7 +136,7 @@ const tip = () => document.getElementById('tooltip');
 let anchor = null;
 // Plain text with its keys, written {{K}}, as keycaps: the nodes to append.
 export function keyed(text) {
-  return (TOUCH ? keyless(String(text)) : String(text)).split(/\{\{([^{}]{1,8})\}\}/).map((t, n) => (n % 2 ? h('span', { class: 'kc' }, t) : t));
+  return (TOUCH ? keyless(String(text)) : String(text)).split(/\{\{([^{}]{1,8})\}\}/).map((t, n) => (n % 2 ? h('span', { class: 'kc' }, capOf(t)) : t));
 }
 
 export function showTip(x, y, lines, worn, at) {

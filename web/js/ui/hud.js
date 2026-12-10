@@ -2,7 +2,7 @@
 // stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
-import { withTip, hideTip, L, keyed, TOUCH, safe } from './kit.js';
+import { withTip, hideTip, L, keyed, TOUCH, safe, capOf } from './kit.js';
 import { portraitInto } from './portrait.js';
 
 const el = (tag, cls, parent, html) => {
@@ -67,12 +67,14 @@ export class Hud {
     // The six skills.
     this.slots = [];
     const keys = [L('좌', 'LMB'), L('우', 'RMB'), 'Q', 'W', 'E', 'R'];
+    // (the keys' caps on the slots and the belt, moved with their actions: see relabelKeys)
+    this.keyCaps = [];
     for (let i = 0; i < 6; i++) {
       const c = at(el('div', 'sk', con), 593 + 96 * i, 125);
       const ic = el('div', 'ic', c);
       const cd = el('div', 'ic cd', c);
-      const kl = el('div', 'key', c, keys[i]);
-      if (keys[i].length > 1) kl.style.fontSize = 'max(14px, calc(7.5px / var(--hud-s, 1)))';
+      const kl = el('div', 'key', c, i < 2 ? keys[i] : capOf(keys[i]));
+      if (i < 2) { if (keys[i].length > 1) kl.style.fontSize = 'max(14px, calc(7.5px / var(--hud-s, 1)))'; } else this.keyCaps.push([kl, keys[i]]);
       // (a mouse opens the skills; a finger casts, and a long press opens them)
       c.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
@@ -97,7 +99,7 @@ export class Hud {
             : [[name, GOLD], L('화면을 누르고 있으면 이 기술로 싸웁니다', 'Holding the screen fights with this'), L('누르기: 기술 창', 'Tap: the skills')])
             : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창에서 기술을 길게 눌러 놓습니다', 'Long-press a skill in the skills window to place it here')];
         }
-        return sk ? [[name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(keys[i] + ' 키', keys[i] + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
+        return sk ? [[name, GOLD], `${i < 2 ? (i ? L('오른쪽 클릭', 'Right click') : L('왼쪽 클릭', 'Left click')) : L(capOf(keys[i]) + ' 키', capOf(keys[i]) + ' key')}`, L('누르면 기술 창이 열립니다', 'Click to open the skills')]
           : [[L('빈 칸', 'Empty slot'), GOLD], L('기술 창 {{K}}에서 기술을 놓습니다', 'Place a skill here from the skills window {{K}}')];
       });
       this.slots.push(slot);
@@ -114,10 +116,10 @@ export class Hud {
       const c = at(el('div', 'belt', con), 1189 + 48 * i, 173);
       const ic = el('div', 'ic', c);
       Object.assign(ic.style, iconStyle(icon, 40));
-      el('div', 'key', c, k);
+      this.keyCaps.push([el('div', 'key', c, capOf(k)), k]);
       const n = el('div', 'n', c);
       c.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); this.game.usePotion(kind); });
-      withTip(c, () => [[name, GOLD], L(`${n.textContent}개  ·  ${k} 키`, `${n.textContent} left  ·  key ${k}`)]);
+      withTip(c, () => [[name, GOLD], L(`${n.textContent}개  ·  ${capOf(k)} 키`, `${n.textContent} left  ·  key ${capOf(k)}`)]);
       this.pots.push({ c, ic, n, kind });
     });
     // Last group (the first mirrored): experience, the auto-hunt; the bag, the map, the game menu.
@@ -194,6 +196,8 @@ export class Hud {
   }
 
   // (hold: how long the lines stay before they fade, if longer than a passing message's)
+  relabelKeys() { for (const [e, k] of this.keyCaps) e.textContent = capOf(k); }
+
   addLog(msgs, hold = 9000) {
     for (const [text, r, g, b] of msgs) {
       const d = el('div', '', this.log);

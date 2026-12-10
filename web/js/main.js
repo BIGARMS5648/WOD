@@ -11,7 +11,7 @@ import { initIcons } from './ui/icons.js';
 import { Audio } from './audio.js';
 import { Automap } from './ui/automap.js';
 import { Cinema } from './ui/cinema.js';
-import { hideTip, setLang, L, TOUCH } from './ui/kit.js';
+import { hideTip, setLang, L, TOUCH, pressedAs } from './ui/kit.js';
 
 const STEP = 1 / 30;
 const DYN = (() => { const v = new URLSearchParams(location.search).get('dyn'); return v ? v !== '0' : !navigator.webdriver; })();
@@ -223,7 +223,7 @@ class Game {
     // (the game menu or the help open: the world stands still - the rules, the creatures, the
     // spells in flight, the clock - as Diablo II's does alone; a pack went on striking a hero who
     // had stopped to turn the music down)
-    if (this.panels.open.has('menu') || this.panels.open.has('help')) { this.acc = 0; dt = 0; }
+    if (this.panels.open.has('menu') || this.panels.open.has('help') || this.panels.open.has('keys')) { this.acc = 0; dt = 0; }
     this.acc += dt;
     let steps = 0;
     while (this.acc >= STEP && steps < 8) {
@@ -530,12 +530,15 @@ class Game {
     this.altDown = e.altKey;
     if (e.key === 'Alt') { e.preventDefault(); return; }
     if (!this.playing) return;
-    const k = e.key.toLowerCase();
+    const raw = e.key.toLowerCase();
     this.audio.unlock();
     // (only a box written in keeps the keys: a hero's name)
     const t = e.target;
     if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(t.type)))) return;
-    if (this.cinema.open) { this.cinema.key(k); e.preventDefault(); return; }
+    if (this.cinema.open) { this.cinema.key(raw); e.preventDefault(); return; }
+    // (the key as made of the action the player put on this one; none, if its own was moved away)
+    const k = pressedAs(raw);
+    if (k == null) return;
     if (k === 'tab' || (k === 'm' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); this.automap.cycle(); return; }
     if (this.panels.key(k)) { e.preventDefault(); return; }
     if (KEY_SLOT[k]) {
