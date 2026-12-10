@@ -1072,6 +1072,11 @@ function G:CmdMove(x, y)
     local p = self.player
     if p.dead then return false end
     if self:PathTo(x, y) then
+        -- A point in the hero's own tile: a step straight to it (the path there is empty, and the
+        -- hero stood still: a click beside it did nothing, and a held button stopped it a metre short).
+        if #p.path == 0 and self.zone.map:canFit(x, y, 0.25) and (x - p.x) ^ 2 + (y - p.y) ^ 2 > 0.01 then
+            p.path, p.pathI = { { x = x, y = y } }, 1
+        end
         p.intent = { kind = "move" }
         return true
     end
