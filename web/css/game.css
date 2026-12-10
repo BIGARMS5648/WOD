@@ -637,11 +637,13 @@ html[lang="en"] .charsheet .grid2 .cap { font-size: 9.5px; }
   .charsheet .attr { margin-bottom: 3px; }
   .charsheet .attr .cap.big, .charsheet .attr .fld.big { height: 40px; }
   .charsheet .der { gap: 0; }
+  /* (a line as tall in English, whose letters' face stands a pixel taller than the Hangul one) */
+  .charsheet .cap, .charsheet .fld:not(.big) { line-height: 14px; }
   .charsheet .pair.wide { margin: 3px 0; }
   .charsheet .grid2 { row-gap: 1px; }
   .charsheet .res { margin-top: 4px; }
   .charsheet .res .cap { padding-top: 1px; padding-bottom: 1px; }
-  .charsheet .foot { margin-top: 4px; }
+  .charsheet .foot { margin-top: 2px; }
   .charsheet ~ .btnrow, .charsheet .btnrow { margin-top: 4px; }
   /* (and the merchant's counter, whose second row of gamble wares stood under the frame's edge) */
   .wares { margin-top: 5px; gap: 4px; }
