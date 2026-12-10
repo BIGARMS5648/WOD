@@ -2,7 +2,7 @@
 // stamina, the menu buttons, six skill slots, the weapon sets, the belt and experience), the
 // message log, the area line, banners and the target bar.
 import { iconStyle } from './icons.js';
-import { withTip, hideTip, L, keyed, TOUCH } from './kit.js';
+import { withTip, hideTip, L, keyed, TOUCH, safe } from './kit.js';
 import { portraitInto } from './portrait.js';
 
 const el = (tag, cls, parent, html) => {
@@ -164,12 +164,16 @@ export class Hud {
     // As large as the window allows (no larger than the pack's own pixels, and no taller than a
     // quarter of the view); on a wide window the world shows on either side of it, as in Diablo II
     // Resurrected. The scale and place are left on the page for the names over the world and the windows.
+    // (on a phone, inside the edges its notch, rounded corners and home bar take: the world runs on
+    // under them)
     const fit = () => {
-      const s = Math.min(1, window.innerWidth / CON_W, window.innerHeight * 0.24 / CON_H);
+      const S = safe(), W = window.innerWidth - S.l - S.r, H = window.innerHeight - S.b;
+      const s = Math.min(1, W / CON_W, H * 0.24 / CON_H);
       con.style.transform = `translateX(-50%) scale(${s})`;
+      con.style.left = (S.l + W / 2).toFixed(1) + 'px';
       const st = document.documentElement.style;
       st.setProperty('--hud-s', s.toFixed(4));
-      st.setProperty('--hud-ox', ((window.innerWidth - CON_W * s) / 2).toFixed(1));
+      st.setProperty('--hud-ox', (S.l + (W - CON_W * s) / 2).toFixed(1));
     };
     window.addEventListener('resize', fit);
     fit();

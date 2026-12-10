@@ -1,6 +1,7 @@
 // Ashen Abyss (web): text over the world (names, drop labels, life bars, damage), as HTML
 // so Korean text stays sharp at any size. Elements are pooled and moved each frame.
 import * as THREE from 'three';
+import { safe } from '../ui/kit.js';
 
 const v = new THREE.Vector3();
 // A life bar's liquid by the colour asked for (game.css): a unique's gold, a boss's amber, a
@@ -23,6 +24,7 @@ export class Labels {
     this.floats = [];
     this.camera = null;
     this.w = 1; this.h = 1;
+    this.sa = { t: 0, r: 0, b: 0, l: 0 };
     this.plates = [];
     this.tags = [];
     this.widths = new Map();
@@ -89,6 +91,9 @@ export class Labels {
     const st = document.documentElement.style;
     this.hud = Number(st.getPropertyValue('--hud-s')) || 1;
     this.hudOx = Number(st.getPropertyValue('--hud-ox')) || 0;
+    // (on a phone, the edges its notch, rounded corners and home bar take: names keep inside them,
+    // and the console stands above the home bar)
+    this.sa = safe();
     // The map in the corner, which names keep clear of (in the labels' own coordinates).
     const map = document.getElementById('automap');
     this.mapRect = null;
@@ -211,12 +216,12 @@ export class Labels {
   // Under the bottom panel or an orb: a name there would show half hidden behind them, so it is
   // not shown (what it names is hidden there too).
   underHud(sx, sy) {
-    const k = this.hud || 1, ox = this.hudOx || 0;
-    if (sy > this.h - 128 * k && sx > ox && sx < this.w - ox) return true;
+    const k = this.hud || 1, ox = this.hudOx || 0, H = this.h - (this.sa ? this.sa.b : 0);
+    if (sy > H - 128 * k && sx > ox && sx < this.w - ox) return true;
     const m = this.mapRect;
     if (m && sx > m.l && sx < m.r && sy > m.t && sy < m.b) return true;
     // (the angels and orbs at the console's ends: 377 of its 1977 pixels each, 228 high)
-    return sy > this.h - 228 * k && ((sx > ox && sx < ox + 377 * k) || (sx < this.w - ox && sx > this.w - ox - 377 * k));
+    return sy > H - 228 * k && ((sx > ox && sx < ox + 377 * k) || (sx < this.w - ox && sx > this.w - ox - 377 * k));
   }
 
   el(kind) {
@@ -256,7 +261,7 @@ export class Labels {
       const w = Math.max(p.bar ? p.bar.w : 0, nameW);
       const h = (p.bar ? 10 : 0) + (p.name ? Math.round((big ? 19 : boxed ? 19 : 16) * up) : 0);
       // (a plate by the screen's edge slides in, so that no name is cut off)
-      p.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, p.sx));
+      p.sx = Math.max(this.sa.l + w / 2 + 2, Math.min(this.w - this.sa.r - w / 2 - 2, p.sx));
       let b0 = p.sy;
       [p.sx, b0] = this.clearOfMap(p.sx, b0, w, h);
       // (slid out from under a window's edge before it takes its place among the others: slid after,
@@ -332,15 +337,15 @@ export class Labels {
     // (no row over the area's line in the corner or the bar and banner at the top, above the
     // screen's top or down on the console)
     for (const z of [this.lineRect, this.barRect]) if (z) placed.push({ cx: (z.l + z.r) / 2, w: z.r - z.l, top: z.t, bottom: z.b });
-    const lowest = this.h - 128 * (this.hud || 1) - H - 2;
+    const lowest = this.h - this.sa.b - 128 * (this.hud || 1) - H - 2;
     const free = (cx, w, top) => {
-      if (top < 2 || top > lowest) return false;
+      if (top < 2 + this.sa.t || top > lowest) return false;
       for (const q of placed) if (Math.abs(q.cx - cx) * 2 < q.w + w && top < q.bottom && top + H > q.top) return false;
       return true;
     };
     for (const t of list) {
       const w = this.tagWidth(t.text) + 4;
-      t.sx = Math.max(w / 2 + 2, Math.min(this.w - w / 2 - 2, t.sx));
+      t.sx = Math.max(this.sa.l + w / 2 + 2, Math.min(this.w - this.sa.r - w / 2 - 2, t.sx));
       [t.sx, t.sy] = this.clearOfMap(t.sx, t.sy, w, H);
       // (rows further and further off, above and below, until one is free: a heap of loot once ran
       // out of rows and laid its last name over another's)

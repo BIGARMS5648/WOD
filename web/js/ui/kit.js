@@ -6,6 +6,27 @@ let LANG = 0;
 export function setLang(l) { LANG = l ? 1 : 0; }
 export const L = (ko, en) => (LANG ? en : ko);
 
+// The edges a phone's notch, rounded corners and home bar take (0 elsewhere), in pixels, read from
+// the page's own env(safe-area-inset-*): the world is drawn to the very edge, the interface kept
+// inside them. (on an iPhone held sideways the character window's left side stood under the notch,
+// the orbs in the rounded corners and the belt under the home bar)
+let SAFE = null;
+export function safe() {
+  if (SAFE) return SAFE;
+  let p = document.getElementById('safeprobe');
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'safeprobe';
+    p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+    document.body.appendChild(p);
+  }
+  const c = getComputedStyle(p), n = (v) => Math.max(0, parseFloat(v) || 0);
+  SAFE = { t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft) };
+  return SAFE;
+}
+window.addEventListener('resize', () => { SAFE = null; }, true);
+
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   if (attrs) {
@@ -105,12 +126,13 @@ export function showTip(x, y, lines, worn, at) {
   const LAYS = ['cols', 'pair', 'flow2', 'flow3'];
   t.classList.remove(...LAYS);
   t.style.left = '0px'; t.style.top = '0px';
-  const fitOf = (r) => Math.min(1, (window.innerHeight - 16) / Math.max(1, r.height), (window.innerWidth - 16) / Math.max(1, r.width));
+  const S = safe(), roomW = window.innerWidth - S.l - S.r - 16;
+  const fitOf = (r) => Math.min(1, (window.innerHeight - S.t - S.b - 16) / Math.max(1, r.height), roomW / Math.max(1, r.width));
   let r0 = t.getBoundingClientRect(), best = { fit: fitOf(r0), cls: null, r: r0 };
   // (one too tall for a low screen, as a set piece's on a phone held sideways, is laid out wider
   // where the width allows: beside the one worn, the two side by side; else its lines run on into
   // two or three columns. The one that needs the least shrinking is kept.)
-  if (best.fit < 1 && window.innerWidth - 16 > r0.width * 1.6) {
+  if (best.fit < 1 && roomW > r0.width * 1.6) {
     const tries = worn && worn.length ? ['pair', 'flow2', 'flow3'] : ['flow2', 'flow3'];
     for (const cls of tries) {
       if (cls === 'flow3' && window.innerWidth < 700) continue;
@@ -131,19 +153,19 @@ export function showTip(x, y, lines, worn, at) {
 }
 // Beside the pointer, on whichever side has room; one wider than either side is kept on the screen.
 function placeTip(t, x, y) {
-  const r = t.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-  const clampY = (v) => Math.max(8, Math.min(v, H - r.height - 8));
-  const clampX = (v) => Math.max(8, Math.min(v, W - r.width - 8));
+  const r = t.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, S = safe();
+  const clampY = (v) => Math.max(8 + S.t, Math.min(v, H - S.b - r.height - 8));
+  const clampX = (v) => Math.max(8 + S.l, Math.min(v, W - S.r - r.width - 8));
   let px = x + 18, py = y + 12;
   const a = anchor;
   if (a) {
     // (as Diablo II: over the console's buttons and belt the tip stands above the one hovered;
     // elsewhere beside it, toward the middle of the screen where there is room, level with it)
     const L = a.left - r.width - 10, R = a.right + 10;
-    if (a.top > H * 0.62 && a.top - r.height - 8 >= 8) {
+    if (a.top > H * 0.62 && a.top - r.height - 8 >= 8 + S.t) {
       px = clampX(a.left + a.width / 2 - r.width / 2); py = a.top - r.height - 8;
     } else {
-      const fitsL = L >= 8, fitsR = R + r.width <= W - 8;
+      const fitsL = L >= 8 + S.l, fitsR = R + r.width <= W - S.r - 8;
       const wantL = a.left + a.width / 2 > W / 2;
       px = (wantL && fitsL) || (!fitsR && fitsL) ? L : (fitsR ? R : clampX(x + 18));
       py = clampY(a.top + a.height / 2 - r.height / 2);
@@ -152,9 +174,9 @@ function placeTip(t, x, y) {
     t.style.top = py + 'px';
     return;
   }
-  if (px + r.width > W - 8) px = x - r.width - 18;
+  if (px + r.width > W - S.r - 8) px = x - r.width - 18;
   px = clampX(px);
-  if (py + r.height > H - 8) py = Math.max(8, H - r.height - 8);
+  py = clampY(py);
   t.style.left = px + 'px';
   t.style.top = py + 'px';
 }

@@ -1,7 +1,7 @@
 // Ashen Abyss (web): the windows. Left side: character, skills, quests, townsfolk, stash, waygate,
 // crucible, hireling; right side: bags, auto-play. Each reads its data from the game (view.lua)
 // when opened or when the game says it changed, and acts through the game's own functions.
-import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH, tapTwice, againWords } from './kit.js';
+import { h, rich, itemCell, button, withTip, showTip, hideTip, comma, L, keyed as keyText, TOUCH, tapTwice, againWords, safe } from './kit.js';
 import { iconStyle } from './icons.js';
 import { portraitInto } from './portrait.js';
 import { Labels } from '../render/labels.js';
@@ -97,7 +97,8 @@ export class Panels {
     }
     for (const p of [left, right]) if (p) { p.style.transform = ''; p.style.removeProperty('--fit'); }
     const lw = left ? left.offsetWidth : 0, rw = right ? right.offsetWidth : 0;
-    const room = window.innerWidth - 28 - (left && right ? 10 : 0);
+    const S = safe(), W = window.innerWidth - S.l - S.r, H = window.innerHeight - S.t - S.b;
+    const room = W - 28 - (left && right ? 10 : 0);
     // (on a large screen the windows are drawn larger, as the console is: at 1920 x 1080 they stood
     // at their 1280 size, a third of the height, in 12px letters)
     const up = uiUp();
@@ -105,10 +106,10 @@ export class Panels {
     // And by height: a window taller than the room above the bottom panel is scaled down too
     // (not below what can still be read; past that its body scrolls).
     const hud = Number(document.documentElement.style.getPropertyValue('--hud-s')) || 1;
-    const roomH = window.innerHeight - 40 - 128 * hud;
+    const roomH = H - 40 - 128 * hud;
     // (on a screen too low for that, as a phone held sideways, a window comes down over the bottom
     // panel rather than leave half the bag to a scroll bar)
-    const fullH = window.innerHeight - 28;
+    const fullH = H - 28;
     // (how small a window may be drawn before its body scrolls instead: on a screen of two or three
     // pixels to the point, as a phone's, its letters stay sharp smaller, and the bag's last row - the
     // gold and its two buttons - was left 14 points under the frame)
@@ -133,7 +134,7 @@ export class Panels {
       p.style.maxHeight = '';
       if (need > roomH && roomH / need < 0.62) p.classList.add('tall');
       const room = p.classList.contains('tall') ? fullH : roomH;
-      const c = Math.min(up, (window.innerWidth - 28) / Math.max(1, wide), need > room ? Math.max(floor(p), room / need) : room / need);
+      const c = Math.min(up, (W - 28) / Math.max(1, wide), need > room ? Math.max(floor(p), room / need) : room / need);
       if (Math.abs(c - 1) > 0.001) { p.style.transform = `translate(-50%, -50%) scale(${c.toFixed(3)})`; p.style.setProperty('--fit', c.toFixed(3)); }
     }
     if (Math.abs(s - 1) > 0.001) {
@@ -183,8 +184,8 @@ export class Panels {
       this.bannerUnder(banner);
       return;
     }
-    const l = left ? left.getBoundingClientRect().right + 8 : 8;
-    const r = right ? right.getBoundingClientRect().left - 8 : window.innerWidth - 8;
+    const l = left ? left.getBoundingClientRect().right + 8 : safe().l + 8;
+    const r = right ? right.getBoundingClientRect().left - 8 : window.innerWidth - safe().r - 8;
     let mapL = window.innerWidth, under = 0;
     for (const id of ['automap', 'zoneline']) {
       const e = document.getElementById(id);
@@ -240,12 +241,13 @@ export class Panels {
     if (!log) return;
     const st = document.documentElement.style;
     const hud = Number(st.getPropertyValue('--hud-s')) || 1;
-    const top = window.innerHeight - 176 * hud - 6 - 150;
+    const S = safe();
+    const top = window.innerHeight - S.b - 176 * hud - 6 - 150;
     const reach = (p) => p && p.getBoundingClientRect().bottom > top;
     if (!reach(left) && !reach(right)) { log.style.left = ''; log.style.width = ''; log.classList.remove('off'); return; }
     const base = (Number(st.getPropertyValue('--hud-ox')) || 0) + 380 * hud;
     const l = Math.max(base, reach(left) ? left.getBoundingClientRect().right + 12 : 0);
-    const r = reach(right) ? right.getBoundingClientRect().left - 12 : window.innerWidth - 12;
+    const r = reach(right) ? right.getBoundingClientRect().left - 12 : window.innerWidth - S.r - 12;
     const w = Math.min(460 * uiUp(), r - l);
     log.style.left = l.toFixed(0) + 'px';
     log.style.width = Math.max(0, w).toFixed(0) + 'px';
@@ -687,9 +689,9 @@ export class Panels {
     document.body.appendChild(box);
     // (kept whole on the screen: a skill low in the tree, on a short screen, opened it half under the
     // bottom edge)
-    const r = box.getBoundingClientRect();
-    box.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth - r.width - 4)) + 'px';
-    box.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - r.height - 4)) + 'px';
+    const r = box.getBoundingClientRect(), sa = safe();
+    box.style.left = Math.max(4 + sa.l, Math.min(e.clientX, window.innerWidth - sa.r - r.width - 4)) + 'px';
+    box.style.top = Math.max(4 + sa.t, Math.min(e.clientY, window.innerHeight - sa.b - r.height - 4)) + 'px';
     setTimeout(() => window.addEventListener('mousedown', function off(ev) { if (!box.contains(ev.target)) { box.remove(); window.removeEventListener('mousedown', off); } }), 0);
   }
 
