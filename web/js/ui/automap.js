@@ -143,6 +143,9 @@ export class Automap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const over = this.mode === 2;
+    // (laid over the view, the names and marks grow with the windows on a large screen, as the map
+    // itself does: at 1920 x 1080 its 13px names read as specks)
+    const u = this.u = over ? (Number(document.documentElement.style.getPropertyValue('--ui-up')) || 1) : 1;
     const k = over ? Math.max(5, Math.min(W, H) / 70) : Math.max(2.2, W / 75);     // pixels to a tile
     const cx = W / 2, cy = H / 2;
     const hx = hero.x + 0.5, hy = hero.y + 0.5;
@@ -176,21 +179,21 @@ export class Automap {
     const seen = (x, y) => fog && fog[Math.floor(y) * this.w + Math.floor(x)] > 0;
     // Ways out, the waygate, the townsfolk.
     // (the corner's names grow with the map on a large screen: 10px under a 289px map read as specks)
-    ctx.font = `${over ? 13 : Math.max(10, Math.round(W / 23))}px Kodia, Barun, sans-serif`;
+    ctx.font = `${over ? Math.round(13 * u) : Math.max(10, Math.round(W / 23))}px Kodia, Barun, sans-serif`;
     ctx.textAlign = 'center';
     // (the hero's cross in the middle counts as a name already laid there: a way out's name, the hero
     // standing at it, was written through the cross - "얼+붙은 호수")
-    this.placed = [{ x: cx, y: cy + 5, half: 6 }];
+    this.placed = [{ x: cx, y: cy + 5 * u, half: 6 * u }];
     for (const o of this.objects) {
       if (!seen(o.x, o.y) && !this.town) continue;
       const [sx, sy] = at(o.x, o.y);
       if (sx < -40 || sy < -20 || sx > W + 40 || sy > H + 20) continue;
       if (o.kind === 'exit') {
         this.mark(ctx, sx, sy, '#e0b860', 4);
-        if (over || this.mode === 1) this.text(ctx, o.name, sx, sy - 7, '#e8c878');
+        if (over || this.mode === 1) this.text(ctx, o.name, sx, sy - 7 * u, '#e8c878');
       } else if (o.kind === 'waygate') {
         this.mark(ctx, sx, sy, '#6aa8ff', 4);
-        if (over) this.text(ctx, o.name, sx, sy - 7, '#9cc4ff');
+        if (over) this.text(ctx, o.name, sx, sy - 7 * u, '#9cc4ff');
       } else if (/^npc_/.test(o.kind) && over) {
         // (a mark only, as Diablo II's map: the townsfolk wear their names in the world already, and
         // the map's names were written over those)
@@ -205,14 +208,15 @@ export class Automap {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.strokeStyle = '#ffe070';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * u;
     ctx.beginPath();
-    ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -5); ctx.lineTo(0, 5);
+    ctx.moveTo(-5 * u, 0); ctx.lineTo(5 * u, 0); ctx.moveTo(0, -5 * u); ctx.lineTo(0, 5 * u);
     ctx.stroke();
     ctx.restore();
   }
 
   mark(ctx, x, y, color, r) {
+    r *= this.u || 1;
     ctx.fillStyle = color;
     ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     ctx.lineWidth = 1.5;
