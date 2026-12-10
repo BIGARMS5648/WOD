@@ -625,6 +625,10 @@ export class Rig {
     this.actions = {};
     this.current = null;
     this.height = 1.85;
+    // (each its own pace and place in its idle: a pack come into view together breathed and swayed
+    // as one, like a drilled squad)
+    this.idleRate = 0.9 + Math.random() * 0.2;
+    this.idleFresh = true;
   }
 
   action(name) {
@@ -644,6 +648,7 @@ export class Rig {
     if (this.current !== a) {
       const prev = this.current;
       a.reset();
+      if (name === 'stance' && this.idleFresh) { a.time = Math.random() * a.getClip().duration; this.idleFresh = false; }
       a.enabled = true;
       a.setEffectiveWeight(1);
       a.play();
@@ -651,7 +656,7 @@ export class Rig {
       this.current = a;
       this.currentName = name;
     }
-    a.timeScale = speed;
+    a.timeScale = name === 'stance' ? speed * this.idleRate : speed;
     if (k !== undefined) {
       a.paused = true;
       a.time = Math.min(0.999, Math.max(0, k)) * a.getClip().duration;

@@ -521,6 +521,16 @@ function G:UpdateMonster(m, dt)
     local p = self.player
     local dx, dy = p.x - m.x, p.y - m.y
     if not m.awake then
+        -- Left alone, it looks about now and then, each of a pack at its own time (stood all facing
+        -- one way, still as posts, until the hero came, a pack read as set out, not living).
+        m.lookT = (m.lookT or (2 + (m.uid % 7) * 0.9)) - dt
+        if m.lookT <= 0 then
+            local h = (m.uid * 7919 + floor(t * 3)) % 997
+            m.lookT = 4 + (h % 60) / 10
+            local a = math.atan(m.fy or 1, m.fx or 0) + (h / 997 - 0.5) * 2.4
+            m.fx, m.fy = cos(a), sin(a)
+            m.face = G.FaceRow(m.fx, m.fy)
+        end
         m.wakeT = m.wakeT - dt
         if m.wakeT <= 0 then
             m.wakeT = 0.4
