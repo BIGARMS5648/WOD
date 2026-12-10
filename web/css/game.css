@@ -63,7 +63,9 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 
 /* Loading */
 #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #050403; z-index: 50; }
-#loading .logo { font-family: "Kodia", "Myeongjo", serif; font-size: 54px; color: var(--gold); letter-spacing: 6px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
+/* (the title's own carved logo, so the first screen seen is the game's and not a line of type) */
+#loading .logo { width: min(520px, 76vw, 90vh); aspect-ratio: 2 / 1; background: url("../assets/img/title_logo.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 30px rgba(255, 120, 40, .25)); }
 #loading .bar, #areaload .bar { position: relative; width: 320px; height: 14px; border: 0 solid transparent;
   border-image: url("../assets/img/con_frame.webp") 6 fill / 6px; }
 #loading .bar > i, #areaload .bar > i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 0; max-width: calc(100% - 8px);
@@ -71,7 +73,7 @@ body { font-family: "Kodia", "Barun", "Apple SD Gothic Neo", "Malgun Gothic", sa
 #loading .msg { color: var(--ink-dim); font-size: 13px; }
 /* (a phone held upright: the game is laid out for a wide screen) */
 #rotate { display: none; position: absolute; inset: 0; z-index: 60; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #050403; }
-#rotate .logo { font-family: "Kodia", "Myeongjo", serif; font-size: 40px; color: var(--gold); letter-spacing: 5px; text-shadow: 0 0 24px rgba(255,140,40,.35); }
+#rotate .logo { width: min(420px, 80vw); aspect-ratio: 2 / 1; background: url("../assets/img/title_logo.webp") center / contain no-repeat; filter: drop-shadow(0 0 30px rgba(255, 120, 40, .25)); }
 #rotate .msg { color: var(--ink-dim); font-size: 15px; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 

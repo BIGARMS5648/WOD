@@ -74,7 +74,7 @@ class Game {
     if (this.lang) {
       document.documentElement.lang = 'en';
       document.title = 'Ashen Abyss';
-      document.querySelectorAll('#rotate .logo, #loading .logo').forEach((e) => { e.textContent = 'Ashen Abyss'; });
+      document.querySelectorAll('#rotate .logo, #loading .logo').forEach((e) => e.setAttribute('aria-label', 'Ashen Abyss'));
       document.querySelector('#rotate .msg').textContent = 'Please turn the screen sideways';
     }
     this.progress(0.1, L('규칙을 불러오는 중…', 'Loading the rules…'));
