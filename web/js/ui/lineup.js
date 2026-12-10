@@ -20,6 +20,8 @@ export class Lineup {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    // (cleared to nothing: until a hero is drawn the cards show through, not a black slab)
+    this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
     this.scene.add(new THREE.HemisphereLight(0x8a96b8, 0x1a120a, 0.85));
@@ -39,8 +41,7 @@ export class Lineup {
       // (a card whose model is still on its way glows faintly, not an empty box among the six)
       if (cards[i]) cards[i].classList.add('loading');
       loadHero(sprite).then((gltf) => {
-        if (cards[i]) cards[i].classList.remove('loading');
-        if (!gltf || this.dead) return;
+        if (!gltf || this.dead) { if (cards[i]) cards[i].classList.remove('loading'); return; }
         const root = SkeletonUtils.clone(gltf.scene);
         root.traverse((o) => {
           if (o.isMesh) {
@@ -53,7 +54,13 @@ export class Lineup {
         group.add(root);
         h.root = root;
         h.fade = 0;
-        characterEnv(this.renderer).then((e) => mirrorEnv(root, e));
+        // (and steps out only once the cellar's light is on its steel: before it came the plate and
+        // mail of the armoured heroes stood black, as cut-outs, while the cloth ones were lit)
+        characterEnv(this.renderer).then((e) => {
+          mirrorEnv(root, e);
+          h.lit = true;
+          if (cards[i]) cards[i].classList.remove('loading');
+        });
         standInStance(root, gltf.animations);
         h.mixer = new THREE.AnimationMixer(root);
         for (const c of gltf.animations) h.actions[c.name] = h.mixer.clipAction(c);
@@ -141,7 +148,7 @@ export class Lineup {
       h.group.scale.setScalar((h.fit || 1) * (1 + 0.05 * h.glow));
       if (h.mixer) h.mixer.update(dt);
       // (a hero whose model has just come steps out of the dark, rather than popping in)
-      if (h.root && h.fade < 1) h.fade = Math.min(1, h.fade + dt * 1.4);
+      if (h.root && h.lit && h.fade < 1) h.fade = Math.min(1, h.fade + dt * 1.4);
     }
     // Each hero is drawn within its own card's width: a shield or a blade held out wide is cut at
     // the card's edge rather than laid over the next card.
@@ -152,7 +159,7 @@ export class Lineup {
     r.setScissorTest(true);
     for (const h of this.heroes) {
       const c = this.cards[h.i];
-      if (!h.root || !c) continue;
+      if (!h.root || !h.lit || !c) continue;
       const cr = c.getBoundingClientRect();
       for (const o of this.heroes) if (o.root) o.root.visible = o === h;
       r.setScissor(cr.left - box.left, 0, cr.width, this.h);
