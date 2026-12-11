@@ -636,6 +636,9 @@ export function impactK(key, k, hit) {
 }
 
 const strides = new WeakMap();
+// How long a block is shown (seconds; the guard is faded into and out of)
+const BLOCK_HOLD = 0.4;
+
 // One animated model: a mixer and its clips by the game's animation names.
 export class Rig {
   constructor(gltf) {
@@ -675,7 +678,7 @@ export class Rig {
     const clip = this.clips[name];
     if (!clip) return null;
     const a = this.mixer.clipAction(clip);
-    if (name === 'attack' || name === 'die' || name === 'hit') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    if (name === 'attack' || name === 'die' || name === 'hit' || name === 'block') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     this.actions[name] = a;
     return a;
   }
@@ -691,7 +694,7 @@ export class Rig {
       a.enabled = true;
       a.setEffectiveWeight(1);
       a.play();
-      if (prev) a.crossFadeFrom(prev, name === 'attack' ? 0.08 : 0.18, false);
+      if (prev) a.crossFadeFrom(prev, name === 'attack' || name === 'block' ? 0.08 : 0.18, false);
       this.current = a;
       this.currentName = name;
     }
@@ -885,9 +888,19 @@ export class Heroes {
       // (a heavy blow staggers the hero, held still by the rules for a third of a second: it reels
       // back, where it stood frozen in the middle of its swing)
       this.reelK = p.reel ? (this.reelK === undefined ? 0 : this.reelK + dt / 0.3) : undefined;
+      // (a blow taken on the shield: the shield thrown up before the body for a moment, as Diablo
+      // II's block - over the stance, or the end of a swing already dealt; a swing still coming
+      // down is the rules' and goes on)
+      const blk = typeof p.block === 'number' ? p.block : null;
+      if (blk !== null && (this.blockSeen === null || this.blockSeen === undefined || blk < this.blockSeen)) this.blockT = 0;
+      this.blockSeen = blk;
+      if (this.blockT !== undefined) { this.blockT += dt; if (this.blockT > BLOCK_HOLD) this.blockT = undefined; }
+      const swinging = act && act.dur > 0 && !act.recall;
+      const blocking = this.blockT !== undefined && this.rig.clips.block && p.anim !== 'run' && (!swinging || act.t >= act.hitAt);
       if (p.dead) this.rig.play('die', Math.min(1, p.deadT / 1.2));
       else if (p.reel && this.rig.clips.hit) this.rig.play('hit', Math.min(1, this.reelK));
-      else if (act && act.dur > 0 && !act.recall) this.rig.play('attack', impactK(this.key, act.t / act.dur, act.hitAt / act.dur));
+      else if (blocking) this.rig.play('block');
+      else if (swinging) this.rig.play('attack', impactK(this.key, act.t / act.dur, act.hitAt / act.dur));
       // (at the speed its feet go over the ground: played slower, the hero slid along on them; out of
       // breath or set to walk, its walk, not its run in slow motion)
       else if (p.anim === 'run' && p.walk && this.rig.clips.walk) this.rig.play('walk', undefined, this.rig.runRate(p.speed || 3, (p.speed || 3) / 1.6, 2.2, 'walk'));

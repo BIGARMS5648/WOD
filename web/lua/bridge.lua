@@ -245,6 +245,8 @@ local function playerState(p)
         walk = walking or false,
         -- (staggered by a heavy blow, or stunned: held still, and shown reeling)
         reel = (p.stunUntil or 0) > G.time and not p.dead,
+        -- (how long ago a blow was taken on the shield, while the block is still shown; else false)
+        block = p.blockAt and G.time - p.blockAt < 0.5 and r2(G.time - p.blockAt) or false,
     }
 end
 

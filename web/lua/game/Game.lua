@@ -1652,6 +1652,15 @@ function G:Hit(src, tgt, pkt)
         if toPlayer and p.st.block > 0 and rng:next() * 100 < p.st.block then
             self:Text(tgt.x, tgt.y, ns.tr("방어", "Block"), 0.6, 0.8, 1, false, 1)
             self:Sound("block")
+            -- (the shield thrown up before the blow: the view shows it, as Diablo II's block, the
+            -- hero turned to the one who struck - unless in the midst of a blow or a spell of its own,
+            -- which keeps its aim)
+            tgt.blockAt = self.time
+            if src and src.x and not p.act and p.anim ~= "run" then
+                local dx, dy = src.x - p.x, src.y - p.y
+                local d = math.sqrt(dx * dx + dy * dy)
+                if d > 0.05 then p.fx, p.fy = dx / d, dy / d end
+            end
             if rng:chance(ns.WEAR.shield) then self:Wear("offhand") end
             return 0
         end

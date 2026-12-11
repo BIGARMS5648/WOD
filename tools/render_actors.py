@@ -44,10 +44,17 @@ RUN = (SOLUS, "anim_run_heavy_weapon_in_place")
 # A walk for a hero out of breath, or one the player has set to walk (Diablo II's run/walk): the
 # run played slower read as a run in slow motion, long leaping strides at half the pace.
 WALK = (SOLUS, "anim_walk_in_place")
+# (a blow taken on the shield: the shield thrown up before the body, as Diablo II's block; the clip
+# is the guard held, so a short piece of it will do - the game fades into it and out again)
+BLOCK = (SOLUS, "anim_shield_block", 0.0, 0.3)
 SHIELD = dict(stance=(SOLUS, "anim_idle_shield"), run=RUN,
-              attack=(LUCILLE, "SwordHeavy_1_g"), die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
+              attack=(LUCILLE, "SwordHeavy_1_g"), die=(SOLUS, "anim_back_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK,
+              block=BLOCK)
 MACE = dict(stance=(SOLUS, "anim_idle_shield"), run=(SOLUS, "anim_run_shield"),
             attack=(SOLUS, "anim_heavy_weapon_attack_3"), die=(SOLUS, "anim_front_attacked_fall"), hit=(SOLUS, "anim_hurt_front"), walk=WALK)
+# (no block for the oath: his kite shield is bound to his hand, not strapped to the forearm, and
+# Solus' guard laid it flat at his waist; the only other guard to hand, Lucille's parry, is a
+# spinning leap)
 TWIN = dict(stance=(SOLUS, "anim_idle_two_weapon"), run=RUN,
             attack=(SOLUS, "anim_two_weapon_attack", 0.0, 0.5), die=(SOLUS, "anim_left_attacked_fall"),
             hit=(SOLUS, "anim_hurt_left"), walk=WALK)

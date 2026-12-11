@@ -125,7 +125,7 @@ def slim_image(data, mime, palette=False):
 
 # The clips the game plays. A model that has them keeps no others (a source file's own take,
 # left over from the conversion, can outweigh all of the game's clips together).
-CLIPS = {'stance', 'run', 'attack', 'die', 'hit', 'walk'}
+CLIPS = {'stance', 'run', 'attack', 'die', 'hit', 'walk', 'block'}
 
 
 # Nodes (by name, with everything under them) whose meshes are dropped, per model.

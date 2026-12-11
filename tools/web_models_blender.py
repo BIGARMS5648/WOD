@@ -1129,7 +1129,7 @@ def bounds(objs):
 
 
 # ------------------------------------------------------------------------ heroes and companions
-CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10, "walk": 32}
+CLIP_FRAMES = {"stance": 48, "run": 24, "attack": 24, "die": 30, "hit": 10, "walk": 32, "block": 12}
 
 
 def mats_nodes_using(img):
@@ -1571,6 +1571,9 @@ def actor(key):
     # (a hero's walk too: see render_actors.WALK)
     if key not in NPC_JOBS and "walk" in job["clips"]:
         parts += ("walk",)
+    # (and a shield-bearer's block)
+    if key not in NPC_JOBS and "block" in job["clips"]:
+        parts += ("block",)
     for part in parts:
         loop = part in ("stance", "run", "walk")
         n = job.get("frames", {}).get(part) or CLIP_FRAMES[part]
