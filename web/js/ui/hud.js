@@ -340,8 +340,12 @@ export class Hud {
     const p = snap.p, h = snap.hud;
     this.deathScreen(p, h);
     const lf = p.life / Math.max(1, p.maxLife), mf = p.mana / Math.max(1, p.maxMana);
-    this.life.fill.style.setProperty('--empty', ((1 - lf) * 100).toFixed(1) + '%');
-    this.mana.fill.style.setProperty('--empty', ((1 - mf) * 100).toFixed(1) + '%');
+    // An orb drains at once when struck but fills as a draught is drunk, the liquid rising over a
+    // third of a second or so (it had leapt to the new level in one frame).
+    const rise = (shown, to) => (shown === undefined || to <= shown) ? to : to - (to - shown) * Math.exp(-dt * 9);
+    this.lfShown = rise(this.lfShown, lf); this.mfShown = rise(this.mfShown, mf);
+    this.life.fill.style.setProperty('--empty', ((1 - this.lfShown) * 100).toFixed(1) + '%');
+    this.mana.fill.style.setProperty('--empty', ((1 - this.mfShown) * 100).toFixed(1) + '%');
     const lt = `${L('생명', 'Life')}: ${p.life} / ${p.maxLife}`, mt = `${L('마나', 'Mana')}: ${p.mana} / ${p.maxMana}`;
     if (this.life.num.textContent !== lt) this.life.num.textContent = lt;
     if (this.mana.num.textContent !== mt) this.mana.num.textContent = mt;
