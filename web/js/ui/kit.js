@@ -335,8 +335,10 @@ export function againWords(r) {
 
 // (sel: the tab that is showing, lit and not pressed again; off: one that cannot be pressed.)
 // (onHold: what a Shift+click does, done on a phone by a long press, as it has no Shift)
-export function button(label, onClick, { off, sel, tipFn, width, onHold } = {}) {
-  const b = h('button', { class: 'btn' + (off ? ' off' : '') + (sel ? ' sel' : ''), style: width ? { width: width + 'px' } : null }, label);
+// (short: what it costs is more gold than the hero has - its words go red, as a price out of reach
+// does, but it still answers: the log says why nothing happened)
+export function button(label, onClick, { off, sel, tipFn, width, onHold, short } = {}) {
+  const b = h('button', { class: 'btn' + (off ? ' off' : '') + (sel ? ' sel' : '') + (short && !off ? ' short' : ''), style: width ? { width: width + 'px' } : null }, label);
   b.addEventListener('click', (e) => { if (!b.classList.contains('off') && !b.classList.contains('sel') && onClick) onClick(e); });
   if (onHold && TOUCH) b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!b.classList.contains('off')) onHold(e); });
   if (tipFn) withTip(b, tipFn);

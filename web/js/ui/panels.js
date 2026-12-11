@@ -28,6 +28,8 @@ function gem(icon, color, size, numeral) {
 
 const LEFT = new Set(['char', 'skills', 'quests', 'talk', 'vendor', 'smith', 'captain', 'vault', 'waygate', 'forge', 'merc', 'help']);
 const RIGHT = new Set(['inv', 'auto']);
+// (the colour of a price more than the hero's gold, in a tip)
+const SHORT = '#ff6a55';
 // Windows that belong to a place: they close when the hero walks away.
 const SERVICE = { talk: 'npc_quest', vendor: 'npc_vendor', smith: 'npc_smith', captain: 'npc_captain', vault: 'stash', waygate: 'waygate' };
 const KEYS = { c: 'char', i: 'inv', b: 'inv', k: 'skills', j: 'quests', l: 'quests', h: 'help', o: 'merc', u: 'forge' };
@@ -798,7 +800,7 @@ export class Panels {
       const [ax, ay, aw, ah] = v.at;
       const cell = itemCell(v, { w: aw * CELL, h: ah * CELL, mark: v.better ? '+' : null,
         onClick: () => { this.call('BuyItem', i + 1); this.refresh(['vendor', 'inv']); },
-        tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [L(`클릭: 구매 - ${comma(t.price)} 금화`, `Click: buy - ${comma(t.price)} gold`), '#80ccff']); return t; } });
+        tipFn: () => { const t = this.J(this.web.ItemTip('vendor', i + 1, true)); t.lines.push(['', null], [L(`클릭: 구매 - ${comma(t.price)} 금화`, `Click: buy - ${comma(t.price)} gold`), t.price > d.gold ? SHORT : '#80ccff']); return t; } });
       Object.assign(cell.style, { position: 'absolute', left: ax * CELL + 'px', top: ay * CELL + 'px' });
       stock.appendChild(cell);
     });
@@ -807,9 +809,9 @@ export class Panels {
     // it, its name and price beside it (they were four text buttons, "생명 물약 32 G (4)").
     const ware = (icon, name, price, have, fn, tip) => {
       const c = h('div', { class: 'cell' }, h('div', { class: 'ic', style: iconStyle(icon, 32) }), h('div', { class: 'n' }, String(have)));
-      const t = h('div', { class: 'ware' }, c, h('div', { class: 'wn' }, h('div', {}, name), h('div', { class: 'wp' }, `${comma(price)} G`)));
+      const t = h('div', { class: 'ware' }, c, h('div', { class: 'wn' }, h('div', {}, name), h('div', { class: 'wp' + (price > d.gold ? ' short' : '') }, `${comma(price)} G`)));
       tapTwice(t, fn);
-      return withTip(t, () => againWords([[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), '#ffd94d'],
+      return withTip(t, () => againWords([[name, '#ffd966'], [L(`가격: ${comma(price)} 금화  ·  가진 수: ${have}`, `Price: ${comma(price)} gold  ·  carried: ${have}`), price > d.gold ? SHORT : '#ffd94d'],
         ...(tip ? [[tip, '#80ccff']] : []), [TOUCH ? L('누르기: 구매', 'Tap: buy') : L('클릭: 구매  ·  {{Shift}}+클릭: 5개', 'Click: buy  ·  {{Shift}}+click: 5'), '#b3b3b3']]));
     };
     el.appendChild(h('div', { class: 'wares' },
@@ -829,7 +831,7 @@ export class Panels {
       ic.style.filter = 'brightness(0.85)';
       c.appendChild(ic);
       tapTwice(c, () => { this.call('Gamble', g.base); this.refresh(['vendor', 'inv']); });
-      withTip(c, () => againWords([[g.name, '#ffd966'], [L(`아이템 레벨 ${d.shopLevel}`, `Item level ${d.shopLevel}`), '#b3b3b3'], [L(`가격: ${comma(g.price)} 금화`, `Price: ${comma(g.price)} gold`), '#ffd94d'],
+      withTip(c, () => againWords([[g.name, '#ffd966'], [L(`아이템 레벨 ${d.shopLevel}`, `Item level ${d.shopLevel}`), '#b3b3b3'], [L(`가격: ${comma(g.price)} 금화`, `Price: ${comma(g.price)} gold`), g.price > d.gold ? SHORT : '#ffd94d'],
         [L('마법 이상이 나오며, 희귀는 열 번에 한 번, 세트·고유는 아주 드물게 나옵니다.', 'Always magic or better: rare one time in ten, set and unique very seldom.'), '#80ccff'],
         [L('클릭: 구매', 'Click: buy'), '#b3b3b3']]));
       gam.appendChild(c);
@@ -841,14 +843,14 @@ export class Panels {
   smith() {
     const d = this.J(this.web.Smith());
     const el = h('div', { style: { width: '380px' } });
-    el.appendChild(h('div', { class: 'btnrow' }, button(d.repair > 0 ? L(`모두 수리  ${comma(d.repair)} 금화`, `Repair all  ${comma(d.repair)} gold`) : L('고칠 것이 없습니다', 'Nothing to repair'), () => { this.call('RepairAll'); this.refresh(['smith', 'inv']); }, { off: d.repair <= 0 })));
+    el.appendChild(h('div', { class: 'btnrow' }, button(d.repair > 0 ? L(`모두 수리  ${comma(d.repair)} 금화`, `Repair all  ${comma(d.repair)} gold`) : L('고칠 것이 없습니다', 'Nothing to repair'), () => { this.call('RepairAll'); this.refresh(['smith', 'inv']); }, { off: d.repair <= 0, short: d.repair > d.gold })));
     el.appendChild(h('div', { class: 'sub' }, L('장비 강화  ', 'Enhance  '), h('span', { class: 'dim' }, TOUCH ? L('착용한 장비를 누릅니다 (+1마다 능력치 4%)', 'Tap worn gear (+4% stats a step)') : L('착용한 장비를 클릭 (+1마다 능력치 4%)', 'Click worn gear (+4% stats a step)'))));
     const row = h('div', { class: 'enh slab' });
     for (const s of d.slots) {
       const v = s.item;
       const box = h('div', { class: 'enhcell' });
       box.appendChild(itemCell(v, { size: 32, ghost: v ? null : GHOST[s.slot], onClick: () => { if (v) { this.call('Enhance', 'equip', s.slot); this.refresh(['smith', 'inv', 'char']); } },
-        tipFn: () => { if (!v) return [[s.name, '#cccccc']]; const t = this.J(this.web.ItemTip('equip', s.slot, false)); t.lines.push(['', null], [L(`클릭: +${v.plus + 1} 강화 - ${comma(v.cost)} 금화`, `Click: enhance to +${v.plus + 1} - ${comma(v.cost)} gold`), '#80ccff']); return t; } }));
+        tipFn: () => { if (!v) return [[s.name, '#cccccc']]; const t = this.J(this.web.ItemTip('equip', s.slot, false)); t.lines.push(['', null], [L(`클릭: +${v.plus + 1} 강화 - ${comma(v.cost)} 금화`, `Click: enhance to +${v.plus + 1} - ${comma(v.cost)} gold`), v.cost > d.gold ? SHORT : '#80ccff']); return t; } }));
       if (v && v.dur !== false) {
         const pct = Math.round(v.dur * 100);
         box.appendChild(h('div', { class: 'dur', style: { color: v.dur <= 0 ? '#ff4030' : (v.dur < 0.25 ? '#ffbf30' : '#b3b3a6') } }, pct + '%'));
@@ -870,13 +872,13 @@ export class Panels {
       const face = h('div', { class: 'cell', style: { width: '48px', height: '48px' } }, h('div', { class: 'ic' }));
       Object.assign(face.firstChild.style, iconStyle(m.icon, 40));
       portraitInto(face.firstChild, m.sprite);
-      let label, off = false, state = '', color = '';
-      if (m.dead) { label = L(`되살리기 ${comma(d.revive)} G`, `Revive ${comma(d.revive)} G`); state = L('쓰러짐', 'Fallen'); color = '#ff7359'; }
+      let label, off = false, state = '', color = '', cost = 0;
+      if (m.dead) { label = L(`되살리기 ${comma(d.revive)} G`, `Revive ${comma(d.revive)} G`); state = L('쓰러짐', 'Fallen'); color = '#ff7359'; cost = d.revive; }
       else if (m.on) { label = L('고용 중', 'Hired'); off = true; state = L('레벨 ', 'Level ') + m.level; color = '#66ff66'; }
-      else label = L(`고용 ${comma(d.hire)} G`, `Hire ${comma(d.hire)} G`);
+      else { label = L(`고용 ${comma(d.hire)} G`, `Hire ${comma(d.hire)} G`); cost = d.hire; }
       el.appendChild(h('div', { class: 'merc slab' }, face,
         h('div', { class: 'md' }, h('div', { class: 'nm' }, m.name), h('div', {}, m.desc), h('div', { class: 'dim' }, L('무기: ', 'Arms: ') + m.arms)),
-        h('div', { class: 'mb' }, button(label, () => { if (m.dead) this.call('ReviveMerc'); else this.call('Hire', m.id); this.refresh(['captain', 'inv', 'merc']); }, { off }),
+        h('div', { class: 'mb' }, button(label, () => { if (m.dead) this.call('ReviveMerc'); else this.call('Hire', m.id); this.refresh(['captain', 'inv', 'merc']); }, { off, short: cost > d.gold }),
           h('div', { style: { color, fontSize: '12px', textAlign: 'center' } }, state))));
     }
     return { title: `${L('용병 고용', 'Hirelings')}  |cffb0a080${d.who}|r`, el };
