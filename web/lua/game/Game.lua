@@ -1563,6 +1563,12 @@ function G:UpdatePlayer(dt)
                 self.corpseWarnT = self.time + 3
                 self:Log(ns.tr("가까이에 쓸 시체가 없습니다.", "There is no corpse near enough."), 0.8, 0.75, 0.6)
             end
+            -- The old games had the hero say it; a dull knock and a line do the same, not every press.
+            if why == "mana" and (self.manaWarnT or 0) < self.time then
+                self.manaWarnT = self.time + 2.5
+                self:Sound("deny")
+                self:Log(ns.tr("마나가 부족합니다.", "Not enough mana."), 0.5, 0.62, 1)
+            end
             if why == "mana" or why == "cd" or why == "corpse" then
                 -- Fall back to the free basic attack so the fight keeps going.
                 local basic = SKILLS[CLASSES[char.class].basic]
