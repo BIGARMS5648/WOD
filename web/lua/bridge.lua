@@ -271,7 +271,11 @@ local function hud()
         local id = c.slots[i]
         local cd = 0
         if id and p.cds and p.cds[id] then cd = max(0, p.cds[id] - G.time) end
-        slots[i] = { id or false, r2(cd) }
+        -- (and whether there is too little mana for it: its icon goes red, as Diablo II's does)
+        local s = id and ns.SKILLS[id]
+        local rank = s and G:SkillRank(id) or 0
+        local short = s and rank > 0 and s.mana and (p.mana or 0) < s.mana(rank) or false
+        slots[i] = { id or false, r2(cd), short }
     end
     return {
         level = c.level, xp = c.xp, xpNeed = ns.XpForLevel(c.level), rank = c.rank or 0, gold = c.gold,

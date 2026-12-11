@@ -243,6 +243,8 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .con .sk:hover { filter: brightness(1.12); }
 .con .sk > .ic { position: absolute; left: 16px; top: 16px; width: 64px; height: 64px; }
 .con .sk > .ic.cd { filter: grayscale(1) brightness(.3); clip-path: inset(100% 0 0 0); }
+/* (too little mana for the skill: red and dark, as Diablo II's) */
+.con .sk > .ic.nomana { filter: grayscale(1) sepia(1) saturate(7) hue-rotate(-30deg) brightness(.5) contrast(1.15); }
 /* (each slot's key as a keycap in its corner, the small well the windows' keys are set in) */
 .con .sk > .key, .con .belt > .key { position: absolute; left: 4px; top: 4px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   min-width: 30px; height: 30px; padding: 0 5px; border: 5px solid transparent; border-image: url("../assets/img/con_belt.webp") 4 fill / 5px;

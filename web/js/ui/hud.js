@@ -373,7 +373,11 @@ export class Hud {
       });
     }
     // (a skill waiting to be used again shows dimmed from the bottom up for the time left)
-    h.slots.forEach((s, i) => { this.slots[i].cd.style.clipPath = `inset(${((1 - Math.min(1, s[1] / 3)) * 100).toFixed(1)}% 0 0 0)`; });
+    h.slots.forEach((s, i) => {
+      this.slots[i].cd.style.clipPath = `inset(${((1 - Math.min(1, s[1] / 3)) * 100).toFixed(1)}% 0 0 0)`;
+      // (too little mana for it: the icon red and dark, as Diablo II's)
+      this.slots[i].ic.classList.toggle('nomana', !!s[2]);
+    });
     const counts = [h.potions[0], h.potions[1], h.potions[2] + h.potions[3], h.scrolls[0]];
     this.pots.forEach((pt, i) => {
       if (pt.n.textContent !== String(counts[i])) pt.n.textContent = counts[i];
