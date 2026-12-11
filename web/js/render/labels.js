@@ -246,7 +246,10 @@ export class Labels {
   // one under the pointer) back, rises above those already placed where they would overlap.
   plate(x, y, z, { bar, name, pri = 0 }) {
     const s = this.project(x, y, z);
-    if (s && !this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
+    // (only for a body in sight: one past the side of the screen had its name slid in to the edge,
+    // over nothing - or over a guard standing there, who seemed to be the captain)
+    if (!s || s[0] < -12 || s[0] > this.w + 12) return;
+    if (!this.underHud(s[0], s[1]) && !this.underPanel(s[0], s[1])) this.plates.push({ sx: s[0], sy: s[1], bar, name, pri });
   }
 
   layoutPlates() {
