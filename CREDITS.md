@@ -219,7 +219,6 @@ author chose):
 | `house_plaster` | [Medieval House](https://sketchfab.com/3d-models/medieval-house-0596a274ff554e5c90c3f19bb8271572) | unrealmahin | CC-BY 4.0 |
 | `hut_log`, `hut_tall`, `hut_shed` (three of its houses) | [Medieval Houses Asset](https://sketchfab.com/3d-models/medieval-houses-asset-377413861d004cd6b33680a948904b51) | UgurYksk | CC-BY 4.0 |
 | `stalagmite` | [Stalagmite](https://sketchfab.com/3d-models/stalagmite-976ebf9b96ea4fdaa83746eed3272513) | DaniEve | CC-BY 4.0 |
-| `cave_pillar` | [Stalagmite Formation 2](https://sketchfab.com/3d-models/stalagmite-formation-2-736323ad07334c49be26da6f44f0c609) | Kallvin | CC-BY 4.0 |
 | `ice_cluster` | [Ice Cluster (free)](https://sketchfab.com/3d-models/ice-cluster-free-4d2271f8bf7f400e9a5c8f10812a32de) | chrismartin1337 | CC-BY 4.0 |
 | `ice_cluster_4` | [Ice Cluster 4 (Free)](https://sketchfab.com/3d-models/ice-cluster-4-free-5f4edcd6f22242c197bb58405c6063ac) | chrismartin1337 | CC-BY 4.0 |
 | `cow_skull` (toned to old bone) | [cow skull](https://sketchfab.com/3d-models/cow-skull-f653d706fd184c329148f6b23b0183bc) | groc.studio | CC-BY 4.0 |

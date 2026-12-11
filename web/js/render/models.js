@@ -35,11 +35,13 @@ const SETS = {
     ['namaqualand_boulder_04', 0.6, 0.9], ['rock_07', 0.8, 1.2], ['rock_09', 0.8, 1.2]],
   ruins: [['gothic_statue', 0.85, 1.0], ['angel_statue', 0.9, 1.05], ['angel_statue_2', 0.9, 1.05], ['tombstone', 0.85, 1.1],
     ['marble_bust_01', 1.0, 1.3], ['horse_statue_01', 0.9, 1.1], ['lion_head', 0.9, 1.1]],
-  cave_stone: [['cave_pillar', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['cave_pillar', 0.6, 0.9], ['rock_09', 0.6, 0.9],
+  // (no cave_pillar: its pale hourglass, a boulder balanced on a thin neck, stood in the brown caves
+  // like a pair of bone goblets; the scanned rocks alone)
+  cave_stone: [['rock_07', 0.7, 1.0], ['namaqualand_boulder_05', 0.7, 1.0], ['namaqualand_boulder_02', 0.6, 0.9], ['rock_09', 0.6, 0.9],
     ['namaqualand_boulder_04', 0.7, 1.0], ['rock_07', 0.9, 1.3]],
   cave_ice: [['ice_cluster', 1.0, 1.5], ['ice_cluster_4', 0.8, 1.1], ['ice_cluster_4', 0.65, 0.9], ['ice_cluster', 0.8, 1.1], ['rock_09', 0.6, 0.9]],
   // (no glow_mushroom: its spotted blue caps read as a cartoon among the scanned stone)
-  cave_glow: [['boletus', 1.1, 1.8], ['amanita', 0.9, 1.5], ['cave_pillar', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
+  cave_glow: [['boletus', 1.1, 1.8], ['amanita', 0.9, 1.5], ['rock_09', 0.6, 0.9], ['mossy_boulder_m', 0.6, 0.9], ['root_cluster_01', 0.9, 1.2]],
   cave_void: [['stalagmite', 0.7, 1.1], ['stalagmite', 0.5, 0.8], ['rock_07', 0.9, 1.3], ['rock_09', 0.6, 0.9]],
   clutter: [['wooden_barrels_01', 0.9, 1.1], ['wooden_crate_01', 0.9, 1.1], ['wooden_crate_02', 0.9, 1.1], ['wine_barrel_01', 0.9, 1.1],
     ['wooden_bucket_02', 0.8, 1.0], ['GothicCabinet_01', 0.9, 1.0], ['brass_candleholders', 0.9, 1.1], ['wooden_candlestick', 0.9, 1.1]],

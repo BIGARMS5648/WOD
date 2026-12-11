@@ -120,7 +120,6 @@ SCENERY = {
                  4.5, 9000, 1024),
     # Landmarks and the dressing of caves and dungeons (Sketchfab, CC-BY; see CREDITS.md).
     "stalagmite": (("sketchfab", "976ebf9b96ea4fdaa83746eed3272513", None), 2.6, 2500, 1024),
-    "cave_pillar": (("sketchfab", "736323ad07334c49be26da6f44f0c609", None), 3.6, 2500, 1024),
     "ice_cluster": (("sketchfab", "4d2271f8bf7f400e9a5c8f10812a32de", None), 1.1, 1900, 512),
     "ice_cluster_4": (("sketchfab", "5f4edcd6f22242c197bb58405c6063ac", None), 1.6, 3000, 1024),
     # (remains on the ground: a scanned cow skull rested on its palate, and a whole skeleton laid
